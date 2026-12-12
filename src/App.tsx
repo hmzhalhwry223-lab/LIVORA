@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import {
-  ArrowRight, Bell, Bookmark, ChevronDown, Compass, Globe, Heart, House, ImagePlus, MapPin, Link2,
+  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2,
   Menu, MessageCircle, Plus, Search, Send, Repeat2,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
   CheckCheck, Trash2, Check, MoreHorizontal,
@@ -1629,6 +1629,7 @@ export default function App() {
         .story-upload-tabs span.selected { border-color:rgba(79,222,151,.28); background:rgba(56,217,149,.11); color:#78edb2; }
         .story-upload-pro { position:relative; min-height:250px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:18px; border:1px dashed rgba(100,220,157,.32); border-radius:21px; background:linear-gradient(145deg,rgba(15,52,32,.58),rgba(6,24,14,.8)); color:#e9fff1; text-align:center; cursor:pointer; overflow:hidden; }
         .story-upload-pro input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        .story-upload-pro.has-media input { pointer-events:none; }
         .story-upload-icon { width:58px; height:58px; display:grid; place-items:center; border:1px solid rgba(89,226,154,.24); border-radius:18px; background:rgba(62,214,137,.12); color:#79edb4; }
         .story-upload-pro strong { font-size:16px; font-weight:850; }
         .story-upload-pro small { color:#8da99a; font-size:12px; }
