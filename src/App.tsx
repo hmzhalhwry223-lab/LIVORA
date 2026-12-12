@@ -304,6 +304,14 @@ export default function App() {
       const likeRows = likesResult.data || [];
       const bookmarkedIds = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
       const commentRows = commentsResult.data || [];
+      const commentIds = commentRows.map((comment: any) => comment.id);
+      const commentLikesResult = commentIds.length
+        ? await supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds)
+        : { data: [] as any[], error: null };
+      if (commentLikesResult.error) {
+        console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
+      }
+      const commentLikeRows = commentLikesResult.data || [];
       const commentUserIds = [...new Set(commentRows.map((comment: any) => comment.user_id))];
       const commentProfilesResult = commentUserIds.length
         ? await supabase.from("profiles").select("id, username, display_name").in("id", commentUserIds)
@@ -322,8 +330,8 @@ export default function App() {
           text: comment.content,
           author,
           time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
-          likes: 0,
-          liked: false,
+          likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
+          liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
         });
       }
       if (active) setCommentsByPost(groupedComments);
@@ -606,15 +614,24 @@ export default function App() {
     }
 
     const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
+    const commentIds = (rows || []).map((row: any) => row.id);
+    const { data: commentLikes, error: commentLikesError } = commentIds.length
+      ? await supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds)
+      : { data: [], error: null };
+    if (commentLikesError) {
+      console.error("LIVORA comment likes load failed:", commentLikesError);
+      showMessage(language === "ar" ? "تعذر تحميل إعجابات التعليقات." : "Could not load comment likes.");
+    }
     const loadedComments: PostComment[] = (rows || []).map((row: any) => {
       const profile: any = profileMap.get(row.user_id);
+      const likesForComment = (commentLikes || []).filter((like: any) => like.comment_id === row.id);
       return {
         id: row.id,
         text: row.content,
         author: profile?.display_name || profile?.username || "Pi Pioneer",
         time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
-        likes: 0,
-        liked: false,
+        likes: likesForComment.length,
+        liked: !!piUser && likesForComment.some((like: any) => like.user_id === piUser.id),
       };
     });
 
@@ -675,22 +692,47 @@ export default function App() {
     showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
   }
 
-  function toggleCommentLike(postId: string | number, commentId: string | number) {
+  async function toggleCommentLike(postId: string | number, commentId: string | number) {
     const comment = (commentsByPost[postId] || []).find((item) => item.id === commentId);
+    if (!comment) return;
+
+    if (!piUser) {
+      showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first.");
+      return;
+    }
+    if (typeof commentId !== "string") {
+      showMessage(language === "ar" ? "لا يمكن حفظ إعجاب هذا التعليق." : "This comment cannot be liked yet.");
+      return;
+    }
+
+    const isAdding = !comment.liked;
+    const action = isAdding
+      ? supabase.from("comment_likes").insert({ comment_id: commentId, user_id: piUser.id })
+      : supabase.from("comment_likes").delete().eq("comment_id", commentId).eq("user_id", piUser.id);
+    const { error } = await action;
+
+    if (error) {
+      console.error("LIVORA comment like save failed:", {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+      });
+      showMessage(language === "ar" ? "تعذر حفظ إعجاب التعليق. حاول مرة أخرى." : "Could not save comment like. Please try again.");
+      return;
+    }
 
     setCommentsByPost((current) => ({
       ...current,
-      [postId]: (current[postId] || []).map((item) => {
-        if (item.id !== commentId) return item;
-        return {
-          ...item,
-          liked: !item.liked,
-          likes: Math.max(0, item.likes + (item.liked ? -1 : 1)),
-        };
-      }),
+      [postId]: (current[postId] || []).map((item) => item.id === commentId
+        ? {
+            ...item,
+            liked: isAdding,
+            likes: Math.max(0, item.likes + (isAdding ? 1 : -1)),
+          }
+        : item),
     }));
 
-    if (comment && !comment.liked) {
+    if (isAdding) {
       addNotification(
         "commentLike",
         language === "ar" ? "إعجاب بتعليق" : "Comment liked",
