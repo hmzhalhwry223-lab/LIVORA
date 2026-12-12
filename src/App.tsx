@@ -2044,26 +2044,14 @@ export default function App() {
           ) : (
             <>
               {activePage === "home" && (
-                <section className="stories-section">
-                  <div className="section-heading">
-                    <div><span className="section-kicker">DISCOVER</span><h3>{t[12]}</h3></div>
-                    <span className="live-indicator"><i />LIVE COMMUNITY</span>
+                <section className="stories-section community-welcome">
+                  <div className="community-welcome-icon"><Sparkles size={23}/></div>
+                  <div className="community-welcome-copy">
+                    <span className="section-kicker">LIVORA COMMUNITY</span>
+                    <h3>{language === "ar" ? "مساحتك لمشاركة الأفكار واللحظات" : "A space to share ideas and moments"}</h3>
+                    <p>{language === "ar" ? "اكتشف ما ينشره الأعضاء، وشاركهم لحظاتك وأفكارك." : "Discover what members share and add your voice to the community."}</p>
                   </div>
-
-                  <div className="stories-row">
-                    {[
-                      { letter: "L", name: "LIVORA" },
-                      { letter: "A", name: "Alex" },
-                      { letter: "M", name: "Maya" },
-                      { letter: "S", name: "Sam" },
-                      { letter: "Y", name: "You" },
-                    ].map((story, index) => (
-                      <button className="story" key={story.name} onClick={() => changePage("explore")} type="button">
-                        <span className={`story-ring story-${index}`}><span>{story.letter}</span></span>
-                        <small>{story.name}</small>
-                      </button>
-                    ))}
-                  </div>
+                  <div className="community-welcome-mark">L</div>
                 </section>
               )}
 
