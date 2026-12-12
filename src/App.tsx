@@ -55,97 +55,82 @@ const languages: { code: Language; name: string }[] = [
 
 const translations: Record<Language, string[]> = {
   ar: [
-    "الرئيسية", "استكشاف", "الرسائل", "الإشعارات",
-    "الملف الشخصي", "إنشاء منشور", "آخر المنشورات",
-    "اكتب شيئاً يستحق المشاركة...", "نشر الآن",
-    "إعجاب", "تعليق", "مشاركة", "قصص المجتمع",
-    "بحث في LIVORA", "مجتمع LIVORA",
-    "عالمك، مجتمعك، مساحتك.",
-    "تواصل وشارك لحظاتك مع العالم.",
-    "المواضيع الرائجة", "عن LIVORA",
-    "لا توجد منشورات مطابقة للبحث.",
-    "الإعدادات", "حفظ المنشور", "اكتب أول منشور لك!",
-    "مرحباً بك في مجتمع LIVORA",
+    "الرئيسية", "استكشاف", "الرسائل", "الإشعارات", "الملف الشخصي",
+    "إنشاء منشور", "آخر المنشورات", "اكتب شيئاً يستحق المشاركة...",
+    "نشر الآن", "إعجاب", "تعليق", "مشاركة", "قصص المجتمع",
+    "بحث في LIVORA", "مجتمع LIVORA", "عالمك، مجتمعك، مساحتك.",
+    "تواصل وشارك لحظاتك مع العالم.", "المواضيع الرائجة", "عن LIVORA",
+    "لا توجد منشورات مطابقة للبحث.", "الإعدادات", "حفظ المنشور",
+    "اكتب أول منشور لك!", "مرحباً بك في مجتمع LIVORA",
   ],
   en: [
-    "Home", "Explore", "Messages", "Notifications",
-    "Profile", "Create post", "Latest posts",
-    "Write something worth sharing...", "Publish now",
-    "Like", "Comment", "Share", "Community stories",
-    "Search LIVORA", "LIVORA Community",
-    "Your world. Your community. Your space.",
-    "Connect and share your moments with the world.",
-    "Trending topics", "About LIVORA", "No matching posts.",
-    "Settings", "Save post", "Write your first post!",
-    "Welcome to LIVORA",
+    "Home", "Explore", "Messages", "Notifications", "Profile",
+    "Create post", "Latest posts", "Write something worth sharing...",
+    "Publish now", "Like", "Comment", "Share", "Community stories",
+    "Search LIVORA", "LIVORA Community", "Your world. Your community. Your space.",
+    "Connect and share your moments with the world.", "Trending topics",
+    "About LIVORA", "No matching posts.", "Settings", "Save post",
+    "Write your first post!", "Welcome to LIVORA",
   ],
   es: [
-    "Inicio", "Explorar", "Mensajes", "Notificaciones",
-    "Perfil", "Crear publicación", "Últimas publicaciones",
-    "Escribe algo para compartir...", "Publicar", "Me gusta",
-    "Comentar", "Compartir", "Historias", "Buscar LIVORA",
-    "Comunidad LIVORA", "Tu mundo. Tu comunidad. Tu espacio.",
-    "Conecta y comparte con el mundo.", "Tendencias",
-    "Acerca de LIVORA", "No hay publicaciones.",
-    "Configuración", "Guardar publicación",
+    "Inicio", "Explorar", "Mensajes", "Notificaciones", "Perfil",
+    "Crear publicación", "Últimas publicaciones", "Escribe algo para compartir...",
+    "Publicar", "Me gusta", "Comentar", "Compartir", "Historias",
+    "Buscar LIVORA", "Comunidad LIVORA", "Tu mundo. Tu comunidad. Tu espacio.",
+    "Conecta y comparte con el mundo.", "Tendencias", "Acerca de LIVORA",
+    "No hay publicaciones.", "Configuración", "Guardar",
     "¡Escribe tu primera publicación!", "Bienvenido a LIVORA",
   ],
   fr: [
-    "Accueil", "Explorer", "Messages", "Notifications",
-    "Profil", "Créer un post", "Publications récentes",
-    "Écrivez quelque chose...", "Publier", "J'aime",
-    "Commenter", "Partager", "Stories", "Rechercher",
-    "Communauté LIVORA", "Votre monde. Votre communauté.",
+    "Accueil", "Explorer", "Messages", "Notifications", "Profil",
+    "Créer un post", "Publications récentes", "Écrivez quelque chose...",
+    "Publier", "J'aime", "Commenter", "Partager", "Stories",
+    "Rechercher", "Communauté LIVORA", "Votre monde. Votre communauté.",
     "Connectez-vous avec le monde.", "Tendances", "À propos",
     "Aucun résultat.", "Paramètres", "Enregistrer",
     "Écrivez votre premier post !", "Bienvenue sur LIVORA",
   ],
   zh: [
-    "首页", "发现", "消息", "通知", "个人资料",
-    "创建帖子", "最新动态", "分享你的想法...", "发布",
-    "点赞", "评论", "分享", "社区故事", "搜索 LIVORA",
-    "LIVORA 社区", "你的世界，你的社区。",
-    "与世界分享你的时刻。", "热门话题", "关于",
-    "没有相关帖子。", "设置", "收藏",
+    "首页", "发现", "消息", "通知", "个人资料", "创建帖子",
+    "最新动态", "分享你的想法...", "发布", "点赞", "评论",
+    "分享", "社区故事", "搜索 LIVORA", "LIVORA 社区",
+    "你的世界，你的社区。", "与世界分享你的时刻。", "热门话题",
+    "关于", "没有相关帖子。", "设置", "收藏",
     "发布你的第一篇帖子！", "欢迎来到 LIVORA",
   ],
   ja: [
     "ホーム", "探す", "メッセージ", "通知", "プロフィール",
     "投稿を作成", "最新の投稿", "何か共有しましょう...",
     "投稿する", "いいね", "コメント", "共有", "ストーリー",
-    "検索", "LIVORAコミュニティ",
-    "あなたの世界、あなたのコミュニティ。",
-    "世界とつながり、共有しましょう。", "トレンド",
-    "について", "投稿がありません。", "設定", "保存",
+    "検索", "LIVORAコミュニティ", "あなたの世界、あなたのコミュニティ。",
+    "世界とつながり、共有しましょう。", "トレンド", "について",
+    "投稿がありません。", "設定", "保存",
     "最初の投稿を作成しましょう！", "LIVORAへようこそ",
   ],
   pt: [
-    "Início", "Explorar", "Mensagens", "Notificações",
-    "Perfil", "Criar publicação", "Publicações recentes",
-    "Escreva algo...", "Publicar", "Curtir", "Comentar",
-    "Compartilhar", "Stories", "Pesquisar", "Comunidade LIVORA",
-    "Seu mundo, sua comunidade.", "Conecte-se e compartilhe.",
-    "Tendências", "Sobre", "Nenhuma publicação.",
-    "Configurações", "Salvar", "Crie sua primeira publicação!",
-    "Bem-vindo ao LIVORA",
+    "Início", "Explorar", "Mensagens", "Notificações", "Perfil",
+    "Criar publicação", "Publicações recentes", "Escreva algo...",
+    "Publicar", "Curtir", "Comentar", "Compartilhar", "Stories",
+    "Pesquisar", "Comunidade LIVORA", "Seu mundo, sua comunidade.",
+    "Conecte-se e compartilhe.", "Tendências", "Sobre",
+    "Nenhuma publicação.", "Configurações", "Salvar",
+    "Crie sua primeira publicação!", "Bem-vindo ao LIVORA",
   ],
   ko: [
-    "홈", "탐색", "메시지", "알림", "프로필",
-    "게시물 작성", "최신 게시물", "무엇이든 공유하세요...",
-    "게시하기", "좋아요", "댓글", "공유", "스토리",
-    "검색", "LIVORA 커뮤니티", "당신의 세계, 당신의 커뮤니티.",
-    "세상과 연결하고 공유하세요.", "인기 주제", "소개",
-    "게시물이 없습니다.", "설정", "저장",
+    "홈", "탐색", "메시지", "알림", "프로필", "게시물 작성",
+    "최신 게시물", "무엇이든 공유하세요...", "게시하기", "좋아요",
+    "댓글", "공유", "스토리", "검색", "LIVORA 커뮤니티",
+    "당신의 세계, 당신의 커뮤니티.", "세상과 연결하고 공유하세요.",
+    "인기 주제", "소개", "게시물이 없습니다.", "설정", "저장",
     "첫 게시물을 작성하세요!", "LIVORA에 오신 것을 환영합니다",
   ],
   tr: [
-    "Ana Sayfa", "Keşfet", "Mesajlar", "Bildirimler",
-    "Profil", "Gönderi oluştur", "Son gönderiler",
-    "Bir şeyler paylaş...", "Yayınla", "Beğen", "Yorum",
-    "Paylaş", "Hikayeler", "Ara", "LIVORA Topluluğu",
-    "Dünyan, topluluğun, alanın.",
-    "Dünya ile bağlantı kur ve paylaş.", "Trendler",
-    "Hakkında", "Gönderi bulunamadı.", "Ayarlar", "Kaydet",
+    "Ana Sayfa", "Keşfet", "Mesajlar", "Bildirimler", "Profil",
+    "Gönderi oluştur", "Son gönderiler", "Bir şeyler paylaş...",
+    "Yayınla", "Beğen", "Yorum", "Paylaş", "Hikayeler",
+    "Ara", "LIVORA Topluluğu", "Dünyan, topluluğun, alanın.",
+    "Dünya ile bağlantı kur ve paylaş.", "Trendler", "Hakkında",
+    "Gönderi bulunamadı.", "Ayarlar", "Kaydet",
     "İlk gönderini oluştur!", "LIVORA'ya hoş geldin",
   ],
 };
@@ -190,12 +175,11 @@ export default function App() {
   const [activeCommentPost, setActiveCommentPost] = useState<number | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<number, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<number, string>>({});
-
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const unreadCount = notifications.filter((item) => !item.read).length;
 
   const t = translations[language];
   const rtl = language === "ar";
+  const unreadCount = notifications.filter((item) => !item.read).length;
 
   const navigation = [
     { id: "home", icon: House, label: t[0] },
@@ -213,18 +197,13 @@ export default function App() {
     );
   }, [posts, search]);
 
-  const selectedCommentPost = posts.find(
-    (post) => post.id === activeCommentPost
-  );
+  const selectedCommentPost = posts.find((post) => post.id === activeCommentPost);
 
   function changePage(page: string) {
     setActivePage(page);
     setMobileMenu(false);
-
     if (page === "notifications") {
-      setNotifications((current) =>
-        current.map((item) => ({ ...item, read: true }))
-      );
+      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
     }
   }
 
@@ -239,7 +218,7 @@ export default function App() {
     message: string,
     postId: number
   ) {
-    const item: NotificationItem = {
+    setNotifications((current) => [{
       id: Date.now() + Math.floor(Math.random() * 1000),
       type,
       title,
@@ -247,31 +226,27 @@ export default function App() {
       postId,
       createdAt: language === "ar" ? "الآن" : "Now",
       read: false,
-    };
-
-    setNotifications((current) => [item, ...current]);
+    }, ...current]);
   }
 
   function togglePost(id: number, field: "liked" | "saved") {
     const post = posts.find((item) => item.id === id);
 
-    setPosts((current) =>
-      current.map((item) => {
-        if (item.id !== id) return item;
-        return {
-          ...item,
-          [field]: !item[field],
-          ...(field === "liked"
-            ? { likes: item.likes + (item.liked ? -1 : 1) }
-            : {}),
-        };
-      })
-    );
+    setPosts((current) => current.map((item) => {
+      if (item.id !== id) return item;
+      return {
+        ...item,
+        [field]: !item[field],
+        ...(field === "liked"
+          ? { likes: item.likes + (item.liked ? -1 : 1) }
+          : {}),
+      };
+    }));
 
     if (field === "liked" && post && !post.liked) {
       addNotification(
         "like",
-        language === "ar" ? "تفاعل جديد" : "New activity",
+        language === "ar" ? "إعجاب بمنشور" : "Post liked",
         language === "ar"
           ? `سجّلت إعجابك بمنشور ${post.name}`
           : `You liked a post by ${post.name}`,
@@ -306,7 +281,6 @@ export default function App() {
 
   function addComment() {
     if (activeCommentPost === null) return;
-
     const content = (commentDrafts[activeCommentPost] || "").trim();
     if (!content) return;
 
@@ -321,49 +295,37 @@ export default function App() {
 
     setCommentsByPost((current) => ({
       ...current,
-      [activeCommentPost]: [
-        ...(current[activeCommentPost] || []),
-        newComment,
-      ],
+      [activeCommentPost]: [...(current[activeCommentPost] || []), newComment],
     }));
 
     const post = posts.find((item) => item.id === activeCommentPost);
 
-    setPosts((current) =>
-      current.map((item) =>
-        item.id === activeCommentPost
-          ? { ...item, comments: item.comments + 1 }
-          : item
-      )
-    );
+    setPosts((current) => current.map((item) =>
+      item.id === activeCommentPost
+        ? { ...item, comments: item.comments + 1 }
+        : item
+    ));
 
     addNotification(
       "comment",
-      language === "ar" ? "تمت إضافة تعليق" : "Comment added",
+      language === "ar" ? "تعليق جديد" : "New comment",
       language === "ar"
         ? `أضفت تعليقاً على منشور ${post?.name || "LIVORA"}`
         : `You commented on a post by ${post?.name || "LIVORA"}`,
       activeCommentPost
     );
 
-    setCommentDrafts((current) => ({
-      ...current,
-      [activeCommentPost]: "",
-    }));
-
+    setCommentDrafts((current) => ({ ...current, [activeCommentPost]: "" }));
     showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
   }
 
   function toggleCommentLike(postId: number, commentId: number) {
-    const comment = (commentsByPost[postId] || []).find(
-      (item) => item.id === commentId
-    );
+    const comment = (commentsByPost[postId] || []).find((item) => item.id === commentId);
 
     setCommentsByPost((current) => ({
       ...current,
       [postId]: (current[postId] || []).map((item) => {
         if (item.id !== commentId) return item;
-
         return {
           ...item,
           liked: !item.liked,
@@ -376,18 +338,14 @@ export default function App() {
       addNotification(
         "commentLike",
         language === "ar" ? "إعجاب بتعليق" : "Comment liked",
-        language === "ar"
-          ? "سجّلت إعجابك بأحد التعليقات"
-          : "You liked a comment",
+        language === "ar" ? "سجّلت إعجابك بأحد التعليقات" : "You liked a comment",
         postId
       );
     }
   }
 
   function markAllNotificationsRead() {
-    setNotifications((current) =>
-      current.map((item) => ({ ...item, read: true }))
-    );
+    setNotifications((current) => current.map((item) => ({ ...item, read: true })));
     showMessage(language === "ar" ? "تم تحديد الكل كمقروء" : "All marked as read");
   }
 
@@ -397,13 +355,9 @@ export default function App() {
   }
 
   function openNotification(item: NotificationItem) {
-    setNotifications((current) =>
-      current.map((notification) =>
-        notification.id === item.id
-          ? { ...notification, read: true }
-          : notification
-      )
-    );
+    setNotifications((current) => current.map((notification) =>
+      notification.id === item.id ? { ...notification, read: true } : notification
+    ));
 
     if (item.type === "comment" || item.type === "commentLike") {
       setActiveCommentPost(item.postId);
@@ -427,8 +381,249 @@ export default function App() {
     }
   }
 
+  const notificationLabels = {
+    like: language === "ar" ? "إعجاب" : "Like",
+    comment: language === "ar" ? "تعليق" : "Comment",
+    commentLike: language === "ar" ? "إعجاب بتعليق" : "Comment like",
+  };
+
   return (
     <div className="app" dir={rtl ? "rtl" : "ltr"} lang={language}>
+      <style>{`
+        .notifications-page {
+          width: 100%;
+          max-width: 760px;
+          margin: 0 auto;
+          padding: 18px 0 45px;
+        }
+        .notifications-heading {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 15px;
+          margin-bottom: 25px;
+        }
+        .notifications-heading h2 {
+          margin: 8px 0 5px;
+          font-size: clamp(25px, 5vw, 32px);
+          font-weight: 800;
+          letter-spacing: -0.5px;
+        }
+        .notifications-heading p {
+          margin: 0;
+          color: #91a99a;
+          font-size: 13px;
+        }
+        .notification-tools {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .notification-tools button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          min-height: 39px;
+          padding: 0 12px;
+          border: 1px solid rgba(91,220,157,.18);
+          border-radius: 11px;
+          background: #0d1c14;
+          color: #b9d9c6;
+          font-family: inherit;
+          font-size: 12px;
+          cursor: pointer;
+          transition: .2s ease;
+        }
+        .notification-tools button:hover:not(:disabled) {
+          background: rgba(56,217,149,.13);
+          border-color: rgba(56,217,149,.5);
+          color: #54e6a5;
+        }
+        .notification-tools button:disabled {
+          opacity: .35;
+          cursor: not-allowed;
+        }
+        .notifications-list {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+        }
+        .notification-item {
+          width: 100%;
+          min-height: 88px;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 16px;
+          border: 1px solid rgba(140,190,160,.10);
+          border-radius: 17px;
+          background: linear-gradient(115deg,#102219,#09150f);
+          color: #effff5;
+          text-align: start;
+          cursor: pointer;
+          transition: .2s ease;
+        }
+        .notification-item:hover {
+          transform: translateY(-2px);
+          border-color: rgba(56,217,149,.35);
+          background: linear-gradient(115deg,#153222,#0b1c12);
+        }
+        .notification-unread {
+          border-color: rgba(56,217,149,.30);
+          background: linear-gradient(115deg,#153522,#0a1a11);
+        }
+        .notification-icon {
+          width: 49px;
+          height: 49px;
+          flex: 0 0 49px;
+          display: grid;
+          place-items: center;
+          border-radius: 15px;
+          background: rgba(56,217,149,.12);
+          color: #49e3a0;
+        }
+        .notification-like,.notification-commentLike {
+          background: rgba(255,94,133,.12);
+          color: #ff7395;
+        }
+        .notification-comment {
+          background: rgba(56,217,149,.12);
+          color: #49e3a0;
+        }
+        .notification-content {
+          min-width: 0;
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 5px;
+        }
+        .notification-content strong {
+          color: #f3fff7;
+          font-size: 14px;
+          font-weight: 750;
+        }
+        .notification-content > span {
+          color: #b6c9bd;
+          font-size: 13px;
+          line-height: 1.7;
+          overflow-wrap: anywhere;
+        }
+        .notification-content small {
+          color: #789486;
+          font-size: 11px;
+          margin-top: 2px;
+        }
+        .notification-type {
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          margin-top: 2px;
+          color: #7fa38e;
+          font-size: 10px;
+        }
+        .unread-indicator {
+          width: 9px;
+          height: 9px;
+          flex: 0 0 9px;
+          border-radius: 50%;
+          background: #42e49c;
+          box-shadow: 0 0 12px rgba(66,228,156,.55);
+        }
+        .read-check {
+          flex: 0 0 auto;
+          color: #587565;
+        }
+        .notifications-empty {
+          min-height: 300px;
+          margin-top: 20px;
+          border: 1px dashed rgba(91,220,157,.2);
+          border-radius: 20px;
+          background: rgba(9,24,16,.55);
+          padding: 30px 20px;
+        }
+        .notifications-empty .empty-icon {
+          width: 64px;
+          height: 64px;
+          display: grid;
+          place-items: center;
+          margin-bottom: 12px;
+          border-radius: 20px;
+          background: rgba(56,217,149,.1);
+          color: #48dfa0;
+        }
+        .notification-count {
+          position: absolute;
+          top: -5px;
+          right: -5px;
+          min-width: 19px;
+          height: 19px;
+          padding: 0 5px;
+          display: grid;
+          place-items: center;
+          border: 2px solid #07130e;
+          border-radius: 20px;
+          background: #42e49c;
+          color: #042113;
+          font-size: 10px;
+          font-weight: 900;
+        }
+        .notification-button { position: relative; }
+        .nav-notification-count {
+          margin-inline-start: auto;
+          min-width: 20px;
+          height: 20px;
+          padding: 0 5px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 20px;
+          background: #38d995;
+          color: #042113;
+          font-size: 11px;
+          font-weight: 800;
+        }
+        .mobile-nav-icon { position: relative; display: inline-flex; }
+        .mobile-notification-dot {
+          position: absolute;
+          top: -3px;
+          right: -5px;
+          width: 8px;
+          height: 8px;
+          border: 1px solid #07130e;
+          border-radius: 50%;
+          background: #42e49c;
+        }
+        @media(max-width:600px) {
+          .notifications-page { padding: 14px 0 35px; }
+          .notifications-heading { align-items: flex-start; margin-bottom: 20px; }
+          .notifications-heading h2 { font-size: 25px; }
+          .notification-tools {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+          }
+          .notification-tools button { min-height: 40px; }
+          .notifications-list { gap: 10px; }
+          .notification-item {
+            min-height: 82px;
+            gap: 11px;
+            padding: 13px 11px;
+            border-radius: 15px;
+          }
+          .notification-icon {
+            width: 43px;
+            height: 43px;
+            flex-basis: 43px;
+            border-radius: 13px;
+          }
+          .notification-content strong { font-size: 13px; }
+          .notification-content > span { font-size: 12px; }
+        }
+      `}</style>
+
       <header className="topbar">
         <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu((open) => !open)} aria-label="Menu" type="button">
           <Menu size={21} />
@@ -474,9 +669,6 @@ export default function App() {
               <button key={item.id} type="button" onClick={() => changePage(item.id)}>
                 <Icon size={20} />
                 {item.label}
-                {item.id === "notifications" && unreadCount > 0 && (
-                  <span className="notification-count">{unreadCount}</span>
-                )}
               </button>
             );
           })}
@@ -514,7 +706,76 @@ export default function App() {
         </aside>
 
         <main className="main-content">
-          {activePage !== "notifications" && (
+          {activePage === "notifications" ? (
+            <section className="notifications-page">
+              <div className="notifications-heading">
+                <div>
+                  <span className="section-kicker">LIVORA ACTIVITY</span>
+                  <h2>{t[3]}</h2>
+                  <p>
+                    {language === "ar"
+                      ? `${unreadCount} إشعار غير مقروء`
+                      : `${unreadCount} unread notifications`}
+                  </p>
+                </div>
+
+                <div className="notification-tools">
+                  <button type="button" onClick={markAllNotificationsRead} disabled={notifications.length === 0 || unreadCount === 0}>
+                    <CheckCheck size={17} />
+                    <span>{language === "ar" ? "قراءة الكل" : "Read all"}</span>
+                  </button>
+                  <button type="button" onClick={clearNotifications} disabled={notifications.length === 0}>
+                    <Trash2 size={17} />
+                    <span>{language === "ar" ? "مسح الكل" : "Clear all"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {notifications.length === 0 ? (
+                <div className="empty-state notifications-empty">
+                  <div className="empty-icon"><Bell size={28} /></div>
+                  <h3>{language === "ar" ? "لا توجد إشعارات حتى الآن" : "No notifications yet"}</h3>
+                  <p>
+                    {language === "ar"
+                      ? "ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA."
+                      : "Your LIVORA activity updates will appear here."}
+                  </p>
+                </div>
+              ) : (
+                <div className="notifications-list">
+                  {notifications.map((item) => {
+                    const Icon = item.type === "comment" ? MessageCircle : Heart;
+
+                    return (
+                      <button
+                        className={`notification-item ${item.read ? "notification-read" : "notification-unread"}`}
+                        key={item.id}
+                        type="button"
+                        onClick={() => openNotification(item)}
+                      >
+                        <span className={`notification-icon notification-${item.type}`}>
+                          <Icon size={22} />
+                        </span>
+
+                        <span className="notification-content">
+                          <strong>{item.title}</strong>
+                          <span>{item.message}</span>
+                          <small>{item.createdAt}</small>
+                          <span className="notification-type">
+                            {notificationLabels[item.type]}
+                          </span>
+                        </span>
+
+                        {!item.read
+                          ? <span className="unread-indicator" />
+                          : <Check size={17} className="read-check" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          ) : (
             <>
               <section className="welcome-card">
                 <div className="welcome-copy">
@@ -551,169 +812,81 @@ export default function App() {
                   ))}
                 </div>
               </section>
-            </>
-          )}
 
-          {activePage === "notifications" ? (
-            <section className="notifications-page">
-              <div className="notifications-heading">
-                <div>
-                  <span className="section-kicker">LIVORA ACTIVITY</span>
-                  <h2>{t[3]}</h2>
-                  <p>
-                    {language === "ar"
-                      ? `${unreadCount} إشعار غير مقروء`
-                      : `${unreadCount} unread notifications`}
-                  </p>
-                </div>
+              {activePage === "home" || activePage === "explore" ? (
+                <>
+                  <section className="feed-heading">
+                    <div>
+                      <span className="section-kicker">YOUR COMMUNITY</span>
+                      <h2>{t[6]}</h2>
+                      <p>{t[16]}</p>
+                    </div>
+                    <button className="primary-button" onClick={() => setShowCreate(true)} type="button">
+                      <Plus size={19} />{t[5]}
+                    </button>
+                  </section>
 
-                <div className="notification-tools">
-                  <button
-                    type="button"
-                    onClick={markAllNotificationsRead}
-                    disabled={notifications.length === 0 || unreadCount === 0}
-                    title={language === "ar" ? "تحديد الكل كمقروء" : "Mark all as read"}
-                  >
-                    <CheckCheck size={18} />
-                    <span>{language === "ar" ? "قراءة الكل" : "Read all"}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={clearNotifications}
-                    disabled={notifications.length === 0}
-                    title={language === "ar" ? "مسح الإشعارات" : "Clear notifications"}
-                  >
-                    <Trash2 size={18} />
-                    <span>{language === "ar" ? "مسح الكل" : "Clear all"}</span>
-                  </button>
-                </div>
-              </div>
-
-              {notifications.length === 0 ? (
-                <div className="empty-state notifications-empty">
-                  <div className="empty-icon"><Bell size={28} /></div>
-                  <h3>{language === "ar" ? "لا توجد إشعارات حتى الآن" : "No notifications yet"}</h3>
-                  <p>
-                    {language === "ar"
-                      ? "ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA."
-                      : "Your LIVORA activity updates will appear here."}
-                  </p>
-                </div>
-              ) : (
-                <div className="notifications-list">
-                  {notifications.map((item) => {
-                    const Icon =
-                      item.type === "like"
-                        ? Heart
-                        : item.type === "comment"
-                          ? MessageCircle
-                          : Heart;
-
-                    return (
-                      <button
-                        className={`notification-item ${item.read ? "notification-read" : "notification-unread"}`}
-                        key={item.id}
-                        type="button"
-                        onClick={() => openNotification(item)}
-                      >
-                        <span className={`notification-icon notification-${item.type}`}>
-                          <Icon size={21} />
-                        </span>
-
-                        <span className="notification-content">
-                          <strong>{item.title}</strong>
-                          <span>{item.message}</span>
-                          <small>{item.createdAt}</small>
-                        </span>
-
-                        {!item.read && <span className="unread-indicator" />}
-                        {item.read && <Check size={17} className="read-check" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          ) : activePage === "home" || activePage === "explore" ? (
-            <>
-              <section className="feed-heading">
-                <div>
-                  <span className="section-kicker">YOUR COMMUNITY</span>
-                  <h2>{t[6]}</h2>
-                  <p>{t[16]}</p>
-                </div>
-                <button className="primary-button" onClick={() => setShowCreate(true)} type="button">
-                  <Plus size={19} />{t[5]}
-                </button>
-              </section>
-
-              <section className="feed">
-                {filteredPosts.map((post) => (
-                  <article className="post-card" key={post.id}>
-                    <div className="post-header">
-                      <div className="post-user">
-                        <div className="post-avatar">{post.avatar}</div>
-                        <div className="post-user-info">
-                          <strong>{post.name}</strong>
-                          <small>{post.handle} <span>·</span> {post.time}</small>
+                  <section className="feed">
+                    {filteredPosts.map((post) => (
+                      <article className="post-card" key={post.id}>
+                        <div className="post-header">
+                          <div className="post-user">
+                            <div className="post-avatar">{post.avatar}</div>
+                            <div className="post-user-info">
+                              <strong>{post.name}</strong>
+                              <small>{post.handle} <span>·</span> {post.time}</small>
+                            </div>
+                          </div>
+                          <button className="icon-button more-button" type="button" aria-label="More">
+                            <MoreHorizontal size={21} />
+                          </button>
                         </div>
-                      </div>
-                      <button className="icon-button more-button" type="button" aria-label="More">
-                        <MoreHorizontal size={21} />
-                      </button>
-                    </div>
 
-                    <p className="post-text">{post.text}</p>
+                        <p className="post-text">{post.text}</p>
 
-                    <div className="post-stats">
-                      <span>{post.likes.toLocaleString()} ♥</span>
-                      <button type="button" onClick={() => setActiveCommentPost(post.id)}>
-                        {post.comments} {t[10]}
-                      </button>
-                    </div>
+                        <div className="post-stats">
+                          <span>{post.likes.toLocaleString()} ♥</span>
+                          <button type="button" onClick={() => setActiveCommentPost(post.id)}>
+                            {post.comments} {t[10]}
+                          </button>
+                        </div>
 
-                    <div className="post-actions">
-                      <button className={post.liked ? "liked" : ""} onClick={() => togglePost(post.id, "liked")} type="button">
-                        <Heart size={19} fill={post.liked ? "currentColor" : "none"} />
-                        <span>{t[9]}</span>
-                      </button>
+                        <div className="post-actions">
+                          <button className={post.liked ? "liked" : ""} onClick={() => togglePost(post.id, "liked")} type="button">
+                            <Heart size={19} fill={post.liked ? "currentColor" : "none"} />
+                            <span>{t[9]}</span>
+                          </button>
+                          <button onClick={() => setActiveCommentPost(post.id)} type="button">
+                            <MessageCircle size={19} />
+                            <span>{t[10]}</span>
+                          </button>
+                          <button onClick={() => void sharePost(post.text)} type="button">
+                            <Send size={19} />
+                            <span>{t[11]}</span>
+                          </button>
+                          <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
+                            <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
+                          </button>
+                        </div>
+                      </article>
+                    ))}
 
-                      <button onClick={() => setActiveCommentPost(post.id)} type="button">
-                        <MessageCircle size={19} />
-                        <span>{t[10]}</span>
-                      </button>
-
-                      <button onClick={() => void sharePost(post.text)} type="button">
-                        <Send size={19} />
-                        <span>{t[11]}</span>
-                      </button>
-
-                      <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
-                        <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
-                      </button>
-                    </div>
-                  </article>
-                ))}
-
-                {filteredPosts.length === 0 && (
-                  <div className="empty-state"><Search size={30} /><h3>{t[19]}</h3></div>
-                )}
-
-                {posts.length === 0 && (
-                  <div className="empty-state"><Sparkles size={30} /><h3>{t[22]}</h3></div>
-                )}
-              </section>
+                    {filteredPosts.length === 0 && (
+                      <div className="empty-state"><Search size={30} /><h3>{t[19]}</h3></div>
+                    )}
+                  </section>
+                </>
+              ) : (
+                <section className="empty-state page-empty">
+                  <div className="empty-icon"><Sparkles size={27} /></div>
+                  <h3>{navigation.find((item) => item.id === activePage)?.label}</h3>
+                  <p>{language === "ar" ? "هذه الصفحة قيد التطوير. سنضيف وظائفها الحقيقية ونختبرها قبل الإطلاق." : "This page is under development. Its features will be built and tested before launch."}</p>
+                  <button className="primary-button" type="button" onClick={() => changePage("home")}>
+                    <House size={18} />{t[0]}
+                  </button>
+                </section>
+              )}
             </>
-          ) : (
-            <section className="empty-state page-empty">
-              <div className="empty-icon"><Sparkles size={27} /></div>
-              <h3>{navigation.find((item) => item.id === activePage)?.label}</h3>
-              <p>{language === "ar" ? "هذه الصفحة قيد التطوير. سنضيف وظائفها الحقيقية ونختبرها قبل الإطلاق." : "This page is under development. Its features will be built and tested before launch."}</p>
-              <button className="primary-button" type="button" onClick={() => changePage("home")}>
-                <House size={18} />{t[0]}
-              </button>
-            </section>
           )}
         </main>
 
@@ -758,9 +931,7 @@ export default function App() {
             <button key={item.id} className={activePage === item.id ? "mobile-selected" : ""} onClick={() => changePage(item.id)} type="button">
               <span className="mobile-nav-icon">
                 <Icon size={21} />
-                {item.id === "notifications" && unreadCount > 0 && (
-                  <i className="mobile-notification-dot" />
-                )}
+                {item.id === "notifications" && unreadCount > 0 && <i className="mobile-notification-dot" />}
               </span>
               <small>{item.label}</small>
             </button>
@@ -873,12 +1044,7 @@ export default function App() {
               </div>
             </div>
 
-            <div style={{
-              flex: 1,
-              minHeight: 0,
-              overflowY: "auto",
-              padding: "18px",
-            }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "18px" }}>
               {(commentsByPost[activeCommentPost] || []).length === 0 ? (
                 <div style={{
                   height: "100%",
@@ -904,24 +1070,19 @@ export default function App() {
                   {(commentsByPost[activeCommentPost] || []).map((comment) => (
                     <div key={comment.id} style={{ display: "flex", alignItems: "flex-start", gap: "11px" }}>
                       <div className="post-avatar" style={{ flexShrink: 0 }}>L</div>
-
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
                           <strong style={{ fontSize: "13px" }}>{comment.author}</strong>
                           <small style={{ color: "#80968a" }}>{comment.time}</small>
                         </div>
-
                         <p style={{
                           margin: "5px 0 0",
                           lineHeight: 1.65,
                           color: "#e0ebe4",
                           overflowWrap: "anywhere",
                           fontSize: "14px",
-                        }}>
-                          {comment.text}
-                        </p>
+                        }}>{comment.text}</p>
                       </div>
-
                       <button
                         type="button"
                         onClick={() => toggleCommentLike(activeCommentPost, comment.id)}
@@ -942,10 +1103,7 @@ export default function App() {
                           cursor: "pointer",
                         }}
                       >
-                        <Heart
-                          size={19}
-                          fill={comment.liked ? "currentColor" : "none"}
-                        />
+                        <Heart size={19} fill={comment.liked ? "currentColor" : "none"} />
                         <span style={{ fontSize: "11px" }}>{comment.likes}</span>
                       </button>
                     </div>
@@ -969,16 +1127,13 @@ export default function App() {
               }}
             >
               <div className="post-avatar" style={{ flexShrink: 0 }}>Y</div>
-
               <input
                 autoFocus
                 value={commentDrafts[activeCommentPost] || ""}
-                onChange={(event) =>
-                  setCommentDrafts((current) => ({
-                    ...current,
-                    [activeCommentPost]: event.target.value,
-                  }))
-                }
+                onChange={(event) => setCommentDrafts((current) => ({
+                  ...current,
+                  [activeCommentPost]: event.target.value,
+                }))}
                 placeholder={language === "ar" ? "أضف تعليقاً..." : "Add a comment..."}
                 aria-label={language === "ar" ? "أضف تعليقاً" : "Add a comment"}
                 style={{
@@ -994,7 +1149,6 @@ export default function App() {
                   fontSize: "14px",
                 }}
               />
-
               <button
                 type="submit"
                 disabled={!(commentDrafts[activeCommentPost] || "").trim()}
