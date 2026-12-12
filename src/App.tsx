@@ -199,6 +199,7 @@ export default function App() {
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [piLoginLoading, setPiLoginLoading] = useState(false);
   const [authReady, setAuthReady] = useState(false);
+  const [publishing, setPublishing] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -472,42 +473,82 @@ export default function App() {
 
   async function publishPost() {
     const content = draft.trim();
-    if (!content) return;
-    if (!piUser) {
-      showMessage(language === "ar" ? "سجّل الدخول عبر Pi قبل النشر." : "Sign in with Pi before posting.");
-      return;
+    if (!content || publishing) return;
+
+    setPublishing(true);
+    try {
+      // Always use the current persisted Supabase session, not only React state.
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const session = sessionData.session;
+
+      if (sessionError || !session?.user?.id) {
+        setPiUser(null);
+        showMessage(language === "ar"
+          ? "انتهت جلسة الدخول. سجّل الدخول عبر Pi مرة ثانية."
+          : "Your session expired. Please sign in with Pi again.");
+        return;
+      }
+
+      if (piUser && piUser.id !== session.user.id) {
+        console.error("LIVORA auth mismatch:", {
+          appUserId: piUser.id,
+          sessionUserId: session.user.id,
+        });
+        setPiUser({
+          id: session.user.id,
+          uid: String(session.user.app_metadata?.pi_uid || session.user.user_metadata?.pi_uid || ""),
+          username: String(session.user.user_metadata?.pi_username || session.user.email || "Pi Pioneer"),
+        });
+      }
+
+      const { data, error } = await supabase
+        .from("posts")
+        .insert({ user_id: session.user.id, content })
+        .select("id, user_id, content, created_at")
+        .single();
+
+      if (error || !data) {
+        console.error("LIVORA database insert failed:", {
+          message: error?.message,
+          code: error?.code,
+          details: error?.details,
+          hint: error?.hint,
+          userId: session.user.id,
+        });
+        showMessage(language === "ar"
+          ? `فشل حفظ المنشور في قاعدة البيانات: ${error?.message || "خطأ غير معروف"}`
+          : `Could not save post: ${error?.message || "Unknown error"}`);
+        return;
+      }
+
+      const newPost: Post = {
+        id: data.id,
+        name: piUser?.username || String(session.user.user_metadata?.pi_username || "Pi Pioneer"),
+        handle: `@${piUser?.username || String(session.user.user_metadata?.pi_username || "Pi Pioneer")}`,
+        avatar: (piUser?.username || "P").slice(0, 1).toUpperCase(),
+        time: language === "ar" ? "الآن" : "Now",
+        text: data.content,
+        likes: 0,
+        comments: 0,
+        liked: false,
+        saved: false,
+      };
+
+      setPosts((current) => [newPost, ...current.filter((post) => post.id !== data.id)]);
+      setDraft("");
+      setShowCreate(false);
+      setActivePage("home");
+      showMessage(language === "ar"
+        ? "تم حفظ منشورك في قاعدة البيانات بنجاح 💚"
+        : "Your post was saved to the database 💚");
+    } catch (error) {
+      console.error("Unexpected LIVORA publish error:", error);
+      showMessage(language === "ar"
+        ? "حدث خطأ أثناء حفظ المنشور. افتح وحدة التحكم لمعرفة التفاصيل."
+        : "An unexpected error occurred while saving your post.");
+    } finally {
+      setPublishing(false);
     }
-
-    const { data, error } = await supabase
-      .from("posts")
-      .insert({ user_id: piUser.id, content })
-      .select("id, user_id, content, created_at")
-      .single();
-
-    if (error || !data) {
-      console.error("Post publishing failed:", error?.message);
-      showMessage(language === "ar" ? "تعذر نشر المنشور. حاول مرة أخرى." : "Could not publish your post.");
-      return;
-    }
-
-    const newPost: Post = {
-      id: data.id,
-      name: piUser.username,
-      handle: `@${piUser.username}`,
-      avatar: piUser.username.slice(0, 1).toUpperCase(),
-      time: language === "ar" ? "الآن" : "Now",
-      text: data.content,
-      likes: 0,
-      comments: 0,
-      liked: false,
-      saved: false,
-    };
-
-    setPosts((current) => [newPost, ...current.filter((post) => post.id !== data.id)]);
-    setDraft("");
-    setShowCreate(false);
-    setActivePage("home");
-    showMessage(language === "ar" ? "تم نشر منشورك وحفظه في المجتمع 💚" : "Your post is live in the community 💚");
   }
 
   async function addComment() {
@@ -1255,8 +1296,8 @@ export default function App() {
 
             <div className="modal-footer">
               <span><ImagePlus size={19} /> LIVORA</span>
-              <button className="primary-button" disabled={!draft.trim()} onClick={publishPost} type="button">
-                <Plus size={17} />{t[8]}
+              <button className="primary-button" disabled={!draft.trim() || publishing} onClick={() => void publishPost()} type="button">
+                <Plus size={17} />{publishing ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : t[8]}
               </button>
             </div>
           </section>
