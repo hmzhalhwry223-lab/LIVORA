@@ -26,12 +26,16 @@
 
 html {
   scroll-behavior: smooth;
+  width: 100%;
+  max-width: 100%;
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
   background: var(--bg);
 }
 
@@ -67,12 +71,14 @@ svg {
 
 #root {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
 }
-
-/* APP */
 
 .app {
   min-height: 100vh;
+  width: 100%;
+  max-width: 100%;
   padding-bottom: 25px;
   color: #effaf3;
   background:
@@ -84,7 +90,7 @@ svg {
 /* TOP BAR */
 
 .topbar {
-  height: 76px;
+  min-height: 76px;
   padding: 0 max(calc((100% - 1450px) / 2), 4%);
   display: flex;
   align-items: center;
@@ -1115,7 +1121,7 @@ svg {
   display: none;
 }
 
-/* TABLETS */
+/* TABLET AND SMALL DESKTOP */
 
 @media (max-width: 1100px) {
   .layout {
@@ -1132,7 +1138,7 @@ svg {
   }
 }
 
-/* MOBILE */
+/* MOBILE LAYOUT */
 
 @media (max-width: 700px) {
   .app {
@@ -1141,6 +1147,7 @@ svg {
 
   .topbar {
     height: 65px;
+    min-height: 65px;
     padding: 0 3%;
     gap: 8px;
   }
@@ -1167,9 +1174,11 @@ svg {
 
   .top-search {
     width: auto;
-    flex: 1;
+    flex: 1 1 90px;
+    min-width: 0;
     max-width: 190px;
     height: 36px;
+    margin: 0;
     padding: 0 8px;
     gap: 5px;
   }
@@ -1233,27 +1242,37 @@ svg {
   .layout {
     display: block;
     width: 92%;
+    max-width: 100%;
     margin: 17px auto 30px;
   }
 
-  .sidebar {
+  .sidebar,
+  .right-rail {
     display: none;
   }
 
   .main-content {
     width: 100%;
+    min-width: 0;
   }
 
   .welcome-card {
     min-height: 190px;
     padding: 23px 19px;
     border-radius: 19px;
+    gap: 10px;
+  }
+
+  .welcome-copy {
+    min-width: 0;
+    flex: 1;
   }
 
   .welcome-card h1 {
     margin: 13px 0 7px;
     font-size: 25px;
     line-height: 1.5;
+    overflow-wrap: anywhere;
   }
 
   .welcome-card p {
@@ -1268,7 +1287,7 @@ svg {
   .orb {
     width: 76px;
     height: 76px;
-    flex-basis: 76px;
+    flex: 0 0 76px;
     font-size: 34px;
   }
 
@@ -1380,6 +1399,7 @@ svg {
   }
 
   .post-actions button {
+    flex: 1 1 0;
     min-width: 0;
     min-height: 36px;
     padding: 0 5px;
@@ -1397,6 +1417,7 @@ svg {
     inset-inline: 0;
     bottom: 0;
     z-index: 80;
+    width: 100%;
     min-height: 66px;
     height: auto;
     padding: 9px 3px calc(9px + env(safe-area-inset-bottom));
@@ -1506,6 +1527,372 @@ svg {
   .post-actions button {
     padding: 0 3px;
     font-size: 9px;
+  }
+}
+
+/*
+  TOUCH DEVICES:
+  Also apply the mobile layout when Chrome requests the desktop site
+  but the device still has a coarse touch pointer.
+*/
+
+@media (hover: none) and (pointer: coarse) {
+  html,
+  body,
+  #root,
+  .app {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  .topbar {
+    height: 65px;
+    min-height: 65px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .mobile-menu-button {
+    display: flex;
+    flex: 0 0 35px;
+    width: 35px;
+    height: 35px;
+  }
+
+  .brand {
+    gap: 7px;
+  }
+
+  .brand-mark {
+    width: 35px;
+    height: 35px;
+    border-radius: 11px;
+    font-size: 21px;
+  }
+
+  .brand-name {
+    font-size: 15px;
+    letter-spacing: 1px;
+  }
+
+  .top-search {
+    width: auto;
+    flex: 1 1 90px;
+    min-width: 0;
+    max-width: none;
+    height: 36px;
+    margin: 0;
+    padding: 0 8px;
+    gap: 5px;
+  }
+
+  .top-search input {
+    min-width: 0;
+    font-size: 11px;
+  }
+
+  .top-search > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .top-actions {
+    flex: 0 0 auto;
+    gap: 5px;
+  }
+
+  .language-picker {
+    height: 35px;
+    padding: 0 5px;
+  }
+
+  .language-picker svg {
+    display: none;
+  }
+
+  .language-picker select {
+    max-width: 62px;
+    font-size: 10px;
+  }
+
+  .notification-button,
+  .top-actions .icon-button {
+    width: 35px;
+    height: 35px;
+  }
+
+  .profile-avatar {
+    width: 35px;
+    height: 35px;
+    border-radius: 11px;
+    font-size: 18px;
+  }
+
+  .mobile-menu-panel {
+    position: fixed;
+    top: 72px;
+    inset-inline-start: 4%;
+    z-index: 60;
+    width: min(260px,92vw);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: #0b1710;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 0 15px 45px rgba(0,0,0,.4);
+  }
+
+  .layout {
+    display: block;
+    width: calc(100% - 24px);
+    max-width: 100%;
+    margin: 17px auto 30px;
+  }
+
+  .sidebar,
+  .right-rail {
+    display: none !important;
+  }
+
+  .main-content {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .welcome-card {
+    min-height: 190px;
+    padding: 20px 16px;
+    gap: 10px;
+  }
+
+  .welcome-copy {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .welcome-card h1 {
+    font-size: clamp(19px, 5vw, 26px);
+    overflow-wrap: anywhere;
+  }
+
+  .welcome-card p {
+    max-width: 260px;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .orb {
+    width: 65px;
+    height: 65px;
+    flex: 0 0 65px;
+    font-size: 29px;
+  }
+
+  .orb::after {
+    inset: 5px;
+  }
+
+  .welcome-tags {
+    margin-top: 14px;
+    gap: 5px;
+  }
+
+  .welcome-tags span {
+    padding: 5px 7px;
+    font-size: 8px;
+  }
+
+  .stories-section,
+  .feed-heading,
+  .feed,
+  .post-card {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .stories-section {
+    margin-top: 17px;
+    padding: 16px;
+  }
+
+  .stories-row {
+    width: 100%;
+    max-width: 100%;
+    gap: 17px;
+    overflow-x: auto;
+  }
+
+  .story {
+    min-width: 57px;
+  }
+
+  .story-ring {
+    width: 53px;
+    height: 53px;
+  }
+
+  .story small {
+    font-size: 10px;
+  }
+
+  .feed-heading {
+    margin: 24px 0 14px;
+    gap: 8px;
+  }
+
+  .feed-heading h2 {
+    font-size: 19px;
+  }
+
+  .feed-heading p {
+    max-width: 210px;
+    font-size: 11px;
+  }
+
+  .feed-heading .primary-button {
+    min-height: 40px;
+    padding: 0 10px;
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .feed {
+    gap: 12px;
+  }
+
+  .post-card {
+    padding: 14px;
+  }
+
+  .post-user,
+  .post-user-info {
+    min-width: 0;
+  }
+
+  .post-avatar {
+    width: 39px;
+    height: 39px;
+    flex-basis: 39px;
+  }
+
+  .post-user-info strong {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+
+  .post-user-info small {
+    font-size: 10px;
+    overflow-wrap: anywhere;
+  }
+
+  .post-text {
+    margin: 17px 0;
+    font-size: 13px;
+    line-height: 1.9;
+    overflow-wrap: anywhere;
+  }
+
+  .post-stats {
+    font-size: 10px;
+    padding: 11px 0;
+  }
+
+  .post-actions {
+    width: 100%;
+    padding-top: 9px;
+    gap: 2px;
+  }
+
+  .post-actions button {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
+    padding: 0 3px;
+    gap: 4px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .post-actions button svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .mobile-nav {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 80;
+    width: 100%;
+    min-height: 66px;
+    height: auto;
+    padding: 9px 3px calc(9px + env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: space-around;
+    align-items: center;
+    background: rgba(5,13,8,.97);
+    border-top: 1px solid rgba(101,230,160,.15);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+
+  .mobile-nav button {
+    min-width: 50px;
+    min-height: 44px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    border: 0;
+    border-radius: 10px;
+    color: #718a79;
+    background: transparent;
+  }
+
+  .mobile-nav button small {
+    font-size: 9px;
+    white-space: nowrap;
+  }
+
+  .mobile-nav button.mobile-selected {
+    color: #83edaa;
+  }
+
+  .mobile-nav button.mobile-selected svg {
+    filter: drop-shadow(0 0 6px rgba(101,230,160,.4));
+  }
+
+  .modal-backdrop {
+    padding: 13px;
+  }
+
+  .create-modal {
+    width: 100%;
+    max-width: 520px;
+    padding: 19px;
+  }
+
+  .create-modal textarea {
+    min-height: 135px;
+  }
+
+  .toast-message {
+    bottom: 85px;
+    inset-inline: 12px;
+    justify-content: center;
+    font-size: 12px;
+  }
+
+  .empty-state {
+    min-height: 190px;
+    padding: 22px;
   }
 }
 
