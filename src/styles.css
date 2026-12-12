@@ -2418,3 +2418,34 @@ svg {
 .profile-editor-modal .modal-footer>span{color:#7fa28c;font-size:11px}
 .profile-editor-modal .modal-footer .primary-button{min-height:48px;padding:0 24px;border-radius:14px;font-weight:850;box-shadow:0 8px 24px rgba(44,210,119,.15)}
 @media(max-width:560px){.profile-editor-modal{width:calc(100vw - 20px);padding:19px 16px;border-radius:21px;max-height:90dvh}.profile-upload-row{grid-template-columns:1fr}.profile-upload-card{min-height:98px}.profile-editor-modal .modal-footer{align-items:stretch;flex-direction:column-reverse}.profile-editor-modal .modal-footer .primary-button{width:100%}.profile-editor-section-heading small{font-size:9px}}
+
+/* Premium private messages screen */
+.chat-page:not(.chat-page-conversation){max-width:780px;min-height:calc(100dvh - 205px);padding:clamp(20px,4vw,34px) 0 54px;direction:rtl}
+.chat-page:not(.chat-page-conversation) .chat-heading{position:relative;isolation:isolate;overflow:hidden;margin:0 0 22px;padding:24px 24px 22px;border:1px solid rgba(104,218,151,.16);border-radius:22px;background:radial-gradient(ellipse at 10% 0%,rgba(36,151,88,.2),transparent 48%),linear-gradient(135deg,rgba(11,37,22,.92),rgba(5,17,10,.88));}
+.chat-page:not(.chat-page-conversation) .chat-heading:after{content:"";position:absolute;z-index:-1;left:-34px;top:-70px;width:190px;height:190px;border:1px solid rgba(95,226,151,.09);border-radius:50%;box-shadow:0 0 0 22px rgba(95,226,151,.025),0 0 0 48px rgba(95,226,151,.018)}
+.chat-page:not(.chat-page-conversation) .chat-heading .section-kicker{display:inline-flex;align-items:center;gap:8px;color:#75dca1;font-size:10px;font-weight:850;letter-spacing:2.2px}
+.chat-page:not(.chat-page-conversation) .chat-heading .section-kicker:before{content:"";width:6px;height:6px;border-radius:50%;background:#55e99a;box-shadow:0 0 10px #55e99a}
+.chat-page:not(.chat-page-conversation) .chat-heading h2{margin:9px 0 7px;font-size:clamp(25px,5vw,33px);line-height:1.25;letter-spacing:-.5px;color:#f0fff5}
+.chat-page:not(.chat-page-conversation) .chat-heading p{max-width:420px;color:#9bb5a4;font-size:13px;line-height:1.8}
+.chat-page:not(.chat-page-conversation) .chat-layout{border:1px solid rgba(114,203,145,.17);border-radius:23px;background:linear-gradient(155deg,rgba(11,30,18,.97),rgba(5,15,9,.99));box-shadow:0 20px 55px rgba(0,0,0,.2);overflow:hidden}
+.chat-page:not(.chat-page-conversation) .chat-search-box{min-height:58px;margin:17px 17px 20px;padding:0 17px;border:1px solid rgba(108,214,148,.2);border-radius:16px;background:rgba(2,12,7,.75);color:#83e2aa;transition:border-color .2s,box-shadow .2s}
+.chat-page:not(.chat-page-conversation) .chat-search-box:focus-within{border-color:rgba(91,229,151,.62);box-shadow:0 0 0 3px rgba(91,229,151,.08)}
+.chat-page:not(.chat-page-conversation) .chat-search-box input{font-size:14px;min-height:54px}
+.chat-page:not(.chat-page-conversation) .chat-list-heading{padding:4px 22px 12px;margin:0 0 2px;color:#dff5e7;font-size:14px}
+.chat-page:not(.chat-page-conversation) .chat-list-heading span{min-width:27px;height:27px;display:grid;place-items:center;border:1px solid rgba(94,221,145,.2);border-radius:9px;background:rgba(57,169,99,.12);color:#80e5a9;font-size:12px;font-weight:800}
+.chat-page:not(.chat-page-conversation) .chat-conversation-list{padding:0 15px 14px;gap:7px}
+.chat-page:not(.chat-page-conversation) .chat-conversation-list button{position:relative;min-height:88px;padding:13px 14px;border:1px solid rgba(138,202,157,.1);border-radius:16px;background:rgba(11,35,20,.43);gap:13px;transition:background .18s,border-color .18s,transform .18s}
+.chat-page:not(.chat-page-conversation) .chat-conversation-list button:hover{border-color:rgba(91,229,151,.32);background:rgba(20,58,34,.5);transform:translateY(-1px)}
+.chat-page:not(.chat-page-conversation) .chat-conversation-list .chat-avatar{width:52px;height:52px;flex-basis:52px;border:2px solid rgba(102,234,157,.28);border-radius:17px;box-shadow:0 5px 16px rgba(0,0,0,.2);font-size:20px}
+.chat-page:not(.chat-page-conversation) .chat-conversation-meta{gap:5px}
+.chat-page:not(.chat-page-conversation) .chat-conversation-meta strong{font-size:14px;color:#effff4}
+.chat-page:not(.chat-page-conversation) .chat-conversation-meta small{font-size:11px}
+.chat-page:not(.chat-page-conversation) .chat-conversation-list button>svg{width:19px;height:19px;color:#83dca7;opacity:.9}
+.chat-page:not(.chat-page-conversation) .chat-presence-online,.chat-page:not(.chat-page-conversation) .chat-presence-offline{display:flex;align-items:center;gap:6px}
+.chat-page:not(.chat-page-conversation) .chat-presence-online i,.chat-page:not(.chat-page-conversation) .chat-presence-offline i{width:7px;height:7px;border-radius:50%;background:#5be89a;box-shadow:0 0 8px rgba(91,232,154,.45)}
+.chat-page:not(.chat-page-conversation) .chat-presence-offline i{background:#68796e;box-shadow:none}
+.chat-page:not(.chat-page-conversation) .chat-search-results{margin:0 15px 14px;padding:8px;border:1px solid rgba(115,205,147,.13);border-radius:16px;background:rgba(2,13,7,.58)}
+.chat-page:not(.chat-page-conversation) .chat-search-results button{min-height:76px;padding:10px;border-radius:12px}
+.chat-page:not(.chat-page-conversation) .chat-empty{min-height:260px;margin:0 15px 15px;border:1px dashed rgba(111,207,146,.2);border-radius:17px;background:rgba(6,24,13,.35)}
+.chat-page:not(.chat-page-conversation) .chat-empty>svg{width:38px;height:38px;padding:10px;box-sizing:content-box;border-radius:15px;background:rgba(57,174,101,.12)}
+@media(max-width:700px){.chat-page:not(.chat-page-conversation){min-height:calc(100dvh - 185px);padding:20px 0 40px}.chat-page:not(.chat-page-conversation) .chat-heading{padding:21px 19px 19px;margin-bottom:17px;border-radius:19px}.chat-page:not(.chat-page-conversation) .chat-layout{border-radius:20px}.chat-page:not(.chat-page-conversation) .chat-search-box{margin:13px 13px 17px;min-height:55px}.chat-page:not(.chat-page-conversation) .chat-list-heading{padding:4px 17px 11px}.chat-page:not(.chat-page-conversation) .chat-conversation-list{padding:0 11px 12px}.chat-page:not(.chat-page-conversation) .chat-conversation-list button{min-height:82px;padding:11px 12px}}
