@@ -58,6 +58,10 @@ type PostComment = {
   userId?: string;
 };
 
+type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null };
+type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
+type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null };
+
 type NotificationItem = {
   id: string | number;
   type: "like" | "comment" | "commentLike";
@@ -204,6 +208,15 @@ export default function App() {
   const [piLoginLoading, setPiLoginLoading] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [chatSearch, setChatSearch] = useState("");
+  const [chatResults, setChatResults] = useState<ChatProfile[]>([]);
+  const [chatConversations, setChatConversations] = useState<ChatConversation[]>([]);
+  const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatDraft, setChatDraft] = useState("");
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatSending, setChatSending] = useState(false);
+
 
   useEffect(() => {
     let mounted = true;
@@ -836,6 +849,147 @@ export default function App() {
     }));
 
   }
+
+  async function loadChatConversations() {
+    if (!piUser) return;
+    setChatLoading(true);
+    const { data, error } = await supabase
+      .from("conversations")
+      .select("id, participant_1, participant_2, updated_at")
+      .or(`participant_1.eq.${piUser.id},participant_2.eq.${piUser.id}`)
+      .order("updated_at", { ascending: false });
+    if (error) {
+      console.error("LIVORA conversations load failed:", error);
+      showMessage(language === "ar" ? "تعذر تحميل المحادثات." : "Could not load conversations.");
+      setChatLoading(false);
+      return;
+    }
+    const rows = data || [];
+    const otherIds = rows.map((row: any) => row.participant_1 === piUser.id ? row.participant_2 : row.participant_1);
+    const { data: profiles, error: profileError } = otherIds.length
+      ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", otherIds)
+      : { data: [], error: null };
+    if (profileError) console.error("LIVORA chat profiles load failed:", profileError);
+    const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
+    setChatConversations(rows.flatMap((row: any) => {
+      const otherId = row.participant_1 === piUser.id ? row.participant_2 : row.participant_1;
+      const other = profileMap.get(otherId) as ChatProfile | undefined;
+      return other ? [{ ...row, other }] : [];
+    }));
+    setChatLoading(false);
+  }
+
+  async function searchChatUsers(value: string) {
+    setChatSearch(value);
+    if (!piUser || value.trim().length < 2) {
+      setChatResults([]);
+      return;
+    }
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, username, display_name, avatar_url")
+      .ilike("username", `%${value.trim().replace(/[%_]/g, "")}%`)
+      .neq("id", piUser.id)
+      .limit(8);
+    if (error) {
+      console.error("LIVORA user search failed:", error);
+      showMessage(language === "ar" ? "تعذر البحث عن المستخدمين." : "Could not search users.");
+      return;
+    }
+    setChatResults((data || []) as ChatProfile[]);
+  }
+
+  async function startChatWith(profile: ChatProfile) {
+    if (!piUser) return;
+    const [participant_1, participant_2] = [piUser.id, profile.id].sort();
+    const { data: existing, error: findError } = await supabase
+      .from("conversations")
+      .select("id, participant_1, participant_2, updated_at")
+      .eq("participant_1", participant_1)
+      .eq("participant_2", participant_2)
+      .maybeSingle();
+    if (findError) {
+      console.error("LIVORA conversation lookup failed:", findError);
+      showMessage(language === "ar" ? "تعذر فتح المحادثة." : "Could not open conversation.");
+      return;
+    }
+    let conversation = existing;
+    if (!conversation) {
+      const { data, error } = await supabase
+        .from("conversations")
+        .insert({ participant_1, participant_2 })
+        .select("id, participant_1, participant_2, updated_at")
+        .single();
+      if (error) {
+        console.error("LIVORA conversation create failed:", error);
+        showMessage(language === "ar" ? "تعذر إنشاء المحادثة." : "Could not create conversation.");
+        return;
+      }
+      conversation = data;
+    }
+    const selected: ChatConversation = { ...conversation, other: profile };
+    setActiveConversation(selected);
+    setChatResults([]);
+    setChatSearch("");
+    setChatMessages([]);
+    const { data: messages, error: messagesError } = await supabase
+      .from("messages")
+      .select("id, conversation_id, sender_id, content, created_at, read_at")
+      .eq("conversation_id", selected.id)
+      .order("created_at", { ascending: true });
+    if (messagesError) {
+      console.error("LIVORA chat messages load failed:", messagesError);
+      showMessage(language === "ar" ? "تعذر تحميل الرسائل." : "Could not load messages.");
+    } else {
+      setChatMessages((messages || []) as ChatMessage[]);
+    }
+    await loadChatConversations();
+  }
+
+  async function sendChatMessage() {
+    if (!piUser || !activeConversation || !chatDraft.trim() || chatSending) return;
+    setChatSending(true);
+    const content = chatDraft.trim();
+    const { data, error } = await supabase
+      .from("messages")
+      .insert({ conversation_id: activeConversation.id, sender_id: piUser.id, content })
+      .select("id, conversation_id, sender_id, content, created_at, read_at")
+      .single();
+    if (error) {
+      console.error("LIVORA message send failed:", error);
+      showMessage(language === "ar" ? "تعذر إرسال الرسالة." : "Could not send message.");
+    } else {
+      setChatMessages((current) => current.some((item) => item.id === data.id) ? current : [...current, data as ChatMessage]);
+      setChatDraft("");
+      await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", activeConversation.id);
+      await loadChatConversations();
+    }
+    setChatSending(false);
+  }
+
+  useEffect(() => {
+    if (activePage === "messages" && piUser) void loadChatConversations();
+  }, [activePage, piUser?.id]);
+
+  useEffect(() => {
+    if (!activeConversation || !piUser) return;
+    const channel = supabase
+      .channel(`livora-chat-${activeConversation.id}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "messages",
+        filter: `conversation_id=eq.${activeConversation.id}`,
+      }, (payload) => {
+        const message = payload.new as ChatMessage;
+        setChatMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
+        if (message.sender_id !== piUser.id) {
+          void supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", message.id);
+        }
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [activeConversation?.id, piUser?.id]);
 
   async function deleteOwnPost(post: Post) {
     if (!piUser || post.ownerId !== piUser.id || typeof post.id !== "string") return;
@@ -1657,6 +1811,36 @@ export default function App() {
                     )}
                   </section>
                 </>
+              ) : activePage === "messages" ? (
+                <section className="chat-page">
+                  <div className="chat-heading">
+                    <div><span className="section-kicker">PRIVATE COMMUNITY</span><h2>{language === "ar" ? "الرسائل الخاصة" : "Private messages"}</h2><p>{language === "ar" ? "تواصل مباشرة مع أفراد مجتمع LIVORA." : "Connect directly with the LIVORA community."}</p></div>
+                    {activeConversation && <button className="chat-back-button" type="button" onClick={() => setActiveConversation(null)}><MessageCircle size={17}/>{language === "ar" ? "كل المحادثات" : "All chats"}</button>}
+                  </div>
+                  {!piUser ? (
+                    <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "سجّل الدخول أولاً" : "Sign in first"}</h3><p>{language === "ar" ? "سجّل الدخول بحساب Pi لبدء المحادثات." : "Sign in with Pi to start messaging."}</p></div>
+                  ) : activeConversation ? (
+                    <div className="chat-window">
+                      <div className="chat-contact"><div className="chat-avatar">{(activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</div><div><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small></div><span className="chat-live-dot"/></div>
+                      <div className="chat-message-list">
+                        {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => (
+                          <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`}><div className="chat-bubble"><p>{message.content}</p><small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}</small></div></div>
+                        ))}
+                      </div>
+                      <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void sendChatMessage(); }}>
+                        <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={5000} placeholder={language === "ar" ? "اكتب رسالتك..." : "Write a message..."} aria-label={language === "ar" ? "نص الرسالة" : "Message text"}/>
+                        <button type="submit" disabled={!chatDraft.trim() || chatSending}><Send size={19}/></button>
+                      </form>
+                    </div>
+                  ) : (
+                    <div className="chat-layout">
+                      <div className="chat-search-box"><Search size={18}/><input value={chatSearch} onChange={(event) => void searchChatUsers(event.target.value)} placeholder={language === "ar" ? "ابحث عن مستخدم بالاسم..." : "Search users by username..."}/></div>
+                      {chatResults.length > 0 && <div className="chat-search-results">{chatResults.map((profile) => <button key={profile.id} type="button" onClick={() => void startChatWith(profile)}><span className="chat-avatar">{(profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small></span><MessageCircle size={17}/></button>)}</div>}
+                      <div className="chat-list-heading"><strong>{language === "ar" ? "محادثاتك" : "Your conversations"}</strong><span>{chatConversations.length}</span></div>
+                      {chatLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل المحادثات..." : "Loading conversations..."}</div> : chatConversations.length === 0 ? <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet"}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء أول محادثة." : "Search for a username above to start your first chat."}</p></div> : <div className="chat-conversation-list">{chatConversations.map((conversation) => <button key={conversation.id} type="button" onClick={() => void startChatWith(conversation.other)}><span className="chat-avatar">{(conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span><span className="chat-conversation-meta"><strong>{conversation.other.display_name || conversation.other.username}</strong><small>@{conversation.other.username}</small></span><MessageCircle size={18}/></button>)}</div>}
+                    </div>
+                  )}
+                </section>
               ) : (
                 <section className="empty-state page-empty">
                   <div className="empty-icon"><Sparkles size={27} /></div>
