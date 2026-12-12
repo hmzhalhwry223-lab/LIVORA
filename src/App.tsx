@@ -50,7 +50,7 @@ type Post = {
   reposted?: boolean;
 };
 
-type LivoraStory = { id: string; user_id: string; media_url: string; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
+type LivoraStory = { id: string; user_id: string; media_url: string; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
 
 type PostComment = {
   id: string | number;
@@ -218,6 +218,14 @@ export default function App() {
   const [showStoryCreate, setShowStoryCreate] = useState(false);
   const [storyFile, setStoryFile] = useState<File | null>(null);
   const [storyCaption, setStoryCaption] = useState("");
+  const [storyPreviewUrl, setStoryPreviewUrl] = useState<string | null>(null);
+  const storyIsVideo = !!storyFile?.type.startsWith("video/");
+  useEffect(() => {
+    if (!storyFile) { setStoryPreviewUrl(null); return; }
+    const previewUrl = URL.createObjectURL(storyFile);
+    setStoryPreviewUrl(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [storyFile]);
   const [storyUploading, setStoryUploading] = useState(false);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
   useEffect(() => { if (!postImage) { setPostImagePreview(null); return; } const url = URL.createObjectURL(postImage); setPostImagePreview(url); return () => URL.revokeObjectURL(url); }, [postImage]);
@@ -670,7 +678,7 @@ export default function App() {
   useEffect(() => {
     let active = true;
     async function loadStories() {
-      const { data, error } = await supabase.from("stories").select("id,user_id,media_url,caption,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80);
+      const { data, error } = await supabase.from("stories").select("id,user_id,media_url,media_type,caption,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80);
       if (error) { console.error("Could not load stories:", error); return; }
       if (!data?.length) { if (active) setStories([]); return; }
       const ids = [...new Set(data.map((item) => item.user_id))];
@@ -936,14 +944,17 @@ export default function App() {
       const { data: sessionData } = await supabase.auth.getSession();
       const userId = sessionData.session?.user?.id;
       if (!userId || userId !== piUser.id) throw new Error("Session mismatch");
-      const ext = storyFile.type === "image/png" ? "png" : storyFile.type === "image/webp" ? "webp" : "jpg";
+      const mediaType = storyFile.type.startsWith("video/") ? "video" : "image";
+      const ext = mediaType === "video"
+        ? (storyFile.type === "video/webm" ? "webm" : storyFile.type === "video/quicktime" ? "mov" : "mp4")
+        : storyFile.type === "image/png" ? "png" : storyFile.type === "image/webp" ? "webp" : "jpg";
       const path = userId + "/stories/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
       const { error: uploadError } = await supabase.storage.from("livora-post-media").upload(path, storyFile, { contentType: storyFile.type, upsert: false });
       if (uploadError) throw uploadError;
       const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(path).data.publicUrl;
       const now = new Date();
       const expires = new Date(now.getTime() + 86400000);
-      const { error } = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, caption: storyCaption.trim() || null, expires_at: expires.toISOString() });
+      const { error } = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, media_type: mediaType, caption: storyCaption.trim() || null, expires_at: expires.toISOString() });
       if (error) throw error;
       setStoryFile(null); setStoryCaption(""); setShowStoryCreate(false);
       showMessage(language === "ar" ? "تم نشر قصتك لمدة 24 ساعة." : "Your story is live for 24 hours.");
@@ -1605,6 +1616,37 @@ export default function App() {
         .notification-dot-separator { color:#4e7760; }
         .notification-post-preview { display:block; max-width:100%; padding:7px 10px; border-inline-start:2px solid rgba(72,218,145,.55); border-radius:5px 9px 9px 5px; background:rgba(255,255,255,.035); color:#91a99a!important; font-size:11px!important; line-height:1.55!important; }
         @media(max-width:520px) { .notification-card-v2 { padding:13px 11px; gap:10px; } .notification-avatar-wrap,.notification-avatar { width:44px; height:44px; } .notification-avatar-wrap { flex-basis:44px; } .notification-avatar-badge { width:21px; height:21px; } .notification-filter-caption { display:none; } .notification-filter-tabs { width:100%; } .notification-filter-tabs button { flex:1; justify-content:center; } }
+        .story-modal-backdrop { padding:18px; background:rgba(1,8,5,.82); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+        .story-create-pro { width:min(100%,560px); max-height:min(90dvh,820px); overflow-y:auto; padding:25px; border:1px solid rgba(116,230,169,.2); border-radius:27px; background:radial-gradient(ellipse at 90% 0%,rgba(54,178,113,.13),transparent 38%),linear-gradient(155deg,#10271b 0%,#07130d 76%); box-shadow:0 35px 100px rgba(0,0,0,.7),inset 0 1px rgba(255,255,255,.05); color:#effff5; }
+        .story-modal-top { display:flex; align-items:flex-start; justify-content:space-between; gap:15px; padding-bottom:20px; border-bottom:1px solid rgba(173,220,190,.1); }
+        .story-modal-heading { display:flex; align-items:center; gap:13px; }
+        .story-modal-mark { width:43px; height:43px; display:grid; place-items:center; border:1px solid rgba(91,225,155,.2); border-radius:14px; background:rgba(62,213,137,.1); color:#75edb0; }
+        .story-modal-heading h3 { margin:5px 0 4px; font-size:clamp(22px,5vw,28px); font-weight:900; letter-spacing:-.6px; }
+        .story-modal-heading p { margin:0; color:#91aa9b; font-size:12px; }
+        .story-modal-close { width:40px; height:40px; display:grid; place-items:center; border:1px solid rgba(182,221,196,.12); border-radius:13px; background:rgba(255,255,255,.04); color:#d5e9dc; cursor:pointer; }
+        .story-upload-tabs { display:flex; gap:8px; margin:19px 0 12px; }
+        .story-upload-tabs span { display:flex; align-items:center; gap:7px; padding:8px 13px; border:1px solid rgba(155,204,173,.1); border-radius:10px; color:#8fa99a; font-size:12px; font-weight:750; }
+        .story-upload-tabs span.selected { border-color:rgba(79,222,151,.28); background:rgba(56,217,149,.11); color:#78edb2; }
+        .story-upload-pro { position:relative; min-height:250px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:18px; border:1px dashed rgba(100,220,157,.32); border-radius:21px; background:linear-gradient(145deg,rgba(15,52,32,.58),rgba(6,24,14,.8)); color:#e9fff1; text-align:center; cursor:pointer; overflow:hidden; }
+        .story-upload-pro input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        .story-upload-icon { width:58px; height:58px; display:grid; place-items:center; border:1px solid rgba(89,226,154,.24); border-radius:18px; background:rgba(62,214,137,.12); color:#79edb4; }
+        .story-upload-pro strong { font-size:16px; font-weight:850; }
+        .story-upload-pro small { color:#8da99a; font-size:12px; }
+        .story-file-rules { color:#799486; font-size:10px; line-height:1.8; }
+        .story-upload-preview { display:block; width:100%; max-height:390px; object-fit:contain; border-radius:14px; background:#020805; }
+        .story-change-media { display:block; margin:10px auto 0; border:0; background:transparent; color:#8fe6b4; font:inherit; font-size:11px; cursor:pointer; }
+        .story-caption-wrap { position:relative; display:flex; flex-direction:column; gap:9px; margin-top:18px; }
+        .story-caption-wrap>span { display:flex; align-items:center; gap:8px; color:#c8e1d1; font-size:11px; font-weight:850; letter-spacing:.8px; }
+        .story-caption-wrap>span small { color:#789384; font-size:9px; font-weight:600; }
+        .story-caption-input { width:100%; min-height:54px; box-sizing:border-box; padding:0 16px; border:1px solid rgba(133,194,155,.13); border-radius:14px; outline:none; background:rgba(2,14,8,.72); color:#effff5; font:inherit; font-size:13px; }
+        .story-caption-input:focus { border-color:rgba(76,222,146,.48); box-shadow:0 0 0 3px rgba(66,217,139,.08); }
+        .story-caption-count { position:absolute; inset-inline-end:12px; bottom:7px; color:#668273; font-size:9px; }
+        .story-modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:19px; padding-top:17px; border-top:1px solid rgba(173,220,190,.1); }
+        .story-modal-footer>span { display:flex; align-items:center; gap:7px; color:#88a392; font-size:11px; }
+        .story-modal-footer .primary-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 20px; border-radius:13px; }
+        .story-modal-footer .primary-button:disabled { opacity:.45; cursor:not-allowed; }
+        .story-viewer-image { width:100%; max-height:calc(100dvh - 150px); object-fit:contain; background:#020805; }
+        @media(max-width:520px) { .story-create-pro { padding:19px 16px; border-radius:22px; } .story-upload-pro { min-height:220px; } .story-modal-footer { align-items:stretch; flex-direction:column; } .story-modal-footer .primary-button { width:100%; } }
         .notifications-page {
           width: 100%;
           max-width: 760px;
@@ -2473,13 +2515,39 @@ export default function App() {
       )}
 
       {showStoryCreate && (
-        <div className="modal-backdrop" onClick={() => setShowStoryCreate(false)}>
-          <section className="story-create-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
-            <div className="modal-header"><div><span className="section-kicker">LIVORA MOMENTS</span><h3>{language === "ar" ? "إضافة قصة" : "Add a story"}</h3></div><button className="icon-button" type="button" onClick={() => setShowStoryCreate(false)}><X size={20}/></button></div>
-            <label className="story-upload-zone"><ImagePlus size={30}/><strong>{storyFile ? storyFile.name : (language === "ar" ? "اختر صورة لقصتك" : "Choose a story photo")}</strong><small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 10MB" : "JPG, PNG or WebP · up to 10MB"}</small><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file && file.size <= 10*1024*1024) setStoryFile(file); else if (file) showMessage(language === "ar" ? "حجم الصورة يجب ألا يتجاوز 10MB." : "Image must be 10MB or less."); event.currentTarget.value = ""; }}/></label>
-            {storyFile && <img className="story-upload-preview" src={URL.createObjectURL(storyFile)} alt="Story preview"/>}
-            <input className="story-caption-input" value={storyCaption} onChange={(event) => setStoryCaption(event.target.value)} placeholder={language === "ar" ? "أضف وصفاً قصيراً (اختياري)" : "Add a caption (optional)"}/>
-            <div className="story-modal-footer"><small>{language === "ar" ? "ستبقى قصتك ظاهرة لمدة 24 ساعة." : "Your story will be visible for 24 hours."}</small><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => void publishStory()}>{storyUploading ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : (language === "ar" ? "نشر القصة" : "Share story")}</button></div>
+        <div className="modal-backdrop story-modal-backdrop" onClick={() => { if (!storyUploading) setShowStoryCreate(false); }}>
+          <section className="story-create-modal story-create-pro" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="story-create-title">
+            <div className="story-modal-top">
+              <div className="story-modal-heading"><span className="story-modal-mark"><Sparkles size={17}/></span><div><span className="section-kicker">LIVORA MOMENTS</span><h3 id="story-create-title">{language === "ar" ? "شارك لحظتك" : "Share a moment"}</h3><p>{language === "ar" ? "صورة أو فيديو يبقى لمدة 24 ساعة" : "A photo or video that lasts 24 hours"}</p></div></div>
+              <button className="story-modal-close" type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setShowStoryCreate(false)}><X size={20}/></button>
+            </div>
+            <div className="story-upload-tabs">
+              <span className={!storyIsVideo ? "selected" : ""}><ImagePlus size={16}/>{language === "ar" ? "صورة" : "Photo"}</span>
+              <span className={storyIsVideo ? "selected" : ""}><Film size={16}/>{language === "ar" ? "فيديو" : "Video"}</span>
+            </div>
+            <label className={`story-upload-zone story-upload-pro ${storyFile ? "has-media" : ""}`}>
+              {storyFile && storyPreviewUrl ? (
+                storyIsVideo
+                  ? <video className="story-upload-preview" src={storyPreviewUrl} controls playsInline />
+                  : <img className="story-upload-preview" src={storyPreviewUrl} alt="Story preview"/>
+              ) : <><span className="story-upload-icon"><ImagePlus size={30}/></span><strong>{language === "ar" ? "اختر صورة أو فيديو لقصتك" : "Choose a photo or video"}</strong><small>{language === "ar" ? "اضغط لاختيار ملف من جهازك" : "Tap to choose a file from your device"}</small></>}
+              <span className="story-file-rules">{language === "ar" ? "صور JPG / PNG / WebP حتى 10MB · فيديو MP4 / WebM حتى 50MB" : "JPG / PNG / WebP photos up to 10MB · MP4 / WebM videos up to 50MB"}</span>
+              <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) {
+                  const isVideo = file.type.startsWith("video/");
+                  const allowed = isVideo ? ["video/mp4","video/webm","video/quicktime"].includes(file.type) : ["image/jpeg","image/png","image/webp"].includes(file.type);
+                  const maxSize = isVideo ? 50*1024*1024 : 10*1024*1024;
+                  if (!allowed) showMessage(language === "ar" ? "صيغة الملف غير مدعومة. اختر JPG أو PNG أو WebP أو MP4 أو WebM." : "Unsupported file type. Choose JPG, PNG, WebP, MP4 or WebM.");
+                  else if (file.size > maxSize) showMessage(language === "ar" ? (isVideo ? "حجم الفيديو يجب ألا يتجاوز 50MB." : "حجم الصورة يجب ألا يتجاوز 10MB.") : (isVideo ? "Video must be 50MB or less." : "Image must be 10MB or less."));
+                  else setStoryFile(file);
+                }
+                event.currentTarget.value = "";
+              }}/>
+            </label>
+            {storyFile && <button className="story-change-media" type="button" onClick={() => setStoryFile(null)}>{language === "ar" ? "إزالة الملف واختيار ملف آخر" : "Remove file and choose another"}</button>}
+            <label className="story-caption-wrap"><span>{language === "ar" ? "الوصف" : "CAPTION"} <small>{language === "ar" ? "اختياري" : "OPTIONAL"}</small></span><input className="story-caption-input" value={storyCaption} maxLength={180} onChange={(event) => setStoryCaption(event.target.value)} placeholder={language === "ar" ? "اكتب شيئاً عن هذه اللحظة..." : "Say something about this moment..."}/><small className="story-caption-count">{storyCaption.length}/180</small></label>
+            <div className="story-modal-footer"><span><Clock3 size={15}/>{language === "ar" ? "تختفي القصة تلقائياً بعد 24 ساعة" : "Story disappears after 24 hours"}</span><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => void publishStory()}>{storyUploading ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : <><Send size={16}/>{language === "ar" ? "نشر القصة" : "Share story"}</>}</button></div>
           </section>
         </div>
       )}
@@ -2488,7 +2556,7 @@ export default function App() {
           <section className="story-viewer" onClick={(event) => event.stopPropagation()}>
             <div className="story-viewer-progress"><span/></div>
             <header><div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div><div><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div><button type="button" onClick={() => setActiveStory(null)}><X size={21}/></button></header>
-            <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/>
+            {activeStory.media_type === "video" ? <video className="story-viewer-image" src={activeStory.media_url} autoPlay controls playsInline /> : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/ >}
             {activeStory.caption && <p>{activeStory.caption}</p>}
           </section>
         </div>
