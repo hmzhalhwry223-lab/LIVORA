@@ -236,7 +236,8 @@ export default function App() {
   const [profileWebsite, setProfileWebsite] = useState("");
   const [profileCoverUrl, setProfileCoverUrl] = useState<string | null>(null);
   const [showProfileEditor, setShowProfileEditor] = useState(false);
-  const [profileSaving, setProfileSaving] = useState(false);\n  const [profileRepostedIds, setProfileRepostedIds] = useState<string[]>([]);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileRepostedIds, setProfileRepostedIds] = useState<string[]>([]);
 
 
   useEffect(() => {
