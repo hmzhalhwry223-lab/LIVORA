@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import {
-  Bell, Bookmark, ChevronDown, Compass, Globe, Heart, House, ImagePlus,
+  Bell, Bookmark, ChevronDown, Compass, Globe, Heart, House, ImagePlus, MapPin, Link2,
   Menu, MessageCircle, Plus, Search, Send,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
   CheckCheck, Trash2, Check, MoreHorizontal,
@@ -231,6 +231,12 @@ export default function App() {
   const [profileTab, setProfileTab] = useState<"posts" | "media" | "about">("posts");
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileDisplayName, setProfileDisplayName] = useState("");
+  const [profileBio, setProfileBio] = useState("");
+  const [profileLocation, setProfileLocation] = useState("");
+  const [profileWebsite, setProfileWebsite] = useState("");
+  const [profileCoverUrl, setProfileCoverUrl] = useState<string | null>(null);
+  const [showProfileEditor, setShowProfileEditor] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
 
 
   useEffect(() => {
@@ -241,12 +247,16 @@ export default function App() {
       if (user) {
         const { data: profile } = await supabase
           .from("profiles")
-          .select("username, display_name, avatar_url")
+          .select("username, display_name, bio, avatar_url, location, website, cover_url")
           .eq("id", user.id)
           .maybeSingle();
         if (mounted) {
           setProfileAvatarUrl(profile?.avatar_url || null);
           setProfileDisplayName(profile?.display_name || profile?.username || "");
+          setProfileBio(profile?.bio || "");
+          setProfileLocation(profile?.location || "");
+          setProfileWebsite(profile?.website || "");
+          setProfileCoverUrl(profile?.cover_url || null);
           setPiUser({
             id: user.id,
             uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
@@ -314,6 +324,53 @@ export default function App() {
     }, 250);
     return () => { active = false; window.clearTimeout(timer); };
   }, [followSearch, piUser?.id]);
+
+  async function saveProfileDetails() {
+    if (!piUser || profileSaving) return;
+    setProfileSaving(true);
+    const { error } = await supabase.from("profiles").update({
+      display_name: profileDisplayName.trim() || piUser.username,
+      bio: profileBio.trim(),
+      location: profileLocation.trim(),
+      website: profileWebsite.trim(),
+      updated_at: new Date().toISOString(),
+    }).eq("id", piUser.id);
+    if (error) {
+      console.error("LIVORA profile update failed:", error);
+      showMessage(language === "ar" ? "تعذر حفظ الملف الشخصي." : "Could not save profile.");
+    } else {
+      showMessage(language === "ar" ? "تم حفظ الملف الشخصي بنجاح." : "Profile saved successfully.");
+      setShowProfileEditor(false);
+    }
+    setProfileSaving(false);
+  }
+
+  async function uploadProfileImage(file: File, kind: "avatar" | "cover") {
+    if (!piUser) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      showMessage(language === "ar" ? "استخدم صورة JPG أو PNG أو WebP بحجم أقل من 5 ميغابايت." : "Use a JPG, PNG, or WebP image under 5 MB.");
+      return;
+    }
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${piUser.id}/${kind}-${Date.now()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, file, { upsert: true, contentType: file.type });
+    if (uploadError) {
+      console.error("LIVORA profile image upload failed:", uploadError);
+      showMessage(language === "ar" ? "تعذر رفع الصورة." : "Image upload failed.");
+      return;
+    }
+    const { data } = supabase.storage.from("livora-profile-media").getPublicUrl(path);
+    const url = data.publicUrl;
+    const update = kind === "avatar" ? { avatar_url: url } : { cover_url: url };
+    const { error } = await supabase.from("profiles").update(update).eq("id", piUser.id);
+    if (error) {
+      console.error("LIVORA profile image save failed:", error);
+      showMessage(language === "ar" ? "تم رفع الصورة لكن تعذر حفظ رابطها." : "Uploaded image but could not save its URL.");
+      return;
+    }
+    if (kind === "avatar") setProfileAvatarUrl(url); else setProfileCoverUrl(url);
+    showMessage(language === "ar" ? "تم تحديث الصورة." : "Image updated.");
+  }
 
   async function toggleFollow(target: ChatProfile) {
     if (!piUser || followBusyId) return;
@@ -2080,10 +2137,10 @@ export default function App() {
                       <button type="button" onClick={() => setProfileTab("about")}><strong>{followingCount.toLocaleString()}</strong><span>{language === "ar" ? "أتابع" : "Following"}</span></button>
                     </div>
                     <div className="profile-action-buttons">
-                      <button className="profile-primary-action" type="button" onClick={() => setProfileTab("about")}><UserRound size={19}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>
+                      <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={19}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>
                       <button className="profile-secondary-action" type="button" onClick={() => { const url = window.location.href; if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><MoreHorizontal size={19}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
                     </div>
-                    <p className="profile-bio">{language === "ar" ? "عضو في مجتمع LIVORA 💚 شارك أفكارك ولحظاتك وتواصل مع العالم." : "A member of the LIVORA community 💚 Share your ideas and connect with the world."}</p>
+                    <p className="profile-bio">{profileBio || (language === "ar" ? "أضف نبذة تعريفية عن نفسك 💚" : "Add a bio about yourself 💚")}</p>{(profileLocation || profileWebsite) && <div className="profile-extra-info">{profileLocation && <span><MapPin size={15}/>{profileLocation}</span>}{profileWebsite && <a href={profileWebsite.startsWith("http") ? profileWebsite : `https://${profileWebsite}`} target="_blank" rel="noreferrer"><Link2 size={15}/>{profileWebsite}</a>}</div>}
                   </div>
                   <div className="profile-tabs">
                     <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{language === "ar" ? "المنشورات" : "Posts"}</button>
@@ -2180,6 +2237,20 @@ export default function App() {
           );
         })}
       </nav>
+
+      {showProfileEditor && (
+        <div className="modal-backdrop" onClick={() => setShowProfileEditor(false)}>
+          <section className="create-modal profile-editor-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
+            <div className="modal-header"><div><span className="section-kicker">YOUR IDENTITY</span><h3 id="profile-editor-title">{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</h3></div><button className="icon-button" type="button" onClick={() => setShowProfileEditor(false)} aria-label="Close"><X size={20}/></button></div>
+            <label className="profile-editor-label">{language === "ar" ? "الاسم الظاهر" : "Display name"}<input maxLength={40} value={profileDisplayName} onChange={(e) => setProfileDisplayName(e.target.value)} placeholder={piUser?.username}/></label>
+            <label className="profile-editor-label">{language === "ar" ? "السيرة الذاتية" : "Bio"}<textarea maxLength={180} rows={3} value={profileBio} onChange={(e) => setProfileBio(e.target.value)} placeholder={language === "ar" ? "احكِ للناس عن نفسك..." : "Tell people about yourself..."}/><small>{profileBio.length}/180</small></label>
+            <label className="profile-editor-label">{language === "ar" ? "الموقع" : "Location"}<input maxLength={80} value={profileLocation} onChange={(e) => setProfileLocation(e.target.value)} placeholder={language === "ar" ? "مثلاً: الأردن" : "e.g. Jordan"}/></label>
+            <label className="profile-editor-label">{language === "ar" ? "رابط الموقع أو حسابك" : "Website or social link"}<input maxLength={180} value={profileWebsite} onChange={(e) => setProfileWebsite(e.target.value)} placeholder="https://..."/></label>
+            <div className="profile-upload-row"><label>{language === "ar" ? "الصورة الشخصية" : "Profile photo"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"avatar"); e.currentTarget.value=""; }}/></label><label>{language === "ar" ? "صورة الغلاف" : "Cover photo"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"cover"); e.currentTarget.value=""; }}/></label></div>
+            <div className="modal-footer"><span>{language === "ar" ? "تظهر التغييرات على ملفك" : "Changes appear on your profile"}</span><button className="primary-button" type="button" disabled={profileSaving} onClick={() => void saveProfileDetails()}>{profileSaving ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ التغييرات" : "Save changes")}</button></div>
+          </section>
+        </div>
+      )}
 
       {showCreate && (
         <div className="modal-backdrop" onClick={() => setShowCreate(false)}>
