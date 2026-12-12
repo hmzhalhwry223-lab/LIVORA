@@ -1,30 +1,12 @@
 
 import { useMemo, useState } from "react";
 import {
-  Bell,
-  Bookmark,
-  Compass,
-  Globe,
-  Heart,
-  House,
-  ImagePlus,
-  Menu,
-  MessageCircle,
-  MoreHorizontal,
-  Plus,
-  Search,
-  Send,
-  Settings,
-  ShieldCheck,
-  Sparkles,
-  TrendingUp,
-  UserRound,
-  X,
+  Bell, Bookmark, Compass, Globe, Heart, House, ImagePlus,
+  Menu, MessageCircle, MoreHorizontal, Plus, Search, Send,
+  Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
 } from "lucide-react";
 
-type Language =
-  | "ar" | "en" | "es" | "fr" | "zh"
-  | "ja" | "pt" | "ko" | "tr";
+type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
 
 type Post = {
   id: number;
@@ -80,17 +62,16 @@ const translations: Record<Language, string[]> = {
     "Search LIVORA", "LIVORA Community",
     "Your world. Your community. Your space.",
     "Connect and share your moments with the world.",
-    "Trending topics", "About LIVORA",
-    "No matching posts.", "Settings", "Save post",
-    "Write your first post!", "Welcome to LIVORA",
+    "Trending topics", "About LIVORA", "No matching posts.",
+    "Settings", "Save post", "Write your first post!",
+    "Welcome to LIVORA",
   ],
   es: [
     "Inicio", "Explorar", "Mensajes", "Notificaciones",
     "Perfil", "Crear publicación", "Últimas publicaciones",
-    "Escribe algo para compartir...", "Publicar",
-    "Me gusta", "Comentar", "Compartir", "Historias",
-    "Buscar LIVORA", "Comunidad LIVORA",
-    "Tu mundo. Tu comunidad. Tu espacio.",
+    "Escribe algo para compartir...", "Publicar", "Me gusta",
+    "Comentar", "Compartir", "Historias", "Buscar LIVORA",
+    "Comunidad LIVORA", "Tu mundo. Tu comunidad. Tu espacio.",
     "Conecta y comparte con el mundo.", "Tendencias",
     "Acerca de LIVORA", "No hay publicaciones.",
     "Configuración", "Guardar publicación",
@@ -102,10 +83,9 @@ const translations: Record<Language, string[]> = {
     "Écrivez quelque chose...", "Publier", "J'aime",
     "Commenter", "Partager", "Stories", "Rechercher",
     "Communauté LIVORA", "Votre monde. Votre communauté.",
-    "Connectez-vous avec le monde.", "Tendances",
-    "À propos", "Aucun résultat.", "Paramètres",
-    "Enregistrer", "Écrivez votre premier post !",
-    "Bienvenue sur LIVORA",
+    "Connectez-vous avec le monde.", "Tendances", "À propos",
+    "Aucun résultat.", "Paramètres", "Enregistrer",
+    "Écrivez votre premier post !", "Bienvenue sur LIVORA",
   ],
   zh: [
     "首页", "发现", "消息", "通知", "个人资料",
@@ -113,8 +93,8 @@ const translations: Record<Language, string[]> = {
     "点赞", "评论", "分享", "社区故事", "搜索 LIVORA",
     "LIVORA 社区", "你的世界，你的社区。",
     "与世界分享你的时刻。", "热门话题", "关于",
-    "没有相关帖子。", "设置", "收藏", "发布你的第一篇帖子！",
-    "欢迎来到 LIVORA",
+    "没有相关帖子。", "设置", "收藏",
+    "发布你的第一篇帖子！", "欢迎来到 LIVORA",
   ],
   ja: [
     "ホーム", "探す", "メッセージ", "通知", "プロフィール",
@@ -194,13 +174,9 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("");
 
-  const [openComments, setOpenComments] = useState<number | null>(null);
-  const [commentsByPost, setCommentsByPost] = useState<
-    Record<number, PostComment[]>
-  >({});
-  const [commentDrafts, setCommentDrafts] = useState<
-    Record<number, string>
-  >({});
+  const [activeCommentPost, setActiveCommentPost] = useState<number | null>(null);
+  const [commentsByPost, setCommentsByPost] = useState<Record<number, PostComment[]>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<number, string>>({});
 
   const t = translations[language];
   const rtl = language === "ar";
@@ -216,24 +192,29 @@ export default function App() {
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return posts;
-
     return posts.filter((post) =>
-      `${post.name} ${post.handle} ${post.text}`
-        .toLowerCase()
-        .includes(query)
+      `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query)
     );
   }, [posts, search]);
+
+  const selectedCommentPost = posts.find(
+    (post) => post.id === activeCommentPost
+  );
 
   function changePage(page: string) {
     setActivePage(page);
     setMobileMenu(false);
   }
 
+  function showMessage(message: string) {
+    setNotice(message);
+    window.setTimeout(() => setNotice(""), 2800);
+  }
+
   function togglePost(id: number, field: "liked" | "saved") {
     setPosts((current) =>
       current.map((post) => {
         if (post.id !== id) return post;
-
         return {
           ...post,
           [field]: !post[field],
@@ -243,11 +224,6 @@ export default function App() {
         };
       })
     );
-  }
-
-  function showMessage(message: string) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 2800);
   }
 
   function publishPost() {
@@ -271,13 +247,13 @@ export default function App() {
     setDraft("");
     setShowCreate(false);
     setActivePage("home");
-    showMessage(
-      language === "ar" ? "تم نشر منشورك بنجاح" : "Your post was published"
-    );
+    showMessage(language === "ar" ? "تم نشر منشورك بنجاح" : "Your post was published");
   }
 
-  function addComment(postId: number) {
-    const content = (commentDrafts[postId] || "").trim();
+  function addComment() {
+    if (activeCommentPost === null) return;
+
+    const content = (commentDrafts[activeCommentPost] || "").trim();
     if (!content) return;
 
     const newComment: PostComment = {
@@ -289,12 +265,15 @@ export default function App() {
 
     setCommentsByPost((current) => ({
       ...current,
-      [postId]: [...(current[postId] || []), newComment],
+      [activeCommentPost]: [
+        ...(current[activeCommentPost] || []),
+        newComment,
+      ],
     }));
 
     setPosts((current) =>
       current.map((post) =>
-        post.id === postId
+        post.id === activeCommentPost
           ? { ...post, comments: post.comments + 1 }
           : post
       )
@@ -302,12 +281,10 @@ export default function App() {
 
     setCommentDrafts((current) => ({
       ...current,
-      [postId]: "",
+      [activeCommentPost]: "",
     }));
 
-    showMessage(
-      language === "ar" ? "تم إضافة تعليقك" : "Comment added"
-    );
+    showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
   }
 
   async function sharePost(text: string) {
@@ -316,57 +293,32 @@ export default function App() {
         await navigator.share({ text });
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
-        showMessage(
-          language === "ar" ? "تم نسخ المنشور" : "Post copied"
-        );
+        showMessage(language === "ar" ? "تم نسخ المنشور" : "Post copied");
       } else {
-        showMessage(
-          language === "ar"
-            ? "المشاركة غير متاحة في هذا المتصفح"
-            : "Sharing is unavailable"
-        );
+        showMessage(language === "ar" ? "المشاركة غير متاحة في هذا المتصفح" : "Sharing is unavailable");
       }
     } catch {
-      // The user cancelled sharing.
+      // User cancelled sharing.
     }
   }
 
   return (
     <div className="app" dir={rtl ? "rtl" : "ltr"} lang={language}>
       <header className="topbar">
-        <button
-          className="icon-button mobile-menu-button"
-          onClick={() => setMobileMenu((open) => !open)}
-          aria-label="Menu"
-          type="button"
-        >
+        <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu((open) => !open)} aria-label="Menu" type="button">
           <Menu size={21} />
         </button>
 
-        <button
-          className="brand"
-          onClick={() => changePage("home")}
-          type="button"
-          aria-label="LIVORA Home"
-        >
+        <button className="brand" onClick={() => changePage("home")} type="button" aria-label="LIVORA Home">
           <span className="brand-mark">L</span>
           <span className="brand-name">LIVORA</span>
         </button>
 
         <label className="top-search">
           <Search size={19} />
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder={t[13]}
-            aria-label={t[13]}
-          />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t[13]} aria-label={t[13]} />
           {search && (
-            <button
-              type="button"
-              onClick={() => setSearch("")}
-              aria-label="Clear search"
-            >
+            <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
               <X size={16} />
             </button>
           )}
@@ -375,39 +327,17 @@ export default function App() {
         <div className="top-actions">
           <label className="language-picker">
             <Globe size={18} />
-            <select
-              value={language}
-              onChange={(event) =>
-                setLanguage(event.target.value as Language)
-              }
-              aria-label="Language"
-            >
-              {languages.map((item) => (
-                <option key={item.code} value={item.code}>
-                  {item.name}
-                </option>
-              ))}
+            <select value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label="Language">
+              {languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
             </select>
           </label>
 
-          <button
-            className="icon-button notification-button"
-            onClick={() => changePage("notifications")}
-            type="button"
-            aria-label={t[3]}
-          >
+          <button className="icon-button notification-button" onClick={() => changePage("notifications")} type="button" aria-label={t[3]}>
             <Bell size={20} />
             <span className="notification-dot" />
           </button>
 
-          <button
-            className="profile-avatar"
-            onClick={() => changePage("profile")}
-            type="button"
-            aria-label={t[4]}
-          >
-            L
-          </button>
+          <button className="profile-avatar" onClick={() => changePage("profile")} type="button" aria-label={t[4]}>L</button>
         </div>
       </header>
 
@@ -416,11 +346,7 @@ export default function App() {
           {navigation.map((item) => {
             const Icon = item.icon;
             return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => changePage(item.id)}
-              >
+              <button key={item.id} type="button" onClick={() => changePage(item.id)}>
                 <Icon size={20} />
                 {item.label}
               </button>
@@ -433,10 +359,7 @@ export default function App() {
         <aside className="sidebar">
           <div className="sidebar-community">
             <div className="sidebar-logo">L</div>
-            <div>
-              <strong>LIVORA</strong>
-              <small>GLOBAL COMMUNITY</small>
-            </div>
+            <div><strong>LIVORA</strong><small>GLOBAL COMMUNITY</small></div>
           </div>
 
           <div className="sidebar-label">{t[14]}</div>
@@ -444,42 +367,25 @@ export default function App() {
           {navigation.map((item) => {
             const Icon = item.icon;
             return (
-              <button
-                key={item.id}
-                className={`nav-item ${
-                  activePage === item.id ? "selected" : ""
-                }`}
-                onClick={() => changePage(item.id)}
-                type="button"
-              >
+              <button key={item.id} className={`nav-item ${activePage === item.id ? "selected" : ""}`} onClick={() => changePage(item.id)} type="button">
                 <Icon size={21} />
                 <span>{item.label}</span>
               </button>
             );
           })}
 
-          <button
-            className="primary-button sidebar-create"
-            onClick={() => setShowCreate(true)}
-            type="button"
-          >
+          <button className="primary-button sidebar-create" onClick={() => setShowCreate(true)} type="button">
             <Plus size={20} />
             {t[5]}
           </button>
 
-          <div className="sidebar-bottom">
-            <ShieldCheck size={17} />
-            <span>LIVORA COMMUNITY</span>
-          </div>
+          <div className="sidebar-bottom"><ShieldCheck size={17} /><span>LIVORA COMMUNITY</span></div>
         </aside>
 
         <main className="main-content">
           <section className="welcome-card">
             <div className="welcome-copy">
-              <span className="eyebrow">
-                <Sparkles size={15} />
-                {t[14]}
-              </span>
+              <span className="eyebrow"><Sparkles size={15} />{t[14]}</span>
               <h1>{t[15]}</h1>
               <p>{t[16]}</p>
               <div className="welcome-tags">
@@ -487,21 +393,14 @@ export default function App() {
                 <span><ShieldCheck size={13} /> COMMUNITY</span>
               </div>
             </div>
-
             <div className="orb"><span>L</span></div>
             <div className="welcome-glow" />
           </section>
 
           <section className="stories-section">
             <div className="section-heading">
-              <div>
-                <span className="section-kicker">DISCOVER</span>
-                <h3>{t[12]}</h3>
-              </div>
-              <span className="live-indicator">
-                <i />
-                LIVE COMMUNITY
-              </span>
+              <div><span className="section-kicker">DISCOVER</span><h3>{t[12]}</h3></div>
+              <span className="live-indicator"><i />LIVE COMMUNITY</span>
             </div>
 
             <div className="stories-row">
@@ -512,15 +411,8 @@ export default function App() {
                 { letter: "S", name: "Sam" },
                 { letter: "Y", name: "You" },
               ].map((story, index) => (
-                <button
-                  className="story"
-                  key={story.name}
-                  onClick={() => changePage("explore")}
-                  type="button"
-                >
-                  <span className={`story-ring story-${index}`}>
-                    <span>{story.letter}</span>
-                  </span>
+                <button className="story" key={story.name} onClick={() => changePage("explore")} type="button">
+                  <span className={`story-ring story-${index}`}><span>{story.letter}</span></span>
                   <small>{story.name}</small>
                 </button>
               ))}
@@ -530,21 +422,11 @@ export default function App() {
           <section className="feed-heading">
             <div>
               <span className="section-kicker">YOUR COMMUNITY</span>
-              <h2>
-                {activePage === "home" || activePage === "explore"
-                  ? t[6]
-                  : navigation.find((item) => item.id === activePage)?.label}
-              </h2>
+              <h2>{activePage === "home" || activePage === "explore" ? t[6] : navigation.find((item) => item.id === activePage)?.label}</h2>
               <p>{t[16]}</p>
             </div>
-
-            <button
-              className="primary-button"
-              onClick={() => setShowCreate(true)}
-              type="button"
-            >
-              <Plus size={19} />
-              {t[5]}
+            <button className="primary-button" onClick={() => setShowCreate(true)} type="button">
+              <Plus size={19} />{t[5]}
             </button>
           </section>
 
@@ -560,12 +442,7 @@ export default function App() {
                         <small>{post.handle} <span>·</span> {post.time}</small>
                       </div>
                     </div>
-
-                    <button
-                      className="icon-button more-button"
-                      type="button"
-                      aria-label="More"
-                    >
+                    <button className="icon-button more-button" type="button" aria-label="More">
                       <MoreHorizontal size={21} />
                     </button>
                   </div>
@@ -574,198 +451,49 @@ export default function App() {
 
                   <div className="post-stats">
                     <span>{post.likes.toLocaleString()} ♥</span>
-                    <span>
+                    <button type="button" onClick={() => setActiveCommentPost(post.id)}>
                       {post.comments} {t[10]}
-                    </span>
+                    </button>
                   </div>
 
                   <div className="post-actions">
-                    <button
-                      className={post.liked ? "liked" : ""}
-                      onClick={() => togglePost(post.id, "liked")}
-                      type="button"
-                    >
-                      <Heart
-                        size={19}
-                        fill={post.liked ? "currentColor" : "none"}
-                      />
+                    <button className={post.liked ? "liked" : ""} onClick={() => togglePost(post.id, "liked")} type="button">
+                      <Heart size={19} fill={post.liked ? "currentColor" : "none"} />
                       <span>{t[9]}</span>
                     </button>
 
-                    <button
-                      className={openComments === post.id ? "liked" : ""}
-                      onClick={() =>
-                        setOpenComments(
-                          openComments === post.id ? null : post.id
-                        )
-                      }
-                      type="button"
-                      aria-expanded={openComments === post.id}
-                    >
+                    <button onClick={() => setActiveCommentPost(post.id)} type="button">
                       <MessageCircle size={19} />
                       <span>{t[10]}</span>
                     </button>
 
-                    <button
-                      onClick={() => void sharePost(post.text)}
-                      type="button"
-                    >
+                    <button onClick={() => void sharePost(post.text)} type="button">
                       <Send size={19} />
                       <span>{t[11]}</span>
                     </button>
 
-                    <button
-                      className={post.saved ? "saved" : ""}
-                      onClick={() => togglePost(post.id, "saved")}
-                      type="button"
-                      aria-label={t[21]}
-                    >
-                      <Bookmark
-                        size={19}
-                        fill={post.saved ? "currentColor" : "none"}
-                      />
+                    <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
+                      <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
                     </button>
                   </div>
-
-                  {openComments === post.id && (
-                    <div
-                      className="comments-panel"
-                      style={{
-                        padding: "16px",
-                        borderTop: "1px solid rgba(255,255,255,0.08)",
-                        background: "rgba(0,0,0,0.16)",
-                      }}
-                    >
-                      <h4 style={{ margin: "0 0 14px" }}>{t[10]}</h4>
-
-                      {(commentsByPost[post.id] || []).map((comment) => (
-                        <div
-                          className="comment-item"
-                          key={comment.id}
-                          style={{
-                            display: "flex",
-                            gap: "10px",
-                            marginBottom: "14px",
-                            alignItems: "flex-start",
-                          }}
-                        >
-                          <div className="post-avatar">L</div>
-                          <div
-                            className="comment-content"
-                            style={{ minWidth: 0, flex: 1 }}
-                          >
-                            <strong>{comment.author}</strong>
-                            <p style={{ margin: "4px 0", overflowWrap: "anywhere" }}>
-                              {comment.text}
-                            </p>
-                            <small style={{ opacity: 0.6 }}>
-                              {comment.time}
-                            </small>
-                          </div>
-                        </div>
-                      ))}
-
-                      {(commentsByPost[post.id] || []).length === 0 && (
-                        <p style={{ opacity: 0.65, fontSize: "14px" }}>
-                          {language === "ar"
-                            ? "كن أول من يعلّق!"
-                            : "Be the first to comment!"}
-                        </p>
-                      )}
-
-                      <form
-                        className="comment-input-row"
-                        onSubmit={(event) => {
-                          event.preventDefault();
-                          addComment(post.id);
-                        }}
-                        style={{
-                          display: "flex",
-                          gap: "8px",
-                          marginTop: "12px",
-                        }}
-                      >
-                        <input
-                          value={commentDrafts[post.id] || ""}
-                          onChange={(event) =>
-                            setCommentDrafts((current) => ({
-                              ...current,
-                              [post.id]: event.target.value,
-                            }))
-                          }
-                          placeholder={
-                            language === "ar"
-                              ? "اكتب تعليقك..."
-                              : "Write a comment..."
-                          }
-                          aria-label={
-                            language === "ar"
-                              ? "اكتب تعليقك"
-                              : "Write a comment"
-                          }
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            borderRadius: "12px",
-                            padding: "12px",
-                          }}
-                        />
-                        <button
-                          type="submit"
-                          disabled={!(commentDrafts[post.id] || "").trim()}
-                          aria-label={
-                            language === "ar" ? "إرسال التعليق" : "Send comment"
-                          }
-                          style={{
-                            minWidth: "44px",
-                            borderRadius: "12px",
-                            display: "grid",
-                            placeItems: "center",
-                            opacity: (commentDrafts[post.id] || "").trim()
-                              ? 1
-                              : 0.45,
-                          }}
-                        >
-                          <Send size={18} />
-                        </button>
-                      </form>
-                    </div>
-                  )}
                 </article>
               ))}
 
               {filteredPosts.length === 0 && (
-                <div className="empty-state">
-                  <Search size={30} />
-                  <h3>{t[19]}</h3>
-                </div>
+                <div className="empty-state"><Search size={30} /><h3>{t[19]}</h3></div>
               )}
 
               {posts.length === 0 && (
-                <div className="empty-state">
-                  <Sparkles size={30} />
-                  <h3>{t[22]}</h3>
-                </div>
+                <div className="empty-state"><Sparkles size={30} /><h3>{t[22]}</h3></div>
               )}
             </section>
           ) : (
             <section className="empty-state page-empty">
               <div className="empty-icon"><Sparkles size={27} /></div>
-              <h3>
-                {navigation.find((item) => item.id === activePage)?.label}
-              </h3>
-              <p>
-                {language === "ar"
-                  ? "هذه الصفحة قيد التطوير. سنضيف وظائفها الحقيقية ونختبرها قبل الإطلاق."
-                  : "This page is under development. Its features will be built and tested before launch."}
-              </p>
-              <button
-                className="primary-button"
-                type="button"
-                onClick={() => changePage("home")}
-              >
-                <House size={18} />
-                {t[0]}
+              <h3>{navigation.find((item) => item.id === activePage)?.label}</h3>
+              <p>{language === "ar" ? "هذه الصفحة قيد التطوير. سنضيف وظائفها الحقيقية ونختبرها قبل الإطلاق." : "This page is under development. Its features will be built and tested before launch."}</p>
+              <button className="primary-button" type="button" onClick={() => changePage("home")}>
+                <House size={18} />{t[0]}
               </button>
             </section>
           )}
@@ -779,57 +507,28 @@ export default function App() {
             <small>@livora · GLOBAL COMMUNITY</small>
             <p>{t[16]}</p>
             <div className="rail-divider" />
-            <div className="rail-stat">
-              <span>Community</span>
-              <strong>∞</strong>
-            </div>
+            <div className="rail-stat"><span>Community</span><strong>∞</strong></div>
           </div>
 
           <div className="rail-card trends-card">
-            <div className="rail-heading">
-              <TrendingUp size={18} />
-              <strong>{t[17]}</strong>
-            </div>
-            {["LIVORA", "Pi Network", "Community", "Technology"].map(
-              (tag, index) => (
-                <button
-                  key={tag}
-                  className="trend-item"
-                  onClick={() => {
-                    setSearch(tag);
-                    changePage("explore");
-                  }}
-                  type="button"
-                >
-                  <span>
-                    <small>#{index + 1} TRENDING</small>
-                    <strong>{tag}</strong>
-                  </span>
-                  <TrendingUp size={17} />
-                </button>
-              )
-            )}
+            <div className="rail-heading"><TrendingUp size={18} /><strong>{t[17]}</strong></div>
+            {["LIVORA", "Pi Network", "Community", "Technology"].map((tag, index) => (
+              <button key={tag} className="trend-item" onClick={() => { setSearch(tag); changePage("explore"); }} type="button">
+                <span><small>#{index + 1} TRENDING</small><strong>{tag}</strong></span>
+                <TrendingUp size={17} />
+              </button>
+            ))}
           </div>
 
           <div className="rail-card">
-            <div className="rail-heading">
-              <Settings size={18} />
-              <strong>{t[20]}</strong>
-            </div>
-            <button
-              className="trend-item"
-              type="button"
-              onClick={() => setLanguage("ar")}
-            >
-              <span><strong>العربية</strong></span>
-              <Globe size={17} />
+            <div className="rail-heading"><Settings size={18} /><strong>{t[20]}</strong></div>
+            <button className="trend-item" type="button" onClick={() => setLanguage("ar")}>
+              <span><strong>العربية</strong></span><Globe size={17} />
             </button>
           </div>
 
           <div className="rail-footer">
-            <span>{t[18]}</span>
-            <span>Privacy · Terms</span>
-            <small>© 2026 LIVORA</small>
+            <span>{t[18]}</span><span>Privacy · Terms</span><small>© 2026 LIVORA</small>
           </div>
         </aside>
       </div>
@@ -838,73 +537,230 @@ export default function App() {
         {navigation.map((item) => {
           const Icon = item.icon;
           return (
-            <button
-              key={item.id}
-              className={activePage === item.id ? "mobile-selected" : ""}
-              onClick={() => changePage(item.id)}
-              type="button"
-            >
-              <Icon size={21} />
-              <small>{item.label}</small>
+            <button key={item.id} className={activePage === item.id ? "mobile-selected" : ""} onClick={() => changePage(item.id)} type="button">
+              <Icon size={21} /><small>{item.label}</small>
             </button>
           );
         })}
       </nav>
 
       {showCreate && (
-        <div
-          className="modal-backdrop"
-          onClick={() => setShowCreate(false)}
-        >
-          <section
-            className="create-modal"
-            onClick={(event) => event.stopPropagation()}
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-title"
-          >
+        <div className="modal-backdrop" onClick={() => setShowCreate(false)}>
+          <section className="create-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="create-title">
             <div className="modal-header">
-              <div>
-                <span className="section-kicker">SHARE WITH THE WORLD</span>
-                <h3 id="create-title">{t[5]}</h3>
-              </div>
-              <button
-                className="icon-button"
-                type="button"
-                onClick={() => setShowCreate(false)}
-                aria-label="Close"
-              >
-                <X size={20} />
-              </button>
+              <div><span className="section-kicker">SHARE WITH THE WORLD</span><h3 id="create-title">{t[5]}</h3></div>
+              <button className="icon-button" type="button" onClick={() => setShowCreate(false)} aria-label="Close"><X size={20} /></button>
             </div>
 
             <div className="composer-user">
               <div className="post-avatar">L</div>
-              <div>
-                <strong>LIVORA Member</strong>
-                <small>@you</small>
-              </div>
+              <div><strong>LIVORA Member</strong><small>@you</small></div>
             </div>
 
-            <textarea
-              value={draft}
-              onChange={(event) => setDraft(event.target.value)}
-              placeholder={t[7]}
-              autoFocus
-            />
+            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t[7]} autoFocus />
 
             <div className="modal-footer">
               <span><ImagePlus size={19} /> LIVORA</span>
-              <button
-                className="primary-button"
-                disabled={!draft.trim()}
-                onClick={publishPost}
-                type="button"
-              >
-                <Plus size={17} />
-                {t[8]}
+              <button className="primary-button" disabled={!draft.trim()} onClick={publishPost} type="button">
+                <Plus size={17} />{t[8]}
               </button>
             </div>
+          </section>
+        </div>
+      )}
+
+      {activeCommentPost !== null && selectedCommentPost && (
+        <div
+          onClick={() => setActiveCommentPost(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0,0,0,0.72)",
+            backdropFilter: "blur(7px)",
+            WebkitBackdropFilter: "blur(7px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={t[10]}
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "520px",
+              height: "min(680px, 82dvh)",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              border: "1px solid rgba(111,238,177,0.22)",
+              borderRadius: "22px",
+              background: "#07130e",
+              boxShadow: "0 20px 80px rgba(0,0,0,0.55)",
+              color: "#f2fff7",
+            }}
+          >
+            <header style={{
+              minHeight: "62px",
+              padding: "0 18px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid rgba(255,255,255,0.09)",
+            }}>
+              <span style={{ width: 36 }} />
+              <strong style={{ fontSize: "17px" }}>{t[10]}</strong>
+              <button
+                type="button"
+                onClick={() => setActiveCommentPost(null)}
+                aria-label="Close comments"
+                style={{
+                  width: 36,
+                  height: 36,
+                  border: 0,
+                  borderRadius: "50%",
+                  background: "rgba(255,255,255,0.07)",
+                  color: "white",
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                <X size={19} />
+              </button>
+            </header>
+
+            <div style={{
+              padding: "16px 18px",
+              borderBottom: "1px solid rgba(255,255,255,0.08)",
+              display: "flex",
+              gap: "12px",
+              alignItems: "flex-start",
+            }}>
+              <div className="post-avatar">{selectedCommentPost.avatar}</div>
+              <div style={{ minWidth: 0 }}>
+                <strong style={{ fontSize: "14px" }}>{selectedCommentPost.name}</strong>
+                <p style={{ margin: "6px 0 0", lineHeight: 1.7, overflowWrap: "anywhere", color: "#d1ded6" }}>
+                  {selectedCommentPost.text}
+                </p>
+              </div>
+            </div>
+
+            <div style={{
+              flex: 1,
+              minHeight: 0,
+              overflowY: "auto",
+              padding: "18px",
+            }}>
+              {(commentsByPost[activeCommentPost] || []).length === 0 ? (
+                <div style={{
+                  height: "100%",
+                  minHeight: "160px",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  gap: "10px",
+                  color: "#9aada2",
+                }}>
+                  <MessageCircle size={35} />
+                  <strong style={{ color: "#e8fff1" }}>
+                    {language === "ar" ? "ابدأ المحادثة" : "Start the conversation"}
+                  </strong>
+                  <span style={{ fontSize: "13px" }}>
+                    {language === "ar" ? "كن أول من يكتب تعليقاً على هذا المنشور." : "Be the first to comment on this post."}
+                  </span>
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
+                  {(commentsByPost[activeCommentPost] || []).map((comment) => (
+                    <div key={comment.id} style={{ display: "flex", alignItems: "flex-start", gap: "11px" }}>
+                      <div className="post-avatar" style={{ flexShrink: 0 }}>L</div>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
+                          <strong style={{ fontSize: "13px" }}>{comment.author}</strong>
+                          <small style={{ color: "#80968a" }}>{comment.time}</small>
+                        </div>
+                        <p style={{
+                          margin: "5px 0 0",
+                          lineHeight: 1.65,
+                          color: "#e0ebe4",
+                          overflowWrap: "anywhere",
+                          fontSize: "14px",
+                        }}>
+                          {comment.text}
+                        </p>
+                      </div>
+                      <Heart size={16} color="#81958a" />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                addComment();
+              }}
+              style={{
+                padding: "13px 15px",
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                borderTop: "1px solid rgba(255,255,255,0.1)",
+                background: "#091810",
+              }}
+            >
+              <div className="post-avatar" style={{ flexShrink: 0 }}>Y</div>
+              <input
+                autoFocus
+                value={commentDrafts[activeCommentPost] || ""}
+                onChange={(event) =>
+                  setCommentDrafts((current) => ({
+                    ...current,
+                    [activeCommentPost]: event.target.value,
+                  }))
+                }
+                placeholder={language === "ar" ? "أضف تعليقاً..." : "Add a comment..."}
+                aria-label={language === "ar" ? "أضف تعليقاً" : "Add a comment"}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  height: "44px",
+                  borderRadius: "24px",
+                  border: "1px solid rgba(115,226,165,0.22)",
+                  outline: "none",
+                  padding: "0 16px",
+                  background: "#102219",
+                  color: "#f4fff7",
+                  fontSize: "14px",
+                }}
+              />
+              <button
+                type="submit"
+                disabled={!(commentDrafts[activeCommentPost] || "").trim()}
+                aria-label={language === "ar" ? "إرسال" : "Send"}
+                style={{
+                  width: "42px",
+                  height: "42px",
+                  flexShrink: 0,
+                  border: 0,
+                  borderRadius: "50%",
+                  background: "#38d995",
+                  color: "#042113",
+                  display: "grid",
+                  placeItems: "center",
+                  opacity: (commentDrafts[activeCommentPost] || "").trim() ? 1 : 0.4,
+                }}
+              >
+                <Send size={18} />
+              </button>
+            </form>
           </section>
         </div>
       )}
