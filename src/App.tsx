@@ -687,8 +687,6 @@ export default function App() {
       [activeCommentPost]: [...(current[activeCommentPost] || []), newComment],
     }));
 
-    const post = posts.find((item) => item.id === activeCommentPost);
-
     setPosts((current) => current.map((item) =>
       item.id === activeCommentPost
         ? { ...item, comments: item.comments + 1 }
