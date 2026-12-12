@@ -1535,13 +1535,6 @@ export default function App() {
     }
   }
 
-  const notificationLabels = {
-    like: language === "ar" ? "إعجاب" : "Like",
-    comment: language === "ar" ? "تعليق" : "Comment",
-    commentLike: language === "ar" ? "إعجاب بتعليق" : "Comment like",
-    message: language === "ar" ? "رسالة خاصة" : "Private message",
-  };
-
   return (
     <div className="app" dir={rtl ? "rtl" : "ltr"} lang={language}>
       <style>{`
