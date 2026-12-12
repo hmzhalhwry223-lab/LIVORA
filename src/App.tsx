@@ -4,6 +4,7 @@ import {
   Bell, Bookmark, Compass, Globe, Heart, House, ImagePlus,
   Menu, MessageCircle, MoreHorizontal, Plus, Search, Send,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
+  CheckCheck, Trash2, Check,
 } from "lucide-react";
 
 type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
@@ -28,6 +29,16 @@ type PostComment = {
   time: string;
   likes: number;
   liked: boolean;
+};
+
+type NotificationItem = {
+  id: number;
+  type: "like" | "comment" | "commentLike";
+  title: string;
+  message: string;
+  postId: number;
+  createdAt: string;
+  read: boolean;
 };
 
 const languages: { code: Language; name: string }[] = [
@@ -180,6 +191,9 @@ export default function App() {
   const [commentsByPost, setCommentsByPost] = useState<Record<number, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<number, string>>({});
 
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const unreadCount = notifications.filter((item) => !item.read).length;
+
   const t = translations[language];
   const rtl = language === "ar";
 
@@ -206,6 +220,12 @@ export default function App() {
   function changePage(page: string) {
     setActivePage(page);
     setMobileMenu(false);
+
+    if (page === "notifications") {
+      setNotifications((current) =>
+        current.map((item) => ({ ...item, read: true }))
+      );
+    }
   }
 
   function showMessage(message: string) {
@@ -213,19 +233,51 @@ export default function App() {
     window.setTimeout(() => setNotice(""), 2800);
   }
 
+  function addNotification(
+    type: NotificationItem["type"],
+    title: string,
+    message: string,
+    postId: number
+  ) {
+    const item: NotificationItem = {
+      id: Date.now() + Math.floor(Math.random() * 1000),
+      type,
+      title,
+      message,
+      postId,
+      createdAt: language === "ar" ? "الآن" : "Now",
+      read: false,
+    };
+
+    setNotifications((current) => [item, ...current]);
+  }
+
   function togglePost(id: number, field: "liked" | "saved") {
+    const post = posts.find((item) => item.id === id);
+
     setPosts((current) =>
-      current.map((post) => {
-        if (post.id !== id) return post;
+      current.map((item) => {
+        if (item.id !== id) return item;
         return {
-          ...post,
-          [field]: !post[field],
+          ...item,
+          [field]: !item[field],
           ...(field === "liked"
-            ? { likes: post.likes + (post.liked ? -1 : 1) }
+            ? { likes: item.likes + (item.liked ? -1 : 1) }
             : {}),
         };
       })
     );
+
+    if (field === "liked" && post && !post.liked) {
+      addNotification(
+        "like",
+        language === "ar" ? "تفاعل جديد" : "New activity",
+        language === "ar"
+          ? `سجّلت إعجابك بمنشور ${post.name}`
+          : `You liked a post by ${post.name}`,
+        id
+      );
+    }
   }
 
   function publishPost() {
@@ -275,12 +327,23 @@ export default function App() {
       ],
     }));
 
+    const post = posts.find((item) => item.id === activeCommentPost);
+
     setPosts((current) =>
-      current.map((post) =>
-        post.id === activeCommentPost
-          ? { ...post, comments: post.comments + 1 }
-          : post
+      current.map((item) =>
+        item.id === activeCommentPost
+          ? { ...item, comments: item.comments + 1 }
+          : item
       )
+    );
+
+    addNotification(
+      "comment",
+      language === "ar" ? "تمت إضافة تعليق" : "Comment added",
+      language === "ar"
+        ? `أضفت تعليقاً على منشور ${post?.name || "LIVORA"}`
+        : `You commented on a post by ${post?.name || "LIVORA"}`,
+      activeCommentPost
     );
 
     setCommentDrafts((current) => ({
@@ -292,21 +355,61 @@ export default function App() {
   }
 
   function toggleCommentLike(postId: number, commentId: number) {
+    const comment = (commentsByPost[postId] || []).find(
+      (item) => item.id === commentId
+    );
+
     setCommentsByPost((current) => ({
       ...current,
-      [postId]: (current[postId] || []).map((comment) => {
-        if (comment.id !== commentId) return comment;
+      [postId]: (current[postId] || []).map((item) => {
+        if (item.id !== commentId) return item;
 
         return {
-          ...comment,
-          liked: !comment.liked,
-          likes: Math.max(
-            0,
-            comment.likes + (comment.liked ? -1 : 1)
-          ),
+          ...item,
+          liked: !item.liked,
+          likes: Math.max(0, item.likes + (item.liked ? -1 : 1)),
         };
       }),
     }));
+
+    if (comment && !comment.liked) {
+      addNotification(
+        "commentLike",
+        language === "ar" ? "إعجاب بتعليق" : "Comment liked",
+        language === "ar"
+          ? "سجّلت إعجابك بأحد التعليقات"
+          : "You liked a comment",
+        postId
+      );
+    }
+  }
+
+  function markAllNotificationsRead() {
+    setNotifications((current) =>
+      current.map((item) => ({ ...item, read: true }))
+    );
+    showMessage(language === "ar" ? "تم تحديد الكل كمقروء" : "All marked as read");
+  }
+
+  function clearNotifications() {
+    setNotifications([]);
+    showMessage(language === "ar" ? "تم مسح الإشعارات" : "Notifications cleared");
+  }
+
+  function openNotification(item: NotificationItem) {
+    setNotifications((current) =>
+      current.map((notification) =>
+        notification.id === item.id
+          ? { ...notification, read: true }
+          : notification
+      )
+    );
+
+    if (item.type === "comment" || item.type === "commentLike") {
+      setActiveCommentPost(item.postId);
+    } else {
+      setActivePage("home");
+    }
   }
 
   async function sharePost(text: string) {
@@ -356,7 +459,7 @@ export default function App() {
 
           <button className="icon-button notification-button" onClick={() => changePage("notifications")} type="button" aria-label={t[3]}>
             <Bell size={20} />
-            <span className="notification-dot" />
+            {unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}
           </button>
 
           <button className="profile-avatar" onClick={() => changePage("profile")} type="button" aria-label={t[4]}>L</button>
@@ -371,6 +474,9 @@ export default function App() {
               <button key={item.id} type="button" onClick={() => changePage(item.id)}>
                 <Icon size={20} />
                 {item.label}
+                {item.id === "notifications" && unreadCount > 0 && (
+                  <span className="notification-count">{unreadCount}</span>
+                )}
               </button>
             );
           })}
@@ -392,6 +498,9 @@ export default function App() {
               <button key={item.id} className={`nav-item ${activePage === item.id ? "selected" : ""}`} onClick={() => changePage(item.id)} type="button">
                 <Icon size={21} />
                 <span>{item.label}</span>
+                {item.id === "notifications" && unreadCount > 0 && (
+                  <span className="nav-notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>
+                )}
               </button>
             );
           })}
@@ -405,110 +514,197 @@ export default function App() {
         </aside>
 
         <main className="main-content">
-          <section className="welcome-card">
-            <div className="welcome-copy">
-              <span className="eyebrow"><Sparkles size={15} />{t[14]}</span>
-              <h1>{t[15]}</h1>
-              <p>{t[16]}</p>
-              <div className="welcome-tags">
-                <span><Globe size={13} /> GLOBAL</span>
-                <span><ShieldCheck size={13} /> COMMUNITY</span>
+          {activePage !== "notifications" && (
+            <>
+              <section className="welcome-card">
+                <div className="welcome-copy">
+                  <span className="eyebrow"><Sparkles size={15} />{t[14]}</span>
+                  <h1>{t[15]}</h1>
+                  <p>{t[16]}</p>
+                  <div className="welcome-tags">
+                    <span><Globe size={13} /> GLOBAL</span>
+                    <span><ShieldCheck size={13} /> COMMUNITY</span>
+                  </div>
+                </div>
+                <div className="orb"><span>L</span></div>
+                <div className="welcome-glow" />
+              </section>
+
+              <section className="stories-section">
+                <div className="section-heading">
+                  <div><span className="section-kicker">DISCOVER</span><h3>{t[12]}</h3></div>
+                  <span className="live-indicator"><i />LIVE COMMUNITY</span>
+                </div>
+
+                <div className="stories-row">
+                  {[
+                    { letter: "L", name: "LIVORA" },
+                    { letter: "A", name: "Alex" },
+                    { letter: "M", name: "Maya" },
+                    { letter: "S", name: "Sam" },
+                    { letter: "Y", name: "You" },
+                  ].map((story, index) => (
+                    <button className="story" key={story.name} onClick={() => changePage("explore")} type="button">
+                      <span className={`story-ring story-${index}`}><span>{story.letter}</span></span>
+                      <small>{story.name}</small>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            </>
+          )}
+
+          {activePage === "notifications" ? (
+            <section className="notifications-page">
+              <div className="notifications-heading">
+                <div>
+                  <span className="section-kicker">LIVORA ACTIVITY</span>
+                  <h2>{t[3]}</h2>
+                  <p>
+                    {language === "ar"
+                      ? `${unreadCount} إشعار غير مقروء`
+                      : `${unreadCount} unread notifications`}
+                  </p>
+                </div>
+
+                <div className="notification-tools">
+                  <button
+                    type="button"
+                    onClick={markAllNotificationsRead}
+                    disabled={notifications.length === 0 || unreadCount === 0}
+                    title={language === "ar" ? "تحديد الكل كمقروء" : "Mark all as read"}
+                  >
+                    <CheckCheck size={18} />
+                    <span>{language === "ar" ? "قراءة الكل" : "Read all"}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={clearNotifications}
+                    disabled={notifications.length === 0}
+                    title={language === "ar" ? "مسح الإشعارات" : "Clear notifications"}
+                  >
+                    <Trash2 size={18} />
+                    <span>{language === "ar" ? "مسح الكل" : "Clear all"}</span>
+                  </button>
+                </div>
               </div>
-            </div>
-            <div className="orb"><span>L</span></div>
-            <div className="welcome-glow" />
-          </section>
 
-          <section className="stories-section">
-            <div className="section-heading">
-              <div><span className="section-kicker">DISCOVER</span><h3>{t[12]}</h3></div>
-              <span className="live-indicator"><i />LIVE COMMUNITY</span>
-            </div>
+              {notifications.length === 0 ? (
+                <div className="empty-state notifications-empty">
+                  <div className="empty-icon"><Bell size={28} /></div>
+                  <h3>{language === "ar" ? "لا توجد إشعارات حتى الآن" : "No notifications yet"}</h3>
+                  <p>
+                    {language === "ar"
+                      ? "ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA."
+                      : "Your LIVORA activity updates will appear here."}
+                  </p>
+                </div>
+              ) : (
+                <div className="notifications-list">
+                  {notifications.map((item) => {
+                    const Icon =
+                      item.type === "like"
+                        ? Heart
+                        : item.type === "comment"
+                          ? MessageCircle
+                          : Heart;
 
-            <div className="stories-row">
-              {[
-                { letter: "L", name: "LIVORA" },
-                { letter: "A", name: "Alex" },
-                { letter: "M", name: "Maya" },
-                { letter: "S", name: "Sam" },
-                { letter: "Y", name: "You" },
-              ].map((story, index) => (
-                <button className="story" key={story.name} onClick={() => changePage("explore")} type="button">
-                  <span className={`story-ring story-${index}`}><span>{story.letter}</span></span>
-                  <small>{story.name}</small>
-                </button>
-              ))}
-            </div>
-          </section>
+                    return (
+                      <button
+                        className={`notification-item ${item.read ? "notification-read" : "notification-unread"}`}
+                        key={item.id}
+                        type="button"
+                        onClick={() => openNotification(item)}
+                      >
+                        <span className={`notification-icon notification-${item.type}`}>
+                          <Icon size={21} />
+                        </span>
 
-          <section className="feed-heading">
-            <div>
-              <span className="section-kicker">YOUR COMMUNITY</span>
-              <h2>{activePage === "home" || activePage === "explore" ? t[6] : navigation.find((item) => item.id === activePage)?.label}</h2>
-              <p>{t[16]}</p>
-            </div>
-            <button className="primary-button" onClick={() => setShowCreate(true)} type="button">
-              <Plus size={19} />{t[5]}
-            </button>
-          </section>
+                        <span className="notification-content">
+                          <strong>{item.title}</strong>
+                          <span>{item.message}</span>
+                          <small>{item.createdAt}</small>
+                        </span>
 
-          {activePage === "home" || activePage === "explore" ? (
-            <section className="feed">
-              {filteredPosts.map((post) => (
-                <article className="post-card" key={post.id}>
-                  <div className="post-header">
-                    <div className="post-user">
-                      <div className="post-avatar">{post.avatar}</div>
-                      <div className="post-user-info">
-                        <strong>{post.name}</strong>
-                        <small>{post.handle} <span>·</span> {post.time}</small>
-                      </div>
-                    </div>
-                    <button className="icon-button more-button" type="button" aria-label="More">
-                      <MoreHorizontal size={21} />
-                    </button>
-                  </div>
-
-                  <p className="post-text">{post.text}</p>
-
-                  <div className="post-stats">
-                    <span>{post.likes.toLocaleString()} ♥</span>
-                    <button type="button" onClick={() => setActiveCommentPost(post.id)}>
-                      {post.comments} {t[10]}
-                    </button>
-                  </div>
-
-                  <div className="post-actions">
-                    <button className={post.liked ? "liked" : ""} onClick={() => togglePost(post.id, "liked")} type="button">
-                      <Heart size={19} fill={post.liked ? "currentColor" : "none"} />
-                      <span>{t[9]}</span>
-                    </button>
-
-                    <button onClick={() => setActiveCommentPost(post.id)} type="button">
-                      <MessageCircle size={19} />
-                      <span>{t[10]}</span>
-                    </button>
-
-                    <button onClick={() => void sharePost(post.text)} type="button">
-                      <Send size={19} />
-                      <span>{t[11]}</span>
-                    </button>
-
-                    <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
-                      <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
-                    </button>
-                  </div>
-                </article>
-              ))}
-
-              {filteredPosts.length === 0 && (
-                <div className="empty-state"><Search size={30} /><h3>{t[19]}</h3></div>
-              )}
-
-              {posts.length === 0 && (
-                <div className="empty-state"><Sparkles size={30} /><h3>{t[22]}</h3></div>
+                        {!item.read && <span className="unread-indicator" />}
+                        {item.read && <Check size={17} className="read-check" />}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
             </section>
+          ) : activePage === "home" || activePage === "explore" ? (
+            <>
+              <section className="feed-heading">
+                <div>
+                  <span className="section-kicker">YOUR COMMUNITY</span>
+                  <h2>{t[6]}</h2>
+                  <p>{t[16]}</p>
+                </div>
+                <button className="primary-button" onClick={() => setShowCreate(true)} type="button">
+                  <Plus size={19} />{t[5]}
+                </button>
+              </section>
+
+              <section className="feed">
+                {filteredPosts.map((post) => (
+                  <article className="post-card" key={post.id}>
+                    <div className="post-header">
+                      <div className="post-user">
+                        <div className="post-avatar">{post.avatar}</div>
+                        <div className="post-user-info">
+                          <strong>{post.name}</strong>
+                          <small>{post.handle} <span>·</span> {post.time}</small>
+                        </div>
+                      </div>
+                      <button className="icon-button more-button" type="button" aria-label="More">
+                        <MoreHorizontal size={21} />
+                      </button>
+                    </div>
+
+                    <p className="post-text">{post.text}</p>
+
+                    <div className="post-stats">
+                      <span>{post.likes.toLocaleString()} ♥</span>
+                      <button type="button" onClick={() => setActiveCommentPost(post.id)}>
+                        {post.comments} {t[10]}
+                      </button>
+                    </div>
+
+                    <div className="post-actions">
+                      <button className={post.liked ? "liked" : ""} onClick={() => togglePost(post.id, "liked")} type="button">
+                        <Heart size={19} fill={post.liked ? "currentColor" : "none"} />
+                        <span>{t[9]}</span>
+                      </button>
+
+                      <button onClick={() => setActiveCommentPost(post.id)} type="button">
+                        <MessageCircle size={19} />
+                        <span>{t[10]}</span>
+                      </button>
+
+                      <button onClick={() => void sharePost(post.text)} type="button">
+                        <Send size={19} />
+                        <span>{t[11]}</span>
+                      </button>
+
+                      <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
+                        <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
+                      </button>
+                    </div>
+                  </article>
+                ))}
+
+                {filteredPosts.length === 0 && (
+                  <div className="empty-state"><Search size={30} /><h3>{t[19]}</h3></div>
+                )}
+
+                {posts.length === 0 && (
+                  <div className="empty-state"><Sparkles size={30} /><h3>{t[22]}</h3></div>
+                )}
+              </section>
+            </>
           ) : (
             <section className="empty-state page-empty">
               <div className="empty-icon"><Sparkles size={27} /></div>
@@ -560,7 +756,13 @@ export default function App() {
           const Icon = item.icon;
           return (
             <button key={item.id} className={activePage === item.id ? "mobile-selected" : ""} onClick={() => changePage(item.id)} type="button">
-              <Icon size={21} /><small>{item.label}</small>
+              <span className="mobile-nav-icon">
+                <Icon size={21} />
+                {item.id === "notifications" && unreadCount > 0 && (
+                  <i className="mobile-notification-dot" />
+                )}
+              </span>
+              <small>{item.label}</small>
             </button>
           );
         })}
