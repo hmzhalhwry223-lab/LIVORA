@@ -47,6 +47,7 @@ type Post = {
   saved: boolean;
   ownerId?: string;
   mediaUrl?: string | null;
+  reposted?: boolean;
 };
 
 type PostComment = {
@@ -242,6 +243,20 @@ export default function App() {
   const [showProfileEditor, setShowProfileEditor] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileRepostedIds, setProfileRepostedIds] = useState<string[]>([]);
+  useEffect(() => {
+    if (!piUser) { setProfileRepostedIds([]); return; }
+    let active = true;
+    supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).then(({ data, error }) => {
+      if (error) { console.error("Could not load reposts:", error); return; }
+      if (active) {
+        const ids = (data || []).map((row) => String(row.post_id));
+        setProfileRepostedIds(ids);
+        setPosts((current) => current.map((post) => ({ ...post, reposted: ids.includes(String(post.id)) })));
+      }
+    });
+    return () => { active = false; };
+  }, [piUser?.id]);
+
 
 
   useEffect(() => {
@@ -840,6 +855,24 @@ export default function App() {
       };
     }));
 
+  }
+
+  async function toggleRepost(post: Post) {
+    if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first."); return; }
+    if (typeof post.id !== "string") { showMessage(language === "ar" ? "لا يمكن إعادة نشر هذا المنشور التجريبي." : "This demo post cannot be reposted."); return; }
+    const isReposted = profileRepostedIds.includes(String(post.id));
+    const action = isReposted
+      ? supabase.from("post_reposts").delete().eq("post_id", post.id).eq("user_id", piUser.id)
+      : supabase.from("post_reposts").insert({ post_id: post.id, user_id: piUser.id });
+    const { error } = await action;
+    if (error) {
+      console.error("LIVORA repost failed:", error);
+      showMessage(language === "ar" ? "تعذرت إعادة النشر. حاول مرة أخرى." : "Could not repost. Please try again.");
+      return;
+    }
+    setProfileRepostedIds((current) => isReposted ? current.filter((id) => id !== String(post.id)) : [...current, String(post.id)]);
+    setPosts((current) => current.map((item) => item.id === post.id ? { ...item, reposted: !isReposted } : item));
+    showMessage(language === "ar" ? (isReposted ? "تم إلغاء إعادة النشر." : "تمت إعادة نشر المنشور.") : (isReposted ? "Repost removed." : "Post reposted."));
   }
 
   async function publishPost() {
@@ -2044,7 +2077,27 @@ export default function App() {
           ) : (
             <>
               {activePage === "home" && (
-                <section className="stories-section community-welcome">
+                <section className="stories-section">
+                  <div className="section-heading">
+                    <div><span className="section-kicker">DISCOVER</span><h3>{t[12]}</h3></div>
+                    <span className="live-indicator"><i />LIVE COMMUNITY</span>
+                  </div>
+                  <div className="stories-row">
+                    {[
+                      { letter: "L", name: "LIVORA" },
+                      { letter: "A", name: "Alex" },
+                      { letter: "M", name: "Maya" },
+                      { letter: "S", name: "Sam" },
+                      { letter: (piUser?.username || "Y").slice(0,1).toUpperCase(), name: language === "ar" ? "أنت" : "You" },
+                    ].map((story, index) => (
+                      <button className="story" key={story.name} onClick={() => changePage("explore")} type="button">
+                        <span className={`story-ring story-${index}`}><span>{story.letter}</span></span>
+                        <small>{story.name}</small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
                   <div className="community-welcome-icon"><Sparkles size={23}/></div>
                   <div className="community-welcome-copy">
                     <span className="section-kicker">LIVORA COMMUNITY</span>
@@ -2108,6 +2161,10 @@ export default function App() {
                           <button onClick={() => void sharePost(post.text)} type="button">
                             <Send size={19} />
                             <span>{t[11]}</span>
+                          </button>
+                          <button className={post.reposted ? "reposted" : ""} onClick={() => void toggleRepost(post)} type="button" aria-label={language === "ar" ? "إعادة النشر" : "Repost"} title={language === "ar" ? "إعادة النشر" : "Repost"}>
+                            <Repeat2 size={19}/>
+                            <span>{language === "ar" ? "إعادة نشر" : "Repost"}</span>
                           </button>
                           <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
                             <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
