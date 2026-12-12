@@ -2537,3 +2537,14 @@ svg {
 .post-actions button.saved{color:#80e8a7;background:rgba(78,198,121,.08)}
 .post-card .delete-content-button{width:38px;height:38px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025)}
 @media(max-width:700px){.community-welcome{gap:12px;min-height:100px;margin-top:18px;padding:17px 15px;border-radius:19px}.community-welcome-icon{width:42px;height:42px;flex-basis:42px;border-radius:14px}.community-welcome-copy h3{font-size:15px}.community-welcome-copy p{font-size:11px}.community-welcome-mark{width:41px;height:41px;flex-basis:41px;border-radius:14px;font-size:20px}.feed-heading{margin:27px 1px 15px;align-items:center}.feed-heading h2{font-size:21px}.feed-heading p{font-size:11px}.feed-heading .primary-button{min-height:43px;padding:0 12px;font-size:11px}.feed{gap:14px}.post-card{padding:16px;border-radius:19px}.post-text{font-size:13px;margin:15px 0}.post-actions{gap:3px}.post-actions button{gap:5px;min-height:40px;padding:0 5px;font-size:10px}.post-actions button svg{width:17px;height:17px}.post-media-image{max-height:520px;border-radius:14px}}
+
+/* Restore stories rail and highlight repost action */
+.stories-section:not(.community-welcome){margin-top:26px;padding:22px 23px;border:1px solid rgba(104,218,151,.19);border-radius:22px;background:radial-gradient(ellipse at 8% 0%,rgba(31,143,79,.12),transparent 42%),linear-gradient(145deg,rgba(11,30,18,.97),rgba(6,17,10,.98));box-shadow:0 13px 32px rgba(0,0,0,.13)}
+.stories-section:not(.community-welcome) .section-heading h3{font-size:19px;font-weight:850;color:#effff4}
+.stories-section:not(.community-welcome) .stories-row{gap:20px;margin-top:20px;padding:2px 1px 4px}
+.stories-section:not(.community-welcome) .story{min-width:65px;cursor:pointer}
+.stories-section:not(.community-welcome) .story-ring{width:65px;height:65px;padding:3px;background:linear-gradient(145deg,#b0ffd0,#37d887,#08713d);box-shadow:0 0 0 1px rgba(99,235,157,.12),0 5px 17px rgba(43,194,112,.13)}
+.stories-section:not(.community-welcome) .story-ring>span{border-color:#0b1b11;background:linear-gradient(145deg,#173c27,#0c2115);color:#b7f6cb;font-size:20px}
+.stories-section:not(.community-welcome) .story small{font-size:11px;color:#b3c8b9;font-weight:650}
+.post-actions button.reposted{color:#75e5a2;border-color:rgba(91,218,139,.17);background:rgba(53,160,91,.12)}
+@media(max-width:700px){.stories-section:not(.community-welcome){margin-top:18px;padding:18px 15px;border-radius:19px}.stories-section:not(.community-welcome) .stories-row{gap:16px;margin-top:17px}.stories-section:not(.community-welcome) .story-ring{width:59px;height:59px}.post-actions button.reposted{background:rgba(53,160,91,.14)}}
