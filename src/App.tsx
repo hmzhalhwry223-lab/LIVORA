@@ -2117,7 +2117,7 @@ export default function App() {
                       <div className="profile-follow-search"><strong>{language === "ar" ? "ابحث عن أشخاص لمتابعتهم" : "Find people to follow"}</strong><div className="follow-search-input"><Search size={18}/><input value={followSearch} onChange={(event) => setFollowSearch(event.target.value)} placeholder={language === "ar" ? "ابحث عن اسم مستخدم..." : "Search usernames..."}/></div>{followResults.map((profile) => { const isFollowing = followingIds.includes(profile.id); return <div className="follow-result" key={profile.id}><span className="chat-avatar">{(profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span className="follow-result-name"><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small></span><button type="button" className={isFollowing ? "follow-action following" : "follow-action"} disabled={followBusyId === profile.id} onClick={() => void toggleFollow(profile)}>{isFollowing ? (language === "ar" ? "تتابعه ✓" : "Following ✓") : (language === "ar" ? "متابعة +" : "Follow +")}</button></div>; })}</div>
                     </div>
                   )}
-                </section></section>              ) : (
+                </section>              ) : (
                 <section className="empty-state page-empty">
                   <div className="empty-icon"><Sparkles size={27} /></div>
                   <h3>{navigation.find((item) => item.id === activePage)?.label}</h3>
