@@ -7,6 +7,29 @@ import {
   CheckCheck, Trash2, Check,
 } from "lucide-react";
 
+
+type PiAuthResult = {
+  accessToken: string;
+  user: { uid: string; username: string };
+};
+
+declare global {
+  interface Window {
+    Pi?: {
+      init: (options: { version: string; sandbox?: boolean }) => void;
+      authenticate: (
+        scopes: string[],
+        onIncompletePaymentFound: (payment: unknown) => void
+      ) => Promise<PiAuthResult>;
+    };
+  }
+}
+
+type VerifiedPiUser = {
+  uid: string;
+  username: string;
+};
+
 type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
 
 type Post = {
@@ -171,6 +194,8 @@ export default function App() {
   const [showCreate, setShowCreate] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("");
+  const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
+  const [piLoginLoading, setPiLoginLoading] = useState(false);
 
   const [activeCommentPost, setActiveCommentPost] = useState<number | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<number, PostComment[]>>({});
@@ -198,6 +223,55 @@ export default function App() {
   }, [posts, search]);
 
   const selectedCommentPost = posts.find((post) => post.id === activeCommentPost);
+
+  async function signInWithPi() {
+    if (piLoginLoading || piUser) return;
+
+    if (!window.Pi) {
+      showMessage(language === "ar"
+        ? "افتح LIVORA من متصفح Pi لإتمام تسجيل الدخول."
+        : "Open LIVORA in Pi Browser to sign in.");
+      return;
+    }
+
+    setPiLoginLoading(true);
+    try {
+      window.Pi.init({ version: "2.0" });
+      const auth = await window.Pi.authenticate(
+        ["username"],
+        (payment) => {
+          console.warn("LIVORA received an incomplete Pi payment:", payment);
+        }
+      );
+
+      const response = await fetch("/api/auth/pi", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken: auth.accessToken }),
+      });
+
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.user?.uid || !result.user?.username) {
+        throw new Error(result.error || "Pi identity verification failed.");
+      }
+
+      setPiUser({
+        uid: result.user.uid,
+        username: result.user.username,
+      });
+      showMessage(language === "ar"
+        ? `أهلاً بك في LIVORA، ${result.user.username}`
+        : `Welcome to LIVORA, ${result.user.username}`);
+    } catch (error) {
+      console.error("Pi sign-in failed:", error);
+      const message = error instanceof Error ? error.message : "";
+      showMessage(language === "ar"
+        ? (message || "تعذر تسجيل الدخول عبر Pi. حاول مرة أخرى.")
+        : (message || "Pi sign-in failed. Please try again."));
+    } finally {
+      setPiLoginLoading(false);
+    }
+  }
 
   function changePage(page: string) {
     setActivePage(page);
@@ -390,6 +464,54 @@ export default function App() {
   return (
     <div className="app" dir={rtl ? "rtl" : "ltr"} lang={language}>
       <style>{`
+        .pi-signin-button {
+          min-height: 38px;
+          max-width: 180px;
+          padding: 0 11px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          border: 1px solid rgba(101,230,160,.35);
+          border-radius: 11px;
+          color: #dfffea;
+          background: linear-gradient(135deg,#123d28,#0b2116);
+          font: inherit;
+          font-size: 12px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .pi-signin-button:disabled {
+          opacity: .78;
+          cursor: default;
+        }
+        .pi-signin-button > span:last-child {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .pi-signin-mark {
+          width: 22px;
+          height: 22px;
+          flex: 0 0 22px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          color: #062316;
+          background: #8af5b6;
+          font-size: 16px;
+          font-weight: 900;
+        }
+        @media(max-width:700px) {
+          .pi-signin-button {
+            min-height: 33px;
+            max-width: 92px;
+            padding: 0 6px;
+            gap: 4px;
+            font-size: 9px;
+          }
+          .pi-signin-mark { width: 19px; height: 19px; flex-basis: 19px; }
+        }
         .notifications-page {
           width: 100%;
           max-width: 760px;
@@ -657,7 +779,23 @@ export default function App() {
             {unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}
           </button>
 
-          <button className="profile-avatar" onClick={() => changePage("profile")} type="button" aria-label={t[4]}>L</button>
+          <button
+            className="pi-signin-button"
+            onClick={() => void signInWithPi()}
+            type="button"
+            disabled={piLoginLoading || !!piUser}
+            title={piUser ? piUser.username : "Sign in with Pi"}
+          >
+            <span className="pi-signin-mark">π</span>
+            <span>{piLoginLoading
+              ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...")
+              : piUser
+                ? piUser.username
+                : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
+          </button>
+          <button className="profile-avatar" onClick={() => changePage("profile")} type="button" aria-label={t[4]}>
+            {piUser ? piUser.username.slice(0, 1).toUpperCase() : "L"}
+          </button>
         </div>
       </header>
 
