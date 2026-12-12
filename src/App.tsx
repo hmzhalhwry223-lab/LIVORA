@@ -494,12 +494,35 @@ export default function App() {
 
     const isAdding = field === "liked" ? !post?.liked : !post?.saved;
     if (typeof id === "string") {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const sessionUserId = sessionData.session?.user?.id;
+
+      if (sessionError || !sessionUserId || sessionUserId !== piUser.id) {
+        console.error("LIVORA reaction auth mismatch:", {
+          sessionError: sessionError?.message,
+          sessionUserId,
+          appUserId: piUser.id,
+        });
+        showMessage(language === "ar"
+          ? "جلسة الحساب غير متطابقة. سجّل الخروج ثم ادخل عبر Pi مرة ثانية."
+          : "Account session mismatch. Sign out and sign in with Pi again.");
+        return;
+      }
+
       const table = field === "liked" ? "post_likes" : "bookmarks";
       const action = isAdding
-        ? supabase.from(table).insert({ post_id: id, user_id: piUser.id })
-        : supabase.from(table).delete().eq("post_id", id).eq("user_id", piUser.id);
+        ? supabase.from(table).insert({ post_id: id, user_id: sessionUserId })
+        : supabase.from(table).delete().eq("post_id", id).eq("user_id", sessionUserId);
       const { error } = await action;
       if (error) {
+        console.error("LIVORA reaction save failed:", {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          userId: sessionUserId,
+          postId: id,
+          table,
+        });
         showMessage(language === "ar" ? "تعذر حفظ التفاعل. حاول مرة أخرى." : "Could not save your reaction.");
         return;
       }
@@ -711,10 +734,24 @@ export default function App() {
       return;
     }
 
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const sessionUserId = sessionData.session?.user?.id;
+    if (sessionError || !sessionUserId || sessionUserId !== piUser.id) {
+      console.error("LIVORA comment reaction auth mismatch:", {
+        sessionError: sessionError?.message,
+        sessionUserId,
+        appUserId: piUser.id,
+      });
+      showMessage(language === "ar"
+        ? "جلسة الحساب غير متطابقة. سجّل الخروج ثم ادخل عبر Pi مرة ثانية."
+        : "Account session mismatch. Sign out and sign in with Pi again.");
+      return;
+    }
+
     const isAdding = !comment.liked;
     const action = isAdding
-      ? supabase.from("comment_likes").insert({ comment_id: commentId, user_id: piUser.id })
-      : supabase.from("comment_likes").delete().eq("comment_id", commentId).eq("user_id", piUser.id);
+      ? supabase.from("comment_likes").insert({ comment_id: commentId, user_id: sessionUserId })
+      : supabase.from("comment_likes").delete().eq("comment_id", commentId).eq("user_id", sessionUserId);
     const { error } = await action;
 
     if (error) {
@@ -722,6 +759,8 @@ export default function App() {
         message: error.message,
         code: error.code,
         details: error.details,
+        userId: sessionUserId,
+        commentId,
       });
       showMessage(language === "ar" ? "تعذر حفظ إعجاب التعليق. حاول مرة أخرى." : "Could not save comment like. Please try again.");
       return;
