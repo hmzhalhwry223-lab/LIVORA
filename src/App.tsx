@@ -2080,8 +2080,8 @@ export default function App() {
                       <button type="button" onClick={() => setProfileTab("about")}><strong>{followingCount.toLocaleString()}</strong><span>{language === "ar" ? "أتابع" : "Following"}</span></button>
                     </div>
                     <div className="profile-action-buttons">
-                      <button className="profile-primary-action" type="button" onClick={() => setShowCreate(true)}><Plus size={19}/>{language === "ar" ? "إنشاء منشور" : "Create post"}</button>
-                      <button className="profile-secondary-action" type="button" onClick={() => setProfileTab("about")}><Settings size={18}/>{language === "ar" ? "إعدادات الحساب" : "Account settings"}</button>
+                      <button className="profile-primary-action" type="button" onClick={() => setProfileTab("about")}><UserRound size={19}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>
+                      <button className="profile-secondary-action" type="button" onClick={() => { const url = window.location.href; if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><MoreHorizontal size={19}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
                     </div>
                     <p className="profile-bio">{language === "ar" ? "عضو في مجتمع LIVORA 💚 شارك أفكارك ولحظاتك وتواصل مع العالم." : "A member of the LIVORA community 💚 Share your ideas and connect with the world."}</p>
                   </div>
