@@ -353,6 +353,7 @@ export default function App() {
   const t = translations[language];
   const rtl = language === "ar";
   const unreadCount = notifications.filter((item) => !item.read).length;
+  const unreadMessagesCount = notifications.filter((item) => item.type === "message" && !item.read).length;
 
   const navigation = [
     { id: "home", icon: House, label: t[0] },
@@ -1645,6 +1646,9 @@ export default function App() {
                 {item.id === "notifications" && unreadCount > 0 && (
                   <span className="nav-notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>
                 )}
+                {item.id === "messages" && unreadMessagesCount > 0 && (
+                  <span className="nav-notification-count message-count">{unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}</span>
+                )}
               </button>
             );
           })}
@@ -1914,6 +1918,7 @@ export default function App() {
               <span className="mobile-nav-icon">
                 <Icon size={21} />
                 {item.id === "notifications" && unreadCount > 0 && <i className="mobile-notification-dot" />}
+                {item.id === "messages" && unreadMessagesCount > 0 && <i className="mobile-message-count">{unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}</i>}
               </span>
               <small>{item.label}</small>
             </button>
