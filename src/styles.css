@@ -2027,3 +2027,33 @@ svg {
     flex-basis: 48px;
   }
 }
+
+
+/* REALTIME ONLINE / OFFLINE PRESENCE */
+.chat-contact-identity {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+}
+.chat-presence-online,.chat-presence-offline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px !important;
+  font-weight: 600;
+}
+.chat-presence-online { color: #63e6a1 !important; }
+.chat-presence-offline { color: #829087 !important; }
+.chat-presence-online i,.chat-presence-offline i {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  display: inline-block;
+  border-radius: 50%;
+}
+.chat-presence-online i {
+  background: #45e69a;
+  box-shadow: 0 0 9px rgba(69,230,154,.7);
+}
+.chat-presence-offline i { background: #68756d; }
