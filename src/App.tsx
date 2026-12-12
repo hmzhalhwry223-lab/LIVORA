@@ -236,7 +236,6 @@ export default function App() {
 
     setPiLoginLoading(true);
     try {
-      window.Pi.init({ version: "2.0" });
       const auth = await window.Pi.authenticate(
         ["username"],
         (payment) => {
