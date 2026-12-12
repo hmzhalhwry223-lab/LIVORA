@@ -5,7 +5,7 @@ import {
   Bell, Bookmark, ChevronDown, Compass, Globe, Heart, House, ImagePlus,
   Menu, MessageCircle, Plus, Search, Send,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
-  CheckCheck, Trash2, Check,
+  CheckCheck, Trash2, Check, MoreHorizontal,
 } from "lucide-react";
 
 
@@ -2060,7 +2060,7 @@ export default function App() {
                     <span className="profile-cover-label">LIVORA MEMBER</span>
                   </div>
                   <div className="profile-main-card">
-                    <div className="profile-identity-row">
+                    <div className="profile-identity-row profile-identity-centered">
                       <div className="profile-large-avatar">{(piUser?.username || "L").slice(0,1).toUpperCase()}{showActivity && <i className="profile-online-dot" />}</div>
                       <div className="profile-identity">
                         <h2>{piUser?.username || (language === "ar" ? "عضو LIVORA" : "LIVORA Member")} <ShieldCheck size={17}/></h2>
@@ -2069,8 +2069,8 @@ export default function App() {
                     </div>
                     <div className="profile-stats-row">
                       <div><strong>{posts.filter((post) => post.ownerId === piUser?.id).length}</strong><span>{language === "ar" ? "المنشورات" : "Posts"}</span></div>
-                      <div><strong>{followerCount.toLocaleString()}</strong><span>{language === "ar" ? "المتابعون" : "Followers"}</span></div>
-                      <div><strong>{followingCount.toLocaleString()}</strong><span>{language === "ar" ? "أتابع" : "Following"}</span></div>
+                      <div><strong>{Number(followerCount || 0).toLocaleString("en-US")}</strong><span>{language === "ar" ? "المتابعون" : "Followers"}</span></div>
+                      <div><strong>{Number(followingCount || 0).toLocaleString("en-US")}</strong><span>{language === "ar" ? "أتابع" : "Following"}</span></div>
                     </div>
                     <div className="profile-actions-row">
                       <button className="primary-button" type="button" onClick={() => setShowCreate(true)}><Plus size={17}/>{language === "ar" ? "إنشاء منشور" : "Create post"}</button>
