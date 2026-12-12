@@ -403,11 +403,24 @@ export default function App() {
 
     void loadCommunityPosts();
     const channel = supabase
-      .channel("livora-community-posts")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, () => {
+      .channel("livora-community-social")
+      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
         void loadCommunityPosts();
       })
-      .subscribe();
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_likes" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "comment_likes" }, () => {
+        void loadCommunityPosts();
+      })
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("LIVORA realtime subscription status:", status);
+        }
+      });
 
     return () => {
       active = false;
