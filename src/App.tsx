@@ -218,6 +218,7 @@ export default function App() {
   const [chatDraft, setChatDraft] = useState("");
   const [chatLoading, setChatLoading] = useState(false);
   const [chatSending, setChatSending] = useState(false);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
 
 
   useEffect(() => {
@@ -354,7 +355,7 @@ export default function App() {
   const t = translations[language];
   const rtl = language === "ar";
   const unreadCount = notifications.filter((item) => !item.read).length;
-  const unreadMessagesCount = notifications.filter((item) => item.type === "message" && !item.read).length;
+
 
   const navigation = [
     { id: "home", icon: House, label: t[0] },
@@ -858,6 +859,43 @@ export default function App() {
 
   }
 
+  async function refreshUnreadMessagesCount() {
+    if (!piUser) {
+      setUnreadMessagesCount(0);
+      return;
+    }
+    const { data, error } = await supabase
+      .from("messages")
+      .select("id")
+      .neq("sender_id", piUser.id)
+      .is("read_at", null);
+    if (error) {
+      console.error("LIVORA unread message count failed:", error);
+      return;
+    }
+    setUnreadMessagesCount((data || []).length);
+  }
+
+  useEffect(() => {
+    if (!piUser) {
+      setUnreadMessagesCount(0);
+      return;
+    }
+    void refreshUnreadMessagesCount();
+    const channel = supabase
+      .channel(`livora-unread-messages-${piUser.id}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "messages",
+        filter: `sender_id=neq.${piUser.id}`,
+      }, () => {
+        void refreshUnreadMessagesCount();
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [piUser?.id]);
+
   async function loadChatConversations() {
     if (!piUser) return;
     setChatLoading(true);
@@ -950,6 +988,17 @@ export default function App() {
       showMessage(language === "ar" ? "تعذر تحميل الرسائل." : "Could not load messages.");
     } else {
       setChatMessages((messages || []) as ChatMessage[]);
+      const unreadIds = (messages || [])
+        .filter((message: any) => message.sender_id !== piUser.id && !message.read_at)
+        .map((message: any) => message.id);
+      if (unreadIds.length) {
+        const { error: readError } = await supabase
+          .from("messages")
+          .update({ read_at: new Date().toISOString() })
+          .in("id", unreadIds);
+        if (readError) console.error("LIVORA mark conversation messages read failed:", readError);
+        else void refreshUnreadMessagesCount();
+      }
     }
     await loadChatConversations();
   }
@@ -992,7 +1041,8 @@ export default function App() {
         const message = payload.new as ChatMessage;
         setChatMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
         if (message.sender_id !== piUser.id) {
-          void supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", message.id);
+          void supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", message.id)
+            .then(() => void refreshUnreadMessagesCount());
         }
       })
       .subscribe();
