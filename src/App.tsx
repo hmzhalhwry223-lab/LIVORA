@@ -227,7 +227,8 @@ export default function App() {
   const [followingIds, setFollowingIds] = useState<string[]>([]);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
-  const [followBusyId, setFollowBusyId] = useState<string | null>(null);\n  const [profileTab, setProfileTab] = useState<"posts" | "media" | "about">("posts");
+  const [followBusyId, setFollowBusyId] = useState<string | null>(null);
+  const [profileTab, setProfileTab] = useState<"posts" | "media" | "about">("posts");
 
 
   useEffect(() => {
