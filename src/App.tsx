@@ -2098,6 +2098,7 @@ export default function App() {
                         </div>
 
                         <p className="post-text">{post.text}</p>
+                        {post.mediaUrl && <img className="post-media-image" src={post.mediaUrl} alt={language === "ar" ? "صورة المنشور" : "Post image"} loading="lazy"/>}
 
                         <div className="post-stats">
                           <span>{post.likes.toLocaleString()} ♥</span>
@@ -2323,16 +2324,20 @@ export default function App() {
             </div>
 
             <div className="composer-user">
-              <div className="post-avatar">L</div>
-              <div><strong>LIVORA Member</strong><small>@you</small></div>
+              <div className="post-avatar">{(piUser?.username || "L").slice(0,1).toUpperCase()}</div>
+              <div><strong>{profileDisplayName || piUser?.username || "LIVORA Member"}</strong><small>@{piUser?.username || "you"}</small></div>
+              <span className="composer-privacy"><ShieldCheck size={14}/>{language === "ar" ? "منشور عام" : "Public post"}</span>
             </div>
-
             <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t[7]} autoFocus />
-
+            {postImagePreview && <div className="post-image-preview"><img src={postImagePreview} alt={language === "ar" ? "معاينة الصورة" : "Image preview"}/><button type="button" onClick={() => setPostImage(null)} aria-label={language === "ar" ? "إزالة الصورة" : "Remove image"}><X size={17}/></button></div>}
+            <div className="composer-tools">
+              <label className="composer-image-picker"><ImagePlus size={19}/><span>{language === "ar" ? "إضافة صورة" : "Add photo"}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) { if (file.size > 10 * 1024 * 1024) showMessage(language === "ar" ? "حجم الصورة يجب ألا يتجاوز 10 ميغابايت." : "Image must be 10 MB or smaller."); else setPostImage(file); } event.currentTarget.value = ""; }}/></label>
+              <small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 10MB" : "JPG, PNG or WebP · up to 10MB"}</small>
+            </div>
             <div className="modal-footer">
-              <span><ImagePlus size={19} /> LIVORA</span>
-              <button className="primary-button" disabled={!draft.trim() || publishing} onClick={() => void publishPost()} type="button">
-                <Plus size={17} />{publishing ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : t[8]}
+              <span><Sparkles size={17}/> LIVORA</span>
+              <button className="primary-button" disabled={(!draft.trim() && !postImage) || publishing} onClick={() => void publishPost()} type="button">
+                <Plus size={17} />{publishing ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : t[8]}
               </button>
             </div>
           </section>
