@@ -243,9 +243,12 @@ export default function App() {
         }
       );
 
-      const response = await fetch("/api/auth/pi", {
+      const response = await fetch("https://kjisrmzulifukhglftnr.supabase.co/functions/v1/pi-auth", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": "sb_publishable_73ufmb15Z2whK8tIOiDnnw_wCF7WwK-",
+        },
         body: JSON.stringify({ accessToken: auth.accessToken }),
       });
 
