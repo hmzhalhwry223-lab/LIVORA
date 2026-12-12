@@ -327,6 +327,8 @@ export default function App() {
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ title: string; description: string; action: () => Promise<void> } | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const t = translations[language];
   const rtl = language === "ar";
@@ -836,48 +838,52 @@ export default function App() {
 
   async function deleteOwnPost(post: Post) {
     if (!piUser || post.ownerId !== piUser.id || typeof post.id !== "string") return;
-    const confirmed = window.confirm(language === "ar" ? "متأكد إنك بدك تحذف المنشور؟ سيتم حذف تعليقاته وإعجاباته المرتبطة أيضاً." : "Delete this post? Its comments and related likes will also be deleted.");
-    if (!confirmed) return;
-
-    const { error } = await supabase.rpc("delete_livora_post", { p_post_id: post.id });
-    if (error) {
-      console.error("LIVORA post deletion failed:", error);
-      showMessage(language === "ar" ? "تعذر حذف المنشور. حاول مرة ثانية." : "Could not delete the post. Please try again.");
-      return;
-    }
-
-    setPosts((current) => current.filter((item) => item.id !== post.id));
-    setCommentsByPost((current) => {
-      const next = { ...current };
-      delete next[String(post.id)];
-      return next;
+    setDeleteConfirmation({
+      title: language === "ar" ? "حذف المنشور؟" : "Delete post?",
+      description: language === "ar" ? "سيتم حذف المنشور وجميع تعليقاته وإعجاباته والمحفوظات والإشعارات المرتبطة به. لا يمكن التراجع عن هذا الإجراء." : "This post and its comments, likes, bookmarks, and related notifications will be deleted. This action cannot be undone.",
+      action: async () => {
+        const { error } = await supabase.rpc("delete_livora_post", { p_post_id: post.id as string });
+        if (error) {
+          console.error("LIVORA post deletion failed:", error);
+          showMessage(language === "ar" ? "تعذر حذف المنشور. حاول مرة ثانية." : "Could not delete the post. Please try again.");
+          return;
+        }
+        setPosts((current) => current.filter((item) => item.id !== post.id));
+        setCommentsByPost((current) => {
+          const next = { ...current };
+          delete next[String(post.id)];
+          return next;
+        });
+        setNotifications((current) => current.filter((item) => item.postId !== post.id));
+        if (activeCommentPost === post.id) setActiveCommentPost(null);
+        showMessage(language === "ar" ? "تم حذف المنشور بنجاح." : "Post deleted successfully.");
+      },
     });
-    setNotifications((current) => current.filter((item) => item.postId !== post.id));
-    if (activeCommentPost === post.id) setActiveCommentPost(null);
-    showMessage(language === "ar" ? "تم حذف المنشور بنجاح." : "Post deleted successfully.");
   }
 
   async function deleteOwnComment(postId: string | number, comment: PostComment) {
     if (!piUser || comment.userId !== piUser.id || typeof comment.id !== "string") return;
-    const confirmed = window.confirm(language === "ar" ? "متأكد إنك بدك تحذف التعليق؟" : "Delete this comment?");
-    if (!confirmed) return;
-
-    const { error } = await supabase.rpc("delete_livora_comment", { p_comment_id: comment.id });
-    if (error) {
-      console.error("LIVORA comment deletion failed:", error);
-      showMessage(language === "ar" ? "تعذر حذف التعليق. حاول مرة ثانية." : "Could not delete the comment. Please try again.");
-      return;
-    }
-
-    setCommentsByPost((current) => ({
-      ...current,
-      [postId]: (current[postId] || []).filter((item) => item.id !== comment.id),
-    }));
-    setPosts((current) => current.map((post) =>
-      post.id === postId ? { ...post, comments: Math.max(0, post.comments - 1) } : post
-    ));
-    setNotifications((current) => current.filter((item) => item.commentId !== comment.id));
-    showMessage(language === "ar" ? "تم حذف التعليق بنجاح." : "Comment deleted successfully.");
+    setDeleteConfirmation({
+      title: language === "ar" ? "حذف التعليق؟" : "Delete comment?",
+      description: language === "ar" ? "سيتم حذف تعليقك وإعجاباته والإشعارات المرتبطة به نهائياً." : "Your comment, its likes, and related notifications will be permanently deleted.",
+      action: async () => {
+        const { error } = await supabase.rpc("delete_livora_comment", { p_comment_id: comment.id as string });
+        if (error) {
+          console.error("LIVORA comment deletion failed:", error);
+          showMessage(language === "ar" ? "تعذر حذف التعليق. حاول مرة ثانية." : "Could not delete the comment. Please try again.");
+          return;
+        }
+        setCommentsByPost((current) => ({
+          ...current,
+          [postId]: (current[postId] || []).filter((item) => item.id !== comment.id),
+        }));
+        setPosts((current) => current.map((post) =>
+          post.id === postId ? { ...post, comments: Math.max(0, post.comments - 1) } : post
+        ));
+        setNotifications((current) => current.filter((item) => item.commentId !== comment.id));
+        showMessage(language === "ar" ? "تم حذف التعليق بنجاح." : "Comment deleted successfully.");
+      },
+    });
   }
 
   async function deleteOneNotification(item: NotificationItem) {
@@ -1060,6 +1066,87 @@ export default function App() {
         .notification-tools button:disabled {
           opacity: .35;
           cursor: not-allowed;
+        }
+        .delete-confirm-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 3000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          background: rgba(2, 10, 7, .78);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          animation: deleteFadeIn .18s ease-out;
+        }
+        .delete-confirm-modal {
+          width: min(100%, 390px);
+          padding: 26px 24px 22px;
+          border: 1px solid rgba(116, 224, 164, .18);
+          border-radius: 22px;
+          background: linear-gradient(160deg, #10251a 0%, #08130e 78%);
+          box-shadow: 0 24px 90px rgba(0,0,0,.62), inset 0 1px rgba(255,255,255,.04);
+          color: #effff5;
+          text-align: center;
+          animation: deleteModalIn .2s ease-out;
+        }
+        .delete-confirm-icon {
+          width: 58px;
+          height: 58px;
+          margin: 0 auto 16px;
+          display: grid;
+          place-items: center;
+          border: 1px solid rgba(255, 105, 132, .24);
+          border-radius: 18px;
+          background: rgba(255, 88, 119, .11);
+          color: #ff7895;
+        }
+        .delete-confirm-modal h3 {
+          margin: 0 0 10px;
+          font-size: 19px;
+          font-weight: 800;
+        }
+        .delete-confirm-modal p {
+          margin: 0;
+          color: #a9beb1;
+          font-size: 13px;
+          line-height: 1.85;
+        }
+        .delete-confirm-actions {
+          display: flex;
+          gap: 10px;
+          margin-top: 24px;
+        }
+        .delete-confirm-actions button {
+          min-height: 46px;
+          flex: 1;
+          border-radius: 12px;
+          font: inherit;
+          font-size: 13px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: .18s ease;
+        }
+        .delete-confirm-actions button:disabled { opacity: .55; cursor: wait; }
+        .delete-cancel-button {
+          border: 1px solid rgba(178, 207, 190, .16);
+          background: rgba(255,255,255,.045);
+          color: #d4e6da;
+        }
+        .delete-accept-button {
+          border: 1px solid rgba(255, 111, 140, .24);
+          background: linear-gradient(135deg, #e94e70, #c9365b);
+          color: white;
+          box-shadow: 0 7px 20px rgba(210, 53, 91, .2);
+        }
+        .delete-confirm-actions button:active { transform: scale(.98); }
+        @keyframes deleteFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes deleteModalIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @media(max-width: 480px) {
+          .delete-confirm-modal { padding: 23px 18px 18px; border-radius: 19px; }
+          .delete-confirm-modal h3 { font-size: 17px; }
+          .delete-confirm-actions button { min-height: 44px; }
         }
         .notification-row {
           display: flex;
@@ -1851,6 +1938,49 @@ export default function App() {
                 <Send size={18} />
               </button>
             </form>
+          </section>
+        </div>
+      )}
+
+      {deleteConfirmation && (
+        <div className="delete-confirm-backdrop" onClick={() => !deleting && setDeleteConfirmation(null)}>
+          <section
+            className="delete-confirm-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-confirm-title"
+            aria-describedby="delete-confirm-description"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="delete-confirm-icon"><Trash2 size={25} /></div>
+            <h3 id="delete-confirm-title">{deleteConfirmation.title}</h3>
+            <p id="delete-confirm-description">{deleteConfirmation.description}</p>
+            <div className="delete-confirm-actions">
+              <button
+                type="button"
+                className="delete-cancel-button"
+                disabled={deleting}
+                onClick={() => setDeleteConfirmation(null)}
+              >
+                {language === "ar" ? "إلغاء" : "Cancel"}
+              </button>
+              <button
+                type="button"
+                className="delete-accept-button"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await deleteConfirmation.action();
+                    setDeleteConfirmation(null);
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+              >
+                {deleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : (language === "ar" ? "حذف نهائياً" : "Delete permanently")}
+              </button>
+            </div>
           </section>
         </div>
       )}
