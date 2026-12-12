@@ -57,7 +57,7 @@ type PostComment = {
 };
 
 type NotificationItem = {
-  id: number;
+  id: string | number;
   type: "like" | "comment" | "commentLike";
   title: string;
   message: string;
@@ -244,6 +244,47 @@ export default function App() {
   }, []);
 
 
+  useEffect(() => {
+    let active = true;
+    if (!piUser) {
+      setNotifications([]);
+      return () => { active = false; };
+    }
+    (async () => {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id, type, message, post_id, is_read, created_at")
+        .eq("user_id", piUser.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (!active) return;
+      if (error) {
+        console.error("LIVORA notifications load failed:", error);
+        showMessage(language === "ar" ? "تعذر تحميل الإشعارات." : "Could not load notifications.");
+        return;
+      }
+      const loaded: NotificationItem[] = (data || []).map((row: any) => {
+        const type = row.type === "comment_like" ? "commentLike" : row.type;
+        const title = type === "commentLike"
+          ? (language === "ar" ? "إعجاب بتعليق" : "Comment liked")
+          : type === "comment"
+            ? (language === "ar" ? "تعليق جديد" : "New comment")
+            : (language === "ar" ? "إعجاب بالمنشور" : "Post liked");
+        return {
+          id: row.id,
+          type,
+          title,
+          message: row.message,
+          postId: row.post_id || "",
+          createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+          read: row.is_read,
+        };
+      });
+      setNotifications(loaded);
+    })();
+    return () => { active = false; };
+  }, [piUser?.id, language]);
+
   const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
@@ -428,11 +469,13 @@ export default function App() {
     }
   }
 
-  function changePage(page: string) {
+  async function changePage(page: string) {
     setActivePage(page);
     setMobileMenu(false);
-    if (page === "notifications") {
+    if (page === "notifications" && piUser) {
       setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
+      if (error) console.error("Could not mark notifications as read:", error);
     }
   }
 
@@ -441,19 +484,34 @@ export default function App() {
     window.setTimeout(() => setNotice(""), 2800);
   }
 
-  function addNotification(
+  async function addNotification(
     type: NotificationItem["type"],
     title: string,
     message: string,
     postId: string | number
   ) {
+    if (!piUser) return;
+    const dbType = type === "commentLike" ? "comment_like" : type;
+    const validPostId = typeof postId === "string" && !postId.startsWith("demo-") ? postId : null;
+    const { data, error } = await supabase.from("notifications").insert({
+      user_id: piUser.id,
+      actor_id: piUser.id,
+      type: dbType,
+      post_id: validPostId,
+      message,
+    }).select("id, created_at").single();
+    if (error) {
+      console.error("LIVORA notification save failed:", error);
+      showMessage(language === "ar" ? "تعذر حفظ الإشعار." : "Could not save notification.");
+      return;
+    }
     setNotifications((current) => [{
-      id: Date.now() + Math.floor(Math.random() * 1000),
+      id: data.id,
       type,
       title,
       message,
       postId,
-      createdAt: language === "ar" ? "الآن" : "Now",
+      createdAt: new Date(data.created_at).toLocaleString(language === "ar" ? "ar" : language),
       read: false,
     }, ...current]);
   }
@@ -742,20 +800,36 @@ export default function App() {
     }
   }
 
-  function markAllNotificationsRead() {
+  async function markAllNotificationsRead() {
     setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+    if (piUser) {
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
+      if (error) console.error("Could not mark all notifications read:", error);
+    }
     showMessage(language === "ar" ? "تم تحديد الكل كمقروء" : "All marked as read");
   }
 
-  function clearNotifications() {
+  async function clearNotifications() {
     setNotifications([]);
+    if (piUser) {
+      const { error } = await supabase.from("notifications").delete().eq("user_id", piUser.id);
+      if (error) {
+        console.error("Could not clear notifications:", error);
+        showMessage(language === "ar" ? "تعذر مسح الإشعارات من قاعدة البيانات." : "Could not clear notifications.");
+        return;
+      }
+    }
     showMessage(language === "ar" ? "تم مسح الإشعارات" : "Notifications cleared");
   }
 
-  function openNotification(item: NotificationItem) {
+  async function openNotification(item: NotificationItem) {
     setNotifications((current) => current.map((notification) =>
       notification.id === item.id ? { ...notification, read: true } : notification
     ));
+    if (piUser && typeof item.id === "string") {
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("id", item.id).eq("user_id", piUser.id);
+      if (error) console.error("Could not mark notification read:", error);
+    }
 
     if (item.type === "comment" || item.type === "commentLike") {
       void openComments(item.postId);
