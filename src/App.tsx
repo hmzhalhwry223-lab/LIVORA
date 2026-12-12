@@ -50,6 +50,8 @@ type Post = {
   reposted?: boolean;
 };
 
+type LivoraStory = { id: string; user_id: string; media_url: string; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
+
 type PostComment = {
   id: string | number;
   text: string;
@@ -208,6 +210,12 @@ export default function App() {
   const [postImage, setPostImage] = useState<File | null>(null);
   const [postImagePreview, setPostImagePreview] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [stories, setStories] = useState<LivoraStory[]>([]);
+  const [showStoryCreate, setShowStoryCreate] = useState(false);
+  const [storyFile, setStoryFile] = useState<File | null>(null);
+  const [storyCaption, setStoryCaption] = useState("");
+  const [storyUploading, setStoryUploading] = useState(false);
+  const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
   useEffect(() => { if (!postImage) { setPostImagePreview(null); return; } const url = URL.createObjectURL(postImage); setPostImagePreview(url); return () => URL.revokeObjectURL(url); }, [postImage]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("");
@@ -613,6 +621,22 @@ export default function App() {
   const selectedCommentPost = posts.find((post) => post.id === activeCommentPost);
 
   useEffect(() => {
+    let active = true;
+    async function loadStories() {
+      const { data, error } = await supabase.from("stories").select("id,user_id,media_url,caption,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80);
+      if (error) { console.error("Could not load stories:", error); return; }
+      if (!data?.length) { if (active) setStories([]); return; }
+      const ids = [...new Set(data.map((item) => item.user_id))];
+      const { data: profiles } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
+      const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
+      if (active) setStories(data.map((item: any) => { const p: any = profileMap.get(item.user_id); return { ...item, username: p?.username || "Pi Pioneer", display_name: p?.display_name || null, avatar_url: p?.avatar_url || null }; }));
+    }
+    void loadStories();
+    return () => { active = false; };
+  }, [piUser?.id, activePage]);
+
+
+  useEffect(() => {
     if (!authReady) return;
     let active = true;
 
@@ -855,6 +879,30 @@ export default function App() {
       };
     }));
 
+  }
+
+  async function publishStory() {
+    if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi لإضافة قصة." : "Sign in with Pi to add a story."); return; }
+    if (!storyFile || storyUploading) return;
+    setStoryUploading(true);
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData.session?.user?.id;
+      if (!userId || userId !== piUser.id) throw new Error("Session mismatch");
+      const ext = storyFile.type === "image/png" ? "png" : storyFile.type === "image/webp" ? "webp" : "jpg";
+      const path = userId + "/stories/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
+      const { error: uploadError } = await supabase.storage.from("livora-post-media").upload(path, storyFile, { contentType: storyFile.type, upsert: false });
+      if (uploadError) throw uploadError;
+      const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(path).data.publicUrl;
+      const now = new Date();
+      const expires = new Date(now.getTime() + 86400000);
+      const { error } = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, caption: storyCaption.trim() || null, expires_at: expires.toISOString() });
+      if (error) throw error;
+      setStoryFile(null); setStoryCaption(""); setShowStoryCreate(false);
+      showMessage(language === "ar" ? "تم نشر قصتك لمدة 24 ساعة." : "Your story is live for 24 hours.");
+      setActivePage("home");
+    } catch (error) { console.error("Story publish failed:", error); showMessage(language === "ar" ? "تعذر نشر القصة. حاول مرة أخرى." : "Could not publish story. Please try again."); }
+    finally { setStoryUploading(false); }
   }
 
   async function toggleRepost(post: Post) {
@@ -2077,34 +2125,20 @@ export default function App() {
           ) : (
             <>
               {activePage === "home" && (
-                <section className="stories-section">
-                  <div className="section-heading">
-                    <div><span className="section-kicker">DISCOVER</span><h3>{t[12]}</h3></div>
-                    <span className="live-indicator"><i />LIVE COMMUNITY</span>
-                  </div>
+                <section className="stories-section stories-real">
+                  <div className="stories-topline"><div><span className="section-kicker">LIVORA MOMENTS</span><h3>{t[12]}</h3><p>{language === "ar" ? "لحظات تختفي بعد 24 ساعة" : "Moments that disappear after 24 hours"}</p></div><span className="live-indicator"><i />{language === "ar" ? "مباشر" : "LIVE"}</span></div>
                   <div className="stories-row">
-                    {[
-                      { letter: "L", name: "LIVORA" },
-                      { letter: "A", name: "Alex" },
-                      { letter: "M", name: "Maya" },
-                      { letter: "S", name: "Sam" },
-                      { letter: (piUser?.username || "Y").slice(0,1).toUpperCase(), name: language === "ar" ? "أنت" : "You" },
-                    ].map((story, index) => (
-                      <button className="story" key={story.name} onClick={() => changePage("explore")} type="button">
-                        <span className={`story-ring story-${index}`}><span>{story.letter}</span></span>
-                        <small>{story.name}</small>
+                    <button className="story story-add" type="button" onClick={() => { if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first."); return; } setShowStoryCreate(true); }}>
+                      <span className="story-ring"><span className="story-add-inner"><Plus size={24}/></span></span><small>{language === "ar" ? "أضف قصتك" : "Add story"}</small>
+                    </button>
+                    {stories.map((story) => (
+                      <button className="story" key={story.id} type="button" onClick={() => setActiveStory(story)}>
+                        <span className="story-ring story-photo-ring"><span>{story.avatar_url ? <img src={story.avatar_url} alt=""/> : <b>{(story.username || "P").slice(0,1).toUpperCase()}</b>}</span></span>
+                        <small>{story.user_id === piUser?.id ? (language === "ar" ? "قصتك" : "Your story") : (story.display_name || story.username)}</small>
                       </button>
                     ))}
+                    {stories.length === 0 && <div className="stories-empty">{language === "ar" ? "لا توجد قصص بعد — شارك أول لحظة!" : "No stories yet — share the first moment!"}</div>}
                   </div>
-                </section>
-              )}
-                  <div className="community-welcome-icon"><Sparkles size={23}/></div>
-                  <div className="community-welcome-copy">
-                    <span className="section-kicker">LIVORA COMMUNITY</span>
-                    <h3>{language === "ar" ? "مساحتك لمشاركة الأفكار واللحظات" : "A space to share ideas and moments"}</h3>
-                    <p>{language === "ar" ? "اكتشف ما ينشره الأعضاء، وشاركهم لحظاتك وأفكارك." : "Discover what members share and add your voice to the community."}</p>
-                  </div>
-                  <div className="community-welcome-mark">L</div>
                 </section>
               )}
 
@@ -2357,6 +2391,28 @@ export default function App() {
               </label>
             </div>
             <div className="modal-footer"><span>{language === "ar" ? "تظهر التغييرات على ملفك" : "Changes appear on your profile"}</span><button className="primary-button" type="button" disabled={profileSaving} onClick={() => void saveProfileDetails()}>{profileSaving ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ التغييرات" : "Save changes")}</button></div>
+          </section>
+        </div>
+      )}
+
+      {showStoryCreate && (
+        <div className="modal-backdrop" onClick={() => setShowStoryCreate(false)}>
+          <section className="story-create-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true">
+            <div className="modal-header"><div><span className="section-kicker">LIVORA MOMENTS</span><h3>{language === "ar" ? "إضافة قصة" : "Add a story"}</h3></div><button className="icon-button" type="button" onClick={() => setShowStoryCreate(false)}><X size={20}/></button></div>
+            <label className="story-upload-zone"><ImagePlus size={30}/><strong>{storyFile ? storyFile.name : (language === "ar" ? "اختر صورة لقصتك" : "Choose a story photo")}</strong><small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 10MB" : "JPG, PNG or WebP · up to 10MB"}</small><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file && file.size <= 10*1024*1024) setStoryFile(file); else if (file) showMessage(language === "ar" ? "حجم الصورة يجب ألا يتجاوز 10MB." : "Image must be 10MB or less."); event.currentTarget.value = ""; }}/></label>
+            {storyFile && <img className="story-upload-preview" src={URL.createObjectURL(storyFile)} alt="Story preview"/>}
+            <input className="story-caption-input" value={storyCaption} onChange={(event) => setStoryCaption(event.target.value)} placeholder={language === "ar" ? "أضف وصفاً قصيراً (اختياري)" : "Add a caption (optional)"}/>
+            <div className="story-modal-footer"><small>{language === "ar" ? "ستبقى قصتك ظاهرة لمدة 24 ساعة." : "Your story will be visible for 24 hours."}</small><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => void publishStory()}>{storyUploading ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : (language === "ar" ? "نشر القصة" : "Share story")}</button></div>
+          </section>
+        </div>
+      )}
+      {activeStory && (
+        <div className="story-viewer-backdrop" onClick={() => setActiveStory(null)}>
+          <section className="story-viewer" onClick={(event) => event.stopPropagation()}>
+            <div className="story-viewer-progress"><span/></div>
+            <header><div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div><div><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div><button type="button" onClick={() => setActiveStory(null)}><X size={21}/></button></header>
+            <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/>
+            {activeStory.caption && <p>{activeStory.caption}</p>}
           </section>
         </div>
       )}
