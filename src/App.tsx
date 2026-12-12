@@ -222,6 +222,12 @@ export default function App() {
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
   const [showActivity, setShowActivity] = useState(true);
   const [privacySaving, setPrivacySaving] = useState(false);
+  const [followSearch, setFollowSearch] = useState("");
+  const [followResults, setFollowResults] = useState<ChatProfile[]>([]);
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [followBusyId, setFollowBusyId] = useState<string | null>(null);
 
 
   useEffect(() => {
@@ -266,6 +272,60 @@ export default function App() {
     };
   }, []);
 
+
+
+  useEffect(() => {
+    if (!piUser) return;
+    let active = true;
+    const loadFollowData = async () => {
+      const [followers, following] = await Promise.all([
+        supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", piUser.id),
+        supabase.from("user_follows").select("following_id").eq("follower_id", piUser.id),
+      ]);
+      if (!active) return;
+      if (followers.error) console.error("LIVORA followers load failed:", followers.error);
+      if (following.error) console.error("LIVORA following load failed:", following.error);
+      setFollowerCount(followers.count || 0);
+      setFollowingIds((following.data || []).map((row: any) => row.following_id));
+      setFollowingCount(following.data?.length || 0);
+    };
+    void loadFollowData();
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  useEffect(() => {
+    let active = true;
+    const query = followSearch.trim().replace(/^@/, "");
+    if (!query || !piUser) { setFollowResults([]); return; }
+    const timer = window.setTimeout(async () => {
+      const { data, error } = await supabase.from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .ilike("username", `%${query}%`)
+        .neq("id", piUser.id)
+        .limit(12);
+      if (!active) return;
+      if (error) { console.error("LIVORA follow search failed:", error); return; }
+      setFollowResults((data || []) as ChatProfile[]);
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [followSearch, piUser?.id]);
+
+  async function toggleFollow(target: ChatProfile) {
+    if (!piUser || followBusyId) return;
+    setFollowBusyId(target.id);
+    const alreadyFollowing = followingIds.includes(target.id);
+    const result = alreadyFollowing
+      ? await supabase.from("user_follows").delete().eq("follower_id", piUser.id).eq("following_id", target.id)
+      : await supabase.from("user_follows").insert({ follower_id: piUser.id, following_id: target.id });
+    if (result.error) {
+      console.error("LIVORA follow action failed:", result.error);
+      showMessage(language === "ar" ? "تعذر تحديث المتابعة." : "Could not update follow.");
+    } else {
+      setFollowingIds((current) => alreadyFollowing ? current.filter((id) => id !== target.id) : [...current, target.id]);
+      setFollowingCount((count) => Math.max(0, count + (alreadyFollowing ? -1 : 1)));
+    }
+    setFollowBusyId(null);
+  }
 
   useEffect(() => {
     let active = true;
@@ -1998,6 +2058,22 @@ export default function App() {
                     <span className="section-kicker">ACCOUNT & PRIVACY</span>
                     <h2>{language === "ar" ? "الخصوصية والنشاط" : "Privacy & activity"}</h2>
                     <p>{language === "ar" ? "تحكم بكيفية ظهور حالة نشاطك لأعضاء LIVORA." : "Control how your activity status appears to LIVORA members."}</p>
+                  </div>
+
+                  <div className="follow-stats">
+                    <div><strong>{followerCount}</strong><span>{language === "ar" ? "المتابعون" : "Followers"}</span></div>
+                    <div><strong>{followingCount}</strong><span>{language === "ar" ? "تتابعهم" : "Following"}</span></div>
+                  </div>
+                  <div className="follow-search-panel">
+                    <div className="follow-search-input"><Search size={18}/><input value={followSearch} onChange={(event) => setFollowSearch(event.target.value)} placeholder={language === "ar" ? "ابحث عن مستخدم لمتابعته..." : "Search people to follow..."}/></div>
+                    {followResults.length > 0 && <div className="follow-results">{followResults.map((profile) => {
+                      const isFollowing = followingIds.includes(profile.id);
+                      return <div className="follow-result" key={profile.id}>
+                        <span className="chat-avatar">{(profile.display_name || profile.username).slice(0,1).toUpperCase()}</span>
+                        <span className="follow-result-name"><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small></span>
+                        <button type="button" className={isFollowing ? "follow-action following" : "follow-action"} disabled={followBusyId === profile.id} onClick={() => void toggleFollow(profile)}>{isFollowing ? (language === "ar" ? "تتابعه ✓" : "Following ✓") : (language === "ar" ? "متابعة +" : "Follow +")}</button>
+                      </div>;
+                    })}</div>}
                   </div>
                   <div className="privacy-setting-card">
                     <div className="privacy-setting-icon"><UserRound size={22}/></div>
