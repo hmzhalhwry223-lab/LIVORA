@@ -2382,3 +2382,8 @@ svg {
 .profile-editor-modal .modal-footer{gap:12px;flex-wrap:wrap}
 .profile-editor-modal .modal-footer>span{color:#88a494;font-size:11px}
 @media(max-width:520px){.profile-upload-row{grid-template-columns:1fr}.profile-editor-modal{width:calc(100vw - 24px);padding:17px}.profile-extra-info{font-size:12px}}
+
+.profile-tabs-expanded{justify-content:flex-start;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#276d48 transparent;gap:4px}
+.profile-tabs-expanded button{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding-inline:16px}
+.profile-repost-button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#83dba3;font:inherit;font-size:12px;cursor:pointer}
+@media(max-width:700px){.profile-tabs-expanded{justify-content:flex-start}.profile-tabs-expanded button{padding-inline:12px;font-size:12px}}
