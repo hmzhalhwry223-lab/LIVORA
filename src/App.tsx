@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import {
-  Bell, Bookmark, Compass, Globe, Heart, House, ImagePlus,
+  Bell, Bookmark, ChevronDown, Compass, Globe, Heart, House, ImagePlus,
   Menu, MessageCircle, Plus, Search, Send,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
   CheckCheck, Trash2, Check,
@@ -192,6 +192,7 @@ const initialPosts: Post[] = [
 
 export default function App() {
   const [language, setLanguage] = useState<Language>("ar");
+  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [activePage, setActivePage] = useState("home");
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [search, setSearch] = useState("");
@@ -1373,12 +1374,46 @@ export default function App() {
         </label>
 
         <div className="top-actions">
-          <label className="language-picker">
-            <Globe size={18} />
-            <select value={language} onChange={(event) => setLanguage(event.target.value as Language)} aria-label="Language">
-              {languages.map((item) => <option key={item.code} value={item.code}>{item.name}</option>)}
-            </select>
-          </label>
+          <div className="language-picker">
+            <button
+              className="language-picker-trigger"
+              type="button"
+              aria-label={language === "ar" ? "اختيار اللغة" : "Choose language"}
+              aria-expanded={showLanguageMenu}
+              onClick={() => setShowLanguageMenu((open) => !open)}
+            >
+              <Globe size={17} />
+              <span>{languages.find((item) => item.code === language)?.name}</span>
+              <ChevronDown size={14} className={showLanguageMenu ? "language-chevron-open" : ""} />
+            </button>
+            {showLanguageMenu && (
+              <>
+                <button className="language-menu-dismiss" type="button" aria-label="Close language menu" onClick={() => setShowLanguageMenu(false)} />
+                <div className="language-menu" role="menu" aria-label={language === "ar" ? "اختر اللغة" : "Choose language"}>
+                  <div className="language-menu-heading">
+                    <Globe size={16} />
+                    <span>{language === "ar" ? "لغة التطبيق" : "App language"}</span>
+                  </div>
+                  {languages.map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={language === item.code}
+                      className={`language-menu-option ${language === item.code ? "active" : ""}`}
+                      onClick={() => {
+                        setLanguage(item.code);
+                        setShowLanguageMenu(false);
+                      }}
+                    >
+                      <span>{item.name}</span>
+                      {language === item.code && <Check size={17} />}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
 
           <button className="icon-button notification-button" onClick={() => changePage("notifications")} type="button" aria-label={t[3]}>
             <Bell size={20} />
