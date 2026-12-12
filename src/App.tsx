@@ -45,6 +45,7 @@ type Post = {
   comments: number;
   liked: boolean;
   saved: boolean;
+  ownerId?: string;
 };
 
 type PostComment = {
@@ -54,6 +55,7 @@ type PostComment = {
   time: string;
   likes: number;
   liked: boolean;
+  userId?: string;
 };
 
 type NotificationItem = {
@@ -62,6 +64,7 @@ type NotificationItem = {
   title: string;
   message: string;
   postId: string | number;
+  commentId?: string | number | null;
   createdAt: string;
   read: boolean;
 };
@@ -264,6 +267,7 @@ export default function App() {
         title,
         message: row.message,
         postId: row.post_id || "",
+        commentId: row.comment_id || null,
         createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
         read: row.is_read,
       };
@@ -272,7 +276,7 @@ export default function App() {
     const loadNotifications = async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id, type, message, post_id, is_read, created_at")
+        .select("id, type, message, post_id, comment_id, is_read, created_at")
         .eq("user_id", piUser.id)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -407,6 +411,7 @@ export default function App() {
           time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
           likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
           liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
+          userId: comment.user_id,
         });
       }
       if (active) setCommentsByPost(groupedComments);
@@ -417,6 +422,7 @@ export default function App() {
         const postLikes = likeRows.filter((like: any) => like.post_id === row.id);
         return {
           id: row.id,
+          ownerId: row.user_id,
           name: profile?.display_name || username,
           handle: `@${username}`,
           avatar: username.slice(0, 1).toUpperCase(),
@@ -640,6 +646,7 @@ export default function App() {
 
       const newPost: Post = {
         id: data.id,
+        ownerId: session.user.id,
         name: piUser?.username || String(session.user.user_metadata?.pi_username || "Pi Pioneer"),
         handle: `@${piUser?.username || String(session.user.user_metadata?.pi_username || "Pi Pioneer")}`,
         avatar: (piUser?.username || "P").slice(0, 1).toUpperCase(),
@@ -736,7 +743,7 @@ export default function App() {
     const { data: commentRow, error: commentError } = await supabase
       .from("comments")
       .insert({ post_id: activeCommentPost, user_id: piUser.id, content })
-      .select("id, content, created_at")
+      .select("id, user_id, content, created_at")
       .single();
     if (commentError || !commentRow) {
       showMessage(language === "ar" ? "تعذر إضافة التعليق." : "Could not add comment.");
@@ -745,6 +752,7 @@ export default function App() {
 
     const newComment: PostComment = {
       id: commentRow.id,
+      userId: commentRow.user_id,
       text: commentRow.content,
       author: piUser.username,
       time: language === "ar" ? "الآن" : "Now",
@@ -824,6 +832,68 @@ export default function App() {
         : item),
     }));
 
+  }
+
+  async function deleteOwnPost(post: Post) {
+    if (!piUser || post.ownerId !== piUser.id || typeof post.id !== "string") return;
+    const confirmed = window.confirm(language === "ar" ? "متأكد إنك بدك تحذف المنشور؟ سيتم حذف تعليقاته وإعجاباته المرتبطة أيضاً." : "Delete this post? Its comments and related likes will also be deleted.");
+    if (!confirmed) return;
+
+    const { error } = await supabase.rpc("delete_livora_post", { p_post_id: post.id });
+    if (error) {
+      console.error("LIVORA post deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف المنشور. حاول مرة ثانية." : "Could not delete the post. Please try again.");
+      return;
+    }
+
+    setPosts((current) => current.filter((item) => item.id !== post.id));
+    setCommentsByPost((current) => {
+      const next = { ...current };
+      delete next[String(post.id)];
+      return next;
+    });
+    setNotifications((current) => current.filter((item) => item.postId !== post.id));
+    if (activeCommentPost === post.id) setActiveCommentPost(null);
+    showMessage(language === "ar" ? "تم حذف المنشور بنجاح." : "Post deleted successfully.");
+  }
+
+  async function deleteOwnComment(postId: string | number, comment: PostComment) {
+    if (!piUser || comment.userId !== piUser.id || typeof comment.id !== "string") return;
+    const confirmed = window.confirm(language === "ar" ? "متأكد إنك بدك تحذف التعليق؟" : "Delete this comment?");
+    if (!confirmed) return;
+
+    const { error } = await supabase.rpc("delete_livora_comment", { p_comment_id: comment.id });
+    if (error) {
+      console.error("LIVORA comment deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف التعليق. حاول مرة ثانية." : "Could not delete the comment. Please try again.");
+      return;
+    }
+
+    setCommentsByPost((current) => ({
+      ...current,
+      [postId]: (current[postId] || []).filter((item) => item.id !== comment.id),
+    }));
+    setPosts((current) => current.map((post) =>
+      post.id === postId ? { ...post, comments: Math.max(0, post.comments - 1) } : post
+    ));
+    setNotifications((current) => current.filter((item) => item.commentId !== comment.id));
+    showMessage(language === "ar" ? "تم حذف التعليق بنجاح." : "Comment deleted successfully.");
+  }
+
+  async function deleteOneNotification(item: NotificationItem) {
+    if (!piUser || typeof item.id !== "string") return;
+    const { error } = await supabase
+      .from("notifications")
+      .delete()
+      .eq("id", item.id)
+      .eq("user_id", piUser.id);
+    if (error) {
+      console.error("LIVORA notification deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف الإشعار." : "Could not delete notification.");
+      return;
+    }
+    setNotifications((current) => current.filter((notification) => notification.id !== item.id));
+    showMessage(language === "ar" ? "تم حذف الإشعار." : "Notification deleted.");
   }
 
   async function markAllNotificationsRead() {
@@ -990,6 +1060,31 @@ export default function App() {
         .notification-tools button:disabled {
           opacity: .35;
           cursor: not-allowed;
+        }
+        .notification-row {
+          display: flex;
+          align-items: stretch;
+          gap: 8px;
+        }
+        .notification-row .notification-item { flex: 1; min-width: 0; }
+        .notification-delete-button {
+          width: 44px;
+          flex: 0 0 44px;
+          display: grid;
+          place-items: center;
+          align-self: center;
+          min-height: 44px;
+          border: 1px solid rgba(255,110,140,.18);
+          border-radius: 13px;
+          background: rgba(255,95,125,.08);
+          color: #ff7895;
+          cursor: pointer;
+        }
+        .notification-delete-button:hover,
+        .delete-content-button:hover {
+          background: rgba(255,95,125,.16);
+          border-color: rgba(255,110,140,.45);
+          color: #ff8da5;
         }
         .notifications-list {
           display: flex;
@@ -1311,29 +1406,39 @@ export default function App() {
                     const Icon = item.type === "comment" ? MessageCircle : Heart;
 
                     return (
-                      <button
-                        className={`notification-item ${item.read ? "notification-read" : "notification-unread"}`}
-                        key={item.id}
-                        type="button"
-                        onClick={() => openNotification(item)}
-                      >
-                        <span className={`notification-icon notification-${item.type}`}>
-                          <Icon size={22} />
-                        </span>
-
-                        <span className="notification-content">
-                          <strong>{item.title}</strong>
-                          <span>{item.message}</span>
-                          <small>{item.createdAt}</small>
-                          <span className="notification-type">
-                            {notificationLabels[item.type]}
+                      <div className="notification-row" key={item.id}>
+                        <button
+                          className={`notification-item ${item.read ? "notification-read" : "notification-unread"}`}
+                          type="button"
+                          onClick={() => openNotification(item)}
+                        >
+                          <span className={`notification-icon notification-${item.type}`}>
+                            <Icon size={22} />
                           </span>
-                        </span>
 
-                        {!item.read
-                          ? <span className="unread-indicator" />
-                          : <Check size={17} className="read-check" />}
-                      </button>
+                          <span className="notification-content">
+                            <strong>{item.title}</strong>
+                            <span>{item.message}</span>
+                            <small>{item.createdAt}</small>
+                            <span className="notification-type">
+                              {notificationLabels[item.type]}
+                            </span>
+                          </span>
+
+                          {!item.read
+                            ? <span className="unread-indicator" />
+                            : <Check size={17} className="read-check" />}
+                        </button>
+                        <button
+                          className="notification-delete-button"
+                          type="button"
+                          aria-label={language === "ar" ? "حذف الإشعار" : "Delete notification"}
+                          title={language === "ar" ? "حذف الإشعار" : "Delete notification"}
+                          onClick={() => void deleteOneNotification(item)}
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -1389,9 +1494,11 @@ export default function App() {
                               <small>{post.handle} <span>·</span> {post.time}</small>
                             </div>
                           </div>
-                          <button className="icon-button more-button" type="button" aria-label="More">
-                            <MoreHorizontal size={21} />
-                          </button>
+                          {piUser && post.ownerId === piUser.id && (
+                            <button className="icon-button more-button delete-content-button" type="button" aria-label={language === "ar" ? "حذف المنشور" : "Delete post"} title={language === "ar" ? "حذف المنشور" : "Delete post"} onClick={() => void deleteOwnPost(post)}>
+                              <Trash2 size={18} />
+                            </button>
+                          )}
                         </div>
 
                         <p className="post-text">{post.text}</p>
@@ -1635,9 +1742,31 @@ export default function App() {
                           fontSize: "14px",
                         }}>{comment.text}</p>
                       </div>
+                      {piUser && comment.userId === piUser.id && (
+                        <button
+                          type="button"
+                          onClick={() => void deleteOwnComment(activeCommentPost, comment)}
+                          aria-label={language === "ar" ? "حذف التعليق" : "Delete comment"}
+                          title={language === "ar" ? "حذف التعليق" : "Delete comment"}
+                          style={{
+                            display: "grid",
+                            placeItems: "center",
+                            flexShrink: 0,
+                            width: "32px",
+                            height: "32px",
+                            border: 0,
+                            borderRadius: "9px",
+                            background: "rgba(255,95,125,0.10)",
+                            color: "#ff7895",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => toggleCommentLike(activeCommentPost, comment.id)}
+                        onClick={() => toggleCommentLike(activeCommentPost, comment.id)
                         aria-label={comment.liked ? "Unlike comment" : "Like comment"}
                         aria-pressed={comment.liked}
                         style={{
