@@ -2314,7 +2314,7 @@ svg {
 .profile-header-card{position:relative;padding:0 28px 24px}
 .profile-identity{display:flex;align-items:flex-end;gap:18px;min-height:92px;margin-top:-82px;position:relative;z-index:2}
 .profile-avatar-wrap{width:150px;height:150px;flex:0 0 150px;position:relative;display:grid;place-items:center;border:5px solid #06110b;border-radius:50%;outline:2px solid #4de995;background:linear-gradient(145deg,#a6ffd0,#20c879 60%,#07552e);box-shadow:0 8px 26px #0009;overflow:visible}
-.profile-avatar-image{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.profile-avatar-wrap{overflow:hidden!important;isolation:isolate;aspect-ratio:1/1;flex-shrink:0}.profile-avatar-image{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center 35%;border-radius:50%!important}.profile-online-dot{z-index:2}
 .profile-avatar-letter{font-size:60px;font-weight:900;color:#052515}
 .profile-online-dot{position:absolute;right:5px;bottom:8px;width:23px;height:23px;border:4px solid #06110b;border-radius:50%;background:#47f28c}
 .profile-name-block{padding-bottom:15px;min-width:0}
