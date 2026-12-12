@@ -2185,11 +2185,12 @@ export default function App() {
                     <button className={profileTab === "reposts" ? "active" : ""} onClick={() => setProfileTab("reposts")} type="button"><Repeat2 size={15}/>{language === "ar" ? "إعادة النشر" : "Reposts"}</button>
                     <button className={profileTab === "about" ? "active" : ""} onClick={() => setProfileTab("about")} type="button">{language === "ar" ? "حول" : "About"}</button>
                   </div>
-                  {profileTab === "posts" ? (
+                  {profileTab === "posts" || profileTab === "likes" || profileTab === "saved" || profileTab === "reposts" ? (
                     <div className="profile-posts-list">
-                      {posts.filter((post) => post.ownerId === piUser?.id).length === 0 ? (
-                        <div className="profile-empty"><ImagePlus size={30}/><strong>{language === "ar" ? "ما نشرت أي شيء لسه" : "No posts yet"}</strong><span>{language === "ar" ? "أول منشور إلك رح يظهر هون." : "Your first post will appear here."}</span><button className="profile-primary-action compact" type="button" onClick={() => setShowCreate(true)}><Plus size={16}/>{language === "ar" ? "أنشئ أول منشور" : "Create your first post"}</button></div>
-                      ) : posts.filter((post) => post.ownerId === piUser?.id).map((post) => (
+                      {(profileTab === "posts" ? posts.filter((post) => post.ownerId === piUser?.id) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).length === 0 ? (
+                        <div className="profile-empty"><Heart size={30}/><strong>{profileTab === "posts" ? (language === "ar" ? "ما نشرت أي شيء لسه" : "No posts yet") : profileTab === "likes" ? (language === "ar" ? "ما في إعجابات لحد الآن" : "No liked posts yet") : profileTab === "saved" ? (language === "ar" ? "ما في منشورات محفوظة" : "No saved posts") : (language === "ar" ? "ما في إعادة نشر لحد الآن" : "No reposts yet")}</strong><span>{language === "ar" ? "رح تظهر منشوراتك هون لما تتفاعل معها." : "Posts will appear here as you interact with them."}</span></div>
+                      ) : null}
+                      {(profileTab === "posts" ? posts.filter((post) => post.ownerId === piUser?.id) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).map((post) => (
                         <article className="profile-post-card" key={post.id}>
                           <div className="profile-post-meta"><span className="profile-post-avatar">{(piUser?.username || "L").slice(0,1).toUpperCase()}</span><div><strong>{profileDisplayName || piUser?.username}</strong><small>{post.time}</small></div><MoreHorizontal size={20}/></div>
                           <p>{post.text}</p>
