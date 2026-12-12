@@ -1904,16 +1904,15 @@ export default function App() {
                   </section>
                 </>
               ) : activePage === "messages" ? (
-                <section className="chat-page">
-                  <div className="chat-heading">
+                <section className={`chat-page ${activeConversation ? "chat-page-conversation" : ""}`}>
+                  {!activeConversation && <div className="chat-heading">
                     <div><span className="section-kicker">PRIVATE COMMUNITY</span><h2>{language === "ar" ? "الرسائل الخاصة" : "Private messages"}</h2><p>{language === "ar" ? "تواصل مباشرة مع أفراد مجتمع LIVORA." : "Connect directly with the LIVORA community."}</p></div>
-                    {activeConversation && <button className="chat-back-button" type="button" onClick={() => setActiveConversation(null)}><MessageCircle size={17}/>{language === "ar" ? "كل المحادثات" : "All chats"}</button>}
-                  </div>
+                  </div>}
                   {!piUser ? (
                     <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "سجّل الدخول أولاً" : "Sign in first"}</h3><p>{language === "ar" ? "سجّل الدخول بحساب Pi لبدء المحادثات." : "Sign in with Pi to start messaging."}</p></div>
                   ) : activeConversation ? (
                     <div className="chat-window">
-                      <div className="chat-contact"><div className="chat-avatar">{(activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</div><div><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small></div><span className="chat-live-dot"/></div>
+                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => setActiveConversation(null)} aria-label={language === "ar" ? "كل المحادثات" : "All chats"}><MessageCircle size={17}/></button><div className="chat-avatar">{(activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</div><div><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small></div><span className="chat-live-dot"/></div>
                       <div className="chat-message-list">
                         {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => (
                           <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`}><div className="chat-bubble"><p>{message.content}</p><small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}</small></div></div>
