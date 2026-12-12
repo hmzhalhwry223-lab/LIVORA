@@ -777,20 +777,6 @@ export default function App() {
             </section>
           ) : (
             <>
-              <section className="welcome-card">
-                <div className="welcome-copy">
-                  <span className="eyebrow"><Sparkles size={15} />{t[14]}</span>
-                  <h1>{t[15]}</h1>
-                  <p>{t[16]}</p>
-                  <div className="welcome-tags">
-                    <span><Globe size={13} /> GLOBAL</span>
-                    <span><ShieldCheck size={13} /> COMMUNITY</span>
-                  </div>
-                </div>
-                <div className="orb"><span>L</span></div>
-                <div className="welcome-glow" />
-              </section>
-
               {activePage === "home" && (
                 <section className="stories-section">
                   <div className="section-heading">
