@@ -2281,3 +2281,25 @@ svg {
 .profile-follow-search{display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--border);border-radius:16px;background:#0c1a11}
 .profile-follow-search>strong{font-size:14px}
 @media(max-width:700px){.profile-page{border-radius:17px;margin-bottom:20px}.profile-cover{height:155px}.profile-main-card{padding:0 16px 20px}.profile-identity-row{margin-top:-48px;gap:12px}.profile-large-avatar{width:94px;height:94px;flex-basis:94px;font-size:38px}.profile-identity h2{font-size:18px}.profile-stats-row{margin:19px 0 16px}.profile-stats-row strong{font-size:20px}.profile-stats-row span{font-size:11px}.profile-actions-row{flex-direction:column}.profile-actions-row .primary-button,.profile-outline-button{max-width:none;width:100%}.profile-tabs button{min-width:0;flex:1;padding:15px 5px 12px;font-size:13px}.profile-posts-list{padding:12px}.profile-about-panel{padding:15px}}
+
+/* PROFILE REFERENCE LAYOUT REFINEMENT */
+.profile-cover{height:245px}
+.profile-identity-centered{flex-direction:column;align-items:center;gap:9px;margin-top:-82px;text-align:center}
+.profile-large-avatar{width:132px;height:132px;flex-basis:132px;font-size:52px}
+.profile-identity{padding:0;display:flex;flex-direction:column;align-items:center}
+.profile-identity h2{justify-content:center}
+.profile-identity>span{margin-top:7px}
+.profile-stats-row{max-width:650px;margin:25px auto 20px;padding:16px 0}
+.profile-actions-centered{align-items:center;max-width:680px;margin:0 auto}
+.profile-actions-centered .primary-button{max-width:none;flex:1.25}
+.profile-actions-centered .profile-outline-button{max-width:none;flex:1}
+.profile-more-button{width:48px;height:47px;flex:0 0 48px;display:grid;place-items:center;border:1px solid rgba(101,230,160,.24);border-radius:12px;color:#b7d9c3;background:#102319}
+@media(max-width:700px){
+ .profile-cover{height:190px}
+ .profile-identity-centered{margin-top:-72px}
+ .profile-large-avatar{width:116px;height:116px;flex-basis:116px;font-size:46px}
+ .profile-actions-centered{flex-direction:row;gap:7px}
+ .profile-actions-centered .primary-button,.profile-actions-centered .profile-outline-button{min-width:0;padding-inline:9px;font-size:12px}
+ .profile-more-button{width:43px;height:45px;flex-basis:43px}
+ .profile-stats-row{margin:20px auto 17px}
+}
