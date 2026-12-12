@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import {
   Bell, Bookmark, ChevronDown, Compass, Globe, Heart, House, ImagePlus, MapPin, Link2,
-  Menu, MessageCircle, Plus, Search, Send,
+  Menu, MessageCircle, Plus, Search, Send, Repeat2,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
   CheckCheck, Trash2, Check, MoreHorizontal,
 } from "lucide-react";
@@ -228,7 +228,7 @@ export default function App() {
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [followBusyId, setFollowBusyId] = useState<string | null>(null);
-  const [profileTab, setProfileTab] = useState<"posts" | "media" | "about">("posts");
+  const [profileTab, setProfileTab] = useState<"posts" | "media" | "likes" | "saved" | "reposts" | "about">("posts");
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileDisplayName, setProfileDisplayName] = useState("");
   const [profileBio, setProfileBio] = useState("");
@@ -236,7 +236,7 @@ export default function App() {
   const [profileWebsite, setProfileWebsite] = useState("");
   const [profileCoverUrl, setProfileCoverUrl] = useState<string | null>(null);
   const [showProfileEditor, setShowProfileEditor] = useState(false);
-  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);\n  const [profileRepostedIds, setProfileRepostedIds] = useState<string[]>([]);
 
 
   useEffect(() => {
@@ -324,6 +324,32 @@ export default function App() {
     }, 250);
     return () => { active = false; window.clearTimeout(timer); };
   }, [followSearch, piUser?.id]);
+
+  useEffect(() => {
+    if (!piUser) { setProfileRepostedIds([]); return; }
+    let active = true;
+    supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).then(({ data, error }) => {
+      if (error) { console.error("Could not load reposts:", error.message); return; }
+      if (active) setProfileRepostedIds((data || []).map((row: any) => String(row.post_id)));
+    });
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  async function toggleProfileRepost(postId: string | number) {
+    if (!piUser) return;
+    const id = String(postId);
+    const exists = profileRepostedIds.includes(id);
+    const result = exists
+      ? await supabase.from("post_reposts").delete().eq("user_id", piUser.id).eq("post_id", id)
+      : await supabase.from("post_reposts").insert({ user_id: piUser.id, post_id: id });
+    if (result.error) {
+      console.error("Could not update repost:", result.error.message);
+      showMessage(language === "ar" ? "تعذر تحديث إعادة النشر." : "Could not update repost.");
+      return;
+    }
+    setProfileRepostedIds((current) => exists ? current.filter((item) => item !== id) : [...current, id]);
+    showMessage(exists ? (language === "ar" ? "تم إلغاء إعادة النشر" : "Repost removed") : (language === "ar" ? "تمت إعادة النشر" : "Post reposted"));
+  }
 
   async function saveProfileDetails() {
     if (!piUser || profileSaving) return;
@@ -2151,9 +2177,12 @@ export default function App() {
                     </div>
                     <p className="profile-bio">{profileBio || (language === "ar" ? "أضف نبذة تعريفية عن نفسك 💚" : "Add a bio about yourself 💚")}</p>{(profileLocation || profileWebsite) && <div className="profile-extra-info">{profileLocation && <span><MapPin size={15}/>{profileLocation}</span>}{profileWebsite && <a href={profileWebsite.startsWith("http") ? profileWebsite : `https://${profileWebsite}`} target="_blank" rel="noreferrer"><Link2 size={15}/>{profileWebsite}</a>}</div>}
                   </div>
-                  <div className="profile-tabs">
+                  <div className="profile-tabs profile-tabs-expanded">
                     <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{language === "ar" ? "المنشورات" : "Posts"}</button>
                     <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{language === "ar" ? "الوسائط" : "Media"}</button>
+                    <button className={profileTab === "likes" ? "active" : ""} onClick={() => setProfileTab("likes")} type="button"><Heart size={15}/>{language === "ar" ? "الإعجابات" : "Likes"}</button>
+                    <button className={profileTab === "saved" ? "active" : ""} onClick={() => setProfileTab("saved")} type="button"><Bookmark size={15}/>{language === "ar" ? "المحفوظات" : "Saved"}</button>
+                    <button className={profileTab === "reposts" ? "active" : ""} onClick={() => setProfileTab("reposts")} type="button"><Repeat2 size={15}/>{language === "ar" ? "إعادة النشر" : "Reposts"}</button>
                     <button className={profileTab === "about" ? "active" : ""} onClick={() => setProfileTab("about")} type="button">{language === "ar" ? "حول" : "About"}</button>
                   </div>
                   {profileTab === "posts" ? (
@@ -2164,7 +2193,7 @@ export default function App() {
                         <article className="profile-post-card" key={post.id}>
                           <div className="profile-post-meta"><span className="profile-post-avatar">{(piUser?.username || "L").slice(0,1).toUpperCase()}</span><div><strong>{profileDisplayName || piUser?.username}</strong><small>{post.time}</small></div><MoreHorizontal size={20}/></div>
                           <p>{post.text}</p>
-                          <div className="profile-post-stats"><span><Heart size={16}/>{post.likes}</span><span><MessageCircle size={16}/>{post.comments}</span></div>
+                          <div className="profile-post-stats"><span><Heart size={16}/>{post.likes}</span><span><MessageCircle size={16}/>{post.comments}</span><button type="button" className="profile-repost-button" onClick={() => void toggleProfileRepost(post.id)}><Repeat2 size={15}/>{profileRepostedIds.includes(String(post.id)) ? (language === "ar" ? "إلغاء إعادة النشر" : "Undo repost") : (language === "ar" ? "إعادة نشر" : "Repost")}</button></div>
                         </article>
                       ))}
                     </div>
