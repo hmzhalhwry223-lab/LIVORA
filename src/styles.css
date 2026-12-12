@@ -2449,3 +2449,32 @@ svg {
 .chat-page:not(.chat-page-conversation) .chat-empty{min-height:260px;margin:0 15px 15px;border:1px dashed rgba(111,207,146,.2);border-radius:17px;background:rgba(6,24,13,.35)}
 .chat-page:not(.chat-page-conversation) .chat-empty>svg{width:38px;height:38px;padding:10px;box-sizing:content-box;border-radius:15px;background:rgba(57,174,101,.12)}
 @media(max-width:700px){.chat-page:not(.chat-page-conversation){min-height:calc(100dvh - 185px);padding:20px 0 40px}.chat-page:not(.chat-page-conversation) .chat-heading{padding:21px 19px 19px;margin-bottom:17px;border-radius:19px}.chat-page:not(.chat-page-conversation) .chat-layout{border-radius:20px}.chat-page:not(.chat-page-conversation) .chat-search-box{margin:13px 13px 17px;min-height:55px}.chat-page:not(.chat-page-conversation) .chat-list-heading{padding:4px 17px 11px}.chat-page:not(.chat-page-conversation) .chat-conversation-list{padding:0 11px 12px}.chat-page:not(.chat-page-conversation) .chat-conversation-list button{min-height:82px;padding:11px 12px}}
+
+/* LIVORA premium one-to-one conversation */
+.chat-page-conversation{background:radial-gradient(ellipse at 50% -15%,rgba(24,111,63,.14),transparent 46%),#06110a}
+.chat-page-conversation .chat-window{background:transparent}
+.chat-page-conversation .chat-contact{position:relative;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(117,211,151,.13);background:linear-gradient(100deg,rgba(8,30,17,.99),rgba(5,18,10,.99));box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.chat-page-conversation .chat-contact:after{content:"";position:absolute;inset:auto 18px 0;height:1px;background:linear-gradient(90deg,transparent,rgba(75,225,137,.3),transparent)}
+.chat-page-conversation .chat-contact-back{width:42px;height:42px;flex:0 0 42px;border:1px solid rgba(104,220,151,.2);border-radius:14px;background:rgba(19,55,32,.55);color:#91edb4;transition:background .2s,border-color .2s}
+.chat-page-conversation .chat-contact-back:hover{background:rgba(39,111,66,.48);border-color:rgba(104,230,157,.55)}
+.chat-contact-avatar{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:15px;border:1px solid rgba(101,232,155,.55);background:linear-gradient(145deg,#75e9aa,#22b875);color:#052313;font-size:18px;font-weight:900;box-shadow:0 5px 18px rgba(35,196,111,.16)}
+.chat-page-conversation .chat-contact-identity{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.chat-page-conversation .chat-contact-identity strong{font-size:15px;font-weight:850;color:#effff4}
+.chat-page-conversation .chat-contact-identity>small:nth-child(2){font-size:11px;color:#789483}
+.chat-page-conversation .chat-contact-identity .chat-presence-online,.chat-page-conversation .chat-contact-identity .chat-presence-offline{display:flex;align-items:center;gap:6px;font-size:11px}
+.chat-page-conversation .chat-message-list{gap:14px;background-image:radial-gradient(rgba(118,207,149,.035) .7px,transparent .7px);background-size:22px 22px}
+.chat-page-conversation .chat-bubble-row{align-items:flex-end}
+.chat-page-conversation .chat-bubble{position:relative;max-width:min(78%,520px);padding:12px 15px 9px;border:1px solid rgba(127,201,151,.13);border-radius:19px 19px 6px 19px;background:linear-gradient(145deg,#123c27,#0b2b1b);box-shadow:0 7px 18px rgba(0,0,0,.16)}
+.chat-page-conversation .chat-bubble-row.mine .chat-bubble{border-color:rgba(96,219,143,.2);background:linear-gradient(145deg,#12472c,#0d3521);border-radius:19px 19px 6px 19px}
+.chat-page-conversation .chat-bubble-row.theirs .chat-bubble{border-color:rgba(151,184,160,.12);background:linear-gradient(145deg,#14251b,#101e16);border-radius:19px 19px 19px 6px}
+.chat-page-conversation .chat-bubble p{font-size:14px;line-height:1.8;color:#edfff3;overflow-wrap:anywhere}
+.chat-page-conversation .chat-bubble small{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:3px;color:#9bb9a5;font-size:10px}
+.chat-page-conversation .chat-bubble small span{color:#79e3a6;letter-spacing:-2px;font-weight:800}
+.chat-page-conversation .chat-composer{gap:10px;border-top:1px solid rgba(115,207,148,.13);background:linear-gradient(180deg,rgba(7,22,13,.97),rgba(4,15,9,.99));box-shadow:0 -8px 24px rgba(0,0,0,.12)}
+.chat-page-conversation .chat-composer input{border:1px solid rgba(119,202,147,.2);border-radius:17px;background:rgba(3,14,8,.9);color:#effff4;padding-inline:17px;transition:border-color .2s,box-shadow .2s}
+.chat-page-conversation .chat-composer input:focus{border-color:rgba(83,225,143,.62);box-shadow:0 0 0 3px rgba(83,225,143,.08);outline:0}
+.chat-page-conversation .chat-composer button{border:1px solid rgba(112,241,166,.3);border-radius:16px;background:linear-gradient(145deg,#76e8a7,#32c982);color:#062616;box-shadow:0 7px 18px rgba(36,194,111,.18);transition:transform .18s,filter .18s}
+.chat-page-conversation .chat-composer button:not(:disabled):active{transform:scale(.96)}
+.chat-page-conversation .chat-composer button:disabled{filter:saturate(.45);opacity:.5}
+.chat-page-conversation .chat-empty-inline{margin:auto;padding:14px 20px;border:1px solid rgba(107,213,146,.16);border-radius:16px;background:rgba(10,37,20,.65);color:#a8c9b3}
+@media(max-width:700px){.chat-page-conversation .chat-contact{gap:10px}.chat-contact-avatar{width:42px;height:42px;flex-basis:42px;border-radius:14px}.chat-page-conversation .chat-bubble{max-width:84%;padding:11px 13px 8px}.chat-page-conversation .chat-message-list{gap:12px}.chat-page-conversation .chat-composer{gap:9px}}
