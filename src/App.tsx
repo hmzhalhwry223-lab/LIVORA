@@ -64,11 +64,13 @@ type ChatMessage = { id: string; conversation_id: string; sender_id: string; con
 
 type NotificationItem = {
   id: string | number;
-  type: "like" | "comment" | "commentLike";
+  type: "like" | "comment" | "commentLike" | "message";
   title: string;
   message: string;
   postId: string | number;
   commentId?: string | number | null;
+  actorId?: string | null;
+  conversationId?: string | null;
   createdAt: string;
   read: boolean;
 };
@@ -270,11 +272,13 @@ export default function App() {
 
     const toNotificationItem = (row: any): NotificationItem => {
       const type = row.type === "comment_like" ? "commentLike" : row.type;
-      const title = type === "commentLike"
-        ? (language === "ar" ? "إعجاب بتعليق" : "Comment liked")
-        : type === "comment"
-          ? (language === "ar" ? "تعليق جديد" : "New comment")
-          : (language === "ar" ? "إعجاب بالمنشور" : "Post liked");
+      const title = type === "message"
+        ? (language === "ar" ? "رسالة جديدة" : "New message")
+        : type === "commentLike"
+          ? (language === "ar" ? "إعجاب بتعليق" : "Comment liked")
+          : type === "comment"
+            ? (language === "ar" ? "تعليق جديد" : "New comment")
+            : (language === "ar" ? "إعجاب بالمنشور" : "Post liked");
       return {
         id: row.id,
         type,
@@ -282,6 +286,8 @@ export default function App() {
         message: row.message,
         postId: row.post_id || "",
         commentId: row.comment_id || null,
+        actorId: row.actor_id || null,
+        conversationId: row.conversation_id || null,
         createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
         read: row.is_read,
       };
@@ -290,7 +296,7 @@ export default function App() {
     const loadNotifications = async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id, type, message, post_id, comment_id, is_read, created_at")
+        .select("id, type, message, post_id, comment_id, actor_id, conversation_id, is_read, created_at")
         .eq("user_id", piUser.id)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -1088,7 +1094,17 @@ export default function App() {
       if (error) console.error("Could not mark notification read:", error);
     }
 
-    if (item.type === "comment" || item.type === "commentLike") {
+    if (item.type === "message") {
+      setActivePage("messages");
+      if (item.actorId) {
+        const { data: profile, error } = await supabase
+          .from("profiles")
+          .select("id, username, display_name, avatar_url")
+          .eq("id", item.actorId)
+          .maybeSingle();
+        if (!error && profile) await startChatWith(profile as ChatProfile);
+      }
+    } else if (item.type === "comment" || item.type === "commentLike") {
       void openComments(item.postId);
     } else {
       setActivePage("home");
@@ -1114,6 +1130,7 @@ export default function App() {
     like: language === "ar" ? "إعجاب" : "Like",
     comment: language === "ar" ? "تعليق" : "Comment",
     commentLike: language === "ar" ? "إعجاب بتعليق" : "Comment like",
+    message: language === "ar" ? "رسالة خاصة" : "Private message",
   };
 
   return (
@@ -1679,7 +1696,7 @@ export default function App() {
               ) : (
                 <div className="notifications-list">
                   {notifications.map((item) => {
-                    const Icon = item.type === "comment" ? MessageCircle : Heart;
+                    const Icon = item.type === "comment" || item.type === "message" ? MessageCircle : Heart;
 
                     return (
                       <div className="notification-row" key={item.id}>
