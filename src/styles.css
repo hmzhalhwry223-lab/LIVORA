@@ -2351,3 +2351,19 @@ svg {
 .profile-follow-search{display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid rgba(130,190,150,.14);border-radius:16px;background:#0a1910}
 .profile-follow-search>strong{font-size:14px}
 @media(max-width:700px){.profile-page{border-radius:18px;margin-bottom:20px}.profile-cover{height:190px}.profile-header-card{padding:0 16px 20px}.profile-identity{margin-top:-72px;gap:12px;min-height:80px}.profile-avatar-wrap{width:118px;height:118px;flex-basis:118px}.profile-avatar-letter{font-size:48px}.profile-name-block{padding-bottom:10px}.profile-name-block h2{font-size:19px}.profile-name-block>span{font-size:12px}.profile-stats-row{margin:22px 0 18px}.profile-stats-row strong{font-size:22px}.profile-stats-row span{font-size:12px}.profile-action-buttons{flex-direction:column;gap:9px}.profile-primary-action,.profile-secondary-action{max-width:none;width:100%;min-height:54px;font-size:16px}.profile-bio{font-size:14px;margin-top:18px}.profile-tabs button{min-width:0;padding:16px 5px 13px;font-size:13px}.profile-posts-list{padding:12px}.profile-about-panel{padding:15px}}
+
+/* Centered social profile header refinements */
+.profile-identity{flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;margin-top:-82px}
+.profile-avatar-wrap{width:156px;height:156px;flex-basis:156px}
+.profile-name-block{padding:0;text-align:center}
+.profile-name-block h2{justify-content:center}
+.profile-name-block>span{margin-top:7px}
+.profile-header-card{padding-top:0}
+.profile-action-buttons{flex-direction:row;align-items:stretch}
+.profile-primary-action,.profile-secondary-action{min-width:0}
+@media(max-width:700px){
+ .profile-identity{margin-top:-80px;gap:11px}
+ .profile-avatar-wrap{width:142px;height:142px;flex-basis:142px}
+ .profile-action-buttons{flex-direction:row;gap:8px}
+ .profile-primary-action,.profile-secondary-action{min-height:52px;font-size:13px;padding:0 7px}
+}
