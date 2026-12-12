@@ -353,7 +353,7 @@ export default function App() {
     }
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const path = `${piUser.id}/${kind}-${Date.now()}.${ext}`;
-    const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, file, { upsert: true, contentType: file.type });
+    const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, file, { upsert: false, contentType: file.type });
     if (uploadError) {
       console.error("LIVORA profile image upload failed:", {
         message: uploadError.message,
