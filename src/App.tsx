@@ -1497,6 +1497,26 @@ export default function App() {
           border-radius: 50%;
           background: #42e49c;
         }
+        .mobile-message-count {
+          position: absolute;
+          top: -8px;
+          right: -11px;
+          min-width: 17px;
+          height: 17px;
+          padding: 0 4px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border: 1.5px solid #07130e;
+          border-radius: 20px;
+          background: #ff5578;
+          color: #fff;
+          font-size: 9px;
+          line-height: 1;
+          font-style: normal;
+          font-weight: 900;
+          box-shadow: 0 2px 8px rgba(255,85,120,.35);
+        }
         @media(max-width:600px) {
           .notifications-page { padding: 14px 0 35px; }
           .notifications-heading { align-items: flex-start; margin-bottom: 20px; }
