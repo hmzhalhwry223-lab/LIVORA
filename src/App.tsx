@@ -529,7 +529,13 @@ export default function App() {
         id: row.id,
         type,
         title,
-        message: row.message,
+        message: type === "comment"
+          ? (language === "ar" ? "أضاف تعليقاً على أحد منشوراتك" : "commented on one of your posts")
+          : type === "commentLike"
+            ? (language === "ar" ? "أعجب بتعليقك" : "liked your comment")
+            : type === "like"
+              ? (language === "ar" ? "أعجب بأحد منشوراتك" : "liked one of your posts")
+              : (language === "ar" ? "أرسل إليك رسالة جديدة" : "sent you a new message"),
         postId: row.post_id || "",
         commentId: row.comment_id || null,
         actorId: row.actor_id || null,
@@ -1567,9 +1573,20 @@ export default function App() {
           letter-spacing: -0.5px;
         }
         .notifications-heading p {
-          margin: 0;
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          margin: 5px 0 0;
           color: #91a99a;
-          font-size: 13px;
+          font-size: 12px;
+        }
+        .notifications-heading p::before {
+          content: "";
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #45dfa0;
+          box-shadow: 0 0 12px rgba(69,223,160,.45);
         }
         .notification-tools {
           display: flex;
@@ -1580,15 +1597,16 @@ export default function App() {
           display: inline-flex;
           align-items: center;
           justify-content: center;
-          gap: 7px;
-          min-height: 39px;
-          padding: 0 12px;
+          gap: 8px;
+          min-height: 42px;
+          padding: 0 15px;
           border: 1px solid rgba(91,220,157,.18);
-          border-radius: 11px;
-          background: #0d1c14;
-          color: #b9d9c6;
+          border-radius: 13px;
+          background: linear-gradient(145deg,rgba(17,39,27,.96),rgba(9,23,16,.96));
+          color: #c5dfd0;
           font-family: inherit;
           font-size: 12px;
+          font-weight: 700;
           cursor: pointer;
           transition: .2s ease;
         }
@@ -1683,23 +1701,25 @@ export default function App() {
           .delete-confirm-actions button { min-height: 44px; }
         }
         .notification-row {
+          position: relative;
           display: flex;
           align-items: stretch;
-          gap: 8px;
+          gap: 9px;
         }
         .notification-row .notification-item { flex: 1; min-width: 0; }
         .notification-delete-button {
-          width: 44px;
-          flex: 0 0 44px;
+          width: 38px;
+          flex: 0 0 38px;
           display: grid;
           place-items: center;
           align-self: center;
-          min-height: 44px;
-          border: 1px solid rgba(255,110,140,.18);
-          border-radius: 13px;
-          background: rgba(255,95,125,.08);
-          color: #ff7895;
+          min-height: 38px;
+          border: 1px solid rgba(255,110,140,.14);
+          border-radius: 12px;
+          background: rgba(255,95,125,.055);
+          color: #d97890;
           cursor: pointer;
+          transition: .2s ease;
         }
         .notification-delete-button:hover,
         .delete-content-button:hover {
@@ -1710,22 +1730,23 @@ export default function App() {
         .notifications-list {
           display: flex;
           flex-direction: column;
-          gap: 12px;
+          gap: 11px;
         }
         .notification-item {
+          position: relative;
           width: 100%;
-          min-height: 88px;
+          min-height: 94px;
           display: flex;
           align-items: center;
           gap: 14px;
-          padding: 16px;
-          border: 1px solid rgba(140,190,160,.10);
-          border-radius: 17px;
-          background: linear-gradient(115deg,#102219,#09150f);
+          padding: 17px 18px;
+          border: 1px solid rgba(140,190,160,.09);
+          border-radius: 18px;
+          background: linear-gradient(125deg,rgba(16,35,25,.98),rgba(8,20,14,.98));
           color: #effff5;
           text-align: start;
           cursor: pointer;
-          transition: .2s ease;
+          transition: border-color .2s ease,background .2s ease,transform .2s ease,box-shadow .2s ease;
         }
         .notification-item:hover {
           transform: translateY(-2px);
@@ -1733,18 +1754,26 @@ export default function App() {
           background: linear-gradient(115deg,#153222,#0b1c12);
         }
         .notification-unread {
-          border-color: rgba(56,217,149,.30);
-          background: linear-gradient(115deg,#153522,#0a1a11);
+          border-color: rgba(56,217,149,.27);
+          background: linear-gradient(125deg,rgba(19,49,33,.98),rgba(8,24,16,.98));
+          box-shadow: inset 3px 0 0 rgba(66,228,156,.72),0 8px 24px rgba(0,0,0,.10);
+        }
+        .notification-read {
+          opacity: .86;
+        }
+        .notification-read:hover {
+          opacity: 1;
         }
         .notification-icon {
-          width: 49px;
-          height: 49px;
-          flex: 0 0 49px;
+          width: 48px;
+          height: 48px;
+          flex: 0 0 48px;
           display: grid;
           place-items: center;
-          border-radius: 15px;
-          background: rgba(56,217,149,.12);
-          color: #49e3a0;
+          border: 1px solid rgba(75,220,157,.10);
+          border-radius: 16px;
+          background: linear-gradient(145deg,rgba(56,217,149,.16),rgba(56,217,149,.07));
+          color: #59e5aa;
         }
         .notification-like,.notification-commentLike {
           background: rgba(255,94,133,.12);
@@ -1765,31 +1794,27 @@ export default function App() {
         .notification-content strong {
           color: #f3fff7;
           font-size: 14px;
-          font-weight: 750;
+          font-weight: 800;
+          letter-spacing: -.1px;
         }
         .notification-content > span {
           color: #b6c9bd;
-          font-size: 13px;
-          line-height: 1.7;
+          font-size: 12px;
+          line-height: 1.65;
           overflow-wrap: anywhere;
         }
         .notification-content small {
           color: #789486;
-          font-size: 11px;
+          font-size: 10px;
           margin-top: 2px;
         }
         .notification-type {
-          display: inline-flex;
-          align-items: center;
-          gap: 5px;
-          margin-top: 2px;
-          color: #7fa38e;
-          font-size: 10px;
+          display: none;
         }
         .unread-indicator {
-          width: 9px;
-          height: 9px;
-          flex: 0 0 9px;
+          width: 8px;
+          height: 8px;
+          flex: 0 0 8px;
           border-radius: 50%;
           background: #42e49c;
           box-shadow: 0 0 12px rgba(66,228,156,.55);
@@ -1797,6 +1822,7 @@ export default function App() {
         .read-check {
           flex: 0 0 auto;
           color: #587565;
+          opacity: .7;
         }
         .notifications-empty {
           min-height: 300px;
