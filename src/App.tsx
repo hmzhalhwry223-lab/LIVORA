@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import {
   Bell, Bookmark, Compass, Globe, Heart, House, ImagePlus,
-  Menu, MessageCircle, MoreHorizontal, Plus, Search, Send,
+  Menu, MessageCircle, Plus, Search, Send,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
   CheckCheck, Trash2, Check,
 } from "lucide-react";
