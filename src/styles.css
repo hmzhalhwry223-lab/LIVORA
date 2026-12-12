@@ -2478,3 +2478,32 @@ svg {
 .chat-page-conversation .chat-composer button:disabled{filter:saturate(.45);opacity:.5}
 .chat-page-conversation .chat-empty-inline{margin:auto;padding:14px 20px;border:1px solid rgba(107,213,146,.16);border-radius:16px;background:rgba(10,37,20,.65);color:#a8c9b3}
 @media(max-width:700px){.chat-page-conversation .chat-contact{gap:10px}.chat-contact-avatar{width:42px;height:42px;flex-basis:42px;border-radius:14px}.chat-page-conversation .chat-bubble{max-width:84%;padding:11px 13px 8px}.chat-page-conversation .chat-message-list{gap:12px}.chat-page-conversation .chat-composer{gap:9px}}
+
+/* LIVORA premium post composer */
+.create-modal{width:min(620px,calc(100vw - 24px));padding:clamp(20px,4vw,30px);border:1px solid rgba(104,224,157,.22);border-radius:25px;background:radial-gradient(ellipse at 88% 0%,rgba(27,139,82,.17),transparent 36%),linear-gradient(160deg,#0c1b13 0%,#07110c 74%);box-shadow:0 30px 100px rgba(0,0,0,.68);direction:rtl}
+.create-modal .modal-header{padding-bottom:19px;margin-bottom:20px;border-bottom:1px solid rgba(165,220,183,.12)}
+.create-modal .modal-header h3{margin:7px 0 0;font-size:clamp(23px,4vw,29px);font-weight:900;letter-spacing:-.4px;color:#effff4}
+.create-modal .modal-header .section-kicker{color:#70d99b;font-size:10px;letter-spacing:2.2px;font-weight:850}
+.create-modal .modal-header .icon-button{width:44px;height:44px;border-radius:14px;background:rgba(128,204,155,.07);border:1px solid rgba(128,204,155,.14);color:#c5e9d1}
+.create-modal .composer-user{display:flex;align-items:center;gap:12px;margin:0 0 17px;padding:13px 14px;border:1px solid rgba(124,203,150,.13);border-radius:16px;background:rgba(4,17,9,.58)}
+.create-modal .composer-user .post-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#76e9aa,#29bd7a);color:#062616;font-size:19px;font-weight:900}
+.create-modal .composer-user>div:nth-child(2){display:flex;flex-direction:column;gap:4px;min-width:0}
+.create-modal .composer-user strong{font-size:13px;color:#eafff0}
+.create-modal .composer-user small{font-size:11px;color:#86a18f}
+.create-modal .composer-privacy{margin-inline-start:auto;display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid rgba(96,218,143,.16);border-radius:10px;background:rgba(47,157,91,.1);color:#85e3a9;font-size:10px;white-space:nowrap}
+.create-modal>textarea{display:block;width:100%;min-height:170px;box-sizing:border-box;resize:vertical;padding:18px;border:1px solid rgba(134,194,153,.17);border-radius:17px;background:rgba(3,15,9,.78);color:#f1fff5;font:inherit;font-size:15px;line-height:1.8;outline:none;transition:border-color .2s,box-shadow .2s}
+.create-modal>textarea::placeholder{color:#647d6c}
+.create-modal>textarea:focus{border-color:#4cda8c;box-shadow:0 0 0 3px rgba(76,218,140,.1)}
+.composer-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 17px}
+.composer-tools>small{color:#789383;font-size:10px}
+.composer-image-picker{position:relative;display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid rgba(89,223,145,.27);border-radius:13px;background:linear-gradient(145deg,rgba(20,73,42,.7),rgba(8,33,18,.82));color:#8cebb0;font-size:12px;font-weight:800;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
+.composer-image-picker:hover{border-color:rgba(89,223,145,.65);background:rgba(25,91,51,.6);transform:translateY(-1px)}
+.composer-image-picker input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.post-image-preview{position:relative;margin:0 0 15px;overflow:hidden;border:1px solid rgba(109,216,150,.2);border-radius:17px;background:#041009}
+.post-image-preview img{display:block;width:100%;max-height:310px;object-fit:contain}
+.post-image-preview button{position:absolute;top:10px;inset-inline-end:10px;width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(0,0,0,.68);color:white;cursor:pointer}
+.create-modal .modal-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:17px;border-top:1px solid rgba(165,220,183,.12)}
+.create-modal .modal-footer>span{display:inline-flex;align-items:center;gap:7px;color:#8db99a;font-size:12px;font-weight:750;letter-spacing:.5px}
+.create-modal .modal-footer .primary-button{min-height:49px;padding:0 23px;border-radius:14px;font-weight:850;box-shadow:0 8px 24px rgba(44,210,119,.16)}
+.post-media-image{display:block;width:100%;max-height:560px;object-fit:cover;margin:12px 0 4px;border:1px solid rgba(110,210,148,.17);border-radius:16px;background:#07130c}
+@media(max-width:560px){.create-modal{width:calc(100vw - 18px);padding:18px 15px;border-radius:21px;max-height:90dvh;overflow-y:auto}.create-modal>textarea{min-height:145px;padding:15px}.create-modal .composer-user{padding:11px}.create-modal .modal-footer .primary-button{min-height:47px;padding:0 17px}.composer-tools{align-items:flex-start;flex-direction:column;gap:9px}}
