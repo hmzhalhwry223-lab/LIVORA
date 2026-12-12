@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import {
-  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2,
+  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw,
   Menu, MessageCircle, Plus, Search, Send, Repeat2,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
   CheckCheck, Trash2, Check, MoreHorizontal,
@@ -219,6 +219,9 @@ export default function App() {
   const [storyFile, setStoryFile] = useState<File | null>(null);
   const [storyCaption, setStoryCaption] = useState("");
   const [storyPreviewUrl, setStoryPreviewUrl] = useState<string | null>(null);
+  const [storyImageFilter, setStoryImageFilter] = useState<"original" | "warm" | "mono" | "vivid">("original");
+  const [storyImageRotation, setStoryImageRotation] = useState(0);
+  const [storyImageZoom, setStoryImageZoom] = useState(1);
   const storyIsVideo = !!storyFile?.type.startsWith("video/");
   useEffect(() => {
     if (!storyFile) { setStoryPreviewUrl(null); return; }
@@ -945,18 +948,36 @@ export default function App() {
       const userId = sessionData.session?.user?.id;
       if (!userId || userId !== piUser.id) throw new Error("Session mismatch");
       const mediaType = storyFile.type.startsWith("video/") ? "video" : "image";
+      let uploadFile = storyFile;
+      if (mediaType === "image" && (storyImageFilter !== "original" || storyImageRotation !== 0 || storyImageZoom !== 1)) {
+        const bitmap = await createImageBitmap(storyFile);
+        const rotated = storyImageRotation % 180 !== 0;
+        const canvas = document.createElement("canvas");
+        canvas.width = rotated ? bitmap.height : bitmap.width;
+        canvas.height = rotated ? bitmap.width : bitmap.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Image editor is unavailable");
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(storyImageRotation * Math.PI / 180);
+        ctx.scale(storyImageZoom, storyImageZoom);
+        ctx.filter = storyImageFilter === "warm" ? "sepia(.28) saturate(1.2)" : storyImageFilter === "mono" ? "grayscale(1)" : storyImageFilter === "vivid" ? "saturate(1.55) contrast(1.08)" : "none";
+        ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+        bitmap.close();
+        const editedBlob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not process image")), storyFile.type, .92));
+        uploadFile = new File([editedBlob], storyFile.name, { type: storyFile.type });
+      }
       const ext = mediaType === "video"
         ? (storyFile.type === "video/webm" ? "webm" : storyFile.type === "video/quicktime" ? "mov" : "mp4")
         : storyFile.type === "image/png" ? "png" : storyFile.type === "image/webp" ? "webp" : "jpg";
       const path = userId + "/stories/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
-      const { error: uploadError } = await supabase.storage.from("livora-post-media").upload(path, storyFile, { contentType: storyFile.type, upsert: false });
+      const { error: uploadError } = await supabase.storage.from("livora-post-media").upload(path, uploadFile, { contentType: uploadFile.type, upsert: false });
       if (uploadError) throw uploadError;
       const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(path).data.publicUrl;
       const now = new Date();
       const expires = new Date(now.getTime() + 86400000);
       const { error } = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, media_type: mediaType, caption: storyCaption.trim() || null, expires_at: expires.toISOString() });
       if (error) throw error;
-      setStoryFile(null); setStoryCaption(""); setShowStoryCreate(false);
+      setStoryFile(null); setStoryCaption(""); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setShowStoryCreate(false);
       showMessage(language === "ar" ? "تم نشر قصتك لمدة 24 ساعة." : "Your story is live for 24 hours.");
       setActivePage("home");
     } catch (error) { console.error("Story publish failed:", error); showMessage(language === "ar" ? "تعذر نشر القصة. حاول مرة أخرى." : "Could not publish story. Please try again."); }
@@ -1624,6 +1645,25 @@ export default function App() {
         .story-modal-heading h3 { margin:5px 0 4px; font-size:clamp(22px,5vw,28px); font-weight:900; letter-spacing:-.6px; }
         .story-modal-heading p { margin:0; color:#91aa9b; font-size:12px; }
         .story-modal-close { width:40px; height:40px; display:grid; place-items:center; border:1px solid rgba(182,221,196,.12); border-radius:13px; background:rgba(255,255,255,.04); color:#d5e9dc; cursor:pointer; }
+        .story-picker-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:24px 0 12px; }
+        .story-picker-option { position:relative; min-height:160px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:16px; border:1px dashed rgba(100,220,157,.32); border-radius:19px; background:linear-gradient(145deg,rgba(15,52,32,.58),rgba(6,24,14,.8)); color:#79edb4; cursor:pointer; text-align:center; }
+        .story-picker-option strong { color:#e9fff1; font-size:14px; }
+        .story-picker-option small { color:#88a393; font-size:11px; }
+        .story-picker-option input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        .story-editor-stage { margin-top:22px; padding:12px; border:1px solid rgba(100,220,157,.2); border-radius:19px; background:rgba(1,12,7,.55); }
+        .story-editor-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:3px 3px 12px; color:#eafff1; font-size:13px; }
+        .story-editor-toolbar button,.story-editor-adjust button { border:1px solid rgba(100,220,157,.2); border-radius:10px; padding:8px 11px; background:rgba(60,210,130,.08); color:#8ee9b5; font:inherit; font-size:11px; cursor:pointer; }
+        .story-editor-canvas { display:grid; place-items:center; width:100%; min-height:230px; max-height:420px; overflow:hidden; border-radius:13px; background:#020805; }
+        .story-editor-canvas .story-upload-preview { max-height:390px; object-fit:contain; }
+        .story-editor-controls { padding-top:13px; }
+        .story-editor-filter-row { display:flex; gap:7px; flex-wrap:wrap; }
+        .story-editor-filter-row button { flex:1; min-width:65px; padding:9px 7px; border:1px solid rgba(130,190,150,.13); border-radius:9px; background:rgba(255,255,255,.035); color:#9bb4a4; font:inherit; font-size:10px; cursor:pointer; }
+        .story-editor-filter-row button.active { border-color:rgba(77,225,149,.4); background:rgba(56,217,149,.14); color:#8af0b8; }
+        .story-editor-adjust { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:12px; }
+        .story-editor-adjust button { display:flex; align-items:center; gap:7px; }
+        .story-editor-adjust label { display:flex; align-items:center; gap:9px; color:#9bb4a4; font-size:11px; }
+        .story-editor-adjust input { width:105px; accent-color:#53d997; }
+        @media(max-width:390px) { .story-picker-grid { gap:8px; } .story-picker-option { min-height:135px; padding:10px; } .story-editor-filter-row { gap:4px; } .story-editor-filter-row button { min-width:55px; font-size:9px; } }
         .story-upload-tabs { display:flex; gap:8px; margin:19px 0 12px; }
         .story-upload-tabs span { display:flex; align-items:center; gap:7px; padding:8px 13px; border:1px solid rgba(155,204,173,.1); border-radius:10px; color:#8fa99a; font-size:12px; font-weight:750; }
         .story-upload-tabs span.selected { border-color:rgba(79,222,151,.28); background:rgba(56,217,149,.11); color:#78edb2; }
@@ -2522,31 +2562,20 @@ export default function App() {
               <div className="story-modal-heading"><span className="story-modal-mark"><Sparkles size={17}/></span><div><span className="section-kicker">LIVORA MOMENTS</span><h3 id="story-create-title">{language === "ar" ? "شارك لحظتك" : "Share a moment"}</h3><p>{language === "ar" ? "صورة أو فيديو يبقى لمدة 24 ساعة" : "A photo or video that lasts 24 hours"}</p></div></div>
               <button className="story-modal-close" type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setShowStoryCreate(false)}><X size={20}/></button>
             </div>
-            <div className="story-upload-tabs">
-              <span className={!storyIsVideo ? "selected" : ""}><ImagePlus size={16}/>{language === "ar" ? "صورة" : "Photo"}</span>
-              <span className={storyIsVideo ? "selected" : ""}><Film size={16}/>{language === "ar" ? "فيديو" : "Video"}</span>
+            {!storyFile && <div className="story-picker-grid">
+              <label className="story-picker-option"><ImagePlus size={25}/><strong>{language === "ar" ? "اختيار صورة" : "Choose photo"}</strong><small>{language === "ar" ? "JPG · PNG · WebP" : "JPG · PNG · WebP"}</small><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file=event.target.files?.[0]; if(file){ if(file.size>10*1024*1024) showMessage(language==="ar"?"حجم الصورة يجب ألا يتجاوز 10MB.":"Photo must be 10MB or less."); else { setStoryFile(file); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); } } event.currentTarget.value=""; }}/></label>
+              <label className="story-picker-option"><Film size={25}/><strong>{language === "ar" ? "اختيار فيديو" : "Choose video"}</strong><small>{language === "ar" ? "MP4 · WebM · MOV" : "MP4 · WebM · MOV"}</small><input type="file" accept="video/mp4,video/webm,video/quicktime" onChange={(event) => { const file=event.target.files?.[0]; if(file){ if(file.size>50*1024*1024) showMessage(language==="ar"?"حجم الفيديو يجب ألا يتجاوز 50MB.":"Video must be 50MB or less."); else setStoryFile(file); } event.currentTarget.value=""; }}/></label>
+            </div>}
+            {storyFile && <div className="story-editor-stage">
+              <div className="story-editor-toolbar"><strong>{language === "ar" ? (storyIsVideo ? "معاينة الفيديو" : "تعديل الصورة") : (storyIsVideo ? "Video preview" : "Edit photo")}</strong><button type="button" onClick={() => setStoryFile(null)}>{language === "ar" ? "تغيير الملف" : "Change file"}</button></div>
+              <div className="story-editor-canvas">
+                {storyIsVideo ? <video className="story-upload-preview" src={storyPreviewUrl || undefined} controls playsInline /> : <img className="story-upload-preview" src={storyPreviewUrl || undefined} alt="Story preview" style={{filter:storyImageFilter==="warm"?"sepia(.28) saturate(1.2)":storyImageFilter==="mono"?"grayscale(1)":storyImageFilter==="vivid"?"saturate(1.55) contrast(1.08)":"none",transform:`rotate(${storyImageRotation}deg) scale(${storyImageZoom})`}}/>}
+              </div>
+              {!storyIsVideo && <div className="story-editor-controls">
+                <div className="story-editor-filter-row"><button type="button" className={storyImageFilter==="original"?"active":""} onClick={()=>setStoryImageFilter("original")}>{language==="ar"?"أصلية":"Original"}</button><button type="button" className={storyImageFilter==="warm"?"active":""} onClick={()=>setStoryImageFilter("warm")}>{language==="ar"?"دافئة":"Warm"}</button><button type="button" className={storyImageFilter==="mono"?"active":""} onClick={()=>setStoryImageFilter("mono")}>{language==="ar"?"أبيض وأسود":"Mono"}</button><button type="button" className={storyImageFilter==="vivid"?"active":""} onClick={()=>setStoryImageFilter("vivid")}>{language==="ar"?"حيوية":"Vivid"}</button></div>
+                <div className="story-editor-adjust"><button type="button" onClick={()=>setStoryImageRotation(v=>(v+270)%360)}><RotateCw size={17}/>{language==="ar"?"تدوير":"Rotate"}</button><label>{language==="ar"?"تكبير":"Zoom"}<input type="range" min="1" max="1.8" step=".05" value={storyImageZoom} onChange={e=>setStoryImageZoom(Number(e.target.value))}/></label></div>
+              </div>}
             </div>
-            <label className={`story-upload-zone story-upload-pro ${storyFile ? "has-media" : ""}`}>
-              {storyFile && storyPreviewUrl ? (
-                storyIsVideo
-                  ? <video className="story-upload-preview" src={storyPreviewUrl} controls playsInline />
-                  : <img className="story-upload-preview" src={storyPreviewUrl} alt="Story preview"/>
-              ) : <><span className="story-upload-icon"><ImagePlus size={30}/></span><strong>{language === "ar" ? "اختر صورة أو فيديو لقصتك" : "Choose a photo or video"}</strong><small>{language === "ar" ? "اضغط لاختيار ملف من جهازك" : "Tap to choose a file from your device"}</small></>}
-              <span className="story-file-rules">{language === "ar" ? "صور JPG / PNG / WebP حتى 10MB · فيديو MP4 / WebM حتى 50MB" : "JPG / PNG / WebP photos up to 10MB · MP4 / WebM videos up to 50MB"}</span>
-              <input type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime" onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) {
-                  const isVideo = file.type.startsWith("video/");
-                  const allowed = isVideo ? ["video/mp4","video/webm","video/quicktime"].includes(file.type) : ["image/jpeg","image/png","image/webp"].includes(file.type);
-                  const maxSize = isVideo ? 50*1024*1024 : 10*1024*1024;
-                  if (!allowed) showMessage(language === "ar" ? "صيغة الملف غير مدعومة. اختر JPG أو PNG أو WebP أو MP4 أو WebM." : "Unsupported file type. Choose JPG, PNG, WebP, MP4 or WebM.");
-                  else if (file.size > maxSize) showMessage(language === "ar" ? (isVideo ? "حجم الفيديو يجب ألا يتجاوز 50MB." : "حجم الصورة يجب ألا يتجاوز 10MB.") : (isVideo ? "Video must be 50MB or less." : "Image must be 10MB or less."));
-                  else setStoryFile(file);
-                }
-                event.currentTarget.value = "";
-              }}/>
-            </label>
-            {storyFile && <button className="story-change-media" type="button" onClick={() => setStoryFile(null)}>{language === "ar" ? "إزالة الملف واختيار ملف آخر" : "Remove file and choose another"}</button>}
             <label className="story-caption-wrap"><span>{language === "ar" ? "الوصف" : "CAPTION"} <small>{language === "ar" ? "اختياري" : "OPTIONAL"}</small></span><input className="story-caption-input" value={storyCaption} maxLength={180} onChange={(event) => setStoryCaption(event.target.value)} placeholder={language === "ar" ? "اكتب شيئاً عن هذه اللحظة..." : "Say something about this moment..."}/><small className="story-caption-count">{storyCaption.length}/180</small></label>
             <div className="story-modal-footer"><span><Clock3 size={15}/>{language === "ar" ? "تختفي القصة تلقائياً بعد 24 ساعة" : "Story disappears after 24 hours"}</span><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => void publishStory()}>{storyUploading ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : <><Send size={16}/>{language === "ar" ? "نشر القصة" : "Share story"}</>}</button></div>
           </section>
