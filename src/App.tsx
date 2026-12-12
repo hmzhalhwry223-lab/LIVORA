@@ -1,5 +1,6 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase } from "./lib/supabase";
 import {
   Bell, Bookmark, Compass, Globe, Heart, House, ImagePlus,
   Menu, MessageCircle, MoreHorizontal, Plus, Search, Send,
@@ -26,6 +27,7 @@ declare global {
 }
 
 type VerifiedPiUser = {
+  id: string;
   uid: string;
   username: string;
 };
@@ -196,6 +198,50 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [piLoginLoading, setPiLoginLoading] = useState(false);
+  const [authReady, setAuthReady] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!mounted) return;
+      const user = data.session?.user;
+      if (user) {
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("username")
+          .eq("id", user.id)
+          .maybeSingle();
+        if (mounted) {
+          setPiUser({
+            id: user.id,
+            uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
+            username: profile?.username || String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
+          });
+        }
+      }
+      if (mounted) setAuthReady(true);
+    });
+
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      if (!session?.user) {
+        setPiUser(null);
+        return;
+      }
+      const user = session.user;
+      setPiUser({
+        id: user.id,
+        uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
+        username: String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
+      });
+    });
+
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
 
   const [activeCommentPost, setActiveCommentPost] = useState<number | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<number, PostComment[]>>({});
@@ -243,23 +289,26 @@ export default function App() {
         }
       );
 
-      const response = await fetch("https://kjisrmzulifukhglftnr.supabase.co/functions/v1/pi-auth", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "apikey": "sb_publishable_73ufmb15Z2whK8tIOiDnnw_wCF7WwK-",
-        },
-        body: JSON.stringify({ accessToken: auth.accessToken }),
+      const { data, error } = await supabase.functions.invoke("pi-auth", {
+        body: { accessToken: auth.accessToken },
       });
+      if (error) throw error;
+      if (!data?.tokenHash || !data?.user?.uid || !data?.user?.username) {
+        throw new Error(data?.error || "Pi identity verification failed.");
+      }
 
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.user?.uid || !result.user?.username) {
-        throw new Error(result.error || "Pi identity verification failed.");
+      const { data: sessionData, error: sessionError } = await supabase.auth.verifyOtp({
+        token_hash: data.tokenHash,
+        type: "magiclink",
+      });
+      if (sessionError || !sessionData.user || !sessionData.session) {
+        throw sessionError || new Error("Could not establish a LIVORA session.");
       }
 
       setPiUser({
-        uid: result.user.uid,
-        username: result.user.username,
+        id: sessionData.user.id,
+        uid: data.user.uid,
+        username: data.user.username,
       });
       showMessage(language === "ar"
         ? `أهلاً بك في LIVORA، ${result.user.username}`
@@ -785,11 +834,13 @@ export default function App() {
             className="pi-signin-button"
             onClick={() => void signInWithPi()}
             type="button"
-            disabled={piLoginLoading || !!piUser}
+            disabled={!authReady || piLoginLoading || !!piUser}
             title={piUser ? piUser.username : "Sign in with Pi"}
           >
             <span className="pi-signin-mark">π</span>
-            <span>{piLoginLoading
+            <span>{!authReady
+              ? (language === "ar" ? "تحميل..." : "Loading...")
+              : piLoginLoading
               ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...")
               : piUser
                 ? piUser.username
