@@ -307,7 +307,7 @@ export default function App() {
       const commentUserIds = [...new Set(commentRows.map((comment: any) => comment.user_id))];
       const commentProfilesResult = commentUserIds.length
         ? await supabase.from("profiles").select("id, username, display_name").in("id", commentUserIds)
-        : { data: [] as any[] };
+        : { data: [] as any[], error: null };
       if (commentProfilesResult.error) {
         console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
       }
