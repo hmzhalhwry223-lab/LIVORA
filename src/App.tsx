@@ -574,6 +574,53 @@ export default function App() {
     }
   }
 
+  async function openComments(postId: string | number) {
+    if (typeof postId !== "string") {
+      showMessage(language === "ar" ? "التعليقات متاحة للمنشورات المحفوظة فقط." : "Comments are available for saved posts only.");
+      return;
+    }
+
+    setActiveCommentPost(postId);
+
+    const { data: rows, error } = await supabase
+      .from("comments")
+      .select("id, post_id, user_id, content, created_at")
+      .eq("post_id", postId)
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      console.error("LIVORA comments load failed:", error);
+      showMessage(language === "ar"
+        ? `تعذر تحميل التعليقات: ${error.message}`
+        : `Could not load comments: ${error.message}`);
+      return;
+    }
+
+    const userIds = [...new Set((rows || []).map((row: any) => row.user_id))];
+    const { data: profiles, error: profilesError } = userIds.length
+      ? await supabase.from("profiles").select("id, username, display_name").in("id", userIds)
+      : { data: [], error: null };
+
+    if (profilesError) {
+      console.error("LIVORA comment profiles load failed:", profilesError);
+    }
+
+    const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
+    const loadedComments: PostComment[] = (rows || []).map((row: any) => {
+      const profile: any = profileMap.get(row.user_id);
+      return {
+        id: row.id,
+        text: row.content,
+        author: profile?.display_name || profile?.username || "Pi Pioneer",
+        time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+        likes: 0,
+        liked: false,
+      };
+    });
+
+    setCommentsByPost((current) => ({ ...current, [postId]: loadedComments }));
+  }
+
   async function addComment() {
     if (activeCommentPost === null) return;
     const content = (commentDrafts[activeCommentPost] || "").trim();
@@ -669,7 +716,7 @@ export default function App() {
     ));
 
     if (item.type === "comment" || item.type === "commentLike") {
-      setActiveCommentPost(item.postId);
+      void openComments(item.postId);
     } else {
       setActivePage("home");
     }
@@ -1209,7 +1256,7 @@ export default function App() {
 
                         <div className="post-stats">
                           <span>{post.likes.toLocaleString()} ♥</span>
-                          <button type="button" onClick={() => setActiveCommentPost(post.id)}>
+                          <button type="button" onClick={() => void openComments(post.id)}>
                             {post.comments} {t[10]}
                           </button>
                         </div>
