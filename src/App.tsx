@@ -1766,7 +1766,7 @@ export default function App() {
                       )}
                       <button
                         type="button"
-                        onClick={() => toggleCommentLike(activeCommentPost, comment.id)
+                        onClick={() => toggleCommentLike(activeCommentPost, comment.id)}
                         aria-label={comment.liked ? "Unlike comment" : "Like comment"}
                         aria-pressed={comment.liked}
                         style={{
