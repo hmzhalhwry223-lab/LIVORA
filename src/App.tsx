@@ -74,6 +74,10 @@ type NotificationItem = {
   postId: string | number;
   commentId?: string | number | null;
   actorId?: string | null;
+  actorName?: string;
+  actorUsername?: string;
+  actorAvatar?: string | null;
+  postPreview?: string;
   conversationId?: string | null;
   createdAt: string;
   read: boolean;
@@ -558,7 +562,31 @@ export default function App() {
         showMessage(language === "ar" ? "تعذر تحميل الإشعارات." : "Could not load notifications.");
         return;
       }
-      setNotifications((data || []).filter((row: any) => row.type !== "message").map(toNotificationItem));
+      const rows = (data || []).filter((row: any) => row.type !== "message");
+      const actorIds = [...new Set(rows.map((row: any) => row.actor_id).filter(Boolean))];
+      const postIds = [...new Set(rows.map((row: any) => row.post_id).filter(Boolean))];
+      const [actorResult, postResult] = await Promise.all([
+        actorIds.length
+          ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", actorIds)
+          : Promise.resolve({ data: [] as any[] }),
+        postIds.length
+          ? supabase.from("posts").select("id, content").in("id", postIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+      const actorMap = new Map((actorResult.data || []).map((profile: any) => [profile.id, profile]));
+      const postMap = new Map((postResult.data || []).map((post: any) => [post.id, post]));
+      setNotifications(rows.map((row: any) => {
+        const actor: any = actorMap.get(row.actor_id);
+        const post: any = postMap.get(row.post_id);
+        const base = toNotificationItem(row);
+        return {
+          ...base,
+          actorName: actor?.display_name || actor?.username || (language === "ar" ? "أحد أعضاء LIVORA" : "A LIVORA member"),
+          actorUsername: actor?.username || "",
+          actorAvatar: actor?.avatar_url || null,
+          postPreview: String(post?.content || "").trim().slice(0, 110),
+        };
+      }));
     };
 
     const channel = supabase
@@ -575,10 +603,22 @@ export default function App() {
           if (!active) return;
           if ((payload.new as any).type === "message") return;
           const item = toNotificationItem(payload.new as any);
-          setNotifications((current) => [
-            item,
-            ...current.filter((notification) => notification.id !== item.id),
-          ]);
+          void (async () => {
+            const actorId = (payload.new as any).actor_id;
+            const postId = (payload.new as any).post_id;
+            const [actorResult, postResult] = await Promise.all([
+              actorId ? supabase.from("profiles").select("username, display_name, avatar_url").eq("id", actorId).maybeSingle() : Promise.resolve({ data: null }),
+              postId ? supabase.from("posts").select("content").eq("id", postId).maybeSingle() : Promise.resolve({ data: null }),
+            ]);
+            const enriched = {
+              ...item,
+              actorName: actorResult.data?.display_name || actorResult.data?.username || (language === "ar" ? "أحد أعضاء LIVORA" : "A LIVORA member"),
+              actorUsername: actorResult.data?.username || "",
+              actorAvatar: actorResult.data?.avatar_url || null,
+              postPreview: String(postResult.data?.content || "").trim().slice(0, 110),
+            };
+            if (active) setNotifications((current) => [enriched, ...current.filter((notification) => notification.id !== enriched.id)]);
+          })();
           if (item.message) showMessage(item.message);
         }
       )
@@ -600,6 +640,7 @@ export default function App() {
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread">("all");
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ title: string; description: string; action: () => Promise<void> } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -1552,6 +1593,25 @@ export default function App() {
           }
           .pi-signin-mark { width: 19px; height: 19px; flex-basis: 19px; }
         }
+        .notification-filters { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:-5px 0 16px; padding:12px 14px; border:1px solid rgba(126,190,151,.12); border-radius:15px; background:rgba(10,25,17,.62); }
+        .notification-filter-caption { color:#789486; font-size:10px; font-weight:900; letter-spacing:1.4px; }
+        .notification-filter-tabs { display:flex; gap:6px; }
+        .notification-filter-tabs button { display:flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid transparent; border-radius:10px; background:transparent; color:#91aa9b; font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
+        .notification-filter-tabs button.active { border-color:rgba(68,222,151,.25); background:rgba(56,217,149,.12); color:#68e9ac; }
+        .notification-filter-tabs b { min-width:19px; padding:2px 5px; border-radius:7px; background:rgba(255,255,255,.07); font-size:10px; text-align:center; }
+        .notification-card-v2 { min-height:105px; padding:15px 17px; gap:14px; border-radius:17px; }
+        .notification-avatar-wrap { position:relative; width:52px; height:52px; flex:0 0 52px; }
+        .notification-avatar { width:52px; height:52px; display:block; border:1px solid rgba(130,225,169,.22); border-radius:50%; object-fit:cover; background:#173526; }
+        .notification-avatar-fallback { display:grid; place-items:center; color:#bfffd8; font-size:19px; font-weight:900; }
+        .notification-avatar-badge { position:absolute; right:-4px; bottom:-3px; width:23px; height:23px; display:grid; place-items:center; border:2px solid #0b1a11; border-radius:50%; background:#163c29; color:#6ce8aa; }
+        .notification-avatar-badge.notification-like,.notification-avatar-badge.notification-commentLike { background:#492033; color:#ff91aa; }
+        .notification-content-v2 { gap:7px; }
+        .notification-copy { color:#b9cbbf; font-size:13px; line-height:1.65; overflow-wrap:anywhere; }
+        .notification-copy strong { color:#f1fff6; font-size:14px; }
+        .notification-content-v2 small { display:flex; align-items:center; gap:7px; margin:0; color:#7f998a; font-size:10px; }
+        .notification-dot-separator { color:#4e7760; }
+        .notification-post-preview { display:block; max-width:100%; padding:7px 10px; border-inline-start:2px solid rgba(72,218,145,.55); border-radius:5px 9px 9px 5px; background:rgba(255,255,255,.035); color:#91a99a!important; font-size:11px!important; line-height:1.55!important; }
+        @media(max-width:520px) { .notification-card-v2 { padding:13px 11px; gap:10px; } .notification-avatar-wrap,.notification-avatar { width:44px; height:44px; } .notification-avatar-wrap { flex-basis:44px; } .notification-avatar-badge { width:21px; height:21px; } .notification-filter-caption { display:none; } .notification-filter-tabs { width:100%; } .notification-filter-tabs button { flex:1; justify-content:center; } }
         .notifications-page {
           width: 100%;
           max-width: 760px;
@@ -2105,33 +2165,29 @@ export default function App() {
                   </p>
                 </div>
               ) : (
+                <div className="notification-filters">
+                  <span className="notification-filter-caption">{language === "ar" ? "عرض النشاط" : "ACTIVITY FILTER"}</span>
+                  <div className="notification-filter-tabs">
+                    <button type="button" className="active" onClick={() => setNotificationFilter("all")}>{language === "ar" ? "الكل" : "All"} <b>{notifications.length}</b></button>
+                    <button type="button" className={notificationFilter === "unread" ? "active" : ""} onClick={() => setNotificationFilter("unread")}>{language === "ar" ? "غير المقروء" : "Unread"} <b>{unreadCount}</b></button>
+                  </div>
+                </div>
                 <div className="notifications-list">
-                  {notifications.map((item) => {
-                    const Icon = item.type === "comment" || item.type === "message" ? MessageCircle : Heart;
-
+                  {notifications.filter((item) => notificationFilter === "all" || !item.read).map((item) => {
+                    const Icon = item.type === "comment" ? MessageCircle : Heart;
                     return (
                       <div className="notification-row" key={item.id}>
-                        <button
-                          className={`notification-item ${item.read ? "notification-read" : "notification-unread"}`}
-                          type="button"
-                          onClick={() => openNotification(item)}
-                        >
-                          <span className={`notification-icon notification-${item.type}`}>
-                            <Icon size={22} />
+                        <button className={`notification-item notification-card-v2 ${item.read ? "notification-read" : "notification-unread"}`} type="button" onClick={() => openNotification(item)}>
+                          <span className="notification-avatar-wrap">
+                            {item.actorAvatar ? <img className="notification-avatar" src={item.actorAvatar} alt="" /> : <span className="notification-avatar notification-avatar-fallback">{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}
+                            <span className={`notification-avatar-badge notification-${item.type}`}><Icon size={13}/></span>
                           </span>
-
-                          <span className="notification-content">
-                            <strong>{item.title}</strong>
-                            <span>{item.message}</span>
-                            <small>{item.createdAt}</small>
-                            <span className="notification-type">
-                              {notificationLabels[item.type]}
-                            </span>
+                          <span className="notification-content notification-content-v2">
+                            <span className="notification-copy"><strong>{item.actorName || (language === "ar" ? "عضو LIVORA" : "LIVORA member")}</strong> {item.message}</span>
+                            <small><span>{item.createdAt}</span><span className="notification-dot-separator">·</span><span>{item.title}</span></small>
+                            {item.postPreview && <span className="notification-post-preview">“{item.postPreview}”</span>}
                           </span>
-
-                          {!item.read
-                            ? <span className="unread-indicator" />
-                            : <Check size={17} className="read-check" />}
+                          {!item.read ? <span className="unread-indicator" /> : <Check size={16} className="read-check" />}
                         </button>
                         <button
                           className="notification-delete-button"
