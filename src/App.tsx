@@ -250,7 +250,26 @@ export default function App() {
       setNotifications([]);
       return () => { active = false; };
     }
-    (async () => {
+
+    const toNotificationItem = (row: any): NotificationItem => {
+      const type = row.type === "comment_like" ? "commentLike" : row.type;
+      const title = type === "commentLike"
+        ? (language === "ar" ? "إعجاب بتعليق" : "Comment liked")
+        : type === "comment"
+          ? (language === "ar" ? "تعليق جديد" : "New comment")
+          : (language === "ar" ? "إعجاب بالمنشور" : "Post liked");
+      return {
+        id: row.id,
+        type,
+        title,
+        message: row.message,
+        postId: row.post_id || "",
+        createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+        read: row.is_read,
+      };
+    };
+
+    const loadNotifications = async () => {
       const { data, error } = await supabase
         .from("notifications")
         .select("id, type, message, post_id, is_read, created_at")
@@ -263,26 +282,41 @@ export default function App() {
         showMessage(language === "ar" ? "تعذر تحميل الإشعارات." : "Could not load notifications.");
         return;
       }
-      const loaded: NotificationItem[] = (data || []).map((row: any) => {
-        const type = row.type === "comment_like" ? "commentLike" : row.type;
-        const title = type === "commentLike"
-          ? (language === "ar" ? "إعجاب بتعليق" : "Comment liked")
-          : type === "comment"
-            ? (language === "ar" ? "تعليق جديد" : "New comment")
-            : (language === "ar" ? "إعجاب بالمنشور" : "Post liked");
-        return {
-          id: row.id,
-          type,
-          title,
-          message: row.message,
-          postId: row.post_id || "",
-          createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
-          read: row.is_read,
-        };
+      setNotifications((data || []).map(toNotificationItem));
+    };
+
+    const channel = supabase
+      .channel(`livora-notifications-${piUser.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${piUser.id}`,
+        },
+        (payload) => {
+          if (!active) return;
+          const item = toNotificationItem(payload.new as any);
+          setNotifications((current) => [
+            item,
+            ...current.filter((notification) => notification.id !== item.id),
+          ]);
+          if (item.message) showMessage(item.message);
+        }
+      )
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("LIVORA notifications realtime status:", status);
+        }
       });
-      setNotifications(loaded);
-    })();
-    return () => { active = false; };
+
+    void loadNotifications();
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   }, [piUser?.id, language]);
 
   const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
