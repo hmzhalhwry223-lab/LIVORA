@@ -35,7 +35,7 @@ type VerifiedPiUser = {
 type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
 
 type Post = {
-  id: number;
+  id: string | number;
   name: string;
   handle: string;
   avatar: string;
@@ -61,7 +61,7 @@ type NotificationItem = {
   type: "like" | "comment" | "commentLike";
   title: string;
   message: string;
-  postId: number;
+  postId: string | number;
   createdAt: string;
   read: boolean;
 };
@@ -162,7 +162,7 @@ const translations: Record<Language, string[]> = {
 
 const initialPosts: Post[] = [
   {
-    id: 1,
+    id: "demo-1",
     name: "LIVORA Community",
     handle: "@livora",
     avatar: "L",
@@ -174,7 +174,7 @@ const initialPosts: Post[] = [
     saved: false,
   },
   {
-    id: 2,
+    id: "demo-2",
     name: "LIVORA Team",
     handle: "@livora_team",
     avatar: "L",
@@ -243,8 +243,8 @@ export default function App() {
   }, []);
 
 
-  const [activeCommentPost, setActiveCommentPost] = useState<number | null>(null);
-  const [commentsByPost, setCommentsByPost] = useState<Record<number, PostComment[]>>({});
+  const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
+  const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<number, string>>({});
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
@@ -269,6 +269,78 @@ export default function App() {
   }, [posts, search]);
 
   const selectedCommentPost = posts.find((post) => post.id === activeCommentPost);
+
+  useEffect(() => {
+    if (!authReady) return;
+    let active = true;
+
+    async function loadCommunityPosts() {
+      const { data, error } = await supabase
+        .from("posts")
+        .select("id, user_id, content, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        console.error("Could not load LIVORA posts:", error.message);
+        return;
+      }
+      if (!active || !data) return;
+
+      const postIds = data.map((row) => row.id);
+      const userIds = [...new Set(data.map((row) => row.user_id))];
+      const [profileResult, likesResult, bookmarksResult, commentsResult] = await Promise.all([
+        userIds.length
+          ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds)
+          : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
+        piUser && postIds.length
+          ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds)
+          : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("comments").select("post_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
+      ]);
+      const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
+      const likeRows = likesResult.data || [];
+      const bookmarkedIds = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
+      const commentRows = commentsResult.data || [];
+
+      const savedPosts: Post[] = data.map((row) => {
+        const profile: any = profileMap.get(row.user_id);
+        const username = profile?.username || profile?.display_name || "Pi Pioneer";
+        const postLikes = likeRows.filter((like: any) => like.post_id === row.id);
+        return {
+          id: row.id,
+          name: profile?.display_name || username,
+          handle: `@${username}`,
+          avatar: username.slice(0, 1).toUpperCase(),
+          time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+          text: row.content,
+          likes: postLikes.length,
+          comments: commentRows.filter((comment: any) => comment.post_id === row.id).length,
+          liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
+          saved: bookmarkedIds.has(row.id),
+        };
+      });
+
+      setPosts((current) => [
+        ...savedPosts,
+        ...current.filter((post) => typeof post.id === "number"),
+      ]);
+    }
+
+    void loadCommunityPosts();
+    const channel = supabase
+      .channel("livora-community-posts")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "posts" }, () => {
+        void loadCommunityPosts();
+      })
+      .subscribe();
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [authReady, language, piUser?.id]);
 
   async function signInWithPi() {
     if (piLoginLoading || piUser) return;
@@ -311,8 +383,8 @@ export default function App() {
         username: data.user.username,
       });
       showMessage(language === "ar"
-        ? `أهلاً بك في LIVORA، ${result.user.username}`
-        : `Welcome to LIVORA, ${result.user.username}`);
+        ? `أهلاً بك في LIVORA، ${data.user.username}`
+        : `Welcome to LIVORA, ${data.user.username}`);
     } catch (error) {
       console.error("Pi sign-in failed:", error);
       const message = error instanceof Error ? error.message : "";
@@ -341,7 +413,7 @@ export default function App() {
     type: NotificationItem["type"],
     title: string,
     message: string,
-    postId: number
+    postId: string | number
   ) {
     setNotifications((current) => [{
       id: Date.now() + Math.floor(Math.random() * 1000),
@@ -354,8 +426,26 @@ export default function App() {
     }, ...current]);
   }
 
-  function togglePost(id: number, field: "liked" | "saved") {
+  async function togglePost(id: string | number, field: "liked" | "saved") {
     const post = posts.find((item) => item.id === id);
+
+    if (!piUser) {
+      showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first.");
+      return;
+    }
+
+    const isAdding = field === "liked" ? !post?.liked : !post?.saved;
+    if (typeof id === "string") {
+      const table = field === "liked" ? "post_likes" : "bookmarks";
+      const action = isAdding
+        ? supabase.from(table).insert({ post_id: id, user_id: piUser.id })
+        : supabase.from(table).delete().eq("post_id", id).eq("user_id", piUser.id);
+      const { error } = await action;
+      if (error) {
+        showMessage(language === "ar" ? "تعذر حفظ التفاعل. حاول مرة أخرى." : "Could not save your reaction.");
+        return;
+      }
+    }
 
     setPosts((current) => current.map((item) => {
       if (item.id !== id) return item;
@@ -380,39 +470,69 @@ export default function App() {
     }
   }
 
-  function publishPost() {
+  async function publishPost() {
     const content = draft.trim();
     if (!content) return;
+    if (!piUser) {
+      showMessage(language === "ar" ? "سجّل الدخول عبر Pi قبل النشر." : "Sign in with Pi before posting.");
+      return;
+    }
+
+    const { data, error } = await supabase
+      .from("posts")
+      .insert({ user_id: piUser.id, content })
+      .select("id, user_id, content, created_at")
+      .single();
+
+    if (error || !data) {
+      console.error("Post publishing failed:", error?.message);
+      showMessage(language === "ar" ? "تعذر نشر المنشور. حاول مرة أخرى." : "Could not publish your post.");
+      return;
+    }
 
     const newPost: Post = {
-      id: Date.now(),
-      name: "LIVORA Member",
-      handle: "@you",
-      avatar: "Y",
+      id: data.id,
+      name: piUser.username,
+      handle: `@${piUser.username}`,
+      avatar: piUser.username.slice(0, 1).toUpperCase(),
       time: language === "ar" ? "الآن" : "Now",
-      text: content,
+      text: data.content,
       likes: 0,
       comments: 0,
       liked: false,
       saved: false,
     };
 
-    setPosts((current) => [newPost, ...current]);
+    setPosts((current) => [newPost, ...current.filter((post) => post.id !== data.id)]);
     setDraft("");
     setShowCreate(false);
     setActivePage("home");
-    showMessage(language === "ar" ? "تم نشر منشورك بنجاح" : "Your post was published");
+    showMessage(language === "ar" ? "تم نشر منشورك وحفظه في المجتمع 💚" : "Your post is live in the community 💚");
   }
 
-  function addComment() {
+  async function addComment() {
     if (activeCommentPost === null) return;
     const content = (commentDrafts[activeCommentPost] || "").trim();
     if (!content) return;
 
+    if (!piUser || typeof activeCommentPost !== "string") {
+      showMessage(language === "ar" ? "سجّل الدخول للتعليق على المنشورات." : "Sign in to comment on posts.");
+      return;
+    }
+    const { data: commentRow, error: commentError } = await supabase
+      .from("comments")
+      .insert({ post_id: activeCommentPost, user_id: piUser.id, content })
+      .select("id, content, created_at")
+      .single();
+    if (commentError || !commentRow) {
+      showMessage(language === "ar" ? "تعذر إضافة التعليق." : "Could not add comment.");
+      return;
+    }
+
     const newComment: PostComment = {
       id: Date.now(),
-      text: content,
-      author: "LIVORA Member",
+      text: commentRow.content,
+      author: piUser.username,
       time: language === "ar" ? "الآن" : "Now",
       likes: 0,
       liked: false,
@@ -444,7 +564,7 @@ export default function App() {
     showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
   }
 
-  function toggleCommentLike(postId: number, commentId: number) {
+  function toggleCommentLike(postId: string | number, commentId: number) {
     const comment = (commentsByPost[postId] || []).find((item) => item.id === commentId);
 
     setCommentsByPost((current) => ({
