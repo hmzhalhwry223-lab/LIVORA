@@ -2116,7 +2116,7 @@ export default function App() {
                 </section>
               ) : activePage === "profile" ? (
                 <section className="profile-page">
-                  <div className="profile-cover">
+                  <div className="profile-cover" style={profileCoverUrl ? { backgroundImage: `linear-gradient(0deg,rgba(2,15,8,.22),rgba(2,15,8,.05)),url(${profileCoverUrl})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
                     <div className="profile-cover-light" />
                     <span className="profile-cover-mark">LIVORA</span>
                   </div>
