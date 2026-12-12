@@ -246,7 +246,7 @@ export default function App() {
 
   const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
-  const [commentDrafts, setCommentDrafts] = useState<Record<number, string>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   const t = translations[language];
