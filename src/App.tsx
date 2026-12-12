@@ -46,6 +46,7 @@ type Post = {
   liked: boolean;
   saved: boolean;
   ownerId?: string;
+  mediaUrl?: string | null;
 };
 
 type PostComment = {
@@ -203,7 +204,10 @@ export default function App() {
   const [posts, setPosts] = useState<Post[]>(initialPosts);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
+  const [postImage, setPostImage] = useState<File | null>(null);
+  const [postImagePreview, setPostImagePreview] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  useEffect(() => { if (!postImage) { setPostImagePreview(null); return; } const url = URL.createObjectURL(postImage); setPostImagePreview(url); return () => URL.revokeObjectURL(url); }, [postImage]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("");
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
@@ -839,7 +843,7 @@ export default function App() {
 
   async function publishPost() {
     const content = draft.trim();
-    if (!content || publishing) return;
+    if ((!content && !postImage) || publishing) return;
 
     setPublishing(true);
     try {
@@ -867,11 +871,15 @@ export default function App() {
         });
       }
 
-      const { data, error } = await supabase
-        .from("posts")
-        .insert({ user_id: session.user.id, content })
-        .select("id, user_id, content, created_at")
-        .single();
+      let mediaUrl: string | null = null;
+      if (postImage) {
+        const extension = postImage.type === "image/png" ? "png" : postImage.type === "image/webp" ? "webp" : "jpg";
+        const mediaPath = session.user.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + extension;
+        const { error: mediaError } = await supabase.storage.from("livora-post-media").upload(mediaPath, postImage, { upsert: false, contentType: postImage.type });
+        if (mediaError) { console.error("LIVORA post image upload failed:", mediaError); showMessage((language === "ar" ? "تعذر رفع الصورة: " : "Could not upload image: ") + mediaError.message); return; }
+        mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(mediaPath).data.publicUrl;
+      }
+      const { data, error } = await supabase.from("posts").insert({ user_id: session.user.id, content: content || " ", media_url: mediaUrl }).select("id, user_id, content, media_url, created_at").single();
 
       if (error || !data) {
         console.error("LIVORA database insert failed:", {
@@ -895,6 +903,7 @@ export default function App() {
         avatar: (piUser?.username || "P").slice(0, 1).toUpperCase(),
         time: language === "ar" ? "الآن" : "Now",
         text: data.content,
+        mediaUrl: data.media_url || null,
         likes: 0,
         comments: 0,
         liked: false,
@@ -903,6 +912,7 @@ export default function App() {
 
       setPosts((current) => [newPost, ...current.filter((post) => post.id !== data.id)]);
       setDraft("");
+      setPostImage(null);
       setShowCreate(false);
       setActivePage("home");
       showMessage(language === "ar"
