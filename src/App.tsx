@@ -220,6 +220,8 @@ export default function App() {
   const [chatSending, setChatSending] = useState(false);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
+  const [showActivity, setShowActivity] = useState(true);
+  const [privacySaving, setPrivacySaving] = useState(false);
 
 
   useEffect(() => {
@@ -266,7 +268,31 @@ export default function App() {
 
 
   useEffect(() => {
-    if (!piUser) {
+    let active = true;
+    if (!piUser) { setShowActivity(true); return; }
+    supabase.from("user_privacy_settings").select("show_activity").eq("user_id", piUser.id).maybeSingle().then(({ data, error }) => {
+      if (!active) return;
+      if (error) { console.error("LIVORA privacy settings load failed:", error); return; }
+      setShowActivity(data?.show_activity ?? true);
+    });
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  async function updateShowActivity(nextValue: boolean) {
+    if (!piUser || privacySaving) return;
+    setPrivacySaving(true);
+    const { error } = await supabase.from("user_privacy_settings").upsert({ user_id: piUser.id, show_activity: nextValue, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) {
+      console.error("LIVORA privacy setting update failed:", error);
+      showMessage(language === "ar" ? "تعذر حفظ إعداد الخصوصية." : "Could not save privacy setting.");
+    } else {
+      setShowActivity(nextValue);
+      showMessage(nextValue ? (language === "ar" ? "سيظهر نشاطك للآخرين." : "Your activity is visible.") : (language === "ar" ? "أخفيت حالة نشاطك عن الآخرين." : "Your activity is hidden."));
+    }
+    setPrivacySaving(false);
+  }
+  useEffect(() => {
+    if (!piUser || !showActivity) {
       setOnlineUserIds([]);
       return;
     }
@@ -294,7 +320,7 @@ export default function App() {
     return () => {
       void supabase.removeChannel(presenceChannel);
     };
-  }, [piUser?.id]);
+  }, [piUser?.id, showActivity]);
 
   const isUserOnline = (userId: string) => onlineUserIds.includes(userId);
 
@@ -1966,7 +1992,24 @@ export default function App() {
                     </div>
                   )}
                 </section>
-              ) : (
+              ) : activePage === "profile" ? (
+                <section className="privacy-page">
+                  <div className="privacy-page-heading">
+                    <span className="section-kicker">ACCOUNT & PRIVACY</span>
+                    <h2>{language === "ar" ? "الخصوصية والنشاط" : "Privacy & activity"}</h2>
+                    <p>{language === "ar" ? "تحكم بكيفية ظهور حالة نشاطك لأعضاء LIVORA." : "Control how your activity status appears to LIVORA members."}</p>
+                  </div>
+                  <div className="privacy-setting-card">
+                    <div className="privacy-setting-icon"><UserRound size={22}/></div>
+                    <div className="privacy-setting-copy">
+                      <strong>{language === "ar" ? "إظهار حالة النشاط" : "Show activity status"}</strong>
+                      <p>{language === "ar" ? "عند التفعيل، تظهر نقطة خضراء بجانب اسمك عندما تكون متصلاً. عند الإيقاف، ستظهر للآخرين كأنك غير نشط." : "When enabled, a green dot appears beside your name while you are online. When disabled, others see you as offline."}</p>
+                      <small className={showActivity ? "privacy-status-enabled" : "privacy-status-disabled"}>{showActivity ? (language === "ar" ? "حالة النشاط ظاهرة" : "Activity status visible") : (language === "ar" ? "حالة النشاط مخفية" : "Activity status hidden")}</small>
+                    </div>
+                    <button type="button" role="switch" aria-checked={showActivity} aria-label={language === "ar" ? "إظهار حالة النشاط" : "Show activity status"} className={"privacy-toggle " + (showActivity ? "enabled" : "")} disabled={!piUser || privacySaving} onClick={() => void updateShowActivity(!showActivity)}><span/></button>
+                  </div>
+                  <div className="privacy-note"><ShieldCheck size={18}/>{language === "ar" ? "هذا الإعداد يؤثر على ظهورك في البحث وقوائم المحادثات ورأس المحادثة، ولا يمنعك من إرسال أو استقبال الرسائل." : "This setting affects your presence in search, conversation lists and chat headers. It does not prevent sending or receiving messages."}</div>
+                </section>              ) : (
                 <section className="empty-state page-empty">
                   <div className="empty-icon"><Sparkles size={27} /></div>
                   <h3>{navigation.find((item) => item.id === activePage)?.label}</h3>
