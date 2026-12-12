@@ -39,6 +39,13 @@ type Post = {
   saved: boolean;
 };
 
+type PostComment = {
+  id: number;
+  text: string;
+  author: string;
+  time: string;
+};
+
 const languages: { code: Language; name: string }[] = [
   { code: "ar", name: "العربية" },
   { code: "en", name: "English" },
@@ -187,6 +194,14 @@ export default function App() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("");
 
+  const [openComments, setOpenComments] = useState<number | null>(null);
+  const [commentsByPost, setCommentsByPost] = useState<
+    Record<number, PostComment[]>
+  >({});
+  const [commentDrafts, setCommentDrafts] = useState<
+    Record<number, string>
+  >({});
+
   const t = translations[language];
   const rtl = language === "ar";
 
@@ -258,6 +273,40 @@ export default function App() {
     setActivePage("home");
     showMessage(
       language === "ar" ? "تم نشر منشورك بنجاح" : "Your post was published"
+    );
+  }
+
+  function addComment(postId: number) {
+    const content = (commentDrafts[postId] || "").trim();
+    if (!content) return;
+
+    const newComment: PostComment = {
+      id: Date.now(),
+      text: content,
+      author: "LIVORA Member",
+      time: language === "ar" ? "الآن" : "Now",
+    };
+
+    setCommentsByPost((current) => ({
+      ...current,
+      [postId]: [...(current[postId] || []), newComment],
+    }));
+
+    setPosts((current) =>
+      current.map((post) =>
+        post.id === postId
+          ? { ...post, comments: post.comments + 1 }
+          : post
+      )
+    );
+
+    setCommentDrafts((current) => ({
+      ...current,
+      [postId]: "",
+    }));
+
+    showMessage(
+      language === "ar" ? "تم إضافة تعليقك" : "Comment added"
     );
   }
 
@@ -525,7 +574,9 @@ export default function App() {
 
                   <div className="post-stats">
                     <span>{post.likes.toLocaleString()} ♥</span>
-                    <span>{post.comments} {t[10]}</span>
+                    <span>
+                      {post.comments} {t[10]}
+                    </span>
                   </div>
 
                   <div className="post-actions">
@@ -542,8 +593,14 @@ export default function App() {
                     </button>
 
                     <button
-                      onClick={() => changePage("messages")}
+                      className={openComments === post.id ? "liked" : ""}
+                      onClick={() =>
+                        setOpenComments(
+                          openComments === post.id ? null : post.id
+                        )
+                      }
                       type="button"
+                      aria-expanded={openComments === post.id}
                     >
                       <MessageCircle size={19} />
                       <span>{t[10]}</span>
@@ -569,6 +626,111 @@ export default function App() {
                       />
                     </button>
                   </div>
+
+                  {openComments === post.id && (
+                    <div
+                      className="comments-panel"
+                      style={{
+                        padding: "16px",
+                        borderTop: "1px solid rgba(255,255,255,0.08)",
+                        background: "rgba(0,0,0,0.16)",
+                      }}
+                    >
+                      <h4 style={{ margin: "0 0 14px" }}>{t[10]}</h4>
+
+                      {(commentsByPost[post.id] || []).map((comment) => (
+                        <div
+                          className="comment-item"
+                          key={comment.id}
+                          style={{
+                            display: "flex",
+                            gap: "10px",
+                            marginBottom: "14px",
+                            alignItems: "flex-start",
+                          }}
+                        >
+                          <div className="post-avatar">L</div>
+                          <div
+                            className="comment-content"
+                            style={{ minWidth: 0, flex: 1 }}
+                          >
+                            <strong>{comment.author}</strong>
+                            <p style={{ margin: "4px 0", overflowWrap: "anywhere" }}>
+                              {comment.text}
+                            </p>
+                            <small style={{ opacity: 0.6 }}>
+                              {comment.time}
+                            </small>
+                          </div>
+                        </div>
+                      ))}
+
+                      {(commentsByPost[post.id] || []).length === 0 && (
+                        <p style={{ opacity: 0.65, fontSize: "14px" }}>
+                          {language === "ar"
+                            ? "كن أول من يعلّق!"
+                            : "Be the first to comment!"}
+                        </p>
+                      )}
+
+                      <form
+                        className="comment-input-row"
+                        onSubmit={(event) => {
+                          event.preventDefault();
+                          addComment(post.id);
+                        }}
+                        style={{
+                          display: "flex",
+                          gap: "8px",
+                          marginTop: "12px",
+                        }}
+                      >
+                        <input
+                          value={commentDrafts[post.id] || ""}
+                          onChange={(event) =>
+                            setCommentDrafts((current) => ({
+                              ...current,
+                              [post.id]: event.target.value,
+                            }))
+                          }
+                          placeholder={
+                            language === "ar"
+                              ? "اكتب تعليقك..."
+                              : "Write a comment..."
+                          }
+                          aria-label={
+                            language === "ar"
+                              ? "اكتب تعليقك"
+                              : "Write a comment"
+                          }
+                          style={{
+                            flex: 1,
+                            minWidth: 0,
+                            borderRadius: "12px",
+                            padding: "12px",
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          disabled={!(commentDrafts[post.id] || "").trim()}
+                          aria-label={
+                            language === "ar" ? "إرسال التعليق" : "Send comment"
+                          }
+                          style={{
+                            minWidth: "44px",
+                            borderRadius: "12px",
+                            display: "grid",
+                            placeItems: "center",
+                            opacity: (commentDrafts[post.id] || "").trim()
+                              ? 1
+                              : 0.45,
+                          }}
+                        >
+                          <Send size={18} />
+                        </button>
+                      </form>
+                    </div>
+                  )}
                 </article>
               ))}
 
