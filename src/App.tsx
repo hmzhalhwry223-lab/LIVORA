@@ -355,8 +355,17 @@ export default function App() {
     const path = `${piUser.id}/${kind}-${Date.now()}.${ext}`;
     const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, file, { upsert: true, contentType: file.type });
     if (uploadError) {
-      console.error("LIVORA profile image upload failed:", uploadError);
-      showMessage(language === "ar" ? "تعذر رفع الصورة." : "Image upload failed.");
+      console.error("LIVORA profile image upload failed:", {
+        message: uploadError.message,
+        name: uploadError.name,
+        status: (uploadError as any).statusCode,
+        error: (uploadError as any).error,
+        userId: piUser.id,
+        fileType: file.type,
+        fileSize: file.size,
+        bucket: "livora-profile-media",
+      });
+      showMessage(language === "ar" ? `فشل رفع الصورة: ${uploadError.message}` : `Image upload failed: ${uploadError.message}`);
       return;
     }
     const { data } = supabase.storage.from("livora-profile-media").getPublicUrl(path);
