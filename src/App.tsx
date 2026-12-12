@@ -306,7 +306,7 @@ export default function App() {
         showMessage(language === "ar" ? "تعذر تحميل الإشعارات." : "Could not load notifications.");
         return;
       }
-      setNotifications((data || []).map(toNotificationItem));
+      setNotifications((data || []).filter((row: any) => row.type !== "message").map(toNotificationItem));
     };
 
     const channel = supabase
@@ -321,6 +321,7 @@ export default function App() {
         },
         (payload) => {
           if (!active) return;
+          if ((payload.new as any).type === "message") return;
           const item = toNotificationItem(payload.new as any);
           setNotifications((current) => [
             item,
