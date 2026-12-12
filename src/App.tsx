@@ -791,27 +791,29 @@ export default function App() {
                 <div className="welcome-glow" />
               </section>
 
-              <section className="stories-section">
-                <div className="section-heading">
-                  <div><span className="section-kicker">DISCOVER</span><h3>{t[12]}</h3></div>
-                  <span className="live-indicator"><i />LIVE COMMUNITY</span>
-                </div>
+              {activePage === "home" && (
+                <section className="stories-section">
+                  <div className="section-heading">
+                    <div><span className="section-kicker">DISCOVER</span><h3>{t[12]}</h3></div>
+                    <span className="live-indicator"><i />LIVE COMMUNITY</span>
+                  </div>
 
-                <div className="stories-row">
-                  {[
-                    { letter: "L", name: "LIVORA" },
-                    { letter: "A", name: "Alex" },
-                    { letter: "M", name: "Maya" },
-                    { letter: "S", name: "Sam" },
-                    { letter: "Y", name: "You" },
-                  ].map((story, index) => (
-                    <button className="story" key={story.name} onClick={() => changePage("explore")} type="button">
-                      <span className={`story-ring story-${index}`}><span>{story.letter}</span></span>
-                      <small>{story.name}</small>
-                    </button>
-                  ))}
-                </div>
-              </section>
+                  <div className="stories-row">
+                    {[
+                      { letter: "L", name: "LIVORA" },
+                      { letter: "A", name: "Alex" },
+                      { letter: "M", name: "Maya" },
+                      { letter: "S", name: "Sam" },
+                      { letter: "Y", name: "You" },
+                    ].map((story, index) => (
+                      <button className="story" key={story.name} onClick={() => changePage("explore")} type="button">
+                        <span className={`story-ring story-${index}`}><span>{story.letter}</span></span>
+                        <small>{story.name}</small>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
 
               {activePage === "home" || activePage === "explore" ? (
                 <>
