@@ -26,6 +26,8 @@ type PostComment = {
   text: string;
   author: string;
   time: string;
+  likes: number;
+  liked: boolean;
 };
 
 const languages: { code: Language; name: string }[] = [
@@ -261,6 +263,8 @@ export default function App() {
       text: content,
       author: "LIVORA Member",
       time: language === "ar" ? "الآن" : "Now",
+      likes: 0,
+      liked: false,
     };
 
     setCommentsByPost((current) => ({
@@ -285,6 +289,24 @@ export default function App() {
     }));
 
     showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
+  }
+
+  function toggleCommentLike(postId: number, commentId: number) {
+    setCommentsByPost((current) => ({
+      ...current,
+      [postId]: (current[postId] || []).map((comment) => {
+        if (comment.id !== commentId) return comment;
+
+        return {
+          ...comment,
+          liked: !comment.liked,
+          likes: Math.max(
+            0,
+            comment.likes + (comment.liked ? -1 : 1)
+          ),
+        };
+      }),
+    }));
   }
 
   async function sharePost(text: string) {
@@ -680,11 +702,13 @@ export default function App() {
                   {(commentsByPost[activeCommentPost] || []).map((comment) => (
                     <div key={comment.id} style={{ display: "flex", alignItems: "flex-start", gap: "11px" }}>
                       <div className="post-avatar" style={{ flexShrink: 0 }}>L</div>
+
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
                           <strong style={{ fontSize: "13px" }}>{comment.author}</strong>
                           <small style={{ color: "#80968a" }}>{comment.time}</small>
                         </div>
+
                         <p style={{
                           margin: "5px 0 0",
                           lineHeight: 1.65,
@@ -695,7 +719,33 @@ export default function App() {
                           {comment.text}
                         </p>
                       </div>
-                      <Heart size={16} color="#81958a" />
+
+                      <button
+                        type="button"
+                        onClick={() => toggleCommentLike(activeCommentPost, comment.id)}
+                        aria-label={comment.liked ? "Unlike comment" : "Like comment"}
+                        aria-pressed={comment.liked}
+                        style={{
+                          display: "flex",
+                          flexDirection: "column",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "4px",
+                          flexShrink: 0,
+                          minWidth: "34px",
+                          padding: "4px",
+                          border: 0,
+                          background: "transparent",
+                          color: comment.liked ? "#ff6685" : "#81958a",
+                          cursor: "pointer",
+                        }}
+                      >
+                        <Heart
+                          size={19}
+                          fill={comment.liked ? "currentColor" : "none"}
+                        />
+                        <span style={{ fontSize: "11px" }}>{comment.likes}</span>
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -717,6 +767,7 @@ export default function App() {
               }}
             >
               <div className="post-avatar" style={{ flexShrink: 0 }}>Y</div>
+
               <input
                 autoFocus
                 value={commentDrafts[activeCommentPost] || ""}
@@ -741,6 +792,7 @@ export default function App() {
                   fontSize: "14px",
                 }}
               />
+
               <button
                 type="submit"
                 disabled={!(commentDrafts[activeCommentPost] || "").trim()}
@@ -756,6 +808,7 @@ export default function App() {
                   display: "grid",
                   placeItems: "center",
                   opacity: (commentDrafts[activeCommentPost] || "").trim() ? 1 : 0.4,
+                  cursor: "pointer",
                 }}
               >
                 <Send size={18} />
