@@ -2367,3 +2367,18 @@ svg {
  .profile-action-buttons{flex-direction:row;gap:8px}
  .profile-primary-action,.profile-secondary-action{min-height:52px;font-size:13px;padding:0 7px}
 }
+
+.profile-extra-info{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;margin:12px auto 0;color:#8fae9a;font-size:13px}
+.profile-extra-info span,.profile-extra-info a{display:inline-flex;align-items:center;gap:6px;color:#9dc6aa;text-decoration:none}
+.profile-editor-modal{max-height:min(88vh,780px);overflow-y:auto}
+.profile-editor-label{display:flex;flex-direction:column;gap:7px;margin:15px 0;color:#cde5d5;font-size:13px;font-weight:700}
+.profile-editor-label input,.profile-editor-label textarea{width:100%;box-sizing:border-box;border:1px solid rgba(125,210,155,.22);border-radius:12px;background:#08170e;color:#effff3;padding:13px 14px;font:inherit;font-size:14px;outline:none}
+.profile-editor-label input:focus,.profile-editor-label textarea:focus{border-color:#54e996;box-shadow:0 0 0 2px rgba(84,233,150,.1)}
+.profile-editor-label textarea{resize:vertical;min-height:88px;line-height:1.6}
+.profile-editor-label small{text-align:end;color:#829a8a;font-weight:400}
+.profile-upload-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.profile-upload-row label{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px dashed rgba(112,220,153,.35);border-radius:12px;color:#b8d9c4;font-size:12px;font-weight:700}
+.profile-upload-row input{width:100%;color:#92b19d;font-size:11px}
+.profile-editor-modal .modal-footer{gap:12px;flex-wrap:wrap}
+.profile-editor-modal .modal-footer>span{color:#88a494;font-size:11px}
+@media(max-width:520px){.profile-upload-row{grid-template-columns:1fr}.profile-editor-modal{width:calc(100vw - 24px);padding:17px}.profile-extra-info{font-size:12px}}
