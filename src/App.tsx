@@ -484,38 +484,6 @@ export default function App() {
     window.setTimeout(() => setNotice(""), 2800);
   }
 
-  async function addNotification(
-    type: NotificationItem["type"],
-    title: string,
-    message: string,
-    postId: string | number
-  ) {
-    if (!piUser) return;
-    const dbType = type === "commentLike" ? "comment_like" : type;
-    const validPostId = typeof postId === "string" && !postId.startsWith("demo-") ? postId : null;
-    const { data, error } = await supabase.from("notifications").insert({
-      user_id: piUser.id,
-      actor_id: piUser.id,
-      type: dbType,
-      post_id: validPostId,
-      message,
-    }).select("id, created_at").single();
-    if (error) {
-      console.error("LIVORA notification save failed:", error);
-      showMessage(language === "ar" ? "تعذر حفظ الإشعار." : "Could not save notification.");
-      return;
-    }
-    setNotifications((current) => [{
-      id: data.id,
-      type,
-      title,
-      message,
-      postId,
-      createdAt: new Date(data.created_at).toLocaleString(language === "ar" ? "ar" : language),
-      read: false,
-    }, ...current]);
-  }
-
   async function togglePost(id: string | number, field: "liked" | "saved") {
     const post = posts.find((item) => item.id === id);
 
@@ -548,16 +516,6 @@ export default function App() {
       };
     }));
 
-    if (field === "liked" && post && !post.liked) {
-      addNotification(
-        "like",
-        language === "ar" ? "إعجاب بمنشور" : "Post liked",
-        language === "ar"
-          ? `سجّلت إعجابك بمنشور ${post.name}`
-          : `You liked a post by ${post.name}`,
-        id
-      );
-    }
   }
 
   async function publishPost() {
@@ -737,14 +695,6 @@ export default function App() {
         : item
     ));
 
-    addNotification(
-      "comment",
-      language === "ar" ? "تعليق جديد" : "New comment",
-      language === "ar"
-        ? `أضفت تعليقاً على منشور ${post?.name || "LIVORA"}`
-        : `You commented on a post by ${post?.name || "LIVORA"}`,
-      activeCommentPost
-    );
 
     setCommentDrafts((current) => ({ ...current, [activeCommentPost]: "" }));
     showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
@@ -790,14 +740,6 @@ export default function App() {
         : item),
     }));
 
-    if (isAdding) {
-      addNotification(
-        "commentLike",
-        language === "ar" ? "إعجاب بتعليق" : "Comment liked",
-        language === "ar" ? "سجّلت إعجابك بأحد التعليقات" : "You liked a comment",
-        postId
-      );
-    }
   }
 
   async function markAllNotificationsRead() {
