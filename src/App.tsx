@@ -48,7 +48,7 @@ type Post = {
 };
 
 type PostComment = {
-  id: number;
+  id: string | number;
   text: string;
   author: string;
   time: string;
@@ -298,12 +298,35 @@ export default function App() {
         piUser && postIds.length
           ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds)
           : Promise.resolve({ data: [] as any[] }),
-        postIds.length ? supabase.from("comments").select("post_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as any[] }),
       ]);
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
       const bookmarkedIds = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
       const commentRows = commentsResult.data || [];
+      const commentUserIds = [...new Set(commentRows.map((comment: any) => comment.user_id))];
+      const commentProfilesResult = commentUserIds.length
+        ? await supabase.from("profiles").select("id, username, display_name").in("id", commentUserIds)
+        : { data: [] as any[] };
+      if (commentProfilesResult.error) {
+        console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
+      }
+      const commentProfileMap = new Map((commentProfilesResult.data || []).map((profile: any) => [profile.id, profile]));
+      const groupedComments: Record<string, PostComment[]> = {};
+      for (const comment of commentRows as any[]) {
+        const authorProfile: any = commentProfileMap.get(comment.user_id);
+        const author = authorProfile?.display_name || authorProfile?.username || "Pi Pioneer";
+        if (!groupedComments[comment.post_id]) groupedComments[comment.post_id] = [];
+        groupedComments[comment.post_id].push({
+          id: comment.id,
+          text: comment.content,
+          author,
+          time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
+          likes: 0,
+          liked: false,
+        });
+      }
+      if (active) setCommentsByPost(groupedComments);
 
       const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
@@ -571,7 +594,7 @@ export default function App() {
     }
 
     const newComment: PostComment = {
-      id: Date.now(),
+      id: commentRow.id,
       text: commentRow.content,
       author: piUser.username,
       time: language === "ar" ? "الآن" : "Now",
@@ -605,7 +628,7 @@ export default function App() {
     showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
   }
 
-  function toggleCommentLike(postId: string | number, commentId: number) {
+  function toggleCommentLike(postId: string | number, commentId: string | number) {
     const comment = (commentsByPost[postId] || []).find((item) => item.id === commentId);
 
     setCommentsByPost((current) => ({
