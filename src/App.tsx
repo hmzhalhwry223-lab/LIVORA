@@ -604,7 +604,7 @@ export default function App() {
     async function loadCommunityPosts() {
       const { data, error } = await supabase
         .from("posts")
-        .select("id, user_id, content, created_at")
+        .select("id, user_id, content, media_url, created_at")
         .order("created_at", { ascending: false })
         .limit(100);
 
@@ -675,6 +675,7 @@ export default function App() {
           avatar: username.slice(0, 1).toUpperCase(),
           time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
           text: row.content,
+          mediaUrl: row.media_url || null,
           likes: postLikes.length,
           comments: commentRows.filter((comment: any) => comment.post_id === row.id).length,
           liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
