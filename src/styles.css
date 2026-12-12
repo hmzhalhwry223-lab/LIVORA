@@ -2507,3 +2507,33 @@ svg {
 .create-modal .modal-footer .primary-button{min-height:49px;padding:0 23px;border-radius:14px;font-weight:850;box-shadow:0 8px 24px rgba(44,210,119,.16)}
 .post-media-image{display:block;width:100%;max-height:560px;object-fit:cover;margin:12px 0 4px;border:1px solid rgba(110,210,148,.17);border-radius:16px;background:#07130c}
 @media(max-width:560px){.create-modal{width:calc(100vw - 18px);padding:18px 15px;border-radius:21px;max-height:90dvh;overflow-y:auto}.create-modal>textarea{min-height:145px;padding:15px}.create-modal .composer-user{padding:11px}.create-modal .modal-footer .primary-button{min-height:47px;padding:0 17px}.composer-tools{align-items:flex-start;flex-direction:column;gap:9px}}
+
+/* LIVORA home feed refinement */
+.community-welcome{position:relative;display:flex;align-items:center;gap:17px;min-height:112px;margin-top:26px;padding:22px 24px;overflow:hidden;border:1px solid rgba(100,220,148,.2);border-radius:22px;background:radial-gradient(ellipse at 92% 5%,rgba(31,173,96,.22),transparent 42%),linear-gradient(118deg,#0d2919 0%,#09170f 62%,#07120b 100%);box-shadow:0 15px 38px rgba(0,0,0,.16)}
+.community-welcome:after{content:"";position:absolute;width:210px;height:210px;inset-inline-end:-82px;top:-122px;border:1px solid rgba(127,239,169,.12);border-radius:50%;box-shadow:0 0 0 22px rgba(127,239,169,.025),0 0 0 46px rgba(127,239,169,.02)}
+.community-welcome-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid rgba(117,235,164,.26);border-radius:16px;background:rgba(56,175,103,.14);color:#83e8a9}
+.community-welcome-copy{position:relative;z-index:1;min-width:0}
+.community-welcome-copy .section-kicker{margin-bottom:7px;color:#7bdba0;font-size:9px;letter-spacing:2px}
+.community-welcome-copy h3{margin:0;color:#effff4;font-size:clamp(15px,2.2vw,19px);font-weight:900;line-height:1.5}
+.community-welcome-copy p{margin:5px 0 0;color:#9bb6a3;font-size:12px;line-height:1.8}
+.community-welcome-mark{position:relative;z-index:1;margin-inline-start:auto;width:50px;height:50px;flex:0 0 50px;display:grid;place-items:center;border:1px solid rgba(116,237,164,.38);border-radius:17px;background:linear-gradient(145deg,#76e9aa,#27bd79);color:#062616;font-size:24px;font-weight:950;box-shadow:0 7px 22px rgba(30,192,106,.15)}
+.feed-heading{margin:30px 2px 17px;align-items:flex-end}
+.feed-heading h2{font-size:clamp(22px,3vw,27px);letter-spacing:-.35px}
+.feed-heading .primary-button{min-height:46px;padding:0 17px;border-radius:14px;box-shadow:0 8px 22px rgba(44,205,119,.13)}
+.feed{gap:19px}
+.post-card{padding:22px;border-radius:22px;border-color:rgba(124,187,143,.15);background:linear-gradient(155deg,rgba(13,31,19,.98),rgba(7,17,11,.99));box-shadow:0 12px 32px rgba(0,0,0,.13)}
+.post-card:hover{border-color:rgba(101,230,160,.32);transform:translateY(-1px);box-shadow:0 16px 36px rgba(0,0,0,.2)}
+.post-header{padding-bottom:15px;border-bottom:1px solid rgba(129,189,147,.09)}
+.post-avatar{border-radius:15px;box-shadow:0 5px 16px rgba(36,193,111,.12)}
+.post-user-info strong{font-size:14px;font-weight:850;color:#effff4}
+.post-user-info small{font-size:10px;color:#819989}
+.post-text{margin:17px 0 15px;font-size:14px;line-height:1.95;color:#e5f1e9}
+.post-media-image{width:100%;max-height:620px;object-fit:contain;margin:0 0 4px;border:1px solid rgba(116,197,145,.16);border-radius:17px;background:#030b06}
+.post-stats{padding:14px 2px 12px;color:#9ab0a0;font-size:11px;border-bottom-color:rgba(129,189,147,.12)}
+.post-actions{gap:7px;padding-top:12px}
+.post-actions button{min-height:42px;border:1px solid transparent;border-radius:12px;color:#a5b9aa;font-size:11px;font-weight:700}
+.post-actions button:hover{border-color:rgba(91,218,139,.12);background:rgba(53,139,82,.1)}
+.post-actions button.liked{color:#ff7b91;background:rgba(255,93,125,.07)}
+.post-actions button.saved{color:#80e8a7;background:rgba(78,198,121,.08)}
+.post-card .delete-content-button{width:38px;height:38px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025)}
+@media(max-width:700px){.community-welcome{gap:12px;min-height:100px;margin-top:18px;padding:17px 15px;border-radius:19px}.community-welcome-icon{width:42px;height:42px;flex-basis:42px;border-radius:14px}.community-welcome-copy h3{font-size:15px}.community-welcome-copy p{font-size:11px}.community-welcome-mark{width:41px;height:41px;flex-basis:41px;border-radius:14px;font-size:20px}.feed-heading{margin:27px 1px 15px;align-items:center}.feed-heading h2{font-size:21px}.feed-heading p{font-size:11px}.feed-heading .primary-button{min-height:43px;padding:0 12px;font-size:11px}.feed{gap:14px}.post-card{padding:16px;border-radius:19px}.post-text{font-size:13px;margin:15px 0}.post-actions{gap:3px}.post-actions button{gap:5px;min-height:40px;padding:0 5px;font-size:10px}.post-actions button svg{width:17px;height:17px}.post-media-image{max-height:520px;border-radius:14px}}
