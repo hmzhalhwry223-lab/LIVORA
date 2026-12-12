@@ -2165,6 +2165,7 @@ export default function App() {
                   </p>
                 </div>
               ) : (
+                <>
                 <div className="notification-filters">
                   <span className="notification-filter-caption">{language === "ar" ? "عرض النشاط" : "ACTIVITY FILTER"}</span>
                   <div className="notification-filter-tabs">
@@ -2202,6 +2203,7 @@ export default function App() {
                     );
                   })}
                 </div>
+                </>
               )}
             </section>
           ) : (
