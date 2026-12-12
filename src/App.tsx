@@ -219,6 +219,7 @@ export default function App() {
   const [chatLoading, setChatLoading] = useState(false);
   const [chatSending, setChatSending] = useState(false);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
 
 
   useEffect(() => {
@@ -263,6 +264,39 @@ export default function App() {
     };
   }, []);
 
+
+  useEffect(() => {
+    if (!piUser) {
+      setOnlineUserIds([]);
+      return;
+    }
+    const presenceChannel = supabase.channel("livora-online-presence", {
+      config: { presence: { key: piUser.id } },
+    });
+    const updateOnlineUsers = () => {
+      const state = presenceChannel.presenceState();
+      setOnlineUserIds(Object.keys(state));
+    };
+    presenceChannel
+      .on("presence", { event: "sync" }, updateOnlineUsers)
+      .on("presence", { event: "join" }, updateOnlineUsers)
+      .on("presence", { event: "leave" }, updateOnlineUsers)
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await presenceChannel.track({
+            user_id: piUser.id,
+            username: piUser.username,
+            online_at: new Date().toISOString(),
+          });
+          updateOnlineUsers();
+        }
+      });
+    return () => {
+      void supabase.removeChannel(presenceChannel);
+    };
+  }, [piUser?.id]);
+
+  const isUserOnline = (userId: string) => onlineUserIds.includes(userId);
 
   useEffect(() => {
     let active = true;
@@ -1912,7 +1946,7 @@ export default function App() {
                     <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "سجّل الدخول أولاً" : "Sign in first"}</h3><p>{language === "ar" ? "سجّل الدخول بحساب Pi لبدء المحادثات." : "Sign in with Pi to start messaging."}</p></div>
                   ) : activeConversation ? (
                     <div className="chat-window">
-                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => setActiveConversation(null)} aria-label={language === "ar" ? "كل المحادثات" : "All chats"}><MessageCircle size={17}/></button><div><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small></div><span className="chat-live-dot"/></div>
+                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => setActiveConversation(null)} aria-label={language === "ar" ? "كل المحادثات" : "All chats"}><MessageCircle size={17}/></button><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></div></div>
                       <div className="chat-message-list">
                         {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => (
                           <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`}><div className="chat-bubble"><p>{message.content}</p><small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}</small></div></div>
@@ -1926,9 +1960,9 @@ export default function App() {
                   ) : (
                     <div className="chat-layout">
                       <div className="chat-search-box"><Search size={18}/><input value={chatSearch} onChange={(event) => void searchChatUsers(event.target.value)} placeholder={language === "ar" ? "ابحث عن مستخدم بالاسم..." : "Search users by username..."}/></div>
-                      {chatResults.length > 0 && <div className="chat-search-results">{chatResults.map((profile) => <button key={profile.id} type="button" onClick={() => void startChatWith(profile)}><span className="chat-avatar">{(profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small></span><MessageCircle size={17}/></button>)}</div>}
+                      {chatResults.length > 0 && <div className="chat-search-results">{chatResults.map((profile) => <button key={profile.id} type="button" onClick={() => void startChatWith(profile)}><span className="chat-avatar">{(profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small><small className={isUserOnline(profile.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(profile.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></span><MessageCircle size={17}/></button>)}</div>}
                       <div className="chat-list-heading"><strong>{language === "ar" ? "محادثاتك" : "Your conversations"}</strong><span>{chatConversations.length}</span></div>
-                      {chatLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل المحادثات..." : "Loading conversations..."}</div> : chatConversations.length === 0 ? <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet"}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء أول محادثة." : "Search for a username above to start your first chat."}</p></div> : <div className="chat-conversation-list">{chatConversations.map((conversation) => <button key={conversation.id} type="button" onClick={() => void startChatWith(conversation.other)}><span className="chat-avatar">{(conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span><span className="chat-conversation-meta"><strong>{conversation.other.display_name || conversation.other.username}</strong><small>@{conversation.other.username}</small></span><MessageCircle size={18}/></button>)}</div>}
+                      {chatLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل المحادثات..." : "Loading conversations..."}</div> : chatConversations.length === 0 ? <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet"}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء أول محادثة." : "Search for a username above to start your first chat."}</p></div> : <div className="chat-conversation-list">{chatConversations.map((conversation) => <button key={conversation.id} type="button" onClick={() => void startChatWith(conversation.other)}><span className="chat-avatar">{(conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span><span className="chat-conversation-meta"><strong>{conversation.other.display_name || conversation.other.username}</strong><small>@{conversation.other.username}</small><small className={isUserOnline(conversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(conversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></span><MessageCircle size={18}/></button>)}</div>}
                     </div>
                   )}
                 </section>
