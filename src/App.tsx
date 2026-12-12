@@ -2286,7 +2286,19 @@ export default function App() {
             <label className="profile-editor-label">{language === "ar" ? "السيرة الذاتية" : "Bio"}<textarea maxLength={180} rows={3} value={profileBio} onChange={(e) => setProfileBio(e.target.value)} placeholder={language === "ar" ? "احكِ للناس عن نفسك..." : "Tell people about yourself..."}/><small>{profileBio.length}/180</small></label>
             <label className="profile-editor-label">{language === "ar" ? "الموقع" : "Location"}<input maxLength={80} value={profileLocation} onChange={(e) => setProfileLocation(e.target.value)} placeholder={language === "ar" ? "مثلاً: الأردن" : "e.g. Jordan"}/></label>
             <label className="profile-editor-label">{language === "ar" ? "رابط الموقع أو حسابك" : "Website or social link"}<input maxLength={180} value={profileWebsite} onChange={(e) => setProfileWebsite(e.target.value)} placeholder="https://..."/></label>
-            <div className="profile-upload-row"><label>{language === "ar" ? "الصورة الشخصية" : "Profile photo"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"avatar"); e.currentTarget.value=""; }}/></label><label>{language === "ar" ? "صورة الغلاف" : "Cover photo"}<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"cover"); e.currentTarget.value=""; }}/></label></div>
+            <div className="profile-editor-section-heading"><span>{language === "ar" ? "الصور الشخصية" : "Profile images"}</span><small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 5MB" : "JPG, PNG or WebP · up to 5MB"}</small></div>
+            <div className="profile-upload-row">
+              <label className="profile-upload-card profile-avatar-upload">
+                <span className="profile-upload-preview">{profileAvatarUrl ? <img src={profileAvatarUrl} alt="Profile preview"/> : <UserRound size={30}/>}</span>
+                <span className="profile-upload-copy"><strong>{language === "ar" ? "الصورة الشخصية" : "Profile photo"}</strong><small>{language === "ar" ? "تظهر بجانب اسمك" : "Shown beside your name"}</small><span className="profile-upload-action"><ImagePlus size={15}/>{language === "ar" ? "اختيار صورة" : "Choose photo"}</span></span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"avatar"); e.currentTarget.value=""; }}/>
+              </label>
+              <label className="profile-upload-card profile-cover-upload">
+                <span className="profile-upload-cover-preview" style={profileCoverUrl ? {backgroundImage:`linear-gradient(0deg,rgba(2,15,8,.15),rgba(2,15,8,.05)),url(${profileCoverUrl})`} : undefined}><ImagePlus size={22}/></span>
+                <span className="profile-upload-copy"><strong>{language === "ar" ? "صورة الغلاف" : "Cover photo"}</strong><small>{language === "ar" ? "تزيّن أعلى ملفك" : "Decorates your profile header"}</small><span className="profile-upload-action"><ImagePlus size={15}/>{language === "ar" ? "اختيار غلاف" : "Choose cover"}</span></span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"cover"); e.currentTarget.value=""; }}/>
+              </label>
+            </div>
             <div className="modal-footer"><span>{language === "ar" ? "تظهر التغييرات على ملفك" : "Changes appear on your profile"}</span><button className="primary-button" type="button" disabled={profileSaving} onClick={() => void saveProfileDetails()}>{profileSaving ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ التغييرات" : "Save changes")}</button></div>
           </section>
         </div>
