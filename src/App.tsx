@@ -2168,7 +2168,7 @@ export default function App() {
                 <div className="notification-filters">
                   <span className="notification-filter-caption">{language === "ar" ? "عرض النشاط" : "ACTIVITY FILTER"}</span>
                   <div className="notification-filter-tabs">
-                    <button type="button" className="active" onClick={() => setNotificationFilter("all")}>{language === "ar" ? "الكل" : "All"} <b>{notifications.length}</b></button>
+                    <button type="button" className={notificationFilter === "all" ? "active" : ""} onClick={() => setNotificationFilter("all")}>{language === "ar" ? "الكل" : "All"} <b>{notifications.length}</b></button>
                     <button type="button" className={notificationFilter === "unread" ? "active" : ""} onClick={() => setNotificationFilter("unread")}>{language === "ar" ? "غير المقروء" : "Unread"} <b>{unreadCount}</b></button>
                   </div>
                 </div>
