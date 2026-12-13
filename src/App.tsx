@@ -243,6 +243,10 @@ export default function App() {
   }, [storyFile]);
   const [storyUploading, setStoryUploading] = useState(false);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
+  const [storyVideoProgress, setStoryVideoProgress] = useState(0);
+  const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
+  const activeStoryIndex = activeStory ? activeUserStories.findIndex((story) => story.id === activeStory.id) : -1;
+  useEffect(() => { setStoryVideoProgress(0); }, [activeStory?.id]);
   useEffect(() => {
     if (!activeStory || activeStory.media_type === "video") return;
     const userStories = stories.filter((story) => story.user_id === activeStory.user_id);
@@ -1719,8 +1723,12 @@ export default function App() {
         .story-viewer-backdrop { position:fixed; inset:0; z-index:4000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.94); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
         .story-viewer { position:relative; display:flex; flex-direction:column; width:min(100%,430px); height:min( min(850px, 92dvh), 850px); overflow:hidden; border:1px solid rgba(130,235,177,.18); border-radius:24px; background:#050b08; color:#f4fff7; box-shadow:0 30px 100px rgba(0,0,0,.65); }
         .story-count { display:inline-grid; place-items:center; min-width:17px; height:17px; margin-inline-start:5px; padding:0 4px; border-radius:9px; background:rgba(84,224,151,.18); color:#8df0b9; font-size:9px; font-weight:800; vertical-align:middle; }
-        .story-viewer-progress { position:absolute; z-index:3; top:12px; left:14px; right:14px; height:3px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.28); }
-        .story-viewer-progress span { display:block; width:100%; height:100%; transform-origin:left; background:#fff; animation:livoraStoryProgress 6s linear forwards; }
+        .story-viewer-progress { position:absolute; z-index:4; top:12px; left:14px; right:14px; display:flex; gap:4px; height:3px; overflow:hidden; }
+        .story-viewer-progress-segment { position:relative; display:block; flex:1 1 0; min-width:3px; height:3px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.32); }
+        .story-viewer-progress-segment i { position:absolute; inset:0 auto 0 0; display:block; width:0; height:100%; border-radius:8px; background:#fff; }
+        .story-viewer-progress-segment i.is-complete { width:100%; }
+        .story-viewer-progress-segment i.is-current { width:100%; animation:livoraStoryProgress 6s linear forwards; }
+        .story-viewer-progress-segment i.is-video { transition:width .12s linear; }
         @keyframes livoraStoryProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
         .story-viewer header { position:absolute; z-index:3; top:22px; left:0; right:0; display:flex; align-items:center; gap:10px; padding:14px 15px; background:linear-gradient(180deg,rgba(0,0,0,.62),transparent); }
         .story-viewer-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; overflow:hidden; border:1.5px solid #67e6a6; border-radius:50%; background:#173b29; font-weight:800; }
@@ -2638,14 +2646,24 @@ export default function App() {
       {activeStory && (
         <div className="story-viewer-backdrop" onClick={() => setActiveStory(null)}>
           <section className="story-viewer" dir={rtl ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}>
-            <div className="story-viewer-progress"><span key={activeStory.id}/></div>
+            <div className="story-viewer-progress" aria-label={language === "ar" ? "تقدم القصص" : "Story progress"}>
+              {activeUserStories.map((story, index) => (
+                <span className="story-viewer-progress-segment" key={story.id}>
+                  <i
+                    key={activeStory.id === story.id ? story.id : "idle"}
+                    className={index < activeStoryIndex ? "is-complete" : index === activeStoryIndex ? (activeStory.media_type === "video" ? "is-video" : "is-current") : "is-upcoming"}
+                    style={index === activeStoryIndex && activeStory.media_type === "video" ? { width: `${storyVideoProgress}%` } : undefined}
+                  />
+                </span>
+              ))}
+            </div>
             <header>
               <div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div>
               <div className="story-viewer-identity"><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>
               <button type="button" onClick={() => setActiveStory(null)} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
             </header>
             {activeStory.media_type === "video"
-              ? <video className="story-viewer-image" src={activeStory.media_url} autoPlay controls playsInline onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
+              ? <video className="story-viewer-image" src={activeStory.media_url} autoPlay controls playsInline onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) setStoryVideoProgress(Math.min(100, (video.currentTime / video.duration) * 100)); }} onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
               : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/>}
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
             <button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); else setActiveStory(null); }}/>
