@@ -226,7 +226,7 @@ export default function App() {
   const [storyImageContrast, setStoryImageContrast] = useState(100);
   const [storyImageSaturation, setStoryImageSaturation] = useState(100);
   const [storyImageFlip, setStoryImageFlip] = useState(false);
-  const storyIsVideo = !!storyFile && (/^video\\//i.test(storyFile.type) || /\\.(mp4|m4v|webm|mov)$/i.test(storyFile.name));
+  const storyIsVideo = !!storyFile && (storyFile.type.startsWith("video/") || /\.(mp4|m4v|webm|mov)$/i.test(storyFile.name));
   useEffect(() => {
     if (!storyFile) { setStoryPreviewUrl(null); return; }
     const previewUrl = URL.createObjectURL(storyFile);
