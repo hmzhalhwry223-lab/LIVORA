@@ -47,6 +47,8 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const [exportUrl, setExportUrl] = useState("");
   const [exportFile, setExportFile] = useState<File | null>(null);
   const [exportFileName, setExportFileName] = useState("LIVORA-video.webm");
+  const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
+  const [downloadStatus, setDownloadStatus] = useState<"idle"|"uploading"|"starting"|"done"|"error">("idle");
   const [recording, setRecording] = useState(false);
   const [voiceUrl, setVoiceUrl] = useState("");
   const [toast, setToast] = useState("");
@@ -84,25 +86,38 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const saveProject=()=>{try{localStorage.setItem("livora-video-project",JSON.stringify({name:"مشروع LIVORA",clipNames:clips.map(c=>c.name),text,ratio,filter,brightness,contrast,saturation}));notify("تم حفظ إعدادات المشروع على هذا الجهاز");}catch{notify("تعذر حفظ المشروع");}};
   const downloadExport=async()=>{
     if(!exportFile||!exportUrl){notify("صدّر الفيديو أولاً، ثم حاول حفظه.");return;}
+    if(downloadStatus==="uploading"||downloadStatus==="starting")return;
+    if(exportFile.size>50*1024*1024){notify("حجم الفيديو أكبر من 50 ميغابايت؛ قلّل مدة الفيديو أو جودته.");return;}
+    setDownloadProgress(0);setDownloadStatus("uploading");
     try{
-      if(exportFile.size>50*1024*1024){notify("حجم الفيديو أكبر من 50 ميغابايت؛ قلّل مدة الفيديو أو جودته.");return;}
       const {data:{session},error:sessionError}=await supabase.auth.getSession();
-      if(sessionError||!session?.user){notify("سجّل الدخول إلى LIVORA أولاً حتى نحفظ الفيديو مؤقتاً.");return;}
+      if(sessionError||!session?.user)throw new Error("سجّل الدخول إلى LIVORA أولاً حتى نحفظ الفيديو مؤقتاً.");
       const filePath=`${session.user.id}/video-exports/${crypto.randomUUID()}-${exportFileName}`;
-      const {error:uploadError}=await supabase.storage.from("livora-post-media").upload(filePath,exportFile,{upsert:false,contentType:exportFile.type,cacheControl:"1800"});
-      if(uploadError)throw uploadError;
+      const encodedPath=filePath.split("/").map(encodeURIComponent).join("/");
+      const uploadUrl=`${supabase.supabaseUrl}/storage/v1/object/livora-post-media/${encodedPath}`;
+      await new Promise<void>((resolve,reject)=>{
+        const xhr=new XMLHttpRequest();
+        xhr.open("POST",uploadUrl);
+        xhr.setRequestHeader("Authorization",`Bearer ${session.access_token}`);
+        xhr.setRequestHeader("apikey",supabase.supabaseKey);
+        xhr.setRequestHeader("Content-Type",exportFile.type||"application/octet-stream");
+        xhr.setRequestHeader("x-upsert","false");
+        xhr.upload.onprogress=e=>{if(e.lengthComputable)setDownloadProgress(Math.min(99,Math.round(e.loaded/e.total*100)));};
+        xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve();else{let message="فشل رفع الفيديو للتنزيل";try{message=JSON.parse(xhr.responseText)?.message||message;}catch{}reject(new Error(message));}};
+        xhr.onerror=()=>reject(new Error("انقطع الاتصال أثناء رفع الفيديو"));
+        xhr.onabort=()=>reject(new Error("تم إلغاء رفع الفيديو"));
+        xhr.send(exportFile);
+      });
+      setDownloadProgress(100);setDownloadStatus("starting");
       const {data}=supabase.storage.from("livora-post-media").getPublicUrl(filePath);
       const downloadUrl=`${data.publicUrl}?download=${encodeURIComponent(exportFileName)}`;
-      const link=document.createElement("a");
-      link.href=downloadUrl;
-      link.rel="noopener";
-      link.style.display="none";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      notify("تم تجهيز التنزيل داخل Pi Browser. تحقق من إشعارات التنزيلات.");
+      const link=document.createElement("a");link.href=downloadUrl;link.rel="noopener";link.style.display="none";
+      document.body.appendChild(link);link.click();link.remove();
+      setDownloadStatus("done");
+      notify("بدأ تنزيل الفيديو داخل Pi Browser. تابع التنزيل من إشعارات الجهاز.");
       window.setTimeout(()=>{void supabase.storage.from("livora-post-media").remove([filePath]);},30*60*1000);
     }catch(error){
+      setDownloadStatus("error");
       const message=error instanceof Error?error.message:"";
       notify(message? `تعذر حفظ الفيديو: ${message}`:"تعذر حفظ الفيديو. تحقق من اتصال الإنترنت وحاول مجدداً.");
     }
@@ -115,12 +130,12 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
     setExporting(true);
     try{
       const canvas=document.createElement("canvas");canvas.width=720;canvas.height=ratio==="16:9"?405:ratio==="1:1"?720:ratio==="4:5"?900:1280;
-      const ctx=canvas.getContext("2d");if(!ctx)throw new Error("canvas");
+      const ctx=canvas.getContext("2d",{alpha:false,desynchronized:true});if(!ctx)throw new Error("canvas");
       const canvasStream=canvas.captureStream(24);
       // Include the source video's audio tracks; canvas.captureStream() contains video only.
       const sourceVideo=video as HTMLVideoElement & {captureStream?:()=>MediaStream;mozCaptureStream?:()=>MediaStream};
       const mediaStream=sourceVideo.captureStream?.()||sourceVideo.mozCaptureStream?.();
-      const stream=new MediaStream([...canvasStream.getVideoTracks(),...(mediaStream?.getAudioTracks()||[])]);
+      const canvasVideoTrack=canvasStream.getVideoTracks()[0];if(canvasVideoTrack)canvasVideoTrack.contentHint="motion";const stream=new MediaStream([...canvasStream.getVideoTracks(),...(mediaStream?.getAudioTracks()||[])]);
       if(!stream.getAudioTracks().length)notify("تنبيه: لم يتم العثور على مسار صوتي في الفيديو الأصلي.");
       const supportedMime=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(type=>MediaRecorder.isTypeSupported(type));
       const recorderOptions:MediaRecorderOptions={videoBitsPerSecond:2500000,audioBitsPerSecond:128000};if(supportedMime)recorderOptions.mimeType=supportedMime;const recorder=new MediaRecorder(stream,recorderOptions);const chunks:Blob[]=[];
@@ -149,7 +164,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       {tool==="adjust"&&<><h3><SlidersHorizontal/> ضبط الصورة</h3>{[["السطوع",brightness,setBrightness],["التباين",contrast,setContrast],["التشبع",saturation,setSaturation]].map(([label,value,setter]:any)=><label key={label}>{label}<input type="range" min="0" max="200" value={value} onChange={e=>setter(Number(e.target.value))}/></label>)}<button onClick={()=>{setBrightness(100);setContrast(100);setSaturation(100);setFilter("none");}}>إعادة ضبط</button><small>التعريض والحرارة والحدة والظلال والإضاءات والحبيبات ستضاف في مرحلة ضبط متقدمة.</small></>}
       {tool==="ratio"&&<><h3><Crop/> أبعاد الفيديو والخلفية</h3><div className="ve-actions">{["9:16","1:1","4:5","16:9"].map(r=><button key={r} className={ratio===r?"active":""} onClick={()=>setRatio(r)}>{r}</button>)}</div><div className="ve-actions">{["blur","black","white"].map(v=><button key={v} className={background===v?"active":""} onClick={()=>setBackground(v)}>{v==="blur"?"تمويه":v==="black"?"أسود":"أبيض"}</button>)}</div><small>التكبير والتحريك داخل الإطار متاحان ضمن إعدادات المقطع لاحقاً.</small></>}
     </section>}
-    <footer className="ve-footer"><button className="ve-download" disabled={!exportUrl} onClick={downloadExport}>حفظ الفيديو</button><button className="ve-save" onClick={saveProject}><Save size={16}/> حفظ المشروع</button><button className="ve-next" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?"جارٍ التصدير...":"التالي — تصدير"}<ArrowLeft size={16}/></button>{onUseAsStory&&<button className="ve-story" disabled={!clips.length} onClick={()=>void exportPreview(true)}>استخدام كقصة</button>}</footer>
+    <footer className="ve-footer"><button className="ve-download" disabled={!exportUrl||downloadStatus==="uploading"||downloadStatus==="starting"} onClick={downloadExport} style={{position:"relative",minWidth:118}}><span style={{display:"inline-flex",alignItems:"center",justifyContent:"center",gap:7}}><Save size={16}/>{downloadStatus==="uploading"?`رفع ${downloadProgress??0}%`:downloadStatus==="starting"?"بدء التنزيل...":downloadStatus==="done"?"بدأ التنزيل": "حفظ الفيديو"}</span>{downloadStatus==="uploading"&&<span style={{position:"absolute",bottom:0,left:0,height:3,width:`${downloadProgress??0}%`,background:"#44dfa0",borderRadius:3,transition:"width .15s"}}/>}</button><button className="ve-save" onClick={saveProject}><Save size={16}/> حفظ المشروع</button><button className="ve-next" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?"جارٍ التصدير...":"التالي — تصدير"}<ArrowLeft size={16}/></button>{onUseAsStory&&<button className="ve-story" disabled={!clips.length} onClick={()=>void exportPreview(true)}>استخدام كقصة</button>}</footer>
     {toast&&<div className="ve-toast">{toast}</div>}
   </div>;
 }
