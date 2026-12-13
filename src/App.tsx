@@ -2795,7 +2795,6 @@ export default function App() {
               <button type="button" className={storyEditorTool==="text"?"active":""} onClick={()=>setStoryEditorTool("text")}><Type size={22}/><span>{language==="ar"?"نصوص":"Text"}</span></button>
               <button type="button" className={storyEditorTool==="audio"?"active":""} onClick={()=>setStoryEditorTool("audio")}><Music2 size={22}/><span>{language==="ar"?"صوت":"Audio"}</span></button>
             </nav>}
-            </div>}
             <label className="story-caption-wrap"><span>{language === "ar" ? "الوصف" : "CAPTION"} <small>{language === "ar" ? "اختياري" : "OPTIONAL"}</small></span><input className="story-caption-input" value={storyCaption} maxLength={180} onChange={(event) => setStoryCaption(event.target.value)} placeholder={language === "ar" ? "اكتب شيئاً عن هذه اللحظة..." : "Say something about this moment..."}/><small className="story-caption-count">{storyCaption.length}/180</small></label>
             <div className="story-modal-footer"><span><Clock3 size={15}/>{language === "ar" ? "تختفي القصة تلقائياً بعد 24 ساعة" : "Story disappears after 24 hours"}</span><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => void publishStory()}>{storyUploading ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : <><Send size={16}/>{language === "ar" ? "نشر القصة" : "Share story"}</>}</button></div>
           </section>
