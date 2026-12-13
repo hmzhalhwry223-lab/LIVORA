@@ -232,7 +232,7 @@ export default function App() {
   const [storyCropBox, setStoryCropBox] = useState({ x: 8, y: 8, w: 84, h: 84 });
   const [storyCropDragging, setStoryCropDragging] = useState(false);
   const [storyOverlayText, setStoryOverlayText] = useState("");
-  const [storyEditorTool, setStoryEditorTool] = useState<"crop" | "ratio" | "adjust" | "filter" | "text" | "audio">("crop");
+  const [storyEditorTool, setStoryEditorTool] = useState<"ratio" | "adjust" | "filter" | "overlays" | "text" | "audio">("ratio");
   const storyIsVideo = !!storyFile && (storyFile.type.startsWith("video/") || /\.(mp4|m4v|webm|mov)$/i.test(storyFile.name));
   const groupedStories = Array.from(
     stories.reduce((groups, story) => {
@@ -2287,6 +2287,41 @@ export default function App() {
           .story-create-pro.is-editing .story-caption-wrap { margin:6px 16px 0; }
           .story-create-pro.is-editing .story-modal-footer { margin-top:5px; }
         }
+
+        @media(max-width:600px) {
+          .story-modal-backdrop { position:fixed; inset:0; z-index:2500; padding:0; overflow:hidden; background:#090d10; }
+          .story-create-pro.is-editing { position:relative; display:flex; flex-direction:column; width:100%; height:100dvh; max-height:100dvh; min-height:0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); gap:0; overflow:hidden; border:0; border-radius:0; background:#090d10; box-shadow:none; }
+          .story-create-pro.is-editing .story-modal-top { flex:0 0 46px; min-height:46px; padding:4px 16px; border:0; background:#090d10; }
+          .story-create-pro.is-editing .story-modal-heading { gap:0; }
+          .story-create-pro.is-editing .story-modal-mark,.story-create-pro.is-editing .story-modal-heading .section-kicker,.story-create-pro.is-editing .story-modal-heading p { display:none; }
+          .story-create-pro.is-editing .story-modal-heading h3 { margin:0; font-size:15px; }
+          .story-create-pro.is-editing .story-modal-close { width:36px; height:36px; border:0; background:transparent; }
+          .story-create-pro.is-editing .story-editor-stage { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; margin:0; padding:0 12px; overflow:hidden; border:0; border-radius:0; background:#090d10; }
+          .story-create-pro.is-editing .story-editor-toolbar { flex:0 0 34px; padding:0 2px 6px; font-size:11px; }
+          .story-create-pro.is-editing .story-editor-toolbar strong { display:none; }
+          .story-create-pro.is-editing .story-editor-toolbar button { border:0; background:transparent; padding:5px 8px; color:#aab5b0; }
+          .story-create-pro.is-editing .story-editor-canvas { position:relative; display:flex; flex:1 1 auto; align-items:center; justify-content:center; width:100%; min-height:0; max-height:none; overflow:hidden; border-radius:3px; background:#090d10; touch-action:pan-y; }
+          .story-create-pro.is-editing .story-editor-canvas .story-upload-preview { display:block; width:100%; height:100%; max-height:none; object-fit:contain; }
+          .story-create-pro.is-editing .story-editor-controls { flex:0 0 auto; max-height:16dvh; min-height:0; overflow-y:auto; padding:7px 0 2px; scrollbar-width:none; }
+          .story-create-pro.is-editing .story-crop-tools { margin:0; padding:9px 11px; border-radius:12px; }
+          .story-create-pro.is-editing .story-crop-ratios { gap:5px; }
+          .story-create-pro.is-editing .story-crop-ratios button { min-height:30px; }
+          .story-create-pro.is-editing .story-editor-adjust { margin:0; }
+          .story-create-pro.is-editing .story-editor-sliders { grid-template-columns:1fr; gap:6px; margin-top:7px; padding:8px; }
+          .story-create-pro.is-editing .story-editor-sliders label { font-size:10px; }
+          .story-editor-dock { flex:0 0 auto; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; padding:8px 12px 5px; background:#090d10; }
+          .story-editor-dock button { min-width:0; min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; border:1px solid transparent; border-radius:11px; background:#252c33; color:#e8edf1; font:inherit; cursor:pointer; }
+          .story-editor-dock button span { font-size:9px; white-space:nowrap; }
+          .story-editor-dock button.active { border-color:rgba(63,220,153,.48); background:rgba(40,190,125,.17); color:#73eab2; }
+          .story-create-pro.is-editing .story-caption-wrap { flex:0 0 auto; margin:5px 14px 0; }
+          .story-create-pro.is-editing .story-caption-input { min-height:38px; }
+          .story-create-pro.is-editing .story-modal-footer { flex:0 0 auto; display:flex; flex-direction:column; gap:6px; margin-top:5px; padding:7px 14px calc(8px + env(safe-area-inset-bottom)); background:#090d10; border-top:1px solid rgba(255,255,255,.06); }
+          .story-create-pro.is-editing .story-modal-footer>span { font-size:9px; }
+          .story-create-pro.is-editing .story-modal-footer .primary-button { width:100%; min-height:46px; border-radius:25px; background:linear-gradient(135deg,#36d99a,#13a875); color:#032116; }
+          .story-crop-selection { position:absolute; z-index:2; border:2px solid #48e0a1; box-shadow:0 0 0 9999px rgba(0,0,0,.55); pointer-events:none; display:flex; align-items:flex-end; justify-content:center; }
+          .story-crop-selection span { background:rgba(0,0,0,.65); color:white; padding:3px 7px; font-size:10px; }
+          .story-image-text-preview { position:absolute; left:8%; right:8%; top:76%; transform:translateY(-50%); text-align:center; color:white; font-weight:800; font-size:clamp(18px,5vw,30px); text-shadow:0 2px 6px #000; pointer-events:none; }
+        }
       `}
 </style>
 
@@ -2793,25 +2828,26 @@ export default function App() {
             </div>}
             {storyFile && <div className="story-editor-stage">
               <div className="story-editor-toolbar"><strong>{language === "ar" ? (storyIsVideo ? "معاينة الفيديو" : "تعديل الصورة") : (storyIsVideo ? "Video preview" : "Edit photo")}</strong><button type="button" onClick={() => setStoryFile(null)}>{language === "ar" ? "تغيير الملف" : "Change file"}</button></div>
-              <div className="story-editor-canvas" onPointerDown={event=>{if(storyEditorTool!=="crop")return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox({x,y,w:Math.max(8,100-x),h:Math.max(8,100-y)});setStoryCropDragging(true);}} onPointerMove={event=>{if(!storyCropDragging)return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox(b=>({...b,w:Math.max(8,x-b.x),h:Math.max(8,y-b.y)}));}} onPointerUp={()=>setStoryCropDragging(false)} onPointerCancel={()=>setStoryCropDragging(false)}>
+              <div className="story-editor-canvas" onPointerDown={event=>{if(storyEditorTool!=="ratio")return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox({x,y,w:Math.max(8,100-x),h:Math.max(8,100-y)});setStoryCropDragging(true);}} onPointerMove={event=>{if(!storyCropDragging)return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox(b=>({...b,w:Math.max(8,x-b.x),h:Math.max(8,y-b.y)}));}} onPointerUp={()=>setStoryCropDragging(false)} onPointerCancel={()=>setStoryCropDragging(false)}>
                 {storyIsVideo ? <video className="story-upload-preview" src={storyPreviewUrl || undefined} controls playsInline preload="metadata" onError={() => showMessage(language==="ar"?"تعذر تشغيل معاينة الفيديو. جرّب فيديو MP4 بترميز H.264.":"Video preview failed. Try an MP4 encoded with H.264.")} /> : <img className="story-upload-preview" src={storyPreviewUrl || undefined} alt="Story preview" style={{filter:`${storyImageFilter==="warm"?"sepia(.28)":storyImageFilter==="mono"?"grayscale(1)":storyImageFilter==="vivid"?"saturate(1.25)":""} brightness(${storyImageBrightness}%) contrast(${storyImageContrast}%) saturate(${storyImageSaturation}%)`,transform:`rotate(${storyImageRotation}deg) scale(${storyImageZoom}) scaleX(${storyImageFlip?-1:1})`,...(storyCropAspect!=="free"?{width:"100%",height:"100%",maxHeight:"46dvh",aspectRatio:storyCropAspect.replace(":"," / "),objectFit:"cover" as const,objectPosition:`${storyCropX}% ${storyCropY}%`}:{})}}/>}
-                {!storyIsVideo && storyEditorTool==="crop" && <div className="story-crop-selection" style={{left:storyCropBox.x+"%",top:storyCropBox.y+"%",width:storyCropBox.w+"%",height:storyCropBox.h+"%"}}><span>{language==="ar"?"اسحب لتحديد الجزء":"Drag to select"}</span></div>}
+                {!storyIsVideo && storyEditorTool==="ratio" && <div className="story-crop-selection" style={{left:storyCropBox.x+"%",top:storyCropBox.y+"%",width:storyCropBox.w+"%",height:storyCropBox.h+"%"}}><span>{language==="ar"?"اسحب لتحديد الجزء":"Drag to select"}</span></div>}
                 {!storyIsVideo && !!storyOverlayText && <div className="story-image-text-preview">{storyOverlayText}</div>}
               </div>
               {!storyIsVideo && <div className="story-editor-controls">
-                {storyEditorTool === "crop" && <div className="story-crop-tools story-position-tools"><strong>{language==="ar"?"قص الصورة":"Crop image"}</strong><small>{language==="ar"?"اسحب بإصبعك فوق الصورة لتحديد الجزء الذي تريد الاحتفاظ به.":"Drag on the image to select the area to keep."}</small><button type="button" onClick={()=>setStoryCropBox({x:8,y:8,w:84,h:84})}>{language==="ar"?"إعادة التحديد":"Reset selection"}</button></div>}
-                {storyEditorTool === "ratio" && <div className="story-crop-tools"><strong>{language==="ar"?"نسبة الصورة":"Aspect ratio"}</strong><div className="story-crop-ratios">{(["free","1:1","4:5","9:16"] as const).map((ratio)=><button type="button" key={ratio} className={storyCropAspect===ratio?"active":""} onClick={()=>setStoryCropAspect(ratio)}>{ratio==="free"?(language==="ar"?"حر":"Free"):ratio}</button>)}</div></div>}
+                {storyEditorTool === "ratio" && <div className="story-crop-tools"><strong>{language==="ar"?"النسبة والقص اليدوي":"Ratio & manual crop"}</strong><div className="story-crop-ratios">{(["free","1:1","4:5","9:16"] as const).map((ratio)=><button type="button" key={ratio} className={storyCropAspect===ratio?"active":""} onClick={()=>setStoryCropAspect(ratio)}>{ratio==="free"?(language==="ar"?"حر":"Free"):ratio}</button>)}</div><small>{language==="ar"?"اسحب بإصبعك على الصورة لتحديد الجزء الذي تريد قصّه، ثم اضغط إعادة التحديد عند الحاجة.":"Drag on the image to select the crop area. Reset to start again."}</small><button type="button" onClick={()=>setStoryCropBox({x:8,y:8,w:84,h:84})}>{language==="ar"?"إعادة التحديد":"Reset selection"}</button></div>}
+                
                 {storyEditorTool === "filter" && <div className="story-editor-filter-row"><button type="button" className={storyImageFilter==="original"?"active":""} onClick={()=>setStoryImageFilter("original")}>{language==="ar"?"أصلية":"Original"}</button><button type="button" className={storyImageFilter==="warm"?"active":""} onClick={()=>setStoryImageFilter("warm")}>{language==="ar"?"دافئة":"Warm"}</button><button type="button" className={storyImageFilter==="mono"?"active":""} onClick={()=>setStoryImageFilter("mono")}>{language==="ar"?"أبيض وأسود":"Mono"}</button><button type="button" className={storyImageFilter==="vivid"?"active":""} onClick={()=>setStoryImageFilter("vivid")}>{language==="ar"?"حيوية":"Vivid"}</button></div>}
                 {storyEditorTool === "adjust" && <><div className="story-editor-adjust"><button type="button" onClick={()=>setStoryImageRotation(v=>(v+270)%360)}><RotateCw size={17}/>{language==="ar"?"تدوير":"Rotate"}</button><button type="button" onClick={()=>setStoryImageFlip(v=>!v)}>{language==="ar"?"قلب الصورة":"Flip"}</button><label>{language==="ar"?"تكبير":"Zoom"}<input type="range" min="1" max="2" step=".05" value={storyImageZoom} onChange={e=>setStoryImageZoom(Number(e.target.value))}/></label></div><div className="story-editor-sliders"><label>{language==="ar"?"السطوع":"Brightness"}<input type="range" min="50" max="150" value={storyImageBrightness} onChange={e=>setStoryImageBrightness(Number(e.target.value))}/></label><label>{language==="ar"?"التباين":"Contrast"}<input type="range" min="50" max="150" value={storyImageContrast} onChange={e=>setStoryImageContrast(Number(e.target.value))}/></label><label>{language==="ar"?"التشبع":"Saturation"}<input type="range" min="0" max="200" value={storyImageSaturation} onChange={e=>setStoryImageSaturation(Number(e.target.value))}/></label></div></>}
+                {storyEditorTool === "overlays" && <div className="story-text-tool-hint">{language==="ar"?"التراكيب والإطارات قيد التجهيز.":"Frames and overlays are being prepared."}</div>}
                 {storyEditorTool === "text" && <div className="story-crop-tools"><strong>{language==="ar"?"اكتب على الصورة":"Text on photo"}</strong><input value={storyOverlayText} maxLength={100} onChange={e=>setStoryOverlayText(e.target.value)} placeholder={language==="ar"?"اكتب النص هنا...":"Type text here..."}/></div>}
                 {storyEditorTool === "audio" && <div className="story-text-tool-hint">{language==="ar"?"إضافة الموسيقى غير متاحة بعد؛ لن نعرض خياراً وهمياً.":"Music is not available yet."}</div>}
               </div>}
             </div>}
             {storyFile && <nav className="story-editor-dock" aria-label={language==="ar"?"أدوات تعديل القصة":"Story editing tools"}>
-              <button type="button" className={storyEditorTool==="crop"?"active":""} onClick={()=>setStoryEditorTool("crop")}><Crop size={22}/><span>{language==="ar"?"قص الصورة":"Crop"}</span></button>
               <button type="button" className={storyEditorTool==="ratio"?"active":""} onClick={()=>setStoryEditorTool("ratio")}><Crop size={22}/><span>{language==="ar"?"النسبة":"Ratio"}</span></button>
               <button type="button" className={storyEditorTool==="adjust"?"active":""} onClick={()=>setStoryEditorTool("adjust")}><SlidersHorizontal size={22}/><span>{language==="ar"?"تعديل":"Adjust"}</span></button>
               <button type="button" className={storyEditorTool==="filter"?"active":""} onClick={()=>setStoryEditorTool("filter")}><Sparkles size={22}/><span>{language==="ar"?"فلتر":"Filter"}</span></button>
+              <button type="button" className={storyEditorTool==="overlays"?"active":""} onClick={()=>setStoryEditorTool("overlays")}><Layers size={22}/><span>{language==="ar"?"تراكيب":"Overlays"}</span></button>
               <button type="button" className={storyEditorTool==="text"?"active":""} onClick={()=>setStoryEditorTool("text")}><Type size={22}/><span>{language==="ar"?"نصوص":"Text"}</span></button>
               <button type="button" className={storyEditorTool==="audio"?"active":""} onClick={()=>setStoryEditorTool("audio")}><Music2 size={22}/><span>{language==="ar"?"صوت":"Audio"}</span></button>
             </nav>}
