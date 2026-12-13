@@ -2477,6 +2477,45 @@ export default function App() {
         .ve-trim-card strong{font-size:16px}
         .ve-trim-card button,.ve-clip-tools button{min-height:34px;border-color:#ffffff13;border-radius:10px;background:#1b2d22;color:#a9c9b4;font-size:9px}
         .ve-trim-summary{background:#09140e;border:1px solid #ffffff0c;border-radius:12px}
+        .ve-timeline-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 2px}
+        .ve-timeline-section-head>div{display:grid;gap:4px}.ve-timeline-section-head>div>b{font-size:15px;color:#eaf8ee}.ve-timeline-section-head>div>small{font-size:10px;color:#8da797}
+        .ve-timeline-section-head .ve-add-clip{flex-shrink:0;min-height:42px;padding:10px 13px;border-radius:11px;font-size:11px}
+        .ve-timeline-page .ve-track{display:flex;gap:9px;padding:5px 1px 9px;overflow-x:auto;scrollbar-width:thin}
+        .ve-timeline-page .ve-track button{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:210px;max-width:260px;min-height:64px;padding:10px 12px;border:1px solid #ffffff18;border-radius:13px;background:#0c1911;text-align:right}
+        .ve-timeline-page .ve-track button.selected{border-color:#4cdda0;background:linear-gradient(120deg,#153b28,#102319);box-shadow:0 0 0 1px #4cdda022}
+        .ve-timeline-page .ve-track button .ve-clip-index{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#1a3928;color:#75e5a8;font-size:11px;font-weight:800}
+        .ve-timeline-page .ve-track button b{min-width:0;max-width:none;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .ve-timeline-page .ve-track button small{font-size:10px;color:#8da797;white-space:nowrap}
+        .ve-trim-editor{gap:15px;padding:15px;background:linear-gradient(150deg,#11271a,#09150e);border-color:#4bca8c30}
+        .ve-trim-kicker{display:block;margin-bottom:3px;color:#58d99b;font-size:9px;font-weight:800;letter-spacing:2px}
+        .ve-trim-editor-head{align-items:flex-start}
+        .ve-trim-editor-head b{font-size:15px}
+        .ve-trim-editor-head small{font-size:11px;max-width:280px}
+        .ve-trim-editor-head>button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:8px 11px;font-size:10px;white-space:nowrap}
+        .ve-trim-track-wrap{position:relative;min-height:58px;padding:0 3px}
+        .ve-trim-track{position:absolute;left:4px;right:4px;top:7px;height:15px;border:1px solid #ffffff18;border-radius:20px;background:#27332c;box-shadow:inset 0 2px 4px #0006}
+        .ve-trim-track-fill{position:absolute;top:0;bottom:0;border-radius:20px;background:linear-gradient(90deg,#36b982,#6af0b2);box-shadow:0 0 12px #43d99b44}
+        .ve-trim-time{position:absolute;top:25px;color:#94b6a1;font-size:10px;font-variant-numeric:tabular-nums}
+        .ve-trim-time.start{left:0}.ve-trim-time.end{right:0}
+        .ve-trim-range-stack{position:absolute;left:0;right:0;top:3px;height:24px;inset-inline:0;pointer-events:none}
+        .ve-trim-range{height:24px}
+        .ve-trim-range::-webkit-slider-thumb{width:24px;height:24px;margin-top:-5px;border:3px solid #0b1c12;background:#63e8aa;box-shadow:0 0 0 3px #55dfa044}
+        .ve-trim-range::-moz-range-thumb{width:18px;height:18px;border:3px solid #0b1c12;background:#63e8aa;box-shadow:0 0 0 3px #55dfa044}
+        .ve-trim-values{gap:10px}
+        .ve-trim-values>div{grid-template-columns:1fr;gap:9px;padding:12px;border-radius:13px;background:#08140d}
+        .ve-trim-value-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+        .ve-trim-values small{font-size:11px;color:#a4bcae}
+        .ve-trim-values strong{grid-row:auto;font-size:20px}
+        .ve-trim-values button{grid-column:auto;grid-row:auto;width:100%;max-width:none;min-height:38px;padding:8px 9px;font-size:10px}
+        .ve-trim-summary{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:8px;padding:12px}
+        .ve-trim-summary>div{display:grid;gap:4px}
+        .ve-trim-summary>div small{color:#8fa99a;font-size:10px}
+        .ve-trim-summary>div b{color:#68e4a5;font-size:15px;font-variant-numeric:tabular-nums}
+        .ve-trim-summary>button{min-height:40px;padding:9px 11px;border:1px solid #3b9568;border-radius:10px;background:#17452e;color:#91efb8;font-size:10px;white-space:nowrap}
+        .ve-clip-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .ve-clip-actions button{min-height:42px!important;padding:10px!important;border:1px solid #ffffff15!important;border-radius:11px!important;background:#12251a!important;font-size:11px!important}
+        .ve-timeline-empty{display:flex;align-items:center;gap:10px;padding:18px;border:1px dashed #ffffff20;border-radius:13px;color:#9bb5a4;font-size:12px}
+        @media(max-width:420px){.ve-timeline-section-head>div>b{font-size:13px}.ve-timeline-section-head .ve-add-clip{padding:9px 10px;font-size:10px}.ve-trim-editor{padding:11px}.ve-trim-editor-head small{max-width:190px}.ve-trim-values{grid-template-columns:1fr 1fr}.ve-trim-values>div{padding:9px}.ve-trim-values strong{font-size:17px}.ve-trim-summary{grid-template-columns:1fr 1fr}.ve-trim-summary>button{grid-column:1/-1;width:100%}.ve-clip-actions{grid-template-columns:1fr 1fr}}
         .ve-tool-dock{flex:0 0 auto;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:10px clamp(9px,2vw,22px);background:#09120d;border-top:1px solid #ffffff0b}
         .ve-tool-dock button{min-height:62px;gap:5px;border:1px solid #ffffff0d;border-radius:14px;background:linear-gradient(145deg,#17251c,#101a14);color:#9eb5a5;transition:transform .18s,border-color .18s,background .18s}
         .ve-tool-dock button:active{transform:scale(.97)}
