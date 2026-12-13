@@ -5,7 +5,7 @@ import {
   ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw,
   Menu, MessageCircle, Plus, Search, Send, Repeat2,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
-  CheckCheck, Trash2, Check, MoreHorizontal,
+  CheckCheck, Trash2, Check, MoreHorizontal, Crop, SlidersHorizontal, Type, Music2,
 } from "lucide-react";
 
 
@@ -227,6 +227,7 @@ export default function App() {
   const [storyImageSaturation, setStoryImageSaturation] = useState(100);
   const [storyImageFlip, setStoryImageFlip] = useState(false);
   const [storyCropAspect, setStoryCropAspect] = useState<"free" | "1:1" | "4:5" | "9:16">("free");
+  const [storyEditorTool, setStoryEditorTool] = useState<"ratio" | "adjust" | "filter" | "text" | "audio">("ratio");
   const storyIsVideo = !!storyFile && (storyFile.type.startsWith("video/") || /\.(mp4|m4v|webm|mov)$/i.test(storyFile.name));
   const groupedStories = Array.from(
     stories.reduce((groups, story) => {
@@ -2256,6 +2257,20 @@ export default function App() {
           .story-create-pro.is-editing .story-modal-footer .primary-button { flex:0 0 auto; min-width:112px; border-radius:28px; background:linear-gradient(135deg,#36d99a,#13a875); color:#032116; }
           .story-create-pro.is-editing .story-crop-tools small { line-height:1.5; }
         }
+
+        @media(max-width:600px) {
+          .story-create-pro.is-editing { display:flex; flex-direction:column; }
+          .story-create-pro.is-editing .story-editor-stage { flex:1 1 0; min-height:0; }
+          .story-create-pro.is-editing .story-editor-canvas { flex:1 1 0; min-height:0; }
+          .story-create-pro.is-editing .story-editor-controls { flex:0 0 auto; max-height:18dvh; min-height:0; overflow-y:auto; padding:7px 0 2px; }
+          .story-editor-dock { flex:0 0 auto; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; padding:8px 14px 4px; background:#0b0f13; }
+          .story-editor-dock button { min-width:0; min-height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border:1px solid rgba(255,255,255,.06); border-radius:12px; background:#252c33; color:#e8edf1; font:inherit; cursor:pointer; }
+          .story-editor-dock button span { font-size:10px; white-space:nowrap; }
+          .story-editor-dock button.active { border-color:rgba(63,220,153,.48); background:rgba(40,190,125,.17); color:#73eab2; }
+          .story-text-tool-hint { padding:10px 12px; border:1px solid rgba(100,220,157,.16); border-radius:12px; color:#9bb4a4; font-size:11px; text-align:center; }
+          .story-create-pro.is-editing .story-caption-wrap { margin:6px 16px 0; }
+          .story-create-pro.is-editing .story-modal-footer { margin-top:5px; }
+        }
       `}
 </style>
 
@@ -2766,11 +2781,20 @@ export default function App() {
                 {storyIsVideo ? <video className="story-upload-preview" src={storyPreviewUrl || undefined} controls playsInline preload="metadata" onError={() => showMessage(language==="ar"?"تعذر تشغيل معاينة الفيديو. جرّب فيديو MP4 بترميز H.264.":"Video preview failed. Try an MP4 encoded with H.264.")} /> : <img className="story-upload-preview" src={storyPreviewUrl || undefined} alt="Story preview" style={{filter:`${storyImageFilter==="warm"?"sepia(.28)":storyImageFilter==="mono"?"grayscale(1)":storyImageFilter==="vivid"?"saturate(1.25)":""} brightness(${storyImageBrightness}%) contrast(${storyImageContrast}%) saturate(${storyImageSaturation}%)`,transform:`rotate(${storyImageRotation}deg) scale(${storyImageZoom}) scaleX(${storyImageFlip?-1:1})`,...(storyCropAspect!=="free"?{width:"100%",height:"100%",maxHeight:"46dvh",aspectRatio:storyCropAspect.replace(":"," / "),objectFit:"cover" as const}:{})}}/>}
               </div>
               {!storyIsVideo && <div className="story-editor-controls">
-                <div className="story-crop-tools"><strong>{language==="ar"?"اقتصاص الصورة":"Crop image"}</strong><div className="story-crop-ratios">{(["free","1:1","4:5","9:16"] as const).map((ratio)=><button type="button" key={ratio} className={storyCropAspect===ratio?"active":""} onClick={()=>setStoryCropAspect(ratio)}>{ratio==="free"?(language==="ar"?"حر":"Free"):ratio}</button>)}</div><small>{language==="ar"?"اختر نسبة القص، وسيتم حفظ الجزء الظاهر في المعاينة.":"Choose a crop ratio; the visible center area will be saved."}</small></div>
-                <div className="story-editor-filter-row"><button type="button" className={storyImageFilter==="original"?"active":""} onClick={()=>setStoryImageFilter("original")}>{language==="ar"?"أصلية":"Original"}</button><button type="button" className={storyImageFilter==="warm"?"active":""} onClick={()=>setStoryImageFilter("warm")}>{language==="ar"?"دافئة":"Warm"}</button><button type="button" className={storyImageFilter==="mono"?"active":""} onClick={()=>setStoryImageFilter("mono")}>{language==="ar"?"أبيض وأسود":"Mono"}</button><button type="button" className={storyImageFilter==="vivid"?"active":""} onClick={()=>setStoryImageFilter("vivid")}>{language==="ar"?"حيوية":"Vivid"}</button></div>
-                <div className="story-editor-adjust"><button type="button" onClick={()=>setStoryImageRotation(v=>(v+270)%360)}><RotateCw size={17}/>{language==="ar"?"تدوير":"Rotate"}</button><button type="button" onClick={()=>setStoryImageFlip(v=>!v)}>{language==="ar"?"قلب الصورة":"Flip"}</button><label>{language==="ar"?"تكبير":"Zoom"}<input type="range" min="1" max="2" step=".05" value={storyImageZoom} onChange={e=>setStoryImageZoom(Number(e.target.value))}/></label></div>
-                <div className="story-editor-sliders"><label>{language==="ar"?"السطوع":"Brightness"}<input type="range" min="50" max="150" value={storyImageBrightness} onChange={e=>setStoryImageBrightness(Number(e.target.value))}/></label><label>{language==="ar"?"التباين":"Contrast"}<input type="range" min="50" max="150" value={storyImageContrast} onChange={e=>setStoryImageContrast(Number(e.target.value))}/></label><label>{language==="ar"?"التشبع":"Saturation"}<input type="range" min="0" max="200" value={storyImageSaturation} onChange={e=>setStoryImageSaturation(Number(e.target.value))}/></label></div>
+                {storyEditorTool === "ratio" && <div className="story-crop-tools"><strong>{language==="ar"?"نسبة الصورة":"Aspect ratio"}</strong><div className="story-crop-ratios">{(["free","1:1","4:5","9:16"] as const).map((ratio)=><button type="button" key={ratio} className={storyCropAspect===ratio?"active":""} onClick={()=>setStoryCropAspect(ratio)}>{ratio==="free"?(language==="ar"?"حر":"Free"):ratio}</button>)}</div></div>}
+                {storyEditorTool === "filter" && <div className="story-editor-filter-row"><button type="button" className={storyImageFilter==="original"?"active":""} onClick={()=>setStoryImageFilter("original")}>{language==="ar"?"أصلية":"Original"}</button><button type="button" className={storyImageFilter==="warm"?"active":""} onClick={()=>setStoryImageFilter("warm")}>{language==="ar"?"دافئة":"Warm"}</button><button type="button" className={storyImageFilter==="mono"?"active":""} onClick={()=>setStoryImageFilter("mono")}>{language==="ar"?"أبيض وأسود":"Mono"}</button><button type="button" className={storyImageFilter==="vivid"?"active":""} onClick={()=>setStoryImageFilter("vivid")}>{language==="ar"?"حيوية":"Vivid"}</button></div>}
+                {storyEditorTool === "adjust" && <><div className="story-editor-adjust"><button type="button" onClick={()=>setStoryImageRotation(v=>(v+270)%360)}><RotateCw size={17}/>{language==="ar"?"تدوير":"Rotate"}</button><button type="button" onClick={()=>setStoryImageFlip(v=>!v)}>{language==="ar"?"قلب الصورة":"Flip"}</button><label>{language==="ar"?"تكبير":"Zoom"}<input type="range" min="1" max="2" step=".05" value={storyImageZoom} onChange={e=>setStoryImageZoom(Number(e.target.value))}/></label></div><div className="story-editor-sliders"><label>{language==="ar"?"السطوع":"Brightness"}<input type="range" min="50" max="150" value={storyImageBrightness} onChange={e=>setStoryImageBrightness(Number(e.target.value))}/></label><label>{language==="ar"?"التباين":"Contrast"}<input type="range" min="50" max="150" value={storyImageContrast} onChange={e=>setStoryImageContrast(Number(e.target.value))}/></label><label>{language==="ar"?"التشبع":"Saturation"}<input type="range" min="0" max="200" value={storyImageSaturation} onChange={e=>setStoryImageSaturation(Number(e.target.value))}/></label></div></>}
+                {storyEditorTool === "text" && <div className="story-text-tool-hint">{language==="ar"?"اكتب وصفاً يظهر مع قصتك في الأسفل.":"Add a caption to your story below."}</div>}
+                {storyEditorTool === "audio" && <div className="story-text-tool-hint">{language==="ar"?"إضافة الموسيقى غير متاحة بعد؛ لن نعرض خياراً وهمياً.":"Music is not available yet."}</div>}
               </div>}
+            </div>}
+            {storyFile && <nav className="story-editor-dock" aria-label={language==="ar"?"أدوات تعديل القصة":"Story editing tools"}>
+              <button type="button" className={storyEditorTool==="ratio"?"active":""} onClick={()=>setStoryEditorTool("ratio")}><Crop size={22}/><span>{language==="ar"?"النسبة":"Ratio"}</span></button>
+              <button type="button" className={storyEditorTool==="adjust"?"active":""} onClick={()=>setStoryEditorTool("adjust")}><SlidersHorizontal size={22}/><span>{language==="ar"?"تعديل":"Adjust"}</span></button>
+              <button type="button" className={storyEditorTool==="filter"?"active":""} onClick={()=>setStoryEditorTool("filter")}><Sparkles size={22}/><span>{language==="ar"?"فلتر":"Filter"}</span></button>
+              <button type="button" className={storyEditorTool==="text"?"active":""} onClick={()=>setStoryEditorTool("text")}><Type size={22}/><span>{language==="ar"?"نصوص":"Text"}</span></button>
+              <button type="button" className={storyEditorTool==="audio"?"active":""} onClick={()=>setStoryEditorTool("audio")}><Music2 size={22}/><span>{language==="ar"?"صوت":"Audio"}</span></button>
+            </nav>}
             </div>}
             <label className="story-caption-wrap"><span>{language === "ar" ? "الوصف" : "CAPTION"} <small>{language === "ar" ? "اختياري" : "OPTIONAL"}</small></span><input className="story-caption-input" value={storyCaption} maxLength={180} onChange={(event) => setStoryCaption(event.target.value)} placeholder={language === "ar" ? "اكتب شيئاً عن هذه اللحظة..." : "Say something about this moment..."}/><small className="story-caption-count">{storyCaption.length}/180</small></label>
             <div className="story-modal-footer"><span><Clock3 size={15}/>{language === "ar" ? "تختفي القصة تلقائياً بعد 24 ساعة" : "Story disappears after 24 hours"}</span><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => void publishStory()}>{storyUploading ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : <><Send size={16}/>{language === "ar" ? "نشر القصة" : "Share story"}</>}</button></div>
