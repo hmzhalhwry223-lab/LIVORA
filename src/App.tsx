@@ -1065,32 +1065,39 @@ export default function App() {
     finally { setStoryUploading(false); }
   }
 
-  async function deleteActiveStory() {
+  function requestDeleteActiveStory() {
     if (!activeStory || !piUser || activeStory.user_id !== piUser.id || storyDeleting) return;
-    const confirmed = window.confirm(language === "ar" ? "هل أنت متأكد أنك تريد حذف هذه القصة؟ لا يمكن التراجع عن هذا الإجراء." : "Are you sure you want to delete this story? This cannot be undone.");
-    if (!confirmed) return;
-    setStoryDeleting(true);
-    try {
-      const { data, error } = await supabase.from("stories").delete().eq("id", activeStory.id).eq("user_id", piUser.id).select("id").maybeSingle();
-      if (error) throw error;
-      if (!data) throw new Error("Story was not deleted. Check the stories delete policy.");
-      const mediaPath = activeStory.media_url.split("/livora-post-media/")[1]?.split("?")[0];
-      if (mediaPath) {
-        const { error: storageError } = await supabase.storage.from("livora-post-media").remove([decodeURIComponent(mediaPath)]);
-        if (storageError) console.warn("Story row deleted, but media cleanup failed:", storageError);
-      }
-      const remaining = stories.filter((story) => story.id !== activeStory.id);
-      setStories(remaining);
-      const next = remaining.filter((story) => story.user_id === activeStory.user_id);
-      const nextStory = next[Math.min(activeStoryIndex, next.length - 1)] || null;
-      setActiveStory(nextStory);
-      showMessage(language === "ar" ? "تم حذف القصة بنجاح." : "Story deleted successfully.");
-    } catch (error) {
-      console.error("Story deletion failed:", error);
-      showMessage(language === "ar" ? "تعذر حذف القصة. تحقق من صلاحيات الحذف وحاول مرة أخرى." : "Could not delete story. Check delete permissions and try again.");
-    } finally {
-      setStoryDeleting(false);
-    }
+    const storyToDelete = activeStory;
+    const storyIndex = activeStoryIndex;
+    setDeleteConfirmation({
+      title: language === "ar" ? "حذف القصة؟" : "Delete story?",
+      description: language === "ar" ? "سيتم حذف هذه القصة نهائياً، ولن يتمكن متابعوك من مشاهدتها بعد ذلك. لا يمكن التراجع عن هذا الإجراء." : "This story will be permanently deleted and can no longer be viewed. This action cannot be undone.",
+      action: async () => {
+        setStoryDeleting(true);
+        try {
+          const { data, error } = await supabase.from("stories").delete().eq("id", storyToDelete.id).eq("user_id", piUser.id).select("id").maybeSingle();
+          if (error) throw error;
+          if (!data) throw new Error("Story was not deleted. Check the stories delete policy.");
+          const mediaPath = storyToDelete.media_url.split("/livora-post-media/")[1]?.split("?")[0];
+          if (mediaPath) {
+            const { error: storageError } = await supabase.storage.from("livora-post-media").remove([decodeURIComponent(mediaPath)]);
+            if (storageError) console.warn("Story row deleted, but media cleanup failed:", storageError);
+          }
+          const remaining = stories.filter((story) => story.id !== storyToDelete.id);
+          setStories(remaining);
+          const next = remaining.filter((story) => story.user_id === storyToDelete.user_id);
+          const nextStory = next[Math.min(storyIndex, next.length - 1)] || null;
+          setActiveStory(nextStory);
+          showMessage(language === "ar" ? "تم حذف القصة بنجاح." : "Story deleted successfully.");
+        } catch (error) {
+          console.error("Story deletion failed:", error);
+          showMessage(language === "ar" ? "تعذر حذف القصة. تحقق من صلاحيات الحذف وحاول مرة أخرى." : "Could not delete story. Check delete permissions and try again.");
+          throw error;
+        } finally {
+          setStoryDeleting(false);
+        }
+      },
+    });
   }
 
   async function toggleRepost(post: Post) {
@@ -2856,7 +2863,7 @@ export default function App() {
                         role="menuitem"
                         className="story-options-delete"
                         disabled={storyDeleting}
-                        onClick={() => { setShowStoryMenu(false); void deleteActiveStory(); }}
+                        onClick={() => { setShowStoryMenu(false); requestDeleteActiveStory(); }}
                       >
                         {storyDeleting ? <span className="story-delete-spinner"/> : <Trash2 size={17}/>}
                         <span>{language === "ar" ? "حذف القصة" : "Delete story"}</span>
