@@ -51,6 +51,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const [exportFile, setExportFile] = useState<File | null>(null);
   const [exportFileName, setExportFileName] = useState("LIVORA-video.webm");
   const [downloadProgress, setDownloadProgress] = useState<number | null>(null);
+  const [downloadRemaining, setDownloadRemaining] = useState<number | null>(null);
   const [downloadStatus, setDownloadStatus] = useState<"idle"|"uploading"|"starting"|"done"|"error">("idle");
   const [recording, setRecording] = useState(false);
   const [voiceUrl, setVoiceUrl] = useState("");
@@ -91,7 +92,8 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
     if(!exportFile||!exportUrl){notify("صدّر الفيديو أولاً، ثم حاول حفظه.");return;}
     if(downloadStatus==="uploading"||downloadStatus==="starting")return;
     if(exportFile.size>50*1024*1024){notify("حجم الفيديو أكبر من 50 ميغابايت؛ قلّل مدة الفيديو أو جودته.");return;}
-    setDownloadProgress(0);setDownloadStatus("uploading");
+    setDownloadProgress(0);setDownloadRemaining(null);setDownloadStatus("uploading");
+    const uploadStartedAt=Date.now();
     try{
       const {data:{session},error:sessionError}=await supabase.auth.getSession();
       if(sessionError||!session?.user)throw new Error("سجّل الدخول إلى LIVORA أولاً حتى نحفظ الفيديو مؤقتاً.");
@@ -107,7 +109,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
           chunkSize:6*1024*1024,
           metadata:{bucketName:"livora-post-media",objectName:filePath,contentType:(exportFile.type||"application/octet-stream").split(";")[0].trim(),cacheControl:"3600"},
           onError:error=>reject(error),
-          onProgress:(uploaded,total)=>setDownloadProgress(Math.min(99,Math.round(uploaded/total*100))),
+          onProgress:(uploaded,total)=>{const percent=Math.min(99,Math.round(uploaded/total*100));setDownloadProgress(percent);const elapsed=(Date.now()-uploadStartedAt)/1000;const rate=elapsed>1?uploaded/elapsed:0;setDownloadRemaining(rate>0?Math.ceil((total-uploaded)/rate):null);},
           onSuccess:()=>resolve()
         });
         void upload.findPreviousUploads().then(previous=>{
@@ -115,7 +117,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
           upload.start();
         }).catch(reject);
       });
-      setDownloadProgress(100);setDownloadStatus("starting");
+      setDownloadProgress(100);setDownloadRemaining(0);setDownloadStatus("starting");
       const {data}=supabase.storage.from("livora-post-media").getPublicUrl(filePath);
       const downloadUrl=`${data.publicUrl}?download=${encodeURIComponent(exportFileName)}`;
       const link=document.createElement("a");link.href=downloadUrl;link.rel="noopener";link.style.display="none";
@@ -236,6 +238,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       </section>}
     </main>
 
+    {(downloadStatus==="uploading"||downloadStatus==="starting"||downloadStatus==="done"||downloadStatus==="error")&&<div className={`ve-download-progress-panel ${downloadStatus}`} aria-live="polite"><div className="ve-download-progress-head"><span><i className="ve-export-live-dot"/>{downloadStatus==="uploading"?"جارٍ حفظ الفيديو":downloadStatus==="starting"?"اكتمل الرفع — جارٍ تجهيز التنزيل":downloadStatus==="done"?"تم حفظ الفيديو بنجاح":"تعذّر حفظ الفيديو"}</span>{downloadStatus==="uploading"&&<strong>{downloadRemaining!==null?<>متبقي تقريباً <b dir="ltr">{Math.floor(downloadRemaining/60).toString().padStart(2,"0")}:{(downloadRemaining%60).toString().padStart(2,"0")}</b></>:"حساب الوقت المتبقي..."}</strong>}{(downloadStatus==="done"||downloadStatus==="error")&&<button type="button" onClick={()=>setDownloadStatus("idle")} aria-label="إغلاق">×</button>}</div><div className="ve-export-progress-track"><span style={{width:`${downloadStatus==="done"||downloadStatus==="starting"?100:downloadProgress??0}%`}}/></div><small>{downloadStatus==="uploading"?`${downloadProgress??0}% مكتمل — رفع الفيديو إلى التخزين`:downloadStatus==="starting"?"100% — تجهيز رابط التنزيل":downloadStatus==="done"?"100% — أصبح الفيديو جاهزاً للتنزيل":"حاول الحفظ مرة أخرى."}</small></div>}
     <footer className={`ve-footer${exporting?" is-exporting":""}`}>
       {exporting&&<div className="ve-export-progress"><div className="ve-export-progress-head"><span><i className="ve-export-live-dot"/> جارٍ تصدير الفيديو</span><strong>متبقي تقريباً <b dir="ltr">{Math.floor(exportRemaining/60).toString().padStart(2,"0")}:{(exportRemaining%60).toString().padStart(2,"0")}</b></strong></div><div className="ve-export-progress-track"><span style={{width:`${exportProgress}%`}}/></div><small>{exportProgress}% مكتمل</small></div>}
       <div className="ve-download-wrap"><button className="ve-download" type="button" disabled={!exportUrl||downloadStatus==="uploading"||downloadStatus==="starting"} onClick={downloadExport}><Save size={17}/> حفظ الفيديو</button><span className={`ve-download-status ${downloadStatus}`} aria-live="polite">{downloadStatus==="uploading"?`${downloadProgress??0}%`:downloadStatus==="starting"?"...":downloadStatus==="done"?"تم":"جاهز"}</span></div>
