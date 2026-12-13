@@ -227,7 +227,9 @@ export default function App() {
   const [storyImageSaturation, setStoryImageSaturation] = useState(100);
   const [storyImageFlip, setStoryImageFlip] = useState(false);
   const [storyCropAspect, setStoryCropAspect] = useState<"free" | "1:1" | "4:5" | "9:16">("free");
-  const [storyEditorTool, setStoryEditorTool] = useState<"ratio" | "adjust" | "filter" | "text" | "audio">("ratio");
+  const [storyCropX, setStoryCropX] = useState(50);
+  const [storyCropY, setStoryCropY] = useState(50);
+  const [storyEditorTool, setStoryEditorTool] = useState<"crop" | "ratio" | "adjust" | "filter" | "text" | "audio">("crop");
   const storyIsVideo = !!storyFile && (storyFile.type.startsWith("video/") || /\.(mp4|m4v|webm|mov)$/i.test(storyFile.name));
   const groupedStories = Array.from(
     stories.reduce((groups, story) => {
@@ -1015,7 +1017,7 @@ export default function App() {
       const fileExtension = storyFile.name.split(".").pop()?.toLowerCase() || "";
       const detectedVideoType = fileExtension === "webm" ? "video/webm" : (fileExtension === "mov" ? "video/quicktime" : "video/mp4");
       let uploadFile = storyIsVideo && !storyFile.type ? new File([storyFile], storyFile.name, { type: detectedVideoType }) : storyFile;
-      if (mediaType === "image" && (storyImageFilter !== "original" || storyImageRotation !== 0 || storyImageZoom !== 1 || storyImageBrightness !== 100 || storyImageContrast !== 100 || storyImageSaturation !== 100 || storyImageFlip || storyCropAspect !== "free")) {
+      if (mediaType === "image" && (storyImageFilter !== "original" || storyImageRotation !== 0 || storyImageZoom !== 1 || storyImageBrightness !== 100 || storyImageContrast !== 100 || storyImageSaturation !== 100 || storyImageFlip || storyCropAspect !== "free" || storyCropX !== 50 || storyCropY !== 50)) {
         const bitmap = await createImageBitmap(storyFile);
         const rotated = storyImageRotation % 180 !== 0;
         const canvas = document.createElement("canvas");
@@ -1042,7 +1044,7 @@ export default function App() {
           cropCanvas.height = cropHeight;
           const cropContext = cropCanvas.getContext("2d");
           if (!cropContext) throw new Error("Crop tool is unavailable");
-          cropContext.drawImage(canvas, Math.round((canvas.width - cropWidth) / 2), Math.round((canvas.height - cropHeight) / 2), cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
+          cropContext.drawImage(canvas, Math.round((canvas.width - cropWidth) * storyCropX / 100), Math.round((canvas.height - cropHeight) * storyCropY / 100), cropWidth, cropHeight, 0, 0, cropWidth, cropHeight);
           finalCanvas = cropCanvas;
         }
         const editedBlob = await new Promise<Blob>((resolve, reject) => finalCanvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not process image")), storyFile.type, .92));
@@ -2263,9 +2265,13 @@ export default function App() {
           .story-create-pro.is-editing .story-editor-stage { flex:1 1 0; min-height:0; }
           .story-create-pro.is-editing .story-editor-canvas { flex:1 1 0; min-height:0; }
           .story-create-pro.is-editing .story-editor-controls { flex:0 0 auto; max-height:18dvh; min-height:0; overflow-y:auto; padding:7px 0 2px; }
-          .story-editor-dock { flex:0 0 auto; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:7px; padding:8px 14px 4px; background:#0b0f13; }
+          .story-editor-dock { flex:0 0 auto; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; padding:8px 14px 4px; background:#0b0f13; }
           .story-editor-dock button { min-width:0; min-height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border:1px solid rgba(255,255,255,.06); border-radius:12px; background:#252c33; color:#e8edf1; font:inherit; cursor:pointer; }
-          .story-editor-dock button span { font-size:10px; white-space:nowrap; }
+          .story-editor-dock button span { font-size:9px; white-space:nowrap; }
+          .story-position-tools { display:grid; gap:8px; }
+          .story-position-tools label { display:flex; align-items:center; gap:10px; color:#aeb8b3; font-size:11px; }
+          .story-position-tools label input { flex:1; min-width:0; accent-color:#43d99b; }
+          .story-position-tools>button { justify-self:start; border:1px solid rgba(63,220,153,.3); border-radius:9px; padding:6px 10px; background:#172b25; color:#78e8b5; font:inherit; font-size:11px; }
           .story-editor-dock button.active { border-color:rgba(63,220,153,.48); background:rgba(40,190,125,.17); color:#73eab2; }
           .story-text-tool-hint { padding:10px 12px; border:1px solid rgba(100,220,157,.16); border-radius:12px; color:#9bb4a4; font-size:11px; text-align:center; }
           .story-create-pro.is-editing .story-caption-wrap { margin:6px 16px 0; }
@@ -2772,15 +2778,16 @@ export default function App() {
               <button className="story-modal-close" type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setShowStoryCreate(false)}><X size={20}/></button>
             </div>
             {!storyFile && <div className="story-picker-grid">
-              <label className="story-picker-option"><ImagePlus size={25}/><strong>{language === "ar" ? "اختيار صورة" : "Choose photo"}</strong><small>{language === "ar" ? "JPG · PNG · WebP" : "JPG · PNG · WebP"}</small><input type="file" accept="image/*" onChange={(event) => { const file=event.target.files?.[0]; if(file){ if(!file.type.startsWith("image/")) showMessage(language==="ar"?"الملف المختار ليس صورة مدعومة.":"Please choose a supported image."); else if(file.size>10*1024*1024) showMessage(language==="ar"?"حجم الصورة يجب ألا يتجاوز 10MB.":"Photo must be 10MB or less."); else { setStoryFile(file); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); } } event.currentTarget.value=""; }}/></label>
+              <label className="story-picker-option"><ImagePlus size={25}/><strong>{language === "ar" ? "اختيار صورة" : "Choose photo"}</strong><small>{language === "ar" ? "JPG · PNG · WebP" : "JPG · PNG · WebP"}</small><input type="file" accept="image/*" onChange={(event) => { const file=event.target.files?.[0]; if(file){ if(!file.type.startsWith("image/")) showMessage(language==="ar"?"الملف المختار ليس صورة مدعومة.":"Please choose a supported image."); else if(file.size>10*1024*1024) showMessage(language==="ar"?"حجم الصورة يجب ألا يتجاوز 10MB.":"Photo must be 10MB or less."); else { setStoryFile(file); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setStoryCropX(50); setStoryCropY(50); } } event.currentTarget.value=""; }}/></label>
               <label className="story-picker-option"><Film size={25}/><strong>{language === "ar" ? "اختيار فيديو" : "Choose video"}</strong><small>{language === "ar" ? "MP4 · WebM · MOV · حتى 50MB" : "MP4 · WebM · MOV · up to 50MB"}</small><input type="file" accept="video/*,.mp4,.m4v,.webm,.mov" onChange={(event) => { const file=event.target.files?.[0]; if(file){ const ext=file.name.split(".").pop()?.toLowerCase(); if(!file.type.startsWith("video/") && !["mp4","m4v","webm","mov"].includes(ext || "")) showMessage(language==="ar"?"اختر فيديو بصيغة MP4 أو WebM أو MOV.":"Choose an MP4, WebM or MOV video."); else if(file.size>50*1024*1024) showMessage(language==="ar"?"حجم الفيديو يجب ألا يتجاوز 50MB.":"Video must be 50MB or less."); else setStoryFile(file); } event.currentTarget.value=""; }}/></label>
             </div>}
             {storyFile && <div className="story-editor-stage">
               <div className="story-editor-toolbar"><strong>{language === "ar" ? (storyIsVideo ? "معاينة الفيديو" : "تعديل الصورة") : (storyIsVideo ? "Video preview" : "Edit photo")}</strong><button type="button" onClick={() => setStoryFile(null)}>{language === "ar" ? "تغيير الملف" : "Change file"}</button></div>
               <div className="story-editor-canvas">
-                {storyIsVideo ? <video className="story-upload-preview" src={storyPreviewUrl || undefined} controls playsInline preload="metadata" onError={() => showMessage(language==="ar"?"تعذر تشغيل معاينة الفيديو. جرّب فيديو MP4 بترميز H.264.":"Video preview failed. Try an MP4 encoded with H.264.")} /> : <img className="story-upload-preview" src={storyPreviewUrl || undefined} alt="Story preview" style={{filter:`${storyImageFilter==="warm"?"sepia(.28)":storyImageFilter==="mono"?"grayscale(1)":storyImageFilter==="vivid"?"saturate(1.25)":""} brightness(${storyImageBrightness}%) contrast(${storyImageContrast}%) saturate(${storyImageSaturation}%)`,transform:`rotate(${storyImageRotation}deg) scale(${storyImageZoom}) scaleX(${storyImageFlip?-1:1})`,...(storyCropAspect!=="free"?{width:"100%",height:"100%",maxHeight:"46dvh",aspectRatio:storyCropAspect.replace(":"," / "),objectFit:"cover" as const}:{})}}/>}
+                {storyIsVideo ? <video className="story-upload-preview" src={storyPreviewUrl || undefined} controls playsInline preload="metadata" onError={() => showMessage(language==="ar"?"تعذر تشغيل معاينة الفيديو. جرّب فيديو MP4 بترميز H.264.":"Video preview failed. Try an MP4 encoded with H.264.")} /> : <img className="story-upload-preview" src={storyPreviewUrl || undefined} alt="Story preview" style={{filter:`${storyImageFilter==="warm"?"sepia(.28)":storyImageFilter==="mono"?"grayscale(1)":storyImageFilter==="vivid"?"saturate(1.25)":""} brightness(${storyImageBrightness}%) contrast(${storyImageContrast}%) saturate(${storyImageSaturation}%)`,transform:`rotate(${storyImageRotation}deg) scale(${storyImageZoom}) scaleX(${storyImageFlip?-1:1})`,...(storyCropAspect!=="free"?{width:"100%",height:"100%",maxHeight:"46dvh",aspectRatio:storyCropAspect.replace(":"," / "),objectFit:"cover" as const,objectPosition:`${storyCropX}% ${storyCropY}%`}:{})}}/>}
               </div>
               {!storyIsVideo && <div className="story-editor-controls">
+                {storyEditorTool === "crop" && <div className="story-crop-tools story-position-tools"><strong>{language==="ar"?"قص الصورة":"Crop image"}</strong><label>{language==="ar"?"تحريك أفقي":"Horizontal position"}<input type="range" min="0" max="100" value={storyCropX} onChange={e=>setStoryCropX(Number(e.target.value))}/></label><label>{language==="ar"?"تحريك عمودي":"Vertical position"}<input type="range" min="0" max="100" value={storyCropY} onChange={e=>setStoryCropY(Number(e.target.value))}/></label><button type="button" onClick={()=>{setStoryCropX(50);setStoryCropY(50);}}>{language==="ar"?"توسيط القص":"Center crop"}</button></div>}
                 {storyEditorTool === "ratio" && <div className="story-crop-tools"><strong>{language==="ar"?"نسبة الصورة":"Aspect ratio"}</strong><div className="story-crop-ratios">{(["free","1:1","4:5","9:16"] as const).map((ratio)=><button type="button" key={ratio} className={storyCropAspect===ratio?"active":""} onClick={()=>setStoryCropAspect(ratio)}>{ratio==="free"?(language==="ar"?"حر":"Free"):ratio}</button>)}</div></div>}
                 {storyEditorTool === "filter" && <div className="story-editor-filter-row"><button type="button" className={storyImageFilter==="original"?"active":""} onClick={()=>setStoryImageFilter("original")}>{language==="ar"?"أصلية":"Original"}</button><button type="button" className={storyImageFilter==="warm"?"active":""} onClick={()=>setStoryImageFilter("warm")}>{language==="ar"?"دافئة":"Warm"}</button><button type="button" className={storyImageFilter==="mono"?"active":""} onClick={()=>setStoryImageFilter("mono")}>{language==="ar"?"أبيض وأسود":"Mono"}</button><button type="button" className={storyImageFilter==="vivid"?"active":""} onClick={()=>setStoryImageFilter("vivid")}>{language==="ar"?"حيوية":"Vivid"}</button></div>}
                 {storyEditorTool === "adjust" && <><div className="story-editor-adjust"><button type="button" onClick={()=>setStoryImageRotation(v=>(v+270)%360)}><RotateCw size={17}/>{language==="ar"?"تدوير":"Rotate"}</button><button type="button" onClick={()=>setStoryImageFlip(v=>!v)}>{language==="ar"?"قلب الصورة":"Flip"}</button><label>{language==="ar"?"تكبير":"Zoom"}<input type="range" min="1" max="2" step=".05" value={storyImageZoom} onChange={e=>setStoryImageZoom(Number(e.target.value))}/></label></div><div className="story-editor-sliders"><label>{language==="ar"?"السطوع":"Brightness"}<input type="range" min="50" max="150" value={storyImageBrightness} onChange={e=>setStoryImageBrightness(Number(e.target.value))}/></label><label>{language==="ar"?"التباين":"Contrast"}<input type="range" min="50" max="150" value={storyImageContrast} onChange={e=>setStoryImageContrast(Number(e.target.value))}/></label><label>{language==="ar"?"التشبع":"Saturation"}<input type="range" min="0" max="200" value={storyImageSaturation} onChange={e=>setStoryImageSaturation(Number(e.target.value))}/></label></div></>}
@@ -2789,6 +2796,7 @@ export default function App() {
               </div>}
             </div>}
             {storyFile && <nav className="story-editor-dock" aria-label={language==="ar"?"أدوات تعديل القصة":"Story editing tools"}>
+              <button type="button" className={storyEditorTool==="crop"?"active":""} onClick={()=>setStoryEditorTool("crop")}><Crop size={22}/><span>{language==="ar"?"قص الصورة":"Crop"}</span></button>
               <button type="button" className={storyEditorTool==="ratio"?"active":""} onClick={()=>setStoryEditorTool("ratio")}><Crop size={22}/><span>{language==="ar"?"النسبة":"Ratio"}</span></button>
               <button type="button" className={storyEditorTool==="adjust"?"active":""} onClick={()=>setStoryEditorTool("adjust")}><SlidersHorizontal size={22}/><span>{language==="ar"?"تعديل":"Adjust"}</span></button>
               <button type="button" className={storyEditorTool==="filter"?"active":""} onClick={()=>setStoryEditorTool("filter")}><Sparkles size={22}/><span>{language==="ar"?"فلتر":"Filter"}</span></button>
