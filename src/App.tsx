@@ -2429,6 +2429,30 @@ export default function App() {
         .ve-clip-index{color:#62dc99;font-size:9px;font-weight:900}
         .ve-track button b{max-width:100%;font-size:10px}.ve-track button small{color:#7e9b89;font-size:9px}
         .ve-timeline-empty{min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px dashed #ffffff20;border-radius:12px;color:#829b8b;font-size:10px}
+        .ve-trim-editor{grid-column:1/-1;display:grid;gap:12px;padding:13px;border:1px solid #ffffff16;border-radius:16px;background:linear-gradient(145deg,#14291c,#0b1710)}
+        .ve-trim-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+        .ve-trim-editor-head>div{display:grid;gap:4px}
+        .ve-trim-editor-head b{display:flex;align-items:center;gap:7px;color:#e0f8e8;font-size:13px}
+        .ve-trim-editor-head small{color:#89a997;font-size:10px;line-height:1.5}
+        .ve-trim-editor-head>button{flex-shrink:0;padding:7px 10px;border:1px solid #ffffff18;border-radius:9px;background:#1b3324;color:#9fe7ba;font-size:10px}
+        .ve-trim-track-wrap{position:relative;padding:13px 3px 28px}
+        .ve-trim-track{position:relative;height:13px;border-radius:20px;background:#33443a;box-shadow:inset 0 1px 4px #0009}
+        .ve-trim-track-fill{position:absolute;top:0;bottom:0;border-radius:20px;background:linear-gradient(90deg,#2dbb7d,#5af0b0);box-shadow:0 0 12px #42dc9633}
+        .ve-trim-time{position:absolute;top:20px;color:#8da99a;font-size:10px;font-variant-numeric:tabular-nums}
+        .ve-trim-time.start{left:0}.ve-trim-time.end{right:0}
+        .ve-trim-range-stack{position:absolute;inset:0 3px 19px;pointer-events:none}
+        .ve-trim-range{position:absolute;inset:0;width:100%;height:20px;margin:0;background:transparent;appearance:none;-webkit-appearance:none;pointer-events:none;direction:ltr}
+        .ve-trim-range::-webkit-slider-runnable-track{height:13px;background:transparent}
+        .ve-trim-range::-moz-range-track{height:13px;background:transparent}
+        .ve-trim-range::-webkit-slider-thumb{width:22px;height:22px;margin-top:-4px;border:3px solid #092015;border-radius:50%;background:#57e6a4;box-shadow:0 0 0 2px #57e6a455;appearance:none;-webkit-appearance:none;pointer-events:auto}
+        .ve-trim-range::-moz-range-thumb{width:16px;height:16px;border:3px solid #092015;border-radius:50%;background:#57e6a4;box-shadow:0 0 0 2px #57e6a455;pointer-events:auto}
+        .ve-trim-range-start{z-index:3}.ve-trim-range-end{z-index:2}
+        .ve-trim-values{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+        .ve-trim-values>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 8px;padding:9px 10px;border:1px solid #ffffff12;border-radius:12px;background:#09150e}
+        .ve-trim-values small{color:#8da99a;font-size:10px}.ve-trim-values strong{grid-row:2;color:#59e4a1;font-size:17px;font-variant-numeric:tabular-nums}
+        .ve-trim-values button{grid-column:2;grid-row:1/3;max-width:110px;line-height:1.5}
+        .ve-trim-editor .ve-trim-summary{grid-column:auto;margin:0}
+        @media(max-width:380px){.ve-trim-editor{padding:10px}.ve-trim-editor-head small{max-width:205px}.ve-trim-values button{max-width:88px;font-size:9px}}
         .ve-clip-tools{margin-top:10px;gap:9px}
         .ve-trim-card{gap:9px;padding:12px;border-color:#ffffff14;border-radius:14px;background:linear-gradient(145deg,#15271c,#0e1b13)}
         .ve-trim-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
