@@ -246,6 +246,7 @@ export default function App() {
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
   const [storyPaused, setStoryPaused] = useState(false);
+  const [storyDeleting, setStoryDeleting] = useState(false);
   const storyRemainingMs = useRef(6000);
   const storyStartedAt = useRef(0);
   const storyTimerCompleted = useRef(false);
@@ -1062,6 +1063,34 @@ export default function App() {
     finally { setStoryUploading(false); }
   }
 
+  async function deleteActiveStory() {
+    if (!activeStory || !piUser || activeStory.user_id !== piUser.id || storyDeleting) return;
+    const confirmed = window.confirm(language === "ar" ? "هل أنت متأكد أنك تريد حذف هذه القصة؟ لا يمكن التراجع عن هذا الإجراء." : "Are you sure you want to delete this story? This cannot be undone.");
+    if (!confirmed) return;
+    setStoryDeleting(true);
+    try {
+      const { data, error } = await supabase.from("stories").delete().eq("id", activeStory.id).eq("user_id", piUser.id).select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error("Story was not deleted. Check the stories delete policy.");
+      const mediaPath = activeStory.media_url.split("/livora-post-media/")[1]?.split("?")[0];
+      if (mediaPath) {
+        const { error: storageError } = await supabase.storage.from("livora-post-media").remove([decodeURIComponent(mediaPath)]);
+        if (storageError) console.warn("Story row deleted, but media cleanup failed:", storageError);
+      }
+      const remaining = stories.filter((story) => story.id !== activeStory.id);
+      setStories(remaining);
+      const next = remaining.filter((story) => story.user_id === activeStory.user_id);
+      const nextStory = next[Math.min(activeStoryIndex, next.length - 1)] || null;
+      setActiveStory(nextStory);
+      showMessage(language === "ar" ? "تم حذف القصة بنجاح." : "Story deleted successfully.");
+    } catch (error) {
+      console.error("Story deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف القصة. تحقق من صلاحيات الحذف وحاول مرة أخرى." : "Could not delete story. Check delete permissions and try again.");
+    } finally {
+      setStoryDeleting(false);
+    }
+  }
+
   async function toggleRepost(post: Post) {
     if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first."); return; }
     if (typeof post.id !== "string") { showMessage(language === "ar" ? "لا يمكن إعادة نشر هذا المنشور التجريبي." : "This demo post cannot be reposted."); return; }
@@ -1787,6 +1816,9 @@ export default function App() {
         .story-viewer.is-paused .story-viewer-progress-segment i.is-current { animation-play-state:paused; }
         .story-viewer-progress-segment i.is-video { transition:width .12s linear; }
         @keyframes livoraStoryProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+        .story-viewer .story-delete-button { display:grid; place-items:center; width:36px; height:36px; margin-inline-start:auto; border:1px solid rgba(255,255,255,.22); border-radius:11px; background:rgba(15,25,19,.62); color:#ffb4a9; cursor:pointer; }
+        .story-viewer .story-delete-button:disabled { opacity:.55; cursor:wait; }
+        .story-viewer .story-delete-spinner { width:16px; height:16px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:livoraStoryProgress .8s linear infinite; }
         .story-viewer header { position:absolute; z-index:3; top:22px; left:0; right:0; display:flex; align-items:center; gap:10px; padding:14px 15px; background:linear-gradient(180deg,rgba(0,0,0,.62),transparent); }
         .story-viewer-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; overflow:hidden; border:1.5px solid #67e6a6; border-radius:50%; background:#173b29; font-weight:800; }
         .story-viewer-avatar img { width:100%; height:100%; object-fit:cover; }
@@ -2796,6 +2828,11 @@ export default function App() {
             <header>
               <div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div>
               <div className="story-viewer-identity"><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>
+              {activeStory.user_id === piUser?.id && (
+                <button type="button" className="story-delete-button" disabled={storyDeleting} onClick={() => void deleteActiveStory()} aria-label={language === "ar" ? "حذف القصة" : "Delete story"} title={language === "ar" ? "حذف القصة" : "Delete story"}>
+                  {storyDeleting ? <span className="story-delete-spinner"/> : <Trash2 size={18}/>}
+                </button>
+              )}
               <button type="button" onClick={() => setActiveStory(null)} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
             </header>
             {activeStory.media_type === "video"
