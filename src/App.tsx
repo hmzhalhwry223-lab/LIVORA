@@ -3173,7 +3173,7 @@ export default function App() {
         </div>
       )}
 
-      {showVideoEditor && <VideoEditor onClose={()=>setShowVideoEditor(false)} onUseAsStory={(file)=>{setStoryFile(file);setStoryCaption("");setShowVideoEditor(false);setShowStoryCreate(true);}} />}
+      {showVideoEditor && <VideoEditor language={language} onClose={()=>setShowVideoEditor(false)} onUseAsStory={(file)=>{setStoryFile(file);setStoryCaption("");setShowVideoEditor(false);setShowStoryCreate(true);}} />}
 
       {showStoryCreate && (
         <div className="modal-backdrop story-modal-backdrop" onClick={() => { if (!storyUploading) setShowStoryCreate(false); }}>
