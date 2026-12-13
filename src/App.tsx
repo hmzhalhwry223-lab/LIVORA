@@ -206,7 +206,15 @@ const initialPosts: Post[] = [
 ];
 
 export default function App() {
-  const [language, setLanguage] = useState<Language>("ar");
+  const [language, setLanguage] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem("livora-language") as Language | null;
+      return saved && languages.some(item => item.code === saved) ? saved : "ar";
+    } catch { return "ar"; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("livora-language", language); } catch (error) { console.warn("Could not save language preference:", error); }
+  }, [language]);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [activePage, setActivePage] = useState("home");
   const [posts, setPosts] = useState<Post[]>(initialPosts);
