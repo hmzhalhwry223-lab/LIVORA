@@ -138,14 +138,18 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       const canvasVideoTrack=canvasStream.getVideoTracks()[0];if(canvasVideoTrack)canvasVideoTrack.contentHint="motion";const stream=new MediaStream([...canvasStream.getVideoTracks(),...(mediaStream?.getAudioTracks()||[])]);
       if(!stream.getAudioTracks().length)notify("تنبيه: لم يتم العثور على مسار صوتي في الفيديو الأصلي.");
       const recorderOptions:MediaRecorderOptions={videoBitsPerSecond:2500000,audioBitsPerSecond:128000};
-      const mimeCandidates=["video/webm;codecs=vp8,opus","video/webm;codecs=vp9,opus","video/webm","video/mp4","video/mp4;codecs=avc1.42E01E,mp4a.40.2"];
       let recorder:MediaRecorder|undefined;
-      let lastRecorderError:unknown;
-      for(const mimeType of mimeCandidates){
-        if(!MediaRecorder.isTypeSupported(mimeType))continue;
-        try{recorder=new MediaRecorder(stream,{...recorderOptions,mimeType});break;}catch(error){lastRecorderError=error;}
+      let recorderErrors:string[]=[];
+      // Let Pi Browser choose its native recording format first; isTypeSupported can be unreliable on mobile browsers.
+      try{recorder=new MediaRecorder(stream,recorderOptions);}catch(error){recorderErrors.push(error instanceof Error?error.message:String(error));}
+      if(!recorder){
+        const mimeCandidates=["video/webm","video/webm;codecs=vp9","video/webm;codecs=vp8","video/mp4"];
+        for(const mimeType of mimeCandidates){
+          try{recorder=new MediaRecorder(stream,{...recorderOptions,mimeType});break;}
+          catch(error){recorderErrors.push(error instanceof Error?error.message:String(error));}
+        }
       }
-      if(!recorder){try{recorder=new MediaRecorder(stream,recorderOptions);}catch(error){throw lastRecorderError||error;}}
+      if(!recorder)throw new Error("هذا المتصفح لا يدعم تسجيل الفيديو بصيغة متوافقة. جرّب فتح LIVORA في إصدار أحدث من Pi Browser.");
       const chunks:Blob[]=[];
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       const done=new Promise<Blob>(resolve=>recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||"video/webm"})));
