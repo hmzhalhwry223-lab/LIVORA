@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  ArrowLeft, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
+  ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
   Scissors, SlidersHorizontal, Sparkles, Split, Trash2, Type, Volume2, Mic,
   MoveUp, MoveDown, Save, ImagePlus
 } from "lucide-react";
