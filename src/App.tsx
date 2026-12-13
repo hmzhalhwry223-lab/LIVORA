@@ -227,6 +227,14 @@ export default function App() {
   const [storyImageSaturation, setStoryImageSaturation] = useState(100);
   const [storyImageFlip, setStoryImageFlip] = useState(false);
   const storyIsVideo = !!storyFile && (storyFile.type.startsWith("video/") || /\.(mp4|m4v|webm|mov)$/i.test(storyFile.name));
+  const groupedStories = Array.from(
+    stories.reduce((groups, story) => {
+      const group = groups.get(story.user_id) || [];
+      group.push(story);
+      groups.set(story.user_id, group);
+      return groups;
+    }, new Map<string, LivoraStory[]>()).entries()
+  ).map(([userId, userStories]) => ({ userId, stories: userStories }));
   useEffect(() => {
     if (!storyFile) { setStoryPreviewUrl(null); return; }
     const previewUrl = URL.createObjectURL(storyFile);
@@ -237,16 +245,13 @@ export default function App() {
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
   useEffect(() => {
     if (!activeStory || activeStory.media_type === "video") return;
+    const userStories = stories.filter((story) => story.user_id === activeStory.user_id);
+    const currentIndex = userStories.findIndex((story) => story.id === activeStory.id);
     const timer = window.setTimeout(() => {
-      const currentIndex = stories.findIndex((story) => story.id === activeStory.id);
-      if (currentIndex >= 0 && currentIndex < stories.length - 1) {
-        setActiveStory(stories[currentIndex + 1]);
-      } else {
-        setActiveStory(null);
-      }
+      setActiveStory(currentIndex >= 0 && currentIndex < userStories.length - 1 ? userStories[currentIndex + 1] : null);
     }, 6000);
     return () => window.clearTimeout(timer);
-  }, [activeStory?.id, stories]);
+  }, [activeStory?.id, activeStory?.user_id, stories]);
   useEffect(() => { if (!postImage) { setPostImagePreview(null); return; } const url = URL.createObjectURL(postImage); setPostImagePreview(url); return () => URL.revokeObjectURL(url); }, [postImage]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("");
@@ -1713,6 +1718,7 @@ export default function App() {
         .story-modal-footer .primary-button:disabled { opacity:.45; cursor:not-allowed; }
         .story-viewer-backdrop { position:fixed; inset:0; z-index:4000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.94); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
         .story-viewer { position:relative; display:flex; flex-direction:column; width:min(100%,430px); height:min( min(850px, 92dvh), 850px); overflow:hidden; border:1px solid rgba(130,235,177,.18); border-radius:24px; background:#050b08; color:#f4fff7; box-shadow:0 30px 100px rgba(0,0,0,.65); }
+        .story-count { display:inline-grid; place-items:center; min-width:17px; height:17px; margin-inline-start:5px; padding:0 4px; border-radius:9px; background:rgba(84,224,151,.18); color:#8df0b9; font-size:9px; font-weight:800; vertical-align:middle; }
         .story-viewer-progress { position:absolute; z-index:3; top:12px; left:14px; right:14px; height:3px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.28); }
         .story-viewer-progress span { display:block; width:100%; height:100%; transform-origin:left; background:#fff; animation:livoraStoryProgress 6s linear forwards; }
         @keyframes livoraStoryProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
@@ -2335,12 +2341,15 @@ export default function App() {
                     <button className="story story-add" type="button" onClick={() => { if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first."); return; } setShowStoryCreate(true); }}>
                       <span className="story-ring"><span className="story-add-inner"><Plus size={24}/></span></span><small>{language === "ar" ? "أضف قصتك" : "Add story"}</small>
                     </button>
-                    {stories.map((story) => (
-                      <button className="story" key={story.id} type="button" onClick={() => setActiveStory(story)}>
-                        <span className="story-ring story-photo-ring"><span>{story.avatar_url ? <img src={story.avatar_url} alt=""/> : <b>{(story.username || "P").slice(0,1).toUpperCase()}</b>}</span></span>
-                        <small>{story.user_id === piUser?.id ? (language === "ar" ? "قصتك" : "Your story") : (story.display_name || story.username)}</small>
-                      </button>
-                    ))}
+                    {groupedStories.map((group) => {
+                      const story = group.stories[0];
+                      return (
+                        <button className="story" key={group.userId} type="button" onClick={() => setActiveStory(story)}>
+                          <span className="story-ring story-photo-ring"><span>{story.avatar_url ? <img src={story.avatar_url} alt=""/> : <b>{(story.username || "P").slice(0,1).toUpperCase()}</b>}</span></span>
+                          <small>{group.userId === piUser?.id ? (language === "ar" ? "قصتك" : "Your story") : (story.display_name || story.username)}{group.stories.length > 1 ? <span className="story-count">{group.stories.length}</span> : null}</small>
+                        </button>
+                      );
+                    })}
                     {stories.length === 0 && <div className="stories-empty">{language === "ar" ? "لا توجد قصص بعد — شارك أول لحظة!" : "No stories yet — share the first moment!"}</div>}
                   </div>
                 </section>
@@ -2636,11 +2645,11 @@ export default function App() {
               <button type="button" onClick={() => setActiveStory(null)} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
             </header>
             {activeStory.media_type === "video"
-              ? <video className="story-viewer-image" src={activeStory.media_url} autoPlay controls playsInline onEnded={() => { const i=stories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<stories.length-1 ? stories[i+1] : null); }}/>
+              ? <video className="story-viewer-image" src={activeStory.media_url} autoPlay controls playsInline onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
               : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/>}
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
-            <button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const i=stories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(stories[i-1]); else setActiveStory(null); }}/>
-            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={() => { const i=stories.findIndex((story)=>story.id===activeStory.id); if(i>=0 && i<stories.length-1) setActiveStory(stories[i+1]); else setActiveStory(null); }}/>
+            <button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); else setActiveStory(null); }}/>
+            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>=0 && i<userStories.length-1) setActiveStory(userStories[i+1]); else setActiveStory(null); }}/>
           </section>
         </div>
       )}
