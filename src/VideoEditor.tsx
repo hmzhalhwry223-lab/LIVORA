@@ -1,0 +1,113 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowLeft, ArrowRight, AudioLines, Captions, Check, ChevronDown, Copy, Crop,
+  Film, Gauge, Layers, Music2, Pause, Play, Plus, Redo2, Scissors, Settings2,
+  SlidersHorizontal, Sparkles, Split, Trash2, Type, Undo2, Volume2, X, Mic,
+  MoveUp, MoveDown, Download, Save, ImagePlus
+} from "lucide-react";
+
+type Clip = { id: string; file: File; url: string; name: string; duration: number; start: number; end: number; speed: number };
+type Tool = "audio" | "text" | "overlay" | "filter" | "adjust" | "ratio";
+type Props = { onClose: () => void; onUseAsStory?: (file: File) => void };
+
+const uid = () => Math.random().toString(36).slice(2, 10);
+const tools: { id: Tool; label: string; icon: typeof Music2 }[] = [
+  { id: "audio", label: "مقطع صوتي", icon: Music2 }, { id: "text", label: "نصوص", icon: Type },
+  { id: "overlay", label: "تراكب", icon: Layers }, { id: "filter", label: "فلترة", icon: Sparkles },
+  { id: "adjust", label: "تعديل", icon: SlidersHorizontal }, { id: "ratio", label: "النسبة", icon: Crop }
+];
+
+export default function VideoEditor({ onClose, onUseAsStory }: Props) {
+  const [clips, setClips] = useState<Clip[]>([]);
+  const [selected, setSelected] = useState("");
+  const [tool, setTool] = useState<Tool>("audio");
+  const [playing, setPlaying] = useState(false);
+  const [text, setText] = useState("");
+  const [fontSize, setFontSize] = useState(34);
+  const [textColor, setTextColor] = useState("#ffffff");
+  const [textBg, setTextBg] = useState(false);
+  const [filter, setFilter] = useState("none");
+  const [filterStrength, setFilterStrength] = useState(70);
+  const [brightness, setBrightness] = useState(100);
+  const [contrast, setContrast] = useState(100);
+  const [saturation, setSaturation] = useState(100);
+  const [ratio, setRatio] = useState("9:16");
+  const [background, setBackground] = useState("blur");
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [audioUrl, setAudioUrl] = useState("");
+  const [audioVolume, setAudioVolume] = useState(80);
+  const [videoMuted, setVideoMuted] = useState(false);
+  const [fadeIn, setFadeIn] = useState(0);
+  const [fadeOut, setFadeOut] = useState(0);
+  const [overlayFile, setOverlayFile] = useState<File | null>(null);
+  const [overlayUrl, setOverlayUrl] = useState("");
+  const [overlayOpacity, setOverlayOpacity] = useState(75);
+  const [speed, setSpeed] = useState(1);
+  const [exporting, setExporting] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [voiceUrl, setVoiceUrl] = useState("");
+  const [toast, setToast] = useState("");
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const voiceRecorder = useRef<MediaRecorder | null>(null);
+  const voiceChunks = useRef<Blob[]>([]);
+  const selectedClip = clips.find(c => c.id === selected) || clips[0];
+  const totalDuration = useMemo(() => clips.reduce((n,c) => n + Math.max(0,c.end-c.start)/c.speed,0),[clips]);
+
+  useEffect(() => () => { clips.forEach(c=>URL.revokeObjectURL(c.url)); if(audioUrl)URL.revokeObjectURL(audioUrl); if(overlayUrl)URL.revokeObjectURL(overlayUrl); if(voiceUrl)URL.revokeObjectURL(voiceUrl); },[]);
+  useEffect(() => { if(audioRef.current) audioRef.current.volume=audioVolume/100; },[audioVolume,audioUrl]);
+  useEffect(() => { if(videoRef.current) videoRef.current.playbackRate=selectedClip?.speed || 1; },[selectedClip?.id,selectedClip?.speed]);
+  const notify=(message:string)=>{setToast(message);window.setTimeout(()=>setToast(""),2600);};
+  const addFiles=(files:FileList|null)=>{
+    if(!files)return;
+    const incoming=Array.from(files).filter(f=>f.type.startsWith("video/")||f.type.startsWith("image/"));
+    const next=incoming.map(file=>({id:uid(),file,url:URL.createObjectURL(file),name:file.name,duration:0,start:0,end:0,speed:1}));
+    setClips(old=>[...old,...next]); if(!selected&&next[0])setSelected(next[0].id);
+  };
+  const updateClip=(id:string,patch:Partial<Clip>)=>setClips(old=>old.map(c=>c.id===id?{...c,...patch}:c));
+  const removeClip=(id:string)=>{setClips(old=>{const item=old.find(c=>c.id===id);if(item)URL.revokeObjectURL(item.url);const rest=old.filter(c=>c.id!==id);if(selected===id)setSelected(rest[0]?.id||"");return rest;});};
+  const moveClip=(id:string,delta:number)=>setClips(old=>{const i=old.findIndex(c=>c.id===id),j=i+delta;if(i<0||j<0||j>=old.length)return old;const a=[...old];[a[i],a[j]]=[a[j],a[i]];return a;});
+  const splitClip=()=>{if(!selectedClip||!selectedClip.duration){notify("انتظر تحميل مدة المقطع أولاً");return;}const mid=(selectedClip.start+selectedClip.end)/2;updateClip(selectedClip.id,{end:mid});const clone={...selectedClip,id:uid(),start:mid};setClips(old=>{const i=old.findIndex(c=>c.id===selected);const a=[...old];a.splice(i+1,0,clone);return a;});};
+  const duplicateClip=()=>{if(!selectedClip)return;const clone={...selectedClip,id:uid()};setClips(old=>{const i=old.findIndex(c=>c.id===selected);const a=[...old];a.splice(i+1,0,clone);return a;});setSelected(clone.id);};
+  const startVoice=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);voiceChunks.current=[];recorder.ondataavailable=e=>{if(e.data.size)voiceChunks.current.push(e.data);};recorder.onstop=()=>{const blob=new Blob(voiceChunks.current,{type:recorder.mimeType||"audio/webm"});setVoiceUrl(URL.createObjectURL(blob));stream.getTracks().forEach(t=>t.stop());setRecording(false);};voiceRecorder.current=recorder;recorder.start();setRecording(true);}catch{notify("تعذر الوصول إلى الميكروفون. تحقق من الإذن.");}};
+  const stopVoice=()=>voiceRecorder.current?.stop();
+  const saveProject=()=>{try{localStorage.setItem("livora-video-project",JSON.stringify({name:"مشروع LIVORA",clipNames:clips.map(c=>c.name),text,ratio,filter,brightness,contrast,saturation}));notify("تم حفظ إعدادات المشروع على هذا الجهاز");}catch{notify("تعذر حفظ المشروع");}};
+  const exportPreview=async()=>{
+    if(!selectedClip||!videoRef.current){notify("أضف مقطع فيديو أولاً");return;}
+    if(!selectedClip.file.type.startsWith("video/")){notify("التصدير التجريبي يحتاج مقطع فيديو");return;}
+    const video=videoRef.current;
+    if(!("captureStream" in HTMLCanvasElement.prototype)||typeof MediaRecorder==="undefined"){notify("التصدير غير مدعوم في هذا المتصفح");return;}
+    setExporting(true);
+    try{
+      const canvas=document.createElement("canvas");canvas.width=720;canvas.height=ratio==="16:9"?405:1280;
+      const ctx=canvas.getContext("2d");if(!ctx)throw new Error("canvas");
+      const stream=canvas.captureStream(30);const recorder=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported("video/webm;codecs=vp9")?"video/webm;codecs=vp9":"video/webm"});const chunks:Blob[]=[];
+      recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      const done=new Promise<Blob>(resolve=>recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||"video/webm"})));
+      const draw=()=>{if(video.ended||video.paused)return;ctx.fillStyle="#050708";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.filter=`brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.filter="none";if(text){ctx.font=`bold ${fontSize}px sans-serif`;ctx.textAlign="center";ctx.fillStyle=textColor;if(textBg){ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(40,canvas.height*.78,canvas.width-80,70);ctx.fillStyle=textColor;}ctx.fillText(text,canvas.width/2,canvas.height*.83,canvas.width-90);}requestAnimationFrame(draw);};
+      video.currentTime=selectedClip.start;await new Promise<void>(resolve=>{video.onseeked=()=>resolve();});recorder.start();await video.play();draw();await new Promise<void>(resolve=>{video.onended=()=>resolve();});recorder.stop();const blob=await done;const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="LIVORA-video.webm";a.click();window.setTimeout(()=>URL.revokeObjectURL(url),5000);notify("تم تنزيل معاينة الفيديو. التصدير الحالي للمقطع المحدد فقط.");video.pause();setPlaying(false);
+    }catch{notify("تعذر تصدير المعاينة على هذا الجهاز");}finally{setExporting(false);}
+  };
+  const filterCss=filter==="mono"?"grayscale(1)":filter==="warm"?"sepia(.45)":filter==="vivid"?"saturate(1.5)":filter==="cinema"?"contrast(1.18) saturate(.85)":"none";
+  return <div className="ve-shell" dir="rtl">
+    <header className="ve-header"><button onClick={onClose}><ArrowRight size={21}/></button><div><b>محرر فيديو LIVORA</b><small>استوديو صناعة الفيديو</small></div><button onClick={saveProject} title="حفظ المشروع"><Save size={19}/></button></header>
+    <div className="ve-preview-wrap"><div className="ve-preview" style={{aspectRatio:ratio==="9:16"?"9 / 16":ratio==="1:1"?"1 / 1":ratio==="4:5"?"4 / 5":"16 / 9"}}>
+      {selectedClip?.file.type.startsWith("video/")?<video ref={videoRef} src={selectedClip.url} muted={videoMuted} playsInline controls={false} onLoadedMetadata={e=>{const d=e.currentTarget.duration;updateClip(selectedClip.id,{duration:d,end:selectedClip.end||d});}} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} style={{filter:`${filterCss} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`}}/>:selectedClip?<img src={selectedClip.url} alt="" />:<div className="ve-empty"><Film size={42}/><b>ابدأ مشروعك</b><span>أضف فيديو أو صوراً من جهازك</span><label className="ve-add-main"><Plus/> إضافة مقاطع<input type="file" accept="video/*,image/*" multiple onChange={e=>addFiles(e.target.files)}/></label></div>}
+      {text&&<div className="ve-text-overlay" style={{color:textColor,fontSize:fontSize,background:textBg?"rgba(0,0,0,.55)":"transparent"}}>{text}</div>}
+      {overlayUrl&&<img className="ve-overlay-image" src={overlayUrl} style={{opacity:overlayOpacity/100}} alt=""/>}
+    </div></div>
+    <div className="ve-transport"><button onClick={()=>{if(videoRef.current){if(playing)videoRef.current.pause();else void videoRef.current.play();}}}>{playing?<Pause/>:<Play/>}</button><span>{selectedClip?selectedClip.name:"لا يوجد مقطع محدد"}</span><span>{totalDuration.toFixed(1)} ث</span><button onClick={splitClip}><Split/></button><button onClick={duplicateClip}><Copy/></button><button onClick={()=>selectedClip&&removeClip(selectedClip.id)}><Trash2/></button></div>
+    <section className="ve-timeline"><div className="ve-timeline-head"><b>الخط الزمني</b><label><Plus size={17}/> إضافة<input type="file" accept="video/*,image/*" multiple onChange={e=>addFiles(e.target.files)}/></label></div><div className="ve-track">{clips.map((clip,i)=><button key={clip.id} className={selected===clip.id?"selected":""} onClick={()=>setSelected(clip.id)}><span>{i+1}</span><b>{clip.name}</b><small>{clip.duration?clip.duration.toFixed(1)+"ث":"تحميل..."}</small></button>)}</div>{selectedClip&&<div className="ve-clip-tools"><label>بداية القص<input type="range" min="0" max={Math.max(1,selectedClip.duration)} step=".1" value={Math.min(selectedClip.start,Math.max(0,selectedClip.duration-.1))} onChange={e=>updateClip(selectedClip.id,{start:Number(e.target.value)})}/></label><label>نهاية القص<input type="range" min={Math.min(selectedClip.start+.1,selectedClip.duration)} max={Math.max(selectedClip.duration,.1)} step=".1" value={selectedClip.end||selectedClip.duration} onChange={e=>updateClip(selectedClip.id,{end:Number(e.target.value)})}/></label><div><button onClick={()=>moveClip(selectedClip.id,-1)}><MoveUp/> للأعلى</button><button onClick={()=>moveClip(selectedClip.id,1)}><MoveDown/> للأسفل</button><button onClick={splitClip}><Scissors/> تقسيم</button><button onClick={duplicateClip}><Copy/> تكرار</button></div></div>}</section>
+    <nav className="ve-tool-dock">{tools.map(item=>{const Icon=item.icon;return <button key={item.id} className={tool===item.id?"active":""} onClick={()=>setTool(item.id)}><Icon/><span>{item.label}</span></button>;})}</nav>
+    <section className="ve-panel">
+      {tool==="audio"&&<><h3><Music2/> الصوت والموسيقى</h3><div className="ve-actions"><label>إضافة ملف صوتي<input type="file" accept="audio/*" onChange={e=>{const f=e.target.files?.[0];if(f){setAudioFile(f);setAudioUrl(URL.createObjectURL(f));}}}/></label><button onClick={recording?stopVoice:startVoice}><Mic/>{recording?"إيقاف التسجيل":"تسجيل تعليق صوتي"}</button><button onClick={()=>setVideoMuted(v=>!v)}><Volume2/>{videoMuted?"تشغيل صوت الفيديو":"كتم صوت الفيديو"}</button></div>{audioUrl&&<audio ref={audioRef} src={audioUrl} controls/>}{voiceUrl&&<audio src={voiceUrl} controls/>}<label>مستوى الصوت<input type="range" min="0" max="100" value={audioVolume} onChange={e=>setAudioVolume(Number(e.target.value))}/></label><label>تلاشي الدخول<input type="range" min="0" max="10" value={fadeIn} onChange={e=>setFadeIn(Number(e.target.value))}/></label><label>تلاشي الخروج<input type="range" min="0" max="10" value={fadeOut} onChange={e=>setFadeOut(Number(e.target.value))}/></label><small>المكتبة المقترحة ومزامنة الإيقاع ستحتاج ربط مصدر موسيقى مرخّص.</small></>}
+      {tool==="text"&&<><h3><Type/> النصوص والترجمة</h3><input value={text} onChange={e=>setText(e.target.value)} placeholder="اكتب النص هنا"/><label>حجم الخط<input type="range" min="18" max="64" value={fontSize} onChange={e=>setFontSize(Number(e.target.value))}/></label><div className="ve-actions">{["#ffffff","#44dfa0","#ffd166","#ff6b6b","#69b7ff"].map(c=><button key={c} style={{background:c,color:"#111"}} onClick={()=>setTextColor(c)}>{c}</button>)}<button onClick={()=>setTextBg(v=>!v)}>خلفية النص</button></div><button onClick={()=>notify("الترجمة التلقائية تحتاج خدمة تحويل كلام إلى نص.")}><Captions/> ترجمة تلقائية</button><small>الخط واللون والحجم والخلفية تعمل في المعاينة والتصدير التجريبي؛ الحركات والقوالب المتقدمة مرحلة لاحقة.</small></>}
+      {tool==="overlay"&&<><h3><Layers/> التراكب</h3><label><ImagePlus/> إضافة صورة فوق الفيديو<input type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f){setOverlayFile(f);setOverlayUrl(URL.createObjectURL(f));}}}/></label><label>الشفافية<input type="range" min="0" max="100" value={overlayOpacity} onChange={e=>setOverlayOpacity(Number(e.target.value))}/></label><small>تحريك وتدوير التراكب وأنماط الدمج وإزالة الخلفية والأقنعة تحتاج طبقة تركيب متقدمة.</small></>}
+      {tool==="filter"&&<><h3><Sparkles/> الفلاتر</h3><div className="ve-actions">{[{id:"none",name:"أصلي"},{id:"warm",name:"دافئ"},{id:"mono",name:"أبيض وأسود"},{id:"vivid",name:"حيوي"},{id:"cinema",name:"سينمائي"}].map(f=><button className={filter===f.id?"active":""} key={f.id} onClick={()=>setFilter(f.id)}>{f.name}</button>)}</div><label>شدة الفلتر<input type="range" min="0" max="100" value={filterStrength} onChange={e=>setFilterStrength(Number(e.target.value))}/></label><small>المعاينة المباشرة متاحة؛ تطبيق الفلتر على كل المقاطع أثناء التصدير قيد التطوير.</small></>}
+      {tool==="adjust"&&<><h3><SlidersHorizontal/> ضبط الصورة</h3>{[["السطوع",brightness,setBrightness],["التباين",contrast,setContrast],["التشبع",saturation,setSaturation]].map(([label,value,setter]:any)=><label key={label}>{label}<input type="range" min="0" max="200" value={value} onChange={e=>setter(Number(e.target.value))}/></label>)}<button onClick={()=>{setBrightness(100);setContrast(100);setSaturation(100);setFilter("none");}}>إعادة ضبط</button><small>التعريض والحرارة والحدة والظلال والإضاءات والحبيبات ستضاف في مرحلة ضبط متقدمة.</small></>}
+      {tool==="ratio"&&<><h3><Crop/> أبعاد الفيديو والخلفية</h3><div className="ve-actions">{["9:16","1:1","4:5","16:9"].map(r=><button key={r} className={ratio===r?"active":""} onClick={()=>setRatio(r)}>{r}</button>)}</div><div className="ve-actions">{["blur","black","white"].map(v=><button key={v} className={background===v?"active":""} onClick={()=>setBackground(v)}>{v==="blur"?"تمويه":v==="black"?"أسود":"أبيض"}</button>)}</div><small>التكبير والتحريك داخل الإطار متاحان ضمن إعدادات المقطع لاحقاً.</small></>}
+    </section>
+    <footer className="ve-footer"><button className="ve-save" onClick={saveProject}><Save/> حفظ المشروع</button><button className="ve-next" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?"جارٍ التصدير...":"التالي — تصدير"}<ArrowLeft/></button>{onUseAsStory&&<button className="ve-story" disabled={!clips.length} onClick={()=>notify("صدّر الفيديو أولاً ثم اختره من القصص.")}>استخدام كقصة</button>}</footer>
+    {toast&&<div className="ve-toast">{toast}</div>}
+  </div>;
+}
