@@ -2429,6 +2429,23 @@ export default function App() {
         .ve-clip-index{color:#62dc99;font-size:9px;font-weight:900}
         .ve-track button b{max-width:100%;font-size:10px}.ve-track button small{color:#7e9b89;font-size:9px}
         .ve-timeline-empty{min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px dashed #ffffff20;border-radius:12px;color:#829b8b;font-size:10px}
+        .ve-tool-dock{grid-template-columns:repeat(7,minmax(0,1fr))}
+        .ve-tool-page{position:fixed!important;inset:0!important;z-index:1200!important;width:100%!important;height:100dvh!important;max-height:none!important;min-height:0!important;margin:0!important;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 20px)!important;border:0!important;border-radius:0!important;overflow-y:auto!important;overscroll-behavior:contain;background:linear-gradient(160deg,#102218 0%,#07110b 58%,#050a07 100%)!important;display:flex;flex-direction:column;gap:16px}
+        .ve-tool-page-header{display:flex;align-items:center;gap:13px;min-height:56px;padding-bottom:13px;border-bottom:1px solid #ffffff14}
+        .ve-tool-page-header>button{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #ffffff19;border-radius:13px;background:#193324;color:#8deab4}
+        .ve-tool-page-header>div{display:grid;gap:3px;flex:1}
+        .ve-tool-page-header>div b{font-size:16px;color:#edfff3}
+        .ve-tool-page-header>div small{font-size:10px;color:#86a995}
+        .ve-page-mark{width:40px;height:40px;display:grid;place-items:center;border:1px solid #4cda9a44;border-radius:13px;background:#173b28;color:#72e9a8}
+        .ve-tool-page>h3{font-size:16px;margin:2px 0 4px}
+        .ve-tool-page>label{padding:13px;border:1px solid #ffffff16;border-radius:13px;background:#0c1b12}
+        .ve-tool-page .ve-actions{gap:9px}
+        .ve-tool-page .ve-actions button,.ve-tool-page>button{min-height:42px;padding:10px 13px;font-size:12px}
+        .ve-timeline-page{position:fixed!important;inset:0!important;z-index:1201!important;width:100%!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px calc(env(safe-area-inset-bottom,0px) + 20px)!important;overflow-y:auto!important;overscroll-behavior:contain;background:linear-gradient(160deg,#102218 0%,#07110b 58%,#050a07 100%)!important;border:0!important;display:flex;flex-direction:column;gap:14px}
+        .ve-timeline-page .ve-section-heading{margin-top:4px}
+        .ve-timeline-page .ve-clip-tools{margin-top:8px}
+        .ve-timeline-page .ve-trim-editor{width:100%}
+        @media(max-width:380px){.ve-tool-dock{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding-inline:6px}.ve-tool-dock button span:last-child{font-size:8px}.ve-tool-dock button{min-height:56px}}
         .ve-trim-editor{grid-column:1/-1;display:grid;gap:12px;padding:13px;border:1px solid #ffffff16;border-radius:16px;background:linear-gradient(145deg,#14291c,#0b1710)}
         .ve-trim-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
         .ve-trim-editor-head>div{display:grid;gap:4px}
