@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
+import VideoEditor from "./VideoEditor";
 import {
   ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw,
   Menu, MessageCircle, Plus, Search, Send, Repeat2,
@@ -216,6 +217,7 @@ export default function App() {
   const [showCreate, setShowCreate] = useState(false);
   const [stories, setStories] = useState<LivoraStory[]>([]);
   const [showStoryCreate, setShowStoryCreate] = useState(false);
+  const [showVideoEditor, setShowVideoEditor] = useState(false);
   const [storyFile, setStoryFile] = useState<File | null>(null);
   const [storyCaption, setStoryCaption] = useState("");
   const [storyPreviewUrl, setStoryPreviewUrl] = useState<string | null>(null);
@@ -2362,6 +2364,25 @@ export default function App() {
           .story-text-cinema { text-shadow:0 3px 9px #000; letter-spacing:.08em; }
           .story-text-border { -webkit-text-stroke:1px #111; text-shadow:0 2px 6px #000; }
         }
+
+        .video-editor-launch { margin-top:8px; border:1px solid rgba(63,220,153,.18)!important; }
+        .story-advanced-editor { width:100%; display:flex; align-items:center; justify-content:center; gap:10px; margin-top:14px; padding:14px; border:1px solid rgba(63,220,153,.28); border-radius:14px; background:rgba(39,190,125,.1); color:#7ce8b5; font:inherit; font-weight:800; }
+        .ve-shell { position:fixed; inset:0; z-index:7000; display:flex; flex-direction:column; overflow:hidden; background:#080d10; color:#eef8f2; direction:rtl; font-family:inherit; }
+        .ve-header { flex:0 0 54px; display:flex; align-items:center; justify-content:space-between; padding:5px 14px; border-bottom:1px solid rgba(255,255,255,.07); background:#0b1114; }
+        .ve-header>div { display:grid; gap:2px; text-align:right; }.ve-header small { color:#81938a; font-size:10px; }.ve-header button,.ve-transport button { display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:10px; background:#202a2e; color:#e8f5ee; }
+        .ve-preview-wrap { flex:1 1 auto; min-height:100px; display:flex; align-items:center; justify-content:center; padding:8px 14px; overflow:hidden; }
+        .ve-preview { position:relative; width:auto; height:100%; max-width:100%; max-height:100%; min-width:110px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:8px; }
+        .ve-preview video,.ve-preview>img:first-child { width:100%; height:100%; object-fit:contain; }.ve-empty { display:flex; flex-direction:column; align-items:center; gap:9px; color:#8da398; text-align:center; padding:18px; }.ve-empty b { color:#effff5; font-size:18px; }.ve-empty span { font-size:11px; }
+        .ve-add-main,.ve-timeline-head label,.ve-actions label,.ve-panel>label { position:relative; display:inline-flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid rgba(70,220,153,.25); border-radius:10px; background:#142820; color:#7ce8b5; font-size:11px; }
+        .ve-add-main input,.ve-timeline-head input,.ve-actions input[type=file],.ve-panel input[type=file] { position:absolute; inset:0; width:100%; height:100%; opacity:0; }
+        .ve-text-overlay { position:absolute; top:78%; left:5%; right:5%; padding:6px; text-align:center; font-weight:900; text-shadow:0 2px 6px #000; pointer-events:none; }
+        .ve-overlay-image { position:absolute; width:35%; height:auto; top:10%; left:10%; object-fit:contain; }
+        .ve-transport { flex:0 0 43px; display:flex; align-items:center; gap:7px; padding:3px 12px; background:#0c1316; }.ve-transport span:first-of-type { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#9daf a5; font-size:10px; }.ve-transport span:last-of-type { color:#62dca5; font-size:10px; }
+        .ve-timeline { flex:0 0 auto; max-height:25dvh; padding:9px 12px; border-top:1px solid rgba(255,255,255,.07); background:#10181b; overflow-y:auto; }.ve-timeline-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:12px; }.ve-track { display:flex; gap:7px; overflow-x:auto; padding:3px 0 8px; }.ve-track button { min-width:112px; max-width:145px; display:grid; gap:4px; padding:8px; border:1px solid #293438; border-radius:9px; background:#202a2e; color:#c9d5cf; text-align:right; }.ve-track button.selected { border-color:#43d99b; background:#153328; }.ve-track button b { max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }.ve-track button small,.ve-track button span { color:#83a092; font-size:9px; }.ve-clip-tools { display:grid; grid-template-columns:1fr 1fr; gap:7px; }.ve-clip-tools label,.ve-panel>label { display:grid; gap:5px; color:#a9b9b0; font-size:10px; }.ve-clip-tools input,.ve-panel input[type=range] { width:100%; accent-color:#45d99d; }.ve-clip-tools>div { grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; }.ve-clip-tools button,.ve-panel button { display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:8px 10px; border:1px solid #29383a; border-radius:9px; background:#202a2e; color:#d9e8df; font:inherit; font-size:10px; }
+        .ve-tool-dock { flex:0 0 65px; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:6px 10px; background:#080d10; }.ve-tool-dock button { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; border:1px solid transparent; border-radius:10px; background:#202a2e; color:#dce7e1; }.ve-tool-dock button svg { width:20px; height:20px; }.ve-tool-dock button span { font-size:9px; white-space:nowrap; }.ve-tool-dock button.active { border-color:#3cce91; background:#143126; color:#6de5ac; }
+        .ve-panel { flex:0 0 auto; max-height:21dvh; overflow-y:auto; padding:8px 13px; background:#10181b; border-top:1px solid rgba(255,255,255,.05); display:flex; flex-direction:column; gap:8px; }.ve-panel h3 { display:flex; align-items:center; gap:7px; margin:0; font-size:12px; }.ve-panel input:not([type=range]):not([type=file]) { width:100%; padding:9px; border:1px solid #2b3c39; border-radius:9px; background:#0a1211; color:#effff5; }.ve-panel small { color:#84988e; font-size:9px; line-height:1.5; }.ve-panel audio { width:100%; height:32px; }.ve-actions { display:flex; flex-wrap:wrap; gap:6px; }.ve-actions button.active { border-color:#4bdb9e; color:#76eab5; background:#153529; }.ve-panel>label { width:100%; }.ve-panel>label input[type=file] { cursor:pointer; }
+        .ve-footer { flex:0 0 auto; display:flex; gap:8px; padding:7px 12px calc(8px + env(safe-area-inset-bottom)); background:#0b1114; border-top:1px solid rgba(255,255,255,.06); }.ve-footer button { display:flex; align-items:center; justify-content:center; gap:7px; min-height:42px; border:0; border-radius:12px; font:inherit; font-weight:800; }.ve-save { padding:0 12px; background:#202a2e; color:#d8e5de; }.ve-next { flex:1; background:linear-gradient(120deg,#36d99a,#12a978); color:#032116; }.ve-story { background:#1c2927; color:#6ee5ac; padding:0 10px; font-size:10px; }.ve-toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%); z-index:2; padding:10px 14px; border-radius:12px; background:#183c2d; color:#e8fff2; font-size:11px; box-shadow:0 5px 25px #0008; }
+        @media(max-width:600px){.ve-transport span:first-of-type{max-width:35vw}.ve-timeline{max-height:24dvh}.ve-panel{max-height:20dvh}.ve-preview-wrap{padding:5px 12px}.ve-tool-dock{flex-basis:64px}.ve-footer .ve-story{display:none}}
       `}
 </style>
 
@@ -2497,6 +2518,7 @@ export default function App() {
             <Plus size={20} />
             {t[5]}
           </button>
+          <button className="nav-item video-editor-launch" onClick={() => setShowVideoEditor(true)} type="button"><Film size={20}/><span>{language==="ar"?"إنشاء فيديو":"Create video"}</span></button>
 
           <div className="sidebar-bottom"><ShieldCheck size={17} /><span>LIVORA COMMUNITY</span></div>
         </aside>
@@ -2855,6 +2877,8 @@ export default function App() {
         </div>
       )}
 
+      {showVideoEditor && <VideoEditor onClose={()=>setShowVideoEditor(false)} />}
+
       {showStoryCreate && (
         <div className="modal-backdrop story-modal-backdrop" onClick={() => { if (!storyUploading) setShowStoryCreate(false); }}>
           <section className={`story-create-modal story-create-pro ${storyFile ? "is-editing" : ""}`} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="story-create-title">
@@ -2866,6 +2890,7 @@ export default function App() {
               <label className="story-picker-option"><ImagePlus size={25}/><strong>{language === "ar" ? "اختيار صورة" : "Choose photo"}</strong><small>{language === "ar" ? "JPG · PNG · WebP" : "JPG · PNG · WebP"}</small><input type="file" accept="image/*" onChange={(event) => { const file=event.target.files?.[0]; if(file){ if(!file.type.startsWith("image/")) showMessage(language==="ar"?"الملف المختار ليس صورة مدعومة.":"Please choose a supported image."); else if(file.size>10*1024*1024) showMessage(language==="ar"?"حجم الصورة يجب ألا يتجاوز 10MB.":"Photo must be 10MB or less."); else { setStoryFile(file); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setStoryCropX(50); setStoryCropY(50); setStoryCropBox({x:8,y:8,w:84,h:84}); setStoryOverlayText(""); setStoryTextColor("#ffffff"); setStoryTextSize(6.5); setStoryTextY(76); setStoryOverlayFrame("none"); setStoryReviewStep(false); } } event.currentTarget.value=""; }}/></label>
               <label className="story-picker-option"><Film size={25}/><strong>{language === "ar" ? "اختيار فيديو" : "Choose video"}</strong><small>{language === "ar" ? "MP4 · WebM · MOV · حتى 50MB" : "MP4 · WebM · MOV · up to 50MB"}</small><input type="file" accept="video/*,.mp4,.m4v,.webm,.mov" onChange={(event) => { const file=event.target.files?.[0]; if(file){ const ext=file.name.split(".").pop()?.toLowerCase(); if(!file.type.startsWith("video/") && !["mp4","m4v","webm","mov"].includes(ext || "")) showMessage(language==="ar"?"اختر فيديو بصيغة MP4 أو WebM أو MOV.":"Choose an MP4, WebM or MOV video."); else if(file.size>50*1024*1024) showMessage(language==="ar"?"حجم الفيديو يجب ألا يتجاوز 50MB.":"Video must be 50MB or less."); else setStoryFile(file); } event.currentTarget.value=""; }}/></label>
             </div>}
+            {!storyFile && <button type="button" className="story-advanced-editor" onClick={()=>{setShowStoryCreate(false);setShowVideoEditor(true);}}><Film size={19}/>{language==="ar"?"فتح محرر الفيديو المتقدم":"Open advanced video editor"}<ArrowRight size={16}/></button>}
             {storyFile && <div className="story-editor-stage">
               <div className="story-editor-toolbar"><strong>{language === "ar" ? (storyIsVideo ? "معاينة الفيديو" : "تعديل الصورة") : (storyIsVideo ? "Video preview" : "Edit photo")}</strong><button type="button" onClick={() => setStoryFile(null)}>{language === "ar" ? "تغيير الملف" : "Change file"}</button></div>
               <div className="story-editor-canvas" onPointerDown={event=>{if(storyEditorTool!=="ratio")return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox({x,y,w:Math.max(8,100-x),h:Math.max(8,100-y)});setStoryCropDragging(true);}} onPointerMove={event=>{if(!storyCropDragging)return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox(b=>({...b,w:Math.max(8,x-b.x),h:Math.max(8,y-b.y)}));}} onPointerUp={()=>setStoryCropDragging(false)} onPointerCancel={()=>setStoryCropDragging(false)}>
