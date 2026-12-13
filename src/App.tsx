@@ -1122,10 +1122,21 @@ export default function App() {
         setStoryUploadProgress(95);
         audioUrl = supabase.storage.from("livora-post-media").getPublicUrl(audioPath).data.publicUrl;
       }
+      setStoryUploadProgress(97);
       const now = new Date();
       const expires = new Date(now.getTime() + 86400000);
-      const { error } = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, audio_url: audioUrl, mute_original_audio: storyMuteOriginalAudio, media_type: mediaType, caption: storyCaption.trim() || null, expires_at: expires.toISOString() });
-      if (error) throw error;
+      const insertController = new AbortController();
+      const insertTimeout = window.setTimeout(() => insertController.abort(), 25000);
+      let insertError: Error | null = null;
+      try {
+        const result = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, audio_url: audioUrl, mute_original_audio: storyMuteOriginalAudio, media_type: mediaType, caption: storyCaption.trim() || null, expires_at: expires.toISOString() }).abortSignal(insertController.signal);
+        if (result.error) insertError = new Error(result.error.message + (result.error.details ? " — " + result.error.details : ""));
+      } catch (error) {
+        insertError = error instanceof Error ? error : new Error("Story record request failed");
+      } finally {
+        window.clearTimeout(insertTimeout);
+      }
+      if (insertError) throw insertError;
       setStoryUploadProgress(100);
       setStoryFile(null); setStoryAudioFile(null); setStoryMuteOriginalAudio(false); setStoryCaption(""); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setShowStoryCreate(false);
       showMessage(language === "ar" ? "تم نشر قصتك لمدة 24 ساعة." : "Your story is live for 24 hours.");
