@@ -249,6 +249,8 @@ export default function App() {
   const storyRemainingMs = useRef(6000);
   const storyStartedAt = useRef(0);
   const storyTimerCompleted = useRef(false);
+  const storyHoldTimer = useRef<number | null>(null);
+  const storyHoldTriggered = useRef(false);
   useEffect(() => {
     storyRemainingMs.current = 6000;
     storyStartedAt.current = 0;
@@ -2706,19 +2708,47 @@ export default function App() {
             dir={rtl ? "rtl" : "ltr"}
             onClick={(event) => event.stopPropagation()}
             onPointerDown={(event) => {
-              if ((event.target as HTMLElement).closest("button, input, textarea")) return;
-              setStoryPaused(true);
-              const video = event.currentTarget.querySelector("video");
-              if (video && !video.paused) video.pause();
+              if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
+              storyHoldTriggered.current = false;
+              event.currentTarget.setPointerCapture?.(event.pointerId);
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              storyHoldTimer.current = window.setTimeout(() => {
+                storyHoldTriggered.current = true;
+                setStoryPaused(true);
+                const video = event.currentTarget.querySelector("video");
+                if (video && !video.paused) video.pause();
+              }, 180);
             }}
             onPointerUp={(event) => {
-              setStoryPaused(false);
-              const video = event.currentTarget.querySelector("video");
-              if (video && video.paused && video.ended === false) void video.play().catch(() => undefined);
+              if (storyHoldTimer.current !== null) {
+                window.clearTimeout(storyHoldTimer.current);
+                storyHoldTimer.current = null;
+              }
+              if (storyHoldTriggered.current) {
+                event.preventDefault();
+                event.stopPropagation();
+                storyHoldTriggered.current = false;
+                setStoryPaused(false);
+                const video = event.currentTarget.querySelector("video");
+                if (video && video.paused && video.ended === false) void video.play().catch(() => undefined);
+              }
             }}
-            onPointerCancel={() => setStoryPaused(false)}
-            onPointerLeave={(event) => {
-              if (event.buttons === 0) setStoryPaused(false);
+            onPointerCancel={(event) => {
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              storyHoldTimer.current = null;
+              if (storyHoldTriggered.current) {
+                storyHoldTriggered.current = false;
+                setStoryPaused(false);
+                const video = event.currentTarget.querySelector("video");
+                if (video && video.paused && video.ended === false) void video.play().catch(() => undefined);
+              }
+            }}
+            onClickCapture={(event) => {
+              if (storyHoldTriggered.current) {
+                event.preventDefault();
+                event.stopPropagation();
+                storyHoldTriggered.current = false;
+              }
             }}
           >
             <div className="story-viewer-progress" aria-label={language === "ar" ? "تقدم القصص" : "Story progress"}>
