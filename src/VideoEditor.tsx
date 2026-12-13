@@ -1,3 +1,4 @@
+import "./VideoEditor.css";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
