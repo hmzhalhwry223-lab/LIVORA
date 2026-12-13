@@ -2227,7 +2227,37 @@ export default function App() {
           .notification-content strong { font-size: 13px; }
           .notification-content > span { font-size: 12px; }
         }
-      `}</style>
+      `}
+        @media(max-width:600px) {
+          .story-modal-backdrop { position:fixed; inset:0; z-index:2500; display:block; padding:0; overflow:hidden; background:#090d10; backdrop-filter:none; -webkit-backdrop-filter:none; }
+          .story-create-pro.is-editing { position:relative; display:flex; flex-direction:column; gap:0; width:100%; height:100dvh; max-height:100dvh; min-height:0; overflow:hidden; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border:0; border-radius:0; background:#0b0f13; box-shadow:none; }
+          .story-create-pro.is-editing .story-modal-top { flex:0 0 auto; min-height:66px; align-items:center; padding:10px 16px; border:0; background:#0b0f13; }
+          .story-create-pro.is-editing .story-modal-heading { gap:10px; }
+          .story-create-pro.is-editing .story-modal-mark { display:none; }
+          .story-create-pro.is-editing .story-modal-heading .section-kicker { display:none; }
+          .story-create-pro.is-editing .story-modal-heading h3 { margin:0; font-size:16px; letter-spacing:0; }
+          .story-create-pro.is-editing .story-modal-heading p { margin-top:3px; font-size:11px; }
+          .story-create-pro.is-editing .story-modal-close { width:40px; height:40px; border:0; background:transparent; }
+          .story-create-pro.is-editing .story-editor-stage { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; margin:0; padding:0 14px; overflow:hidden; border:0; border-radius:0; background:#0b0f13; }
+          .story-create-pro.is-editing .story-editor-toolbar { flex:0 0 auto; padding:5px 2px 12px; }
+          .story-create-pro.is-editing .story-editor-toolbar strong { font-size:12px; font-weight:600; color:#aeb7c0; }
+          .story-create-pro.is-editing .story-editor-toolbar button { border:0; background:#252c33; color:#e7edf1; padding:9px 12px; }
+          .story-create-pro.is-editing .story-editor-canvas { flex:1 1 auto; min-height:0; max-height:none; width:100%; border-radius:5px; background:#101214; }
+          .story-create-pro.is-editing .story-editor-canvas .story-upload-preview { width:100%; height:100%; max-height:none; object-fit:contain; }
+          .story-create-pro.is-editing .story-editor-controls { flex:0 0 auto; max-height:31dvh; overflow-y:auto; padding:12px 0 8px; scrollbar-width:none; }
+          .story-create-pro.is-editing .story-crop-tools { margin-bottom:9px; padding:9px; }
+          .story-create-pro.is-editing .story-editor-filter-row { display:flex; flex-wrap:nowrap; overflow-x:auto; padding-bottom:3px; }
+          .story-create-pro.is-editing .story-editor-filter-row button { flex:0 0 auto; min-width:70px; font-size:11px; }
+          .story-create-pro.is-editing .story-editor-adjust { flex-wrap:wrap; gap:9px; }
+          .story-create-pro.is-editing .story-editor-sliders { grid-template-columns:1fr; padding:9px; }
+          .story-create-pro.is-editing .story-caption-wrap { flex:0 0 auto; margin:8px 16px 0; }
+          .story-create-pro.is-editing .story-caption-input { min-height:42px; }
+          .story-create-pro.is-editing .story-modal-footer { flex:0 0 auto; position:relative; gap:10px; margin-top:8px; padding:10px 16px calc(12px + env(safe-area-inset-bottom)); background:#0b0f13; border-top:1px solid rgba(255,255,255,.07); }
+          .story-create-pro.is-editing .story-modal-footer>span { font-size:10px; }
+          .story-create-pro.is-editing .story-modal-footer .primary-button { flex:0 0 auto; min-width:112px; border-radius:28px; background:linear-gradient(135deg,#36d99a,#13a875); color:#032116; }
+          .story-create-pro.is-editing .story-crop-tools small { line-height:1.5; }
+        }
+</style>
 
       <header className="topbar">
         <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu((open) => !open)} aria-label="Menu" type="button">
