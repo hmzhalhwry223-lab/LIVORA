@@ -7,12 +7,12 @@ import {
 } from "lucide-react";
 
 type Clip = { id: string; file: File; url: string; name: string; duration: number; start: number; end: number; speed: number };
-type Tool = "audio" | "text" | "overlay" | "filter" | "adjust" | "ratio";
+type Tool = "timeline" | "audio" | "text" | "overlay" | "filter" | "adjust" | "ratio";
 type Props = { onClose: () => void; onUseAsStory?: (file: File) => void };
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const tools: { id: Tool; label: string; icon: typeof Music2 }[] = [
-  { id: "audio", label: "مقطع صوتي", icon: Music2 }, { id: "text", label: "نصوص", icon: Type },
+  { id: "timeline", label: "القص والخط", icon: Scissors }, { id: "audio", label: "الصوت", icon: Music2 }, { id: "text", label: "نصوص", icon: Type },
   { id: "overlay", label: "تراكب", icon: Layers }, { id: "filter", label: "فلترة", icon: Sparkles },
   { id: "adjust", label: "تعديل", icon: SlidersHorizontal }, { id: "ratio", label: "النسبة", icon: Crop }
 ];
@@ -192,7 +192,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
         </div>
       </section>
 
-      <section className="ve-timeline">
+      {tool==="timeline"&&<section className="ve-timeline ve-timeline-page">
         <div className="ve-section-heading"><div><span className="ve-eyebrow">EDIT TIMELINE</span><b>الخط الزمني</b><small>رتّب المقاطع واضبط بدايتها ونهايتها</small></div><label className="ve-add-clip"><Plus size={16}/> إضافة مقطع<input type="file" accept="video/*,image/*" multiple onChange={e=>addFiles(e.target.files)}/></label></div>
         {clips.length>0?<div className="ve-track">{clips.map((clip,i)=><button type="button" key={clip.id} className={selected===clip.id?"selected":""} onClick={()=>setSelected(clip.id)}><span className="ve-clip-index">{String(i+1).padStart(2,"0")}</span><b>{clip.name}</b><small>{clip.duration?formatTime(clip.duration):"جارٍ التحميل..."}</small></button>)}</div>:<div className="ve-timeline-empty"><Film size={18}/><span>ستظهر المقاطع التي تضيفها هنا</span></div>}
         {selectedClip&&<div className="ve-clip-tools">
@@ -210,10 +210,13 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
           </div>
           <div className="ve-clip-actions"><button type="button" onClick={()=>moveClip(selectedClip.id,-1)}><MoveUp size={15}/> للأعلى</button><button type="button" onClick={()=>moveClip(selectedClip.id,1)}><MoveDown size={15}/> للأسفل</button><button type="button" onClick={splitClip}><Scissors size={15}/> تقسيم</button><button type="button" onClick={duplicateClip}><Copy size={15}/> تكرار</button></div>
         </div>}
-      </section>
+      </section>}
 
       <nav className="ve-tool-dock" aria-label="أدوات تحرير الفيديو">{tools.map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={tool===item.id?"active":""} onClick={()=>setTool(current=>current===item.id?null:item.id)} aria-pressed={tool===item.id}><span className="ve-tool-icon"><Icon size={20}/></span><span>{item.label}</span></button>;})}</nav>
-      {tool&&<section className="ve-panel">
+      {tool&&<section className="ve-panel ve-tool-page" role="dialog" aria-modal="true" aria-label={tools.find(item=>item.id===tool)?.label}>
+        <div className="ve-tool-page-header"><button type="button" onClick={()=>setTool(null)} aria-label="رجوع"><ArrowRight size={19}/></button><div><b>{tools.find(item=>item.id===tool)?.label}</b><small>أدوات تحرير LIVORA</small></div><span className="ve-page-mark"><Film size={18}/></span></div>
+        {tool==="timeline"&&<div className="ve-page-intro"><b>رتّب وقص مقاطع الفيديو</b><small>حدد المقطع من الخط الزمني، ثم اسحب مؤشري البداية والنهاية.</small></div>}
+        {tool==="timeline"&&<div className="ve-page-empty-hint"><Scissors size={24}/><span>أدوات القص والخط الزمني ظاهرة في صفحة المحرر خلف هذه اللوحة.</span></div>}
         {tool==="audio"&&<><h3><Music2/> الصوت والموسيقى</h3><div className="ve-actions"><label>إضافة ملف صوتي<input type="file" accept="audio/*" onChange={e=>{const f=e.target.files?.[0];if(f){setAudioUrl(URL.createObjectURL(f));}}}/></label><button type="button" onClick={recording?stopVoice:startVoice}><Mic/>{recording?"إيقاف التسجيل":"تسجيل تعليق صوتي"}</button><button type="button" onClick={()=>setVideoMuted(v=>!v)}><Volume2/>{videoMuted?"تشغيل صوت الفيديو":"كتم صوت الفيديو"}</button></div>{audioUrl&&<audio ref={audioRef} src={audioUrl} controls/>}{voiceUrl&&<audio src={voiceUrl} controls/>}<label>مستوى الصوت<input type="range" min="0" max="100" value={audioVolume} onChange={e=>setAudioVolume(Number(e.target.value))}/></label><label>تلاشي الدخول<input type="range" min="0" max="10" value={fadeIn} onChange={e=>setFadeIn(Number(e.target.value))}/></label><label>تلاشي الخروج<input type="range" min="0" max="10" value={fadeOut} onChange={e=>setFadeOut(Number(e.target.value))}/></label><small>المكتبة المقترحة ومزامنة الإيقاع تحتاج ربط مصدر موسيقى مرخّص.</small></>}
         {tool==="text"&&<><h3><Type/> النصوص والترجمة</h3><input value={text} onChange={e=>setText(e.target.value)} placeholder="اكتب النص هنا"/><label>حجم النص — اسحب النص داخل الفيديو لتحريكه<input type="range" min="14" max="100" value={fontSize} onChange={e=>setFontSize(Number(e.target.value))}/></label><div className="ve-actions"><button type="button" onClick={()=>{setTextX(50);setTextY(50);}}>إرجاع النص للوسط</button><span className="ve-position-hint">اسحب النص بإصبعك لتغيير مكانه</span></div><div className="ve-actions">{["#ffffff","#44dfa0","#ffd166","#ff6b6b","#69b7ff"].map(c=><button type="button" key={c} style={{background:c,color:"#111"}} onClick={()=>setTextColor(c)}>{c}</button>)}<button type="button" onClick={()=>setTextBg(v=>!v)}>خلفية النص</button></div><button type="button" onClick={()=>notify("الترجمة التلقائية تحتاج خدمة تحويل كلام إلى نص.")}><Captions/> ترجمة تلقائية</button><small>الخط واللون والحجم والخلفية تعمل في المعاينة والتصدير التجريبي؛ الحركات والقوالب المتقدمة مرحلة لاحقة.</small></>}
         {tool==="overlay"&&<><h3><Layers/> التراكب</h3><label><ImagePlus/> إضافة صورة فوق الفيديو<input type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f){setOverlayUrl(URL.createObjectURL(f));}}}/></label><label>الشفافية<input type="range" min="0" max="100" value={overlayOpacity} onChange={e=>setOverlayOpacity(Number(e.target.value))}/></label><small>تحريك وتدوير التراكب وأنماط الدمج وإزالة الخلفية والأقنعة تحتاج طبقة تركيب متقدمة.</small></>}
