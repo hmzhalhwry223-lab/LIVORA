@@ -2499,6 +2499,20 @@ export default function App() {
         .ve-audio-source-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
         .ve-audio-source-card{position:relative;display:grid;justify-items:start;align-content:start;gap:7px;min-height:116px;padding:13px!important;border:1px solid #ffffff18!important;border-radius:14px!important;background:#0d1b13!important;color:#e6f5eb!important;text-align:right;overflow:hidden}
         .ve-audio-source-card b{font-size:12px}.ve-audio-source-card small{font-size:10px;color:#8da998;line-height:1.5}
+        .ve-audio-source-card.ve-voice-record-card{grid-template-columns:48px minmax(0,1fr);grid-template-rows:auto auto;align-items:center;justify-items:stretch;column-gap:11px;row-gap:5px;min-height:116px;padding:15px!important;text-align:right}
+        .ve-voice-record-card .ve-voice-mic-icon{grid-column:1;grid-row:1/3;width:48px;height:48px;flex-basis:48px;border-radius:15px}
+        .ve-voice-record-copy{grid-column:2;grid-row:1/3;display:grid;gap:6px;min-width:0;align-self:center}
+        .ve-voice-record-copy b{font-size:13px!important;line-height:1.4;white-space:normal;word-break:normal}
+        .ve-voice-record-copy small{font-size:10px!important;line-height:1.6;white-space:normal}
+        .ve-voice-record-action{grid-column:1/-1;display:block;width:100%;padding:8px 10px;border:1px solid #3b805b;border-radius:9px;background:#143b28;color:#83eab0;text-align:center;font-size:11px;font-weight:700}
+        .ve-voice-record-card.is-recording{border-color:#dc755b!important;background:linear-gradient(145deg,#2b1915,#17100d)!important}
+        .ve-voice-record-card.is-recording .ve-voice-mic-icon{border-color:#d76b5570;background:#4b211a;color:#ff9b83}
+        .ve-voice-record-card.is-recording .ve-voice-record-action{border-color:#b85b49;background:#4a211b;color:#ffad98}
+        .ve-voice-recording-bars{display:flex;align-items:center;justify-content:center;gap:3px;height:22px}
+        .ve-voice-recording-bars i{display:block;width:3px;border-radius:4px;background:#ff9d86;animation:ve-record-wave .65s ease-in-out infinite alternate}
+        .ve-voice-recording-bars i:nth-child(1){height:9px;animation-delay:0s}.ve-voice-recording-bars i:nth-child(2){height:20px;animation-delay:.2s}.ve-voice-recording-bars i:nth-child(3){height:13px;animation-delay:.4s}
+        @keyframes ve-record-wave{from{transform:scaleY(.45);opacity:.65}to{transform:scaleY(1);opacity:1}}
+        @media(max-width:420px){.ve-audio-source-card.ve-voice-record-card{grid-template-columns:42px minmax(0,1fr);min-height:122px;padding:11px!important;column-gap:9px}.ve-voice-record-card .ve-voice-mic-icon{width:42px;height:42px;flex-basis:42px}.ve-voice-record-copy b{font-size:12px!important}}
         .ve-audio-source-card input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
         .ve-audio-original-toggle{display:flex!important;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:62px;padding:12px 14px!important;border:1px solid #ffffff16!important;border-radius:13px!important;background:#102219!important}
         .ve-audio-original-toggle>span{display:flex;align-items:center;gap:10px;color:#79e7aa}
