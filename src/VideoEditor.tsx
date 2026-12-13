@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { supabase } from "./lib/supabase";
+import { supabase, supabaseUrl, supabasePublishableKey } from "./lib/supabase";
 import {
   ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
   Scissors, SlidersHorizontal, Sparkles, Split, Trash2, Type, Volume2, Mic,
@@ -94,12 +94,12 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       if(sessionError||!session?.user)throw new Error("سجّل الدخول إلى LIVORA أولاً حتى نحفظ الفيديو مؤقتاً.");
       const filePath=`${session.user.id}/video-exports/${crypto.randomUUID()}-${exportFileName}`;
       const encodedPath=filePath.split("/").map(encodeURIComponent).join("/");
-      const uploadUrl=`${supabase.supabaseUrl}/storage/v1/object/livora-post-media/${encodedPath}`;
+      const uploadUrl=`${supabaseUrl}/storage/v1/object/livora-post-media/${encodedPath}`;
       await new Promise<void>((resolve,reject)=>{
         const xhr=new XMLHttpRequest();
         xhr.open("POST",uploadUrl);
         xhr.setRequestHeader("Authorization",`Bearer ${session.access_token}`);
-        xhr.setRequestHeader("apikey",supabase.supabaseKey);
+        xhr.setRequestHeader("apikey",supabasePublishableKey);
         xhr.setRequestHeader("Content-Type",exportFile.type||"application/octet-stream");
         xhr.setRequestHeader("x-upsert","false");
         xhr.upload.onprogress=e=>{if(e.lengthComputable)setDownloadProgress(Math.min(99,Math.round(e.loaded/e.total*100)));};
