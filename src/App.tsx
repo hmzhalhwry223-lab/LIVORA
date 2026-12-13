@@ -247,12 +247,14 @@ export default function App() {
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
   const [storyPaused, setStoryPaused] = useState(false);
   const [storyDeleting, setStoryDeleting] = useState(false);
+  const [showStoryMenu, setShowStoryMenu] = useState(false);
   const storyRemainingMs = useRef(6000);
   const storyStartedAt = useRef(0);
   const storyTimerCompleted = useRef(false);
   const storyHoldTimer = useRef<number | null>(null);
   const storyHoldTriggered = useRef(false);
   useEffect(() => {
+    setShowStoryMenu(false);
     storyRemainingMs.current = 6000;
     storyStartedAt.current = 0;
     storyTimerCompleted.current = false;
@@ -1816,8 +1818,11 @@ export default function App() {
         .story-viewer.is-paused .story-viewer-progress-segment i.is-current { animation-play-state:paused; }
         .story-viewer-progress-segment i.is-video { transition:width .12s linear; }
         @keyframes livoraStoryProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
-        .story-viewer .story-delete-button { display:grid; place-items:center; width:36px; height:36px; margin-inline-start:auto; border:1px solid rgba(255,255,255,.22); border-radius:11px; background:rgba(15,25,19,.62); color:#ffb4a9; cursor:pointer; }
-        .story-viewer .story-delete-button:disabled { opacity:.55; cursor:wait; }
+        .story-options { position:relative; margin-inline-start:auto; flex:0 0 auto; }
+        .story-viewer .story-options-trigger { display:grid; place-items:center; width:36px; height:36px; border:1px solid rgba(255,255,255,.22); border-radius:11px; background:rgba(15,25,19,.62); color:#fff; cursor:pointer; }
+        .story-options-menu { position:absolute; top:44px; inset-inline-end:0; z-index:8; min-width:164px; padding:6px; border:1px solid rgba(255,255,255,.14); border-radius:13px; background:rgba(8,20,14,.97); box-shadow:0 12px 32px rgba(0,0,0,.4); backdrop-filter:blur(12px); }
+        .story-options-menu button { display:flex; align-items:center; gap:10px; width:100%; min-height:42px; padding:0 11px; border:0; border-radius:9px; background:transparent; color:#ffaaa0; text-align:start; cursor:pointer; }
+        .story-options-menu button:disabled { opacity:.55; cursor:wait; }
         .story-viewer .story-delete-spinner { width:16px; height:16px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:livoraStoryProgress .8s linear infinite; }
         .story-viewer header { position:absolute; z-index:3; top:22px; left:0; right:0; display:flex; align-items:center; gap:10px; padding:14px 15px; background:linear-gradient(180deg,rgba(0,0,0,.62),transparent); }
         .story-viewer-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; overflow:hidden; border:1.5px solid #67e6a6; border-radius:50%; background:#173b29; font-weight:800; }
@@ -2829,9 +2834,33 @@ export default function App() {
               <div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div>
               <div className="story-viewer-identity"><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>
               {activeStory.user_id === piUser?.id && (
-                <button type="button" className="story-delete-button" disabled={storyDeleting} onClick={() => void deleteActiveStory()} aria-label={language === "ar" ? "حذف القصة" : "Delete story"} title={language === "ar" ? "حذف القصة" : "Delete story"}>
-                  {storyDeleting ? <span className="story-delete-spinner"/> : <Trash2 size={18}/>}
-                </button>
+                <div className="story-options">
+                  <button
+                    type="button"
+                    className="story-options-trigger"
+                    onClick={() => setShowStoryMenu((open) => !open)}
+                    aria-label={language === "ar" ? "خيارات القصة" : "Story options"}
+                    aria-haspopup="menu"
+                    aria-expanded={showStoryMenu}
+                    title={language === "ar" ? "خيارات القصة" : "Story options"}
+                  >
+                    <MoreHorizontal size={21}/>
+                  </button>
+                  {showStoryMenu && (
+                    <div className="story-options-menu" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="story-options-delete"
+                        disabled={storyDeleting}
+                        onClick={() => { setShowStoryMenu(false); void deleteActiveStory(); }}
+                      >
+                        {storyDeleting ? <span className="story-delete-spinner"/> : <Trash2 size={17}/>}
+                        <span>{language === "ar" ? "حذف القصة" : "Delete story"}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
               <button type="button" onClick={() => setActiveStory(null)} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
             </header>
