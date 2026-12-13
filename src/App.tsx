@@ -2227,7 +2227,6 @@ export default function App() {
           .notification-content strong { font-size: 13px; }
           .notification-content > span { font-size: 12px; }
         }
-      `}
         @media(max-width:600px) {
           .story-modal-backdrop { position:fixed; inset:0; z-index:2500; display:block; padding:0; overflow:hidden; background:#090d10; backdrop-filter:none; -webkit-backdrop-filter:none; }
           .story-create-pro.is-editing { position:relative; display:flex; flex-direction:column; gap:0; width:100%; height:100dvh; max-height:100dvh; min-height:0; overflow:hidden; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border:0; border-radius:0; background:#0b0f13; box-shadow:none; }
@@ -2257,6 +2256,7 @@ export default function App() {
           .story-create-pro.is-editing .story-modal-footer .primary-button { flex:0 0 auto; min-width:112px; border-radius:28px; background:linear-gradient(135deg,#36d99a,#13a875); color:#032116; }
           .story-create-pro.is-editing .story-crop-tools small { line-height:1.5; }
         }
+      `}
 </style>
 
       <header className="topbar">
