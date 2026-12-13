@@ -2509,6 +2509,15 @@ export default function App() {
         .ve-audio-track-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.ve-audio-track-head>div{display:grid;gap:3px}.ve-audio-track-head b{font-size:12px;color:#e8f7ed}.ve-audio-track-head small{font-size:10px;color:#8da797}
         .ve-audio-track-badge{padding:6px 9px;border-radius:8px;background:#173c2a;color:#80e9ad;font-size:10px}
         .ve-audio-track-card audio{width:100%;height:38px}
+        .ve-custom-audio-player{display:flex;align-items:center;gap:11px;width:100%;min-width:0;padding:11px 12px;border:1px solid #ffffff14;border-radius:13px;background:linear-gradient(120deg,#13291d,#0b1710)}
+        .ve-audio-play{display:grid!important;place-items:center;flex:0 0 40px;width:40px;height:40px;min-height:40px!important;padding:0!important;border:1px solid #4cdb9960!important;border-radius:50%!important;background:linear-gradient(145deg,#1c5839,#123b27)!important;color:#9af3bd!important}
+        .ve-audio-player-main{display:grid;gap:6px;flex:1;min-width:0}
+        .ve-audio-player-time{display:flex;justify-content:space-between;align-items:center;color:#8fa99a;font-size:10px;font-variant-numeric:tabular-nums}
+        .ve-audio-player-time b{color:#7ce8ad;font-size:11px}
+        .ve-audio-player-main input[type=range]{width:100%;height:22px;margin:0;accent-color:#4cdda0}
+        .ve-audio-player-tag{flex-shrink:0;padding:6px 8px;border-radius:8px;background:#173a29;color:#7fe5ac;font-size:9px}
+        .ve-audio-track-card{gap:12px}
+        .ve-audio-track-card audio{display:none!important}
         .ve-audio-track-meta{display:flex;justify-content:space-between;color:#8da797;font-size:10px}.ve-audio-track-meta b{color:#74e4a6;font-variant-numeric:tabular-nums}
         .ve-audio-settings{display:grid;gap:11px;padding:14px;border:1px solid #ffffff15;border-radius:14px;background:#0c1911}
         .ve-audio-settings-title{display:grid;gap:4px;padding-bottom:9px;border-bottom:1px solid #ffffff12}.ve-audio-settings-title b{font-size:13px;color:#e7f6ec}.ve-audio-settings-title small{font-size:10px;color:#8da797}
