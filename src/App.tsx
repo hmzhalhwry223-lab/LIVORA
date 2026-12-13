@@ -1919,7 +1919,7 @@ export default function App() {
         .delete-confirm-backdrop {
           position: fixed;
           inset: 0;
-          z-index: 3000;
+          z-index: 5000;
           display: flex;
           align-items: center;
           justify-content: center;
