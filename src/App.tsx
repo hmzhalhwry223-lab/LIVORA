@@ -2498,6 +2498,10 @@ export default function App() {
         .ve-download-status{min-width:42px;height:40px;border-radius:11px;background:#132b1d}
         .ve-save{border:1px solid #ffffff12!important;background:#17231b;color:#b8cbbd}
         .ve-next{background:linear-gradient(120deg,#52e5a0,#20b978);color:#042415;box-shadow:0 5px 18px #20b97825}
+        .ve-next.is-exporting{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;white-space:nowrap}
+        .ve-export-timer{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:8px;background:#063d2b;color:#e5fff0;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px #ffffff20}
+        .ve-export-timer svg{flex-shrink:0}
+
         .ve-next:disabled{opacity:.4}
         .ve-story{background:#172a20;color:#82e7aa}
         .ve-toast{bottom:calc(85px + env(safe-area-inset-bottom));max-width:calc(100vw - 30px);text-align:center;border:1px solid #5cda9840;border-radius:13px;background:#143723;color:#eafff0}
