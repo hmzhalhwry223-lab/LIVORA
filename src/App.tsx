@@ -2524,7 +2524,7 @@ export default function App() {
           .ve-stage-controls>button{width:32px;height:32px;flex-basis:32px}
           .ve-stage-controls .ve-play-button{width:36px;height:36px;flex-basis:36px}
           .ve-timeline{padding:11px;border-radius:15px}
-          .ve-tool-dock{gap:5px;padding:8px 7px}
+          .ve-tool-dock{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:8px 7px}.ve-tool-dock button{min-width:0;padding-inline:2px}.ve-tool-dock button span:last-child{font-size:clamp(7px,1.8vw,9px)}
           .ve-tool-dock button{min-height:58px;border-radius:11px}
           .ve-tool-icon{width:27px;height:26px}
           .ve-tool-dock button span:last-child{font-size:8px}
