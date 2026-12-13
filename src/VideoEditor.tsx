@@ -137,8 +137,16 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       const mediaStream=sourceVideo.captureStream?.()||sourceVideo.mozCaptureStream?.();
       const canvasVideoTrack=canvasStream.getVideoTracks()[0];if(canvasVideoTrack)canvasVideoTrack.contentHint="motion";const stream=new MediaStream([...canvasStream.getVideoTracks(),...(mediaStream?.getAudioTracks()||[])]);
       if(!stream.getAudioTracks().length)notify("تنبيه: لم يتم العثور على مسار صوتي في الفيديو الأصلي.");
-      const supportedMime=["video/mp4;codecs=avc1.42E01E,mp4a.40.2","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(type=>MediaRecorder.isTypeSupported(type));
-      const recorderOptions:MediaRecorderOptions={videoBitsPerSecond:2500000,audioBitsPerSecond:128000};if(supportedMime)recorderOptions.mimeType=supportedMime;const recorder=new MediaRecorder(stream,recorderOptions);const chunks:Blob[]=[];
+      const recorderOptions:MediaRecorderOptions={videoBitsPerSecond:2500000,audioBitsPerSecond:128000};
+      const mimeCandidates=["video/webm;codecs=vp8,opus","video/webm;codecs=vp9,opus","video/webm","video/mp4","video/mp4;codecs=avc1.42E01E,mp4a.40.2"];
+      let recorder:MediaRecorder|undefined;
+      let lastRecorderError:unknown;
+      for(const mimeType of mimeCandidates){
+        if(!MediaRecorder.isTypeSupported(mimeType))continue;
+        try{recorder=new MediaRecorder(stream,{...recorderOptions,mimeType});break;}catch(error){lastRecorderError=error;}
+      }
+      if(!recorder){try{recorder=new MediaRecorder(stream,recorderOptions);}catch(error){throw lastRecorderError||error;}}
+      const chunks:Blob[]=[];
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       const done=new Promise<Blob>(resolve=>recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||"video/webm"})));
       const draw=()=>{if(video.ended||video.paused)return;ctx.fillStyle="#050708";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.filter=`brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.filter="none";if(text){ctx.font=`bold ${fontSize}px sans-serif`;ctx.textAlign="center";ctx.fillStyle=textColor;if(textBg){ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(40,canvas.height*.78,canvas.width-80,70);ctx.fillStyle=textColor;}ctx.fillText(text,canvas.width/2,canvas.height*.83,canvas.width-90);}requestAnimationFrame(draw);};
