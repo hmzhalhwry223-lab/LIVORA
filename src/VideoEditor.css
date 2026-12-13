@@ -109,3 +109,22 @@
  .ve-brand small{display:none}.ve-tool-dock button{font-size:8px}.ve-tool-dock button svg{width:16px;height:16px}
  .ve-footer button{padding-inline:6px;font-size:9px}.ve-preview{max-height:30vh}
 }
+
+
+/* Mobile touch layout refinement */
+@media(max-width:700px){
+  .ve-tool-dock{grid-template-columns:repeat(7,minmax(0,1fr));column-gap:1px;padding-inline:3px}
+  .ve-tool-dock button{min-width:0;width:100%;padding:4px 1px;white-space:normal;overflow:hidden;line-height:1.25;text-align:center}
+  .ve-tool-dock button>span:last-child{display:block;width:100%;font-size:clamp(7px,2.1vw,10px);line-height:1.25;overflow-wrap:anywhere;word-break:normal}
+  .ve-tool-icon{height:22px;flex:0 0 22px}
+  .ve-footer{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:7px 8px max(7px,env(safe-area-inset-bottom))}
+  .ve-footer .ve-download-wrap{display:contents}
+  .ve-footer .ve-download-status{display:none!important}
+  .ve-footer .ve-download,.ve-footer .ve-save,.ve-footer .ve-next{width:100%;min-width:0;min-height:42px;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:clamp(9px,2.5vw,11px);white-space:nowrap}
+  .ve-footer .ve-story{grid-column:1/-1;width:100%;min-height:34px}
+}
+@media(max-width:380px){
+  .ve-tool-dock button>span:last-child{font-size:7px}
+  .ve-footer .ve-download,.ve-footer .ve-save,.ve-footer .ve-next{font-size:9px;gap:3px}
+  .ve-footer button svg{width:14px;height:14px}
+}
