@@ -137,3 +137,8 @@
 @media(max-width:380px){
   .ve-tool-dock button>span:last-child{font-size:7px;letter-spacing:-.15px}
 }
+
+
+@media(max-width:700px){
+  .ve-tool-dock button>span:last-child{white-space:nowrap;overflow:hidden;overflow-wrap:normal;word-break:keep-all;text-overflow:clip;font-size:clamp(8px,2.2vw,10px)}
+}
