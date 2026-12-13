@@ -2710,12 +2710,13 @@ export default function App() {
             onPointerDown={(event) => {
               if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
               storyHoldTriggered.current = false;
-              event.currentTarget.setPointerCapture?.(event.pointerId);
+              const viewer = event.currentTarget;
+              viewer.setPointerCapture?.(event.pointerId);
               if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
               storyHoldTimer.current = window.setTimeout(() => {
                 storyHoldTriggered.current = true;
                 setStoryPaused(true);
-                const video = event.currentTarget.querySelector("video");
+                const video = viewer.querySelector("video");
                 if (video && !video.paused) video.pause();
               }, 180);
             }}
@@ -2727,7 +2728,6 @@ export default function App() {
               if (storyHoldTriggered.current) {
                 event.preventDefault();
                 event.stopPropagation();
-                storyHoldTriggered.current = false;
                 setStoryPaused(false);
                 const video = event.currentTarget.querySelector("video");
                 if (video && video.paused && video.ended === false) void video.play().catch(() => undefined);
