@@ -2499,6 +2499,16 @@ export default function App() {
         .ve-save{border:1px solid #ffffff12!important;background:#17231b;color:#b8cbbd}
         .ve-next{background:linear-gradient(120deg,#52e5a0,#20b978);color:#042415;box-shadow:0 5px 18px #20b97825}
         .ve-footer.is-exporting{flex-wrap:wrap;gap:7px}
+        .ve-download-progress-panel{flex:0 0 auto;display:grid;gap:7px;margin:0 10px 8px;padding:11px 13px;border:1px solid #45d99d35;border-radius:14px;background:linear-gradient(110deg,#10291b,#0b1911);box-shadow:0 5px 18px #0003,inset 0 1px #ffffff08}
+        .ve-download-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#dff8e9;font-size:11px}
+        .ve-download-progress-head>span{display:inline-flex;align-items:center;gap:8px;font-weight:850}
+        .ve-download-progress-head strong{font-size:10px;color:#9bb9a7;font-weight:600;white-space:nowrap}
+        .ve-download-progress-head strong b{margin-inline-start:4px;color:#75e8ac;font-size:13px;font-weight:900;font-variant-numeric:tabular-nums}
+        .ve-download-progress-head>button{width:25px;height:25px;border-radius:8px;background:#ffffff0d;color:#a9cbb7;font-size:18px}
+        .ve-download-progress-panel>small{color:#7fa58e;font-size:9px;text-align:right}
+        .ve-download-progress-panel.done{border-color:#45d99d70;background:linear-gradient(110deg,#123c29,#0b2015)}
+        .ve-download-progress-panel.error{border-color:#e08a6a70;background:linear-gradient(110deg,#382018,#1c100d)}
+        .ve-download-progress-panel.error .ve-download-progress-head{color:#ffc0a7}
         .ve-export-progress{order:-1;flex:1 0 100%;display:grid;gap:6px;padding:9px 11px;border:1px solid #45d99d35;border-radius:13px;background:linear-gradient(110deg,#10291b,#0b1911);box-shadow:inset 0 1px #ffffff08}
         .ve-export-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#dff8e9;font-size:11px}
         .ve-export-progress-head>span{display:inline-flex;align-items:center;gap:7px;font-weight:800}
