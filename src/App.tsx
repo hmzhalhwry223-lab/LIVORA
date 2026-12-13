@@ -2491,6 +2491,16 @@ export default function App() {
         .ve-panel button.active{border-color:#4bdc98;background:#17432d;color:#8bf0b3}
         .ve-panel input:not([type=range]):not([type=file]){border-radius:11px;padding:12px}
         .ve-panel audio{accent-color:#45d99d}
+        .ve-audio-trim{display:grid;gap:13px;padding:15px;border:1px solid rgba(76,220,155,.28);border-radius:15px;background:linear-gradient(145deg,#10291c,#0a1710)}
+        .ve-audio-trim-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #ffffff14}
+        .ve-audio-trim-heading>div{display:grid;gap:4px}.ve-audio-trim-heading>div b{font-size:15px;color:#eafff1}.ve-audio-trim-heading>div small{font-size:11px;color:#91ad9c}
+        .ve-audio-trim-duration{flex-shrink:0;padding:7px 10px;border-radius:9px;background:#17452f;color:#75e9ad;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+        .ve-audio-trim-step{display:grid;gap:8px;padding:11px;border:1px solid #ffffff12;border-radius:11px;background:#0a1710}
+        .ve-audio-trim-label{display:flex;align-items:center;justify-content:space-between;gap:8px}.ve-audio-trim-label b{font-size:12px;color:#d9eee1}.ve-audio-trim-label strong{font-size:14px;color:#54dfa0;font-variant-numeric:tabular-nums}
+        .ve-audio-trim-step input[type=range]{width:100%;height:28px;accent-color:#45d99d;touch-action:pan-y}
+        .ve-audio-trim-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#b2c8ba;font-size:11px}.ve-audio-trim-footer b{color:#68e6a7}
+        .ve-audio-trim-footer button{min-height:38px!important;padding:8px 12px!important;border:1px solid #3c805e!important;background:#143d29!important;color:#8aefb8!important;font-size:11px!important}
+        .ve-audio-trim+.ve-panel>label{width:100%}
         .ve-footer{flex:0 0 auto;display:flex;align-items:stretch;gap:8px;padding:9px clamp(8px,2vw,20px) calc(9px + env(safe-area-inset-bottom));background:rgba(7,15,10,.98);border-top:1px solid #ffffff12;box-shadow:0 -9px 28px #0003}
         .ve-footer button{min-height:44px;border-radius:12px;font-size:10px;font-weight:850}
         .ve-download-wrap{flex:1.1 1 0!important;gap:6px!important}
