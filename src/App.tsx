@@ -716,7 +716,20 @@ export default function App() {
       if (active) setStories(data.map((item: any) => { const p: any = profileMap.get(item.user_id); return { ...item, username: p?.username || "Pi Pioneer", display_name: p?.display_name || null, avatar_url: p?.avatar_url || null }; }));
     }
     void loadStories();
-    return () => { active = false; };
+    const channel = supabase
+      .channel("livora-stories-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => {
+        if (active) void loadStories();
+      })
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("LIVORA stories realtime status:", status);
+        }
+      });
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
   }, [piUser?.id, activePage]);
 
 
