@@ -100,7 +100,8 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
         xhr.open("POST",uploadUrl);
         xhr.setRequestHeader("Authorization",`Bearer ${session.access_token}`);
         xhr.setRequestHeader("apikey",supabasePublishableKey);
-        xhr.setRequestHeader("Content-Type",exportFile.type||"application/octet-stream");
+        const storageContentType=(exportFile.type||"application/octet-stream").split(";")[0].trim();
+        xhr.setRequestHeader("Content-Type",storageContentType);
         xhr.setRequestHeader("x-upsert","false");
         xhr.upload.onprogress=e=>{if(e.lengthComputable)setDownloadProgress(Math.min(99,Math.round(e.loaded/e.total*100)));};
         xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve();else{let message="فشل رفع الفيديو للتنزيل";try{message=JSON.parse(xhr.responseText)?.message||message;}catch{}reject(new Error(message));}};
