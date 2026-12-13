@@ -5,7 +5,7 @@ import {
   ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw,
   Menu, MessageCircle, Plus, Search, Send, Repeat2,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
-  CheckCheck, Trash2, Check, MoreHorizontal, Crop, SlidersHorizontal, Type, Music2,
+  CheckCheck, Trash2, Check, MoreHorizontal, Crop, SlidersHorizontal, Type, Music2, Layers,
 } from "lucide-react";
 
 
