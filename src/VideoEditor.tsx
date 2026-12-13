@@ -247,11 +247,11 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
 
       {tool==="timeline"&&<section className="ve-timeline ve-timeline-page">
         <div className="ve-tool-page-header"><button type="button" onClick={()=>setTool(null)} aria-label="رجوع"><ArrowRight size={19}/></button><div><b>القص والخط الزمني</b><small>ترتيب المقاطع وتحديد الجزء المطلوب</small></div><span className="ve-page-mark"><Scissors size={18}/></span></div>
-        <div className="ve-timeline-section-head"><div><span className="ve-eyebrow">PROJECT TIMELINE</span><b>مقاطع المشروع</b><small>اختر المقطع الذي تريد تعديله</small></div><label className="ve-add-clip"><Plus size={16}/> إضافة مقطع<input type="file" accept="video/*,image/*" multiple onChange={e=>addFiles(e.target.files)}/></label></div>
+        <div className="ve-timeline-section-head"><div><b>الفيديوهات المضافة</b><small>اختر الفيديو الذي تريد قصّه</small></div><label className="ve-add-clip"><Plus size={16}/> إضافة فيديو<input type="file" accept="video/*,image/*" multiple onChange={e=>addFiles(e.target.files)}/></label></div>
         {clips.length>0?<div className="ve-track">{clips.map((clip,i)=><button type="button" key={clip.id} className={selected===clip.id?"selected":""} onClick={()=>setSelected(clip.id)}><span className="ve-clip-index">{String(i+1).padStart(2,"0")}</span><b>{clip.name}</b><small>{clip.duration?formatTime(clip.duration):"جارٍ التحميل..."}</small></button>)}</div>:<div className="ve-timeline-empty"><Film size={18}/><span>أضف فيديو أو صورة للبدء بالتحرير</span></div>}
         {selectedClip&&<div className="ve-clip-tools">
           <div className="ve-trim-editor">
-            <div className="ve-trim-editor-head"><div><span className="ve-trim-kicker">TRIM CLIP</span><b><Scissors size={17}/> تحديد الجزء المطلوب</b><small>اسحب المقبض الأيسر لتحديد البداية، والأيمن لتحديد النهاية.</small></div><button type="button" onClick={()=>updateClip(selectedClip.id,{start:0,end:selectedClip.duration})}>إعادة ضبط</button></div>
+            <div className="ve-trim-editor-head"><div><b><Scissors size={17}/> قص الفيديو</b><small>حرّك الدائرة اليسرى لبداية الفيديو، واليمنى لنهايته.</small></div><button type="button" onClick={()=>updateClip(selectedClip.id,{start:0,end:selectedClip.duration})}>إلغاء القص</button></div>
             <div className="ve-trim-track-wrap">
               <div className="ve-trim-track"><div className="ve-trim-track-fill" style={{left:`${selectedClip.duration?selectedClip.start/selectedClip.duration*100:0}%`,right:`${selectedClip.duration?100-(selectedClip.end||selectedClip.duration)/selectedClip.duration*100:0}%`}}/><span className="ve-trim-time start">{formatTime(selectedClip.start)}</span><span className="ve-trim-time end">{formatTime(selectedClip.end||selectedClip.duration)}</span></div>
               <div className="ve-trim-range-stack">
@@ -259,10 +259,10 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
                 <input aria-label="تحديد نهاية الجزء" className="ve-trim-range ve-trim-range-end" type="range" min={Math.min(selectedClip.start+.1,selectedClip.duration||.1)} max={Math.max(selectedClip.duration,.1)} step=".1" value={selectedClip.end||selectedClip.duration||.1} onChange={e=>updateClip(selectedClip.id,{end:Number(e.target.value)})}/>
               </div>
             </div>
-            <div className="ve-trim-values"><div><div className="ve-trim-value-top"><small>بداية الجزء</small><strong>{formatTime(selectedClip.start)}</strong></div><button type="button" onClick={()=>setTrimPoint("start")}>تعيين من موضع التشغيل الحالي</button></div><div><div className="ve-trim-value-top"><small>نهاية الجزء</small><strong>{formatTime(selectedClip.end||selectedClip.duration)}</strong></div><button type="button" onClick={()=>setTrimPoint("end")}>تعيين من موضع التشغيل الحالي</button></div></div>
-            <div className="ve-trim-summary"><div><small>المدة الأصلية</small><b>{formatTime(selectedClip.duration)}</b></div><div><small>المدة المحددة</small><b>{formatTime(Math.max(0,(selectedClip.end||selectedClip.duration)-selectedClip.start))}</b></div><button type="button" onClick={previewTrim}><Play size={14}/> معاينة الجزء المحدد</button></div>
+            <div className="ve-trim-values"><div><small>بداية الفيديو</small><strong>{formatTime(selectedClip.start)}</strong></div><div><small>نهاية الفيديو</small><strong>{formatTime(selectedClip.end||selectedClip.duration)}</strong></div></div>
+            <div className="ve-trim-summary"><div><small>مدة الفيديو بعد القص</small><b>{formatTime(Math.max(0,(selectedClip.end||selectedClip.duration)-selectedClip.start))}</b></div><button type="button" onClick={previewTrim}><Play size={14}/> مشاهدة الجزء المحدد</button></div>
           </div>
-          <div className="ve-clip-actions"><button type="button" onClick={()=>moveClip(selectedClip.id,-1)}><MoveUp size={15}/> تحريك للأعلى</button><button type="button" onClick={()=>moveClip(selectedClip.id,1)}><MoveDown size={15}/> تحريك للأسفل</button><button type="button" onClick={splitClip}><Scissors size={15}/> تقسيم عند المؤشر</button><button type="button" onClick={duplicateClip}><Copy size={15}/> إنشاء نسخة</button></div>
+          
         </div>}
       </section>}
 
