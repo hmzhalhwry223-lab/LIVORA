@@ -2498,6 +2498,20 @@ export default function App() {
         .ve-download-status{min-width:42px;height:40px;border-radius:11px;background:#132b1d}
         .ve-save{border:1px solid #ffffff12!important;background:#17231b;color:#b8cbbd}
         .ve-next{background:linear-gradient(120deg,#52e5a0,#20b978);color:#042415;box-shadow:0 5px 18px #20b97825}
+        .ve-footer.is-exporting{flex-wrap:wrap;gap:7px}
+        .ve-export-progress{order:-1;flex:1 0 100%;display:grid;gap:6px;padding:9px 11px;border:1px solid #45d99d35;border-radius:13px;background:linear-gradient(110deg,#10291b,#0b1911);box-shadow:inset 0 1px #ffffff08}
+        .ve-export-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#dff8e9;font-size:11px}
+        .ve-export-progress-head>span{display:inline-flex;align-items:center;gap:7px;font-weight:800}
+        .ve-export-live-dot{width:7px;height:7px;border-radius:50%;background:#4be2a0;box-shadow:0 0 0 4px #4be2a01c;animation:ve-export-pulse 1.4s ease-in-out infinite}
+        .ve-export-progress-head strong{font-size:10px;color:#9bb9a7;font-weight:600;white-space:nowrap}
+        .ve-export-progress-head strong b{margin-inline-start:4px;color:#75e8ac;font-size:13px;font-weight:900;font-variant-numeric:tabular-nums}
+        .ve-export-progress-track{height:6px;overflow:hidden;border-radius:20px;background:#263c2e;box-shadow:inset 0 1px 2px #0008}
+        .ve-export-progress-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#25b879,#63f0ad);box-shadow:0 0 12px #48e39a70;transition:width .25s linear}
+        .ve-export-progress>small{color:#7fa58e;font-size:9px;text-align:left;direction:rtl}
+        @keyframes ve-export-pulse{50%{opacity:.45;box-shadow:0 0 0 7px #4be2a00b}}
+        .ve-next{min-width:0;flex:1.1 1 0}
+        .ve-export-timer{display:none!important}
+
         .ve-next.is-exporting{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;white-space:nowrap}
         .ve-export-timer{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:8px;background:#063d2b;color:#e5fff0;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px #ffffff20}
         .ve-export-timer svg{flex-shrink:0}
