@@ -2707,20 +2707,19 @@ export default function App() {
             className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
             dir={rtl ? "rtl" : "ltr"}
             onClick={(event) => event.stopPropagation()}
-            onPointerDown={(event) => {
+            onTouchStart={(event) => {
               if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
               storyHoldTriggered.current = false;
-              const viewer = event.currentTarget;
-              viewer.setPointerCapture?.(event.pointerId);
               if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              const viewer = event.currentTarget;
               storyHoldTimer.current = window.setTimeout(() => {
                 storyHoldTriggered.current = true;
                 setStoryPaused(true);
                 const video = viewer.querySelector("video");
                 if (video && !video.paused) video.pause();
-              }, 180);
+              }, 250);
             }}
-            onPointerUp={(event) => {
+            onTouchEnd={(event) => {
               if (storyHoldTimer.current !== null) {
                 window.clearTimeout(storyHoldTimer.current);
                 storyHoldTimer.current = null;
@@ -2728,19 +2727,52 @@ export default function App() {
               if (storyHoldTriggered.current) {
                 event.preventDefault();
                 event.stopPropagation();
+                storyHoldTriggered.current = false;
                 setStoryPaused(false);
                 const video = event.currentTarget.querySelector("video");
-                if (video && video.paused && video.ended === false) void video.play().catch(() => undefined);
+                if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
               }
             }}
-            onPointerCancel={(event) => {
+            onTouchCancel={(event) => {
               if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
               storyHoldTimer.current = null;
               if (storyHoldTriggered.current) {
                 storyHoldTriggered.current = false;
                 setStoryPaused(false);
                 const video = event.currentTarget.querySelector("video");
-                if (video && video.paused && video.ended === false) void video.play().catch(() => undefined);
+                if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
+              }
+            }}
+            onMouseDown={(event) => {
+              if (event.button !== 0 || (event.target as HTMLElement).closest("header button, input, textarea")) return;
+              storyHoldTriggered.current = false;
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              const viewer = event.currentTarget;
+              storyHoldTimer.current = window.setTimeout(() => {
+                storyHoldTriggered.current = true;
+                setStoryPaused(true);
+                const video = viewer.querySelector("video");
+                if (video && !video.paused) video.pause();
+              }, 250);
+            }}
+            onMouseUp={(event) => {
+              if (storyHoldTimer.current !== null) {
+                window.clearTimeout(storyHoldTimer.current);
+                storyHoldTimer.current = null;
+              }
+              if (storyHoldTriggered.current) {
+                storyHoldTriggered.current = false;
+                setStoryPaused(false);
+                const video = event.currentTarget.querySelector("video");
+                if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
+              }
+            }}
+            onMouseLeave={() => {
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              storyHoldTimer.current = null;
+              if (storyHoldTriggered.current) {
+                storyHoldTriggered.current = false;
+                setStoryPaused(false);
               }
             }}
             onClickCapture={(event) => {
@@ -2750,8 +2782,7 @@ export default function App() {
                 storyHoldTriggered.current = false;
               }
             }}
-          >
-            <div className="story-viewer-progress" aria-label={language === "ar" ? "تقدم القصص" : "Story progress"}>
+          >            <div className="story-viewer-progress" aria-label={language === "ar" ? "تقدم القصص" : "Story progress"}>
               {activeUserStories.map((story, index) => (
                 <span className="story-viewer-progress-segment" key={story.id}>
                   <i
