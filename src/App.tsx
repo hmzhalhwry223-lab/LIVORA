@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { supabase } from "./lib/supabase";
+import { supabase, supabasePublishableKey } from "./lib/supabase";
+import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
   ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw,
@@ -273,6 +274,7 @@ export default function App() {
     return () => URL.revokeObjectURL(previewUrl);
   }, [storyAudioFile]);
   const [storyUploading, setStoryUploading] = useState(false);
+  const [storyUploadProgress, setStoryUploadProgress] = useState(0);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
   const [storyPaused, setStoryPaused] = useState(false);
@@ -1036,6 +1038,7 @@ export default function App() {
     if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi لإضافة قصة." : "Sign in with Pi to add a story."); return; }
     if (!storyFile || storyUploading) return;
     setStoryUploading(true);
+    setStoryUploadProgress(0);
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const userId = sessionData.session?.user?.id;
@@ -1082,26 +1085,53 @@ export default function App() {
         ? (fileExtension === "webm" ? "webm" : fileExtension === "mov" ? "mov" : fileExtension === "m4v" ? "m4v" : "mp4")
         : storyFile.type === "image/png" ? "png" : storyFile.type === "image/webp" ? "webp" : "jpg";
       const path = userId + "/stories/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
-      const { error: uploadError } = await supabase.storage.from("livora-post-media").upload(path, uploadFile, { contentType: uploadFile.type || (mediaType === "video" ? detectedVideoType : "image/jpeg"), upsert: false });
-      if (uploadError) throw uploadError;
+      const mediaContentType = (uploadFile.type || (mediaType === "video" ? detectedVideoType : "image/jpeg")).split(";")[0].trim();
+      await new Promise<void>((resolve, reject) => {
+        const upload = new tus.Upload(uploadFile, {
+          endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
+          retryDelays: [0, 3000, 5000, 10000, 20000],
+          headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
+          uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: 6 * 1024 * 1024,
+          metadata: { bucketName: "livora-post-media", objectName: path, contentType: mediaContentType, cacheControl: "3600" },
+          onError: reject,
+          onProgress: (uploaded, total) => setStoryUploadProgress(Math.min(85, Math.round(uploaded / total * 85))),
+          onSuccess: () => resolve(),
+        });
+        void upload.findPreviousUploads().then(previous => { if (previous.length) upload.resumeFromPreviousUpload(previous[0]); upload.start(); }).catch(reject);
+      });
+      setStoryUploadProgress(85);
       const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(path).data.publicUrl;
       let audioUrl: string | null = null;
       if (storyAudioFile && mediaType === "video") {
         const audioExt = storyAudioFile.name.split(".").pop()?.toLowerCase() || "mp3";
         const audioPath = userId + "/stories/audio-" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + audioExt;
-        const { error: audioUploadError } = await supabase.storage.from("livora-post-media").upload(audioPath, storyAudioFile, { contentType: storyAudioFile.type || "audio/mpeg", upsert: false });
-        if (audioUploadError) throw audioUploadError;
+        const audioContentType = (storyAudioFile.type || "audio/mpeg").split(";")[0].trim();
+        await new Promise<void>((resolve, reject) => {
+          const upload = new tus.Upload(storyAudioFile, {
+            endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
+            retryDelays: [0, 3000, 5000, 10000, 20000],
+            headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
+            uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: 6 * 1024 * 1024,
+            metadata: { bucketName: "livora-post-media", objectName: audioPath, contentType: audioContentType, cacheControl: "3600" },
+            onError: reject,
+            onProgress: (uploaded, total) => setStoryUploadProgress(85 + Math.min(10, Math.round(uploaded / total * 10))),
+            onSuccess: () => resolve(),
+          });
+          void upload.findPreviousUploads().then(previous => { if (previous.length) upload.resumeFromPreviousUpload(previous[0]); upload.start(); }).catch(reject);
+        });
+        setStoryUploadProgress(95);
         audioUrl = supabase.storage.from("livora-post-media").getPublicUrl(audioPath).data.publicUrl;
       }
       const now = new Date();
       const expires = new Date(now.getTime() + 86400000);
       const { error } = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, audio_url: audioUrl, mute_original_audio: storyMuteOriginalAudio, media_type: mediaType, caption: storyCaption.trim() || null, expires_at: expires.toISOString() });
       if (error) throw error;
+      setStoryUploadProgress(100);
       setStoryFile(null); setStoryAudioFile(null); setStoryMuteOriginalAudio(false); setStoryCaption(""); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setShowStoryCreate(false);
       showMessage(language === "ar" ? "تم نشر قصتك لمدة 24 ساعة." : "Your story is live for 24 hours.");
       setActivePage("home");
-    } catch (error) { console.error("Story publish failed:", error); showMessage(language === "ar" ? "تعذر نشر القصة. حاول مرة أخرى." : "Could not publish story. Please try again."); }
-    finally { setStoryUploading(false); }
+    } catch (error) { console.error("Story publish failed:", error); const detail = error instanceof Error ? error.message : ""; showMessage(language === "ar" ? (detail ? `تعذر نشر القصة: ${detail}` : "تعذر نشر القصة. تحقق من الإنترنت وحاول مرة أخرى.") : (detail ? `Could not publish story: ${detail}` : "Could not publish story. Check your connection and try again.")); }
+    finally { setStoryUploading(false); setStoryUploadProgress(0); }
   }
 
   function requestDeleteActiveStory() {
@@ -3239,7 +3269,7 @@ export default function App() {
               <button type="button" className={storyEditorTool==="audio"?"active":""} onClick={()=>setStoryEditorTool("audio")}><Music2 size={22}/><span>{language==="ar"?"صوت":"Audio"}</span></button>
             </nav>}
             <label className="story-caption-wrap"><span>{language === "ar" ? "الوصف" : "CAPTION"} <small>{language === "ar" ? "اختياري" : "OPTIONAL"}</small></span><input className="story-caption-input" value={storyCaption} maxLength={180} onChange={(event) => setStoryCaption(event.target.value)} placeholder={language === "ar" ? "اكتب شيئاً عن هذه اللحظة..." : "Say something about this moment..."}/><small className="story-caption-count">{storyCaption.length}/180</small></label>
-            <div className="story-modal-footer"><span><Clock3 size={15}/>{language === "ar" ? "تختفي القصة تلقائياً بعد 24 ساعة" : "Story disappears after 24 hours"}</span><label className="story-add-media" aria-label={language==="ar"?"تغيير الصورة":"Change photo"}><Plus size={22}/><input type="file" accept="image/*,video/*" onChange={event=>{const file=event.target.files?.[0];if(file){setStoryFile(file);setStoryReviewStep(false);}}}/></label><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => storyReviewStep ? void publishStory() : setStoryReviewStep(true)}>{storyUploading ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : <>{storyReviewStep ? (language === "ar" ? "نشر القصة" : "Share story") : (language === "ar" ? "التالي" : "Next")}<ArrowRight size={17}/></>}</button></div>
+            <div className="story-modal-footer"><span><Clock3 size={15}/>{language === "ar" ? "تختفي القصة تلقائياً بعد 24 ساعة" : "Story disappears after 24 hours"}</span><label className="story-add-media" aria-label={language==="ar"?"تغيير الصورة":"Change photo"}><Plus size={22}/><input type="file" accept="image/*,video/*" onChange={event=>{const file=event.target.files?.[0];if(file){setStoryFile(file);setStoryReviewStep(false);}}}/></label><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => storyReviewStep ? void publishStory() : setStoryReviewStep(true)}>{storyUploading ? (language === "ar" ? `جارٍ الرفع ${storyUploadProgress}%` : `Uploading ${storyUploadProgress}%`) : <>{storyReviewStep ? (language === "ar" ? "نشر القصة" : "Share story") : (language === "ar" ? "التالي" : "Next")}<ArrowRight size={17}/></>}</button></div>
           </section>
         </div>
       )}
