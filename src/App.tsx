@@ -1092,7 +1092,6 @@ export default function App() {
         } catch (error) {
           console.error("Story deletion failed:", error);
           showMessage(language === "ar" ? "تعذر حذف القصة. تحقق من صلاحيات الحذف وحاول مرة أخرى." : "Could not delete story. Check delete permissions and try again.");
-          throw error;
         } finally {
           setStoryDeleting(false);
         }
