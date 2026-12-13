@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import {
-  ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
+  ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus, Clock3,
   Scissors, SlidersHorizontal, Sparkles, Split, Trash2, Type, Volume2, Mic,
   MoveUp, MoveDown, Save, ImagePlus
 } from "lucide-react";
@@ -45,6 +45,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const [overlayUrl, setOverlayUrl] = useState("");
   const [overlayOpacity, setOverlayOpacity] = useState(75);
   const [exporting, setExporting] = useState(false);
+  const [exportElapsed, setExportElapsed] = useState(0);
   const [exportUrl, setExportUrl] = useState("");
   const [exportFile, setExportFile] = useState<File | null>(null);
   const [exportFileName, setExportFileName] = useState("LIVORA-video.webm");
@@ -60,6 +61,12 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const selectedClip = clips.find(c => c.id === selected) || clips[0];
   const totalDuration = useMemo(() => clips.reduce((n,c) => n + (Number.isFinite(c.end)&&Number.isFinite(c.start)&&Number.isFinite(c.speed)&&c.speed>0?Math.max(0,c.end-c.start)/c.speed:0),0),[clips]);
 
+  useEffect(() => {
+    if(!exporting){setExportElapsed(0);return;}
+    const startedAt=Date.now();
+    const timer=window.setInterval(()=>setExportElapsed(Math.floor((Date.now()-startedAt)/1000)),1000);
+    return ()=>window.clearInterval(timer);
+  },[exporting]);
   useEffect(() => () => { clips.forEach(c=>URL.revokeObjectURL(c.url)); if(audioUrl)URL.revokeObjectURL(audioUrl); if(overlayUrl)URL.revokeObjectURL(overlayUrl); if(voiceUrl)URL.revokeObjectURL(voiceUrl); },[]);
   useEffect(() => () => { if(exportUrl) URL.revokeObjectURL(exportUrl); },[exportUrl]);
   useEffect(() => { if(audioRef.current) audioRef.current.volume=audioVolume/100; },[audioVolume,audioUrl]);
@@ -236,7 +243,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
     <footer className="ve-footer">
       <div className="ve-download-wrap"><button className="ve-download" type="button" disabled={!exportUrl||downloadStatus==="uploading"||downloadStatus==="starting"} onClick={downloadExport}><Save size={17}/> حفظ الفيديو</button><span className={`ve-download-status ${downloadStatus}`} aria-live="polite">{downloadStatus==="uploading"?`${downloadProgress??0}%`:downloadStatus==="starting"?"...":downloadStatus==="done"?"تم":"جاهز"}</span></div>
       <button className="ve-save" type="button" onClick={saveProject}><Save size={16}/> حفظ المشروع</button>
-      <button className="ve-next" type="button" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?"جارٍ التصدير...":"تصدير الفيديو"}<ArrowLeft size={16}/></button>
+      <button className={`ve-next${exporting?" is-exporting":""}`} type="button" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?<><span>جارٍ التصدير</span><span className="ve-export-timer" dir="ltr"><Clock3 size={14}/>{`${Math.floor(exportElapsed/60).toString().padStart(2,"0")}:${(exportElapsed%60).toString().padStart(2,"0")}`}</span></>:"تصدير الفيديو"}<ArrowLeft size={16}/></button>
       {onUseAsStory&&<button className="ve-story" type="button" disabled={!clips.length} onClick={()=>void exportPreview(true)}>استخدام كقصة</button>}
     </footer>
     {toast&&<div className="ve-toast">{toast}</div>}
