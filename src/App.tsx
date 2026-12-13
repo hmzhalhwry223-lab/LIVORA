@@ -1821,8 +1821,11 @@ export default function App() {
         .story-options { position:relative; margin-inline-start:auto; flex:0 0 auto; }
         .story-viewer .story-options-trigger { display:grid; place-items:center; width:36px; height:36px; border:1px solid rgba(255,255,255,.22); border-radius:11px; background:rgba(15,25,19,.62); color:#fff; cursor:pointer; }
         .story-options-menu { position:absolute; top:44px; inset-inline-end:0; z-index:8; min-width:164px; padding:6px; border:1px solid rgba(255,255,255,.14); border-radius:13px; background:rgba(8,20,14,.97); box-shadow:0 12px 32px rgba(0,0,0,.4); backdrop-filter:blur(12px); }
-        .story-options-menu button { display:flex; align-items:center; gap:10px; width:100%; min-height:42px; padding:0 11px; border:0; border-radius:9px; background:transparent; color:#ffaaa0; text-align:start; cursor:pointer; }
-        .story-options-menu button:disabled { opacity:.55; cursor:wait; }
+        .story-options-menu { width:184px; }
+        .story-viewer header .story-options-menu button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:44px; min-height:44px; padding:0 12px; border:0; border-radius:9px; background:rgba(255,104,104,.07); color:#ffaaa0; text-align:start; white-space:nowrap; font-size:14px; font-weight:600; line-height:1; }
+        .story-viewer header .story-options-menu button svg { flex:0 0 17px; }
+        .story-viewer header .story-options-menu button:disabled { opacity:.55; cursor:wait; }
+        .story-viewer header .story-options-menu button span { display:block; flex:1; white-space:nowrap; }
         .story-viewer .story-delete-spinner { width:16px; height:16px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:livoraStoryProgress .8s linear infinite; }
         .story-viewer header { position:absolute; z-index:3; top:22px; left:0; right:0; display:flex; align-items:center; gap:10px; padding:14px 15px; background:linear-gradient(180deg,rgba(0,0,0,.62),transparent); }
         .story-viewer-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; overflow:hidden; border:1.5px solid #67e6a6; border-radius:50%; background:#173b29; font-weight:800; }
