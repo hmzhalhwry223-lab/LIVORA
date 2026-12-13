@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { supabase } from "./lib/supabase";
 import {
   ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
   Scissors, SlidersHorizontal, Sparkles, Split, Trash2, Type, Volume2, Mic,
@@ -81,20 +82,30 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const startVoice=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);voiceChunks.current=[];recorder.ondataavailable=e=>{if(e.data.size)voiceChunks.current.push(e.data);};recorder.onstop=()=>{const blob=new Blob(voiceChunks.current,{type:recorder.mimeType||"audio/webm"});setVoiceUrl(URL.createObjectURL(blob));stream.getTracks().forEach(t=>t.stop());setRecording(false);};voiceRecorder.current=recorder;recorder.start();setRecording(true);}catch{notify("تعذر الوصول إلى الميكروفون. تحقق من الإذن.");}};
   const stopVoice=()=>voiceRecorder.current?.stop();
   const saveProject=()=>{try{localStorage.setItem("livora-video-project",JSON.stringify({name:"مشروع LIVORA",clipNames:clips.map(c=>c.name),text,ratio,filter,brightness,contrast,saturation}));notify("تم حفظ إعدادات المشروع على هذا الجهاز");}catch{notify("تعذر حفظ المشروع");}};
-  const downloadExport=()=>{
+  const downloadExport=async()=>{
     if(!exportFile||!exportUrl){notify("صدّر الفيديو أولاً، ثم حاول حفظه.");return;}
-    const shareNavigator=navigator as Navigator & {canShare?:(data:ShareData)=>boolean;share?:(data:ShareData)=>Promise<void>};
     try{
-      if(shareNavigator.share&&shareNavigator.canShare?.({files:[exportFile]})){
-        void shareNavigator.share({files:[exportFile],title:"فيديو من LIVORA"})
-          .then(()=>notify("تم فتح المشاركة؛ اختر حفظ في الملفات."))
-          .catch(error=>{if(error instanceof Error&&error.name!=="AbortError"){window.location.href=exportUrl;}});
-        return;
-      }
-    }catch{}
-    // Pi Browser/WebView may ignore the download attribute on blob links.
-    // Navigate the current tab to the generated media so its native viewer can save it.
-    window.location.href=exportUrl;
+      if(exportFile.size>50*1024*1024){notify("حجم الفيديو أكبر من 50 ميغابايت؛ قلّل مدة الفيديو أو جودته.");return;}
+      const {data:{session},error:sessionError}=await supabase.auth.getSession();
+      if(sessionError||!session?.user){notify("سجّل الدخول إلى LIVORA أولاً حتى نحفظ الفيديو مؤقتاً.");return;}
+      const filePath=`${session.user.id}/video-exports/${crypto.randomUUID()}-${exportFileName}`;
+      const {error:uploadError}=await supabase.storage.from("livora-post-media").upload(filePath,exportFile,{upsert:false,contentType:exportFile.type,cacheControl:"1800"});
+      if(uploadError)throw uploadError;
+      const {data}=supabase.storage.from("livora-post-media").getPublicUrl(filePath);
+      const downloadUrl=`${data.publicUrl}?download=${encodeURIComponent(exportFileName)}`;
+      const link=document.createElement("a");
+      link.href=downloadUrl;
+      link.rel="noopener";
+      link.style.display="none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      notify("تم تجهيز التنزيل داخل Pi Browser. تحقق من إشعارات التنزيلات.");
+      window.setTimeout(()=>{void supabase.storage.from("livora-post-media").remove([filePath]);},30*60*1000);
+    }catch(error){
+      const message=error instanceof Error?error.message:"";
+      notify(message? `تعذر حفظ الفيديو: ${message}`:"تعذر حفظ الفيديو. تحقق من اتصال الإنترنت وحاول مجدداً.");
+    }
   };
   const exportPreview=async(sendToStory=false)=>{
     if(!selectedClip||!videoRef.current){notify("أضف مقطع فيديو أولاً");return;}
