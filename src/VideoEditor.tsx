@@ -193,6 +193,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       </section>
 
       {tool==="timeline"&&<section className="ve-timeline ve-timeline-page">
+        <div className="ve-tool-page-header"><button type="button" onClick={()=>setTool(null)} aria-label="رجوع"><ArrowRight size={19}/></button><div><b>القص والخط الزمني</b><small>ترتيب المقاطع وتحديد الجزء المطلوب</small></div><span className="ve-page-mark"><Scissors size={18}/></span></div>
         <div className="ve-section-heading"><div><span className="ve-eyebrow">EDIT TIMELINE</span><b>الخط الزمني</b><small>رتّب المقاطع واضبط بدايتها ونهايتها</small></div><label className="ve-add-clip"><Plus size={16}/> إضافة مقطع<input type="file" accept="video/*,image/*" multiple onChange={e=>addFiles(e.target.files)}/></label></div>
         {clips.length>0?<div className="ve-track">{clips.map((clip,i)=><button type="button" key={clip.id} className={selected===clip.id?"selected":""} onClick={()=>setSelected(clip.id)}><span className="ve-clip-index">{String(i+1).padStart(2,"0")}</span><b>{clip.name}</b><small>{clip.duration?formatTime(clip.duration):"جارٍ التحميل..."}</small></button>)}</div>:<div className="ve-timeline-empty"><Film size={18}/><span>ستظهر المقاطع التي تضيفها هنا</span></div>}
         {selectedClip&&<div className="ve-clip-tools">
