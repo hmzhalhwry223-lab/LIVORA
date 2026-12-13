@@ -51,7 +51,7 @@ type Post = {
   reposted?: boolean;
 };
 
-type LivoraStory = { id: string; user_id: string; media_url: string; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
+type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
 
 type PostComment = {
   id: string | number;
@@ -227,6 +227,8 @@ export default function App() {
   const [showStoryCreate, setShowStoryCreate] = useState(false);
   const [showVideoEditor, setShowVideoEditor] = useState(false);
   const [storyFile, setStoryFile] = useState<File | null>(null);
+  const [storyAudioFile, setStoryAudioFile] = useState<File | null>(null);
+  const [storyAudioPreviewUrl, setStoryAudioPreviewUrl] = useState<string | null>(null);
   const [storyCaption, setStoryCaption] = useState("");
   const [storyPreviewUrl, setStoryPreviewUrl] = useState<string | null>(null);
   const [storyImageFilter, setStoryImageFilter] = useState<"original" | "warm" | "mono" | "vivid">("original");
@@ -263,6 +265,12 @@ export default function App() {
     setStoryPreviewUrl(previewUrl);
     return () => URL.revokeObjectURL(previewUrl);
   }, [storyFile]);
+  useEffect(() => {
+    if (!storyAudioFile) { setStoryAudioPreviewUrl(null); return; }
+    const previewUrl = URL.createObjectURL(storyAudioFile);
+    setStoryAudioPreviewUrl(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [storyAudioFile]);
   const [storyUploading, setStoryUploading] = useState(false);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
@@ -1076,11 +1084,19 @@ export default function App() {
       const { error: uploadError } = await supabase.storage.from("livora-post-media").upload(path, uploadFile, { contentType: uploadFile.type || (mediaType === "video" ? detectedVideoType : "image/jpeg"), upsert: false });
       if (uploadError) throw uploadError;
       const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(path).data.publicUrl;
+      let audioUrl: string | null = null;
+      if (storyAudioFile && mediaType === "video") {
+        const audioExt = storyAudioFile.name.split(".").pop()?.toLowerCase() || "mp3";
+        const audioPath = userId + "/stories/audio-" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + audioExt;
+        const { error: audioUploadError } = await supabase.storage.from("livora-post-media").upload(audioPath, storyAudioFile, { contentType: storyAudioFile.type || "audio/mpeg", upsert: false });
+        if (audioUploadError) throw audioUploadError;
+        audioUrl = supabase.storage.from("livora-post-media").getPublicUrl(audioPath).data.publicUrl;
+      }
       const now = new Date();
       const expires = new Date(now.getTime() + 86400000);
-      const { error } = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, media_type: mediaType, caption: storyCaption.trim() || null, expires_at: expires.toISOString() });
+      const { error } = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, audio_url: audioUrl, media_type: mediaType, caption: storyCaption.trim() || null, expires_at: expires.toISOString() });
       if (error) throw error;
-      setStoryFile(null); setStoryCaption(""); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setShowStoryCreate(false);
+      setStoryFile(null); setStoryAudioFile(null); setStoryCaption(""); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setShowStoryCreate(false);
       showMessage(language === "ar" ? "تم نشر قصتك لمدة 24 ساعة." : "Your story is live for 24 hours.");
       setActivePage("home");
     } catch (error) { console.error("Story publish failed:", error); showMessage(language === "ar" ? "تعذر نشر القصة. حاول مرة أخرى." : "Could not publish story. Please try again."); }
@@ -2366,7 +2382,7 @@ export default function App() {
           .story-text-colors { display:flex; gap:8px; }
           .story-text-colors button { width:25px; height:25px; border-radius:50%; border:2px solid rgba(255,255,255,.35); }
           .story-text-colors button.active { outline:2px solid #43d99b; outline-offset:2px; }
-          .story-audio-empty { display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; background:rgba(255,255,255,.04); color:#aab8b0; font-size:11px; }
+          .story-audio-picker { position:relative; display:flex; align-items:center; gap:9px; padding:12px; border:1px solid rgba(63,220,153,.3); border-radius:10px; background:rgba(39,190,125,.1); color:#80e9b6; font-size:12px; overflow:hidden; }.story-audio-picker input { position:absolute; inset:0; width:100%; height:100%; opacity:0; }.story-audio-preview { width:100%; height:34px; margin-top:10px; }.story-audio-remove { margin-top:8px; padding:7px 10px; border:1px solid rgba(255,100,100,.25); border-radius:8px; background:rgba(255,80,80,.08); color:#ffaaaa; font:inherit; font-size:11px; }.story-viewer-audio { position:absolute; z-index:5; bottom:58px; left:12px; right:12px; width:calc(100% - 24px); height:34px; }.story-audio-empty { display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; background:rgba(255,255,255,.04); color:#aab8b0; font-size:11px; }
           .story-image-text-preview { text-shadow:0 2px 7px #000; }
           .story-text-soft { text-shadow:0 2px 8px #000; }
           .story-text-cinema { text-shadow:0 3px 9px #000; letter-spacing:.08em; }
@@ -3209,7 +3225,7 @@ export default function App() {
                 {storyEditorTool === "adjust" && <><div className="story-editor-adjust"><button type="button" onClick={()=>setStoryImageRotation(v=>(v+270)%360)}><RotateCw size={17}/>{language==="ar"?"تدوير":"Rotate"}</button><button type="button" onClick={()=>setStoryImageFlip(v=>!v)}>{language==="ar"?"قلب الصورة":"Flip"}</button><label>{language==="ar"?"تكبير":"Zoom"}<input type="range" min="1" max="2" step=".05" value={storyImageZoom} onChange={e=>setStoryImageZoom(Number(e.target.value))}/></label></div><div className="story-editor-sliders"><label>{language==="ar"?"السطوع":"Brightness"}<input type="range" min="50" max="150" value={storyImageBrightness} onChange={e=>setStoryImageBrightness(Number(e.target.value))}/></label><label>{language==="ar"?"التباين":"Contrast"}<input type="range" min="50" max="150" value={storyImageContrast} onChange={e=>setStoryImageContrast(Number(e.target.value))}/></label><label>{language==="ar"?"التشبع":"Saturation"}<input type="range" min="0" max="200" value={storyImageSaturation} onChange={e=>setStoryImageSaturation(Number(e.target.value))}/></label></div></>}
                 {storyEditorTool === "overlays" && <div className="story-crop-tools"><strong>{language==="ar"?"التراكيب":"Overlays"}</strong><div className="story-crop-ratios">{([{id:"none",ar:"بدون",en:"None"},{id:"soft",ar:"ناعم",en:"Soft"},{id:"cinema",ar:"سينمائي",en:"Cinema"},{id:"border",ar:"إطار",en:"Frame"}] as const).map(item=><button type="button" key={item.id} className={storyOverlayFrame===item.id?"active":""} onClick={()=>setStoryOverlayFrame(item.id)}>{language==="ar"?item.ar:item.en}</button>)}</div></div>}
                 {storyEditorTool === "text" && <div className="story-crop-tools story-text-controls"><strong>{language==="ar"?"الكتابة على الصورة":"Text on photo"}</strong><input value={storyOverlayText} maxLength={100} onChange={e=>setStoryOverlayText(e.target.value)} placeholder={language==="ar"?"اكتب النص هنا...":"Type text here..."}/><div className="story-text-colors">{["#ffffff","#111111","#44dfa0","#ffd166","#ff6b6b","#69b7ff"].map(color=><button key={color} type="button" aria-label={color} className={storyTextColor===color?"active":""} style={{background:color}} onClick={()=>setStoryTextColor(color)}/>)}</div><label>{language==="ar"?"حجم النص":"Text size"}<input type="range" min="3" max="10" step=".5" value={storyTextSize} onChange={e=>setStoryTextSize(Number(e.target.value))}/></label><label>{language==="ar"?"مكان النص":"Text position"}<input type="range" min="10" max="90" value={storyTextY} onChange={e=>setStoryTextY(Number(e.target.value))}/></label></div>}
-                {storyEditorTool === "audio" && <div className="story-crop-tools story-audio-panel"><strong>{language==="ar"?"مقطع صوتي مقترح":"Suggested audio"}</strong><div className="story-audio-empty"><Music2 size={22}/><span>{language==="ar"?"ربط مكتبة الموسيقى وإضافة المقاطع قيد التطوير":"Music library and audio attachment are not connected yet."}</span></div></div>}
+                {storyEditorTool === "audio" && <div className="story-crop-tools story-audio-panel"><strong>{language==="ar"?"إضافة موسيقى للقصة":"Add music to story"}</strong><label className="story-audio-picker"><Music2 size={19}/><span>{storyAudioFile ? storyAudioFile.name : (language==="ar"?"اختيار ملف صوتي":"Choose audio file")}</span><input type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/webm" onChange={event=>{const file=event.target.files?.[0];if(file){if(file.size>20*1024*1024)showMessage(language==="ar"?"حجم الصوت يجب ألا يتجاوز 20MB":"Audio must be 20MB or less");else setStoryAudioFile(file);}event.currentTarget.value="";}}/></label>{storyAudioPreviewUrl && <><audio className="story-audio-preview" src={storyAudioPreviewUrl} controls preload="metadata"/><button type="button" className="story-audio-remove" onClick={()=>setStoryAudioFile(null)}>{language==="ar"?"إزالة الصوت":"Remove audio"}</button></>}<small>{language==="ar"?"الصيغ المدعومة: MP3 وWAV وAAC وOGG · حتى 20MB":"MP3, WAV, AAC or OGG · up to 20MB"}</small></div>}
               </div>}
             </div>}
             {storyFile && <nav className="story-editor-dock" aria-label={language==="ar"?"أدوات تعديل القصة":"Story editing tools"}>
@@ -3354,6 +3370,7 @@ export default function App() {
             {activeStory.media_type === "video"
               ? <video className="story-viewer-image" src={activeStory.media_url} autoPlay controls playsInline onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) setStoryVideoProgress(Math.min(100, (video.currentTime / video.duration) * 100)); }} onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
               : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/>}
+            {activeStory.audio_url && <audio className="story-viewer-audio" src={activeStory.audio_url} autoPlay controls playsInline/>}
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
             <button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); else setActiveStory(null); }}/>
             <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>=0 && i<userStories.length-1) setActiveStory(userStories[i+1]); else setActiveStory(null); }}/>
