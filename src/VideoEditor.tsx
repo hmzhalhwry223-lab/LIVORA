@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { supabase, supabaseUrl, supabasePublishableKey } from "./lib/supabase";
+import * as tus from "tus-js-client";
 import {
   ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
   Scissors, SlidersHorizontal, Sparkles, Split, Trash2, Type, Volume2, Mic,
@@ -93,21 +94,24 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       const {data:{session},error:sessionError}=await supabase.auth.getSession();
       if(sessionError||!session?.user)throw new Error("سجّل الدخول إلى LIVORA أولاً حتى نحفظ الفيديو مؤقتاً.");
       const filePath=`${session.user.id}/video-exports/${crypto.randomUUID()}-${exportFileName}`;
-      const encodedPath=filePath.split("/").map(encodeURIComponent).join("/");
-      const uploadUrl=`${supabaseUrl}/storage/v1/object/livora-post-media/${encodedPath}`;
+      const endpoint="https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable";
       await new Promise<void>((resolve,reject)=>{
-        const xhr=new XMLHttpRequest();
-        xhr.open("POST",uploadUrl);
-        xhr.setRequestHeader("Authorization",`Bearer ${session.access_token}`);
-        xhr.setRequestHeader("apikey",supabasePublishableKey);
-        const storageContentType=(exportFile.type||"application/octet-stream").split(";")[0].trim();
-        xhr.setRequestHeader("Content-Type",storageContentType);
-        xhr.setRequestHeader("x-upsert","false");
-        xhr.upload.onprogress=e=>{if(e.lengthComputable)setDownloadProgress(Math.min(99,Math.round(e.loaded/e.total*100)));};
-        xhr.onload=()=>{if(xhr.status>=200&&xhr.status<300)resolve();else{let message="فشل رفع الفيديو للتنزيل";try{message=JSON.parse(xhr.responseText)?.message||message;}catch{}reject(new Error(message));}};
-        xhr.onerror=()=>reject(new Error("انقطع الاتصال أثناء رفع الفيديو"));
-        xhr.onabort=()=>reject(new Error("تم إلغاء رفع الفيديو"));
-        xhr.send(exportFile);
+        const upload=new tus.Upload(exportFile,{
+          endpoint,
+          retryDelays:[0,3000,5000,10000,20000],
+          headers:{authorization:`Bearer ${session.access_token}`,apikey:supabasePublishableKey,"x-upsert":"false"},
+          uploadDataDuringCreation:true,
+          removeFingerprintOnSuccess:true,
+          chunkSize:6*1024*1024,
+          metadata:{bucketName:"livora-post-media",objectName:filePath,contentType:(exportFile.type||"application/octet-stream").split(";")[0].trim(),cacheControl:"3600"},
+          onError:error=>reject(error),
+          onProgress:(uploaded,total)=>setDownloadProgress(Math.min(99,Math.round(uploaded/total*100))),
+          onSuccess:()=>resolve()
+        });
+        void upload.findPreviousUploads().then(previous=>{
+          if(previous.length)upload.resumeFromPreviousUpload(previous[0]);
+          upload.start();
+        }).catch(reject);
       });
       setDownloadProgress(100);setDownloadStatus("starting");
       const {data}=supabase.storage.from("livora-post-media").getPublicUrl(filePath);
@@ -128,6 +132,10 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
     if(!selectedClip.file.type.startsWith("video/")){notify("التصدير التجريبي يحتاج مقطع فيديو");return;}
     const video=videoRef.current;
     if(!("captureStream" in HTMLCanvasElement.prototype)||typeof MediaRecorder==="undefined"){notify("التصدير غير مدعوم في هذا المتصفح");return;}
+    const clipEnd=Math.min(selectedClip.end||selectedClip.duration,selectedClip.duration);
+    const clipLength=Math.max(0,clipEnd-selectedClip.start);
+    if(clipLength<=0){notify("حدد بداية ونهاية صحيحتين للمقطع.");return;}
+    if(clipLength>300){notify("الحد الأقصى لتصدير الفيديو 5 دقائق. قص المقطع إلى 5 دقائق أو أقل.");return;}
     setExporting(true);
     try{
       const canvas=document.createElement("canvas");canvas.width=720;canvas.height=ratio==="16:9"?405:ratio==="1:1"?720:ratio==="4:5"?900:1280;
@@ -138,7 +146,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       const mediaStream=sourceVideo.captureStream?.()||sourceVideo.mozCaptureStream?.();
       const canvasVideoTrack=canvasStream.getVideoTracks()[0];if(canvasVideoTrack)canvasVideoTrack.contentHint="motion";const stream=new MediaStream([...canvasStream.getVideoTracks(),...(mediaStream?.getAudioTracks()||[])]);
       if(!stream.getAudioTracks().length)notify("تنبيه: لم يتم العثور على مسار صوتي في الفيديو الأصلي.");
-      const recorderOptions:MediaRecorderOptions={videoBitsPerSecond:2500000,audioBitsPerSecond:128000};
+      const recorderOptions:MediaRecorderOptions={videoBitsPerSecond:1200000,audioBitsPerSecond:96000};
       let recorder:MediaRecorder|undefined;
       let recorderErrors:string[]=[];
       // Let Pi Browser choose its native recording format first; isTypeSupported can be unreliable on mobile browsers.
@@ -154,8 +162,8 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       const chunks:Blob[]=[];
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       const done=new Promise<Blob>(resolve=>recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||"video/webm"})));
-      const draw=()=>{if(video.ended||video.paused)return;ctx.fillStyle="#050708";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.filter=`brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.filter="none";if(text){ctx.font=`bold ${fontSize}px sans-serif`;ctx.textAlign="center";ctx.fillStyle=textColor;if(textBg){ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(40,canvas.height*.78,canvas.width-80,70);ctx.fillStyle=textColor;}ctx.fillText(text,canvas.width/2,canvas.height*.83,canvas.width-90);}requestAnimationFrame(draw);};
-      video.currentTime=selectedClip.start;await new Promise<void>(resolve=>{video.onseeked=()=>resolve();});recorder.start();await video.play();draw();await new Promise<void>(resolve=>{video.onended=()=>resolve();});recorder.stop();const blob=await done;stream.getTracks().forEach(track=>track.stop());canvasStream.getTracks().forEach(track=>track.stop());mediaStream?.getTracks().forEach(track=>track.stop());const mime=blob.type||recorder.mimeType||"video/webm";const extension=mime.includes("mp4")?"mp4":"webm";const fileName=`LIVORA-video.${extension}`;const exportedFile=new File([blob],fileName,{type:mime});if(sendToStory&&onUseAsStory){onUseAsStory(exportedFile);notify("تم تجهيز الفيديو لإضافته إلى قصتك.");}else{setExportFileName(fileName);setExportFile(exportedFile);setExportUrl(old=>{if(old)URL.revokeObjectURL(old);return URL.createObjectURL(blob);});notify("تم تجهيز الفيديو. اضغط تنزيل الفيديو ثم اختر حفظ في الملفات.");}video.pause();setPlaying(false);
+      let lastDraw=0;const draw=(now=0)=>{if(video.ended||video.paused)return;if(now-lastDraw>=1000/24){lastDraw=now;ctx.fillStyle="#050708";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.filter=`brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.filter="none";if(text){ctx.font=`bold ${fontSize}px sans-serif`;ctx.textAlign="center";ctx.fillStyle=textColor;if(textBg){ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(40,canvas.height*.78,canvas.width-80,70);ctx.fillStyle=textColor;}ctx.fillText(text,canvas.width/2,canvas.height*.83,canvas.width-90);}}requestAnimationFrame(draw);};
+      video.currentTime=selectedClip.start;await new Promise<void>(resolve=>{video.onseeked=()=>resolve();});recorder.start();await video.play();draw();await new Promise<void>(resolve=>{const finish=()=>{video.removeEventListener("timeupdate",checkEnd);video.removeEventListener("ended",finish);resolve();};const checkEnd=()=>{if(video.currentTime>=clipEnd)finish();};video.addEventListener("timeupdate",checkEnd);video.addEventListener("ended",finish,{once:true});});recorder.stop();const blob=await done;stream.getTracks().forEach(track=>track.stop());canvasStream.getTracks().forEach(track=>track.stop());mediaStream?.getTracks().forEach(track=>track.stop());const mime=blob.type||recorder.mimeType||"video/webm";const extension=mime.includes("mp4")?"mp4":"webm";const fileName=`LIVORA-video.${extension}`;const exportedFile=new File([blob],fileName,{type:mime});if(sendToStory&&onUseAsStory){onUseAsStory(exportedFile);notify("تم تجهيز الفيديو لإضافته إلى قصتك.");}else{setExportFileName(fileName);setExportFile(exportedFile);setExportUrl(old=>{if(old)URL.revokeObjectURL(old);return URL.createObjectURL(blob);});notify("تم تجهيز الفيديو. اضغط تنزيل الفيديو ثم اختر حفظ في الملفات.");}video.pause();setPlaying(false);
     }catch{notify("تعذر تصدير المعاينة على هذا الجهاز");}finally{setExporting(false);}
   };
   const filterCss=filter==="mono"?`grayscale(${filterStrength/100})`:filter==="warm"?`sepia(${filterStrength/100})`:filter==="vivid"?`saturate(${1+filterStrength/100})`:filter==="cinema"?`contrast(${1+filterStrength/500}) saturate(.85)`:"none";
