@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import {
   ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
   Scissors, SlidersHorizontal, Sparkles, Split, Trash2, Type, Volume2, Mic,
@@ -58,7 +58,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   useEffect(() => { if(videoRef.current) videoRef.current.playbackRate=selectedClip?.speed || 1; },[selectedClip?.id,selectedClip?.speed]);
   const notify=(message:string)=>{setToast(message);window.setTimeout(()=>setToast(""),2600);};
   const formatTime=(seconds:number)=>{const safe=Math.max(0,seconds||0);return `${Math.floor(safe/60)}:${String(Math.floor(safe%60)).padStart(2,"0")}`;};
-  const startTextDrag=(e:React.PointerEvent<HTMLDivElement>)=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);dragText.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:textX,originY:textY};};
+  const startTextDrag=(e:PointerEvent<HTMLDivElement>)=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);dragText.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:textX,originY:textY};};
   const moveTextDrag=(e:React.PointerEvent<HTMLDivElement>)=>{const drag=dragText.current;if(!drag||drag.pointerId!==e.pointerId)return;const bounds=e.currentTarget.parentElement?.getBoundingClientRect();if(!bounds)return;setTextX(Math.max(5,Math.min(95,drag.originX+(e.clientX-drag.startX)/bounds.width*100)));setTextY(Math.max(5,Math.min(95,drag.originY+(e.clientY-drag.startY)/bounds.height*100)));};
   const endTextDrag=(e:React.PointerEvent<HTMLDivElement>)=>{if(dragText.current?.pointerId===e.pointerId)dragText.current=null;};
   const setTrimPoint=(point:"start"|"end")=>{if(!selectedClip||!videoRef.current)return;const time=videoRef.current.currentTime;if(point==="start")updateClip(selectedClip.id,{start:Math.min(time,Math.max(0,selectedClip.end-.1))});else updateClip(selectedClip.id,{end:Math.max(selectedClip.start+.1,Math.min(time,selectedClip.duration))});};
