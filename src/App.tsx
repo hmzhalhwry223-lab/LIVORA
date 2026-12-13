@@ -231,6 +231,18 @@ export default function App() {
   }, [storyFile]);
   const [storyUploading, setStoryUploading] = useState(false);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
+  useEffect(() => {
+    if (!activeStory || activeStory.media_type === "video") return;
+    const timer = window.setTimeout(() => {
+      const currentIndex = stories.findIndex((story) => story.id === activeStory.id);
+      if (currentIndex >= 0 && currentIndex < stories.length - 1) {
+        setActiveStory(stories[currentIndex + 1]);
+      } else {
+        setActiveStory(null);
+      }
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [activeStory?.id, stories]);
   useEffect(() => { if (!postImage) { setPostImagePreview(null); return; } const url = URL.createObjectURL(postImage); setPostImagePreview(url); return () => URL.revokeObjectURL(url); }, [postImage]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("");
@@ -1686,7 +1698,26 @@ export default function App() {
         .story-modal-footer>span { display:flex; align-items:center; gap:7px; color:#88a392; font-size:11px; }
         .story-modal-footer .primary-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 20px; border-radius:13px; }
         .story-modal-footer .primary-button:disabled { opacity:.45; cursor:not-allowed; }
-        .story-viewer-image { width:100%; max-height:calc(100dvh - 150px); object-fit:contain; background:#020805; }
+        .story-viewer-backdrop { position:fixed; inset:0; z-index:4000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.94); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+        .story-viewer { position:relative; display:flex; flex-direction:column; width:min(100%,430px); height:min( min(850px, 92dvh), 850px); overflow:hidden; border:1px solid rgba(130,235,177,.18); border-radius:24px; background:#050b08; color:#f4fff7; box-shadow:0 30px 100px rgba(0,0,0,.65); }
+        .story-viewer-progress { position:absolute; z-index:3; top:12px; left:14px; right:14px; height:3px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.28); }
+        .story-viewer-progress span { display:block; width:100%; height:100%; transform-origin:left; background:#fff; animation:livoraStoryProgress 6s linear forwards; }
+        @keyframes livoraStoryProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+        .story-viewer header { position:absolute; z-index:3; top:22px; left:0; right:0; display:flex; align-items:center; gap:10px; padding:14px 15px; background:linear-gradient(180deg,rgba(0,0,0,.62),transparent); }
+        .story-viewer-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; overflow:hidden; border:1.5px solid #67e6a6; border-radius:50%; background:#173b29; font-weight:800; }
+        .story-viewer-avatar img { width:100%; height:100%; object-fit:cover; }
+        .story-viewer-identity { min-width:0; display:flex; flex:1; flex-direction:column; gap:3px; }
+        .story-viewer-identity strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+        .story-viewer-identity small { color:rgba(255,255,255,.7); font-size:11px; }
+        .story-viewer header button { width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:50%; background:rgba(0,0,0,.3); color:white; cursor:pointer; }
+        .story-viewer-image { width:100%; height:100%; min-height:0; flex:1; object-fit:contain; background:#020805; }
+        .story-viewer-caption { position:absolute; right:0; bottom:0; left:0; margin:0; padding:45px 22px 28px; color:white; text-align:center; line-height:1.7; font-size:14px; background:linear-gradient(0deg,rgba(0,0,0,.78),transparent); pointer-events:none; }
+        .story-viewer-nav { position:absolute; z-index:2; top:76px; bottom:70px; width:28%; border:0; background:transparent; cursor:pointer; }
+        .story-viewer-nav.prev { left:0; }
+        .story-viewer-nav.next { right:0; }
+        @media(max-width:520px) { .story-viewer-backdrop { padding:0; background:#020805; } .story-viewer { width:100%; height:100dvh; max-height:100dvh; border:0; border-radius:0; } }
+        @media(prefers-reduced-motion:reduce) { .story-viewer-progress span { animation:none; transform:scaleX(1); } }
+        .story-viewer-image { object-fit:contain; background:#020805; }
         @media(max-width:520px) { .story-create-pro { padding:19px 16px; border-radius:22px; } .story-upload-pro { min-height:220px; } .story-modal-footer { align-items:stretch; flex-direction:column; } .story-modal-footer .primary-button { width:100%; } }
         .notifications-page {
           width: 100%;
@@ -2583,11 +2614,19 @@ export default function App() {
       )}
       {activeStory && (
         <div className="story-viewer-backdrop" onClick={() => setActiveStory(null)}>
-          <section className="story-viewer" onClick={(event) => event.stopPropagation()}>
-            <div className="story-viewer-progress"><span/></div>
-            <header><div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div><div><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div><button type="button" onClick={() => setActiveStory(null)}><X size={21}/></button></header>
-            {activeStory.media_type === "video" ? <video className="story-viewer-image" src={activeStory.media_url} autoPlay controls playsInline /> : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/ >}
-            {activeStory.caption && <p>{activeStory.caption}</p>}
+          <section className="story-viewer" dir={rtl ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}>
+            <div className="story-viewer-progress"><span key={activeStory.id}/></div>
+            <header>
+              <div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div>
+              <div className="story-viewer-identity"><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>
+              <button type="button" onClick={() => setActiveStory(null)} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
+            </header>
+            {activeStory.media_type === "video"
+              ? <video className="story-viewer-image" src={activeStory.media_url} autoPlay controls playsInline onEnded={() => { const i=stories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<stories.length-1 ? stories[i+1] : null); }}/>
+              : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/>}
+            {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
+            <button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const i=stories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(stories[i-1]); else setActiveStory(null); }}/>
+            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={() => { const i=stories.findIndex((story)=>story.id===activeStory.id); if(i>=0 && i<stories.length-1) setActiveStory(stories[i+1]); else setActiveStory(null); }}/>
           </section>
         </div>
       )}
