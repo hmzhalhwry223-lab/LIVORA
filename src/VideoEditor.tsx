@@ -81,20 +81,20 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const startVoice=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);voiceChunks.current=[];recorder.ondataavailable=e=>{if(e.data.size)voiceChunks.current.push(e.data);};recorder.onstop=()=>{const blob=new Blob(voiceChunks.current,{type:recorder.mimeType||"audio/webm"});setVoiceUrl(URL.createObjectURL(blob));stream.getTracks().forEach(t=>t.stop());setRecording(false);};voiceRecorder.current=recorder;recorder.start();setRecording(true);}catch{notify("تعذر الوصول إلى الميكروفون. تحقق من الإذن.");}};
   const stopVoice=()=>voiceRecorder.current?.stop();
   const saveProject=()=>{try{localStorage.setItem("livora-video-project",JSON.stringify({name:"مشروع LIVORA",clipNames:clips.map(c=>c.name),text,ratio,filter,brightness,contrast,saturation}));notify("تم حفظ إعدادات المشروع على هذا الجهاز");}catch{notify("تعذر حفظ المشروع");}};
-  const downloadExport=async()=>{
-    if(!exportFile||!exportUrl){notify("صدّر الفيديو أولاً، ثم حاول تنزيله.");return;}
+  const downloadExport=()=>{
+    if(!exportFile||!exportUrl){notify("صدّر الفيديو أولاً، ثم حاول حفظه.");return;}
+    const shareNavigator=navigator as Navigator & {canShare?:(data:ShareData)=>boolean;share?:(data:ShareData)=>Promise<void>};
     try{
-      const shareNavigator=navigator as Navigator & {canShare?:(data:ShareData)=>boolean;share?:(data:ShareData)=>Promise<void>};
       if(shareNavigator.share&&shareNavigator.canShare?.({files:[exportFile]})){
-        await shareNavigator.share({files:[exportFile],title:"فيديو من LIVORA"});
-        notify("اختر «حفظ» أو «الملفات» من قائمة المشاركة لحفظ الفيديو.");
+        void shareNavigator.share({files:[exportFile],title:"فيديو من LIVORA"})
+          .then(()=>notify("تم فتح المشاركة؛ اختر حفظ في الملفات."))
+          .catch(error=>{if(error instanceof Error&&error.name!=="AbortError"){window.location.href=exportUrl;}});
         return;
       }
-    }catch(error){if(error instanceof Error&&error.name==="AbortError")return;}
-    try{
-      const link=document.createElement("a");link.href=exportUrl;link.download=exportFileName;link.style.display="none";document.body.appendChild(link);link.click();link.remove();
-      notify("إذا لم يبدأ التنزيل، افتح الفيديو من الرابط واختر تنزيل أو حفظ.");
-    }catch{window.open(exportUrl,"_blank","noopener,noreferrer");notify("فتحنا الفيديو في صفحة جديدة؛ استخدم قائمة المتصفح لحفظه.");}
+    }catch{}
+    // Pi Browser/WebView may ignore the download attribute on blob links.
+    // Navigate the current tab to the generated media so its native viewer can save it.
+    window.location.href=exportUrl;
   };
   const exportPreview=async(sendToStory=false)=>{
     if(!selectedClip||!videoRef.current){notify("أضف مقطع فيديو أولاً");return;}
@@ -131,7 +131,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       {tool==="adjust"&&<><h3><SlidersHorizontal/> ضبط الصورة</h3>{[["السطوع",brightness,setBrightness],["التباين",contrast,setContrast],["التشبع",saturation,setSaturation]].map(([label,value,setter]:any)=><label key={label}>{label}<input type="range" min="0" max="200" value={value} onChange={e=>setter(Number(e.target.value))}/></label>)}<button onClick={()=>{setBrightness(100);setContrast(100);setSaturation(100);setFilter("none");}}>إعادة ضبط</button><small>التعريض والحرارة والحدة والظلال والإضاءات والحبيبات ستضاف في مرحلة ضبط متقدمة.</small></>}
       {tool==="ratio"&&<><h3><Crop/> أبعاد الفيديو والخلفية</h3><div className="ve-actions">{["9:16","1:1","4:5","16:9"].map(r=><button key={r} className={ratio===r?"active":""} onClick={()=>setRatio(r)}>{r}</button>)}</div><div className="ve-actions">{["blur","black","white"].map(v=><button key={v} className={background===v?"active":""} onClick={()=>setBackground(v)}>{v==="blur"?"تمويه":v==="black"?"أسود":"أبيض"}</button>)}</div><small>التكبير والتحريك داخل الإطار متاحان ضمن إعدادات المقطع لاحقاً.</small></>}
     </section>}
-    <footer className="ve-footer"><button className="ve-download" disabled={!exportUrl} onClick={()=>void downloadExport()}>↓ تنزيل الفيديو</button><button className="ve-open-export" disabled={!exportUrl} onClick={()=>{if(exportUrl)window.open(exportUrl,"_blank","noopener");}}>فتح الفيديو للحفظ</button><button className="ve-save" onClick={saveProject}><Save/> حفظ المشروع</button><button className="ve-next" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?"جارٍ التصدير...":"التالي — تصدير"}<ArrowLeft/></button>{onUseAsStory&&<button className="ve-story" disabled={!clips.length} onClick={()=>void exportPreview(true)}>استخدام كقصة</button>}</footer>
+    <footer className="ve-footer"><button className="ve-download" disabled={!exportUrl} onClick={downloadExport}>حفظ الفيديو</button><button className="ve-save" onClick={saveProject}><Save size={16}/> حفظ المشروع</button><button className="ve-next" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?"جارٍ التصدير...":"التالي — تصدير"}<ArrowLeft size={16}/></button>{onUseAsStory&&<button className="ve-story" disabled={!clips.length} onClick={()=>void exportPreview(true)}>استخدام كقصة</button>}</footer>
     {toast&&<div className="ve-toast">{toast}</div>}
   </div>;
 }
