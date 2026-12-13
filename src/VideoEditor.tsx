@@ -4,7 +4,7 @@ import * as tus from "tus-js-client";
 import {
   ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
   Scissors, SlidersHorizontal, Sparkles, Split, Trash2, Type, Volume2, Mic,
-  MoveUp, MoveDown, Save, ImagePlus
+  Save, ImagePlus
 } from "lucide-react";
 
 type Clip = { id: string; file: File; url: string; name: string; duration: number; start: number; end: number; speed: number };
@@ -81,7 +81,6 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const startTextDrag=(e:PointerEvent<HTMLDivElement>)=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);dragText.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:textX,originY:textY};};
   const moveTextDrag=(e:React.PointerEvent<HTMLDivElement>)=>{const drag=dragText.current;if(!drag||drag.pointerId!==e.pointerId)return;const bounds=e.currentTarget.parentElement?.getBoundingClientRect();if(!bounds)return;setTextX(Math.max(5,Math.min(95,drag.originX+(e.clientX-drag.startX)/bounds.width*100)));setTextY(Math.max(5,Math.min(95,drag.originY+(e.clientY-drag.startY)/bounds.height*100)));};
   const endTextDrag=(e:React.PointerEvent<HTMLDivElement>)=>{if(dragText.current?.pointerId===e.pointerId)dragText.current=null;};
-  const setTrimPoint=(point:"start"|"end")=>{if(!selectedClip||!videoRef.current)return;const time=videoRef.current.currentTime;if(point==="start")updateClip(selectedClip.id,{start:Math.min(time,Math.max(0,selectedClip.end-.1))});else updateClip(selectedClip.id,{end:Math.max(selectedClip.start+.1,Math.min(time,selectedClip.duration))});};
   const previewTrim=()=>{if(!selectedClip||!videoRef.current)return;videoRef.current.currentTime=selectedClip.start;void videoRef.current.play();};
   const addFiles=(files:FileList|null)=>{
     if(!files)return;
@@ -91,7 +90,6 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   };
   const updateClip=(id:string,patch:Partial<Clip>)=>setClips(old=>old.map(c=>c.id===id?{...c,...patch}:c));
   const removeClip=(id:string)=>{setClips(old=>{const item=old.find(c=>c.id===id);if(item)URL.revokeObjectURL(item.url);const rest=old.filter(c=>c.id!==id);if(selected===id)setSelected(rest[0]?.id||"");return rest;});};
-  const moveClip=(id:string,delta:number)=>setClips(old=>{const i=old.findIndex(c=>c.id===id),j=i+delta;if(i<0||j<0||j>=old.length)return old;const a=[...old];[a[i],a[j]]=[a[j],a[i]];return a;});
   const splitClip=()=>{if(!selectedClip||!selectedClip.duration){notify("انتظر تحميل مدة المقطع أولاً");return;}const mid=(selectedClip.start+selectedClip.end)/2;updateClip(selectedClip.id,{end:mid});const clone={...selectedClip,id:uid(),start:mid};setClips(old=>{const i=old.findIndex(c=>c.id===selected);const a=[...old];a.splice(i+1,0,clone);return a;});};
   const duplicateClip=()=>{if(!selectedClip)return;const clone={...selectedClip,id:uid()};setClips(old=>{const i=old.findIndex(c=>c.id===selected);const a=[...old];a.splice(i+1,0,clone);return a;});setSelected(clone.id);};
   const startVoice=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);voiceChunks.current=[];recorder.ondataavailable=e=>{if(e.data.size)voiceChunks.current.push(e.data);};recorder.onstop=()=>{const blob=new Blob(voiceChunks.current,{type:recorder.mimeType||"audio/webm"});setVoiceUrl(URL.createObjectURL(blob));stream.getTracks().forEach(t=>t.stop());setRecording(false);};voiceRecorder.current=recorder;recorder.start();setRecording(true);}catch{notify("تعذر الوصول إلى الميكروفون. تحقق من الإذن.");}};
