@@ -2515,6 +2515,20 @@ export default function App() {
         .ve-clip-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
         .ve-clip-actions button{min-height:42px!important;padding:10px!important;border:1px solid #ffffff15!important;border-radius:11px!important;background:#12251a!important;font-size:11px!important}
         .ve-timeline-empty{display:flex;align-items:center;gap:10px;padding:18px;border:1px dashed #ffffff20;border-radius:13px;color:#9bb5a4;font-size:12px}
+        .ve-timeline-section-head>div>b{font-size:16px}
+        .ve-trim-editor-head{align-items:center}
+        .ve-trim-editor-head>div{display:grid;gap:6px}
+        .ve-trim-editor-head small{font-size:11px;line-height:1.65}
+        .ve-trim-editor-head>button{min-width:82px;justify-content:center;border:1px solid #ffffff18;border-radius:10px;background:#14271b;color:#b9d9c5}
+        .ve-trim-values{grid-template-columns:1fr 1fr;gap:10px}
+        .ve-trim-values>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:66px;padding:12px 14px;border:1px solid #ffffff12;border-radius:12px;background:#0a1710}
+        .ve-trim-values>div small{font-size:11px;color:#9ab2a2}
+        .ve-trim-values>div strong{font-size:19px;color:#65e3a3;font-variant-numeric:tabular-nums}
+        .ve-trim-summary{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+        .ve-trim-summary>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+        .ve-trim-summary>button{min-height:44px;padding:10px 14px;font-size:11px}
+        .ve-clip-actions{display:none!important}
+        @media(max-width:420px){.ve-trim-editor-head{gap:8px}.ve-trim-editor-head small{max-width:225px}.ve-trim-values>div{min-height:60px;padding:10px}.ve-trim-values>div strong{font-size:17px}.ve-trim-summary{grid-template-columns:1fr}.ve-trim-summary>div{justify-content:space-between}.ve-trim-summary>button{width:100%}}
         @media(max-width:420px){.ve-timeline-section-head>div>b{font-size:13px}.ve-timeline-section-head .ve-add-clip{padding:9px 10px;font-size:10px}.ve-trim-editor{padding:11px}.ve-trim-editor-head small{max-width:190px}.ve-trim-values{grid-template-columns:1fr 1fr}.ve-trim-values>div{padding:9px}.ve-trim-values strong{font-size:17px}.ve-trim-summary{grid-template-columns:1fr 1fr}.ve-trim-summary>button{grid-column:1/-1;width:100%}.ve-clip-actions{grid-template-columns:1fr 1fr}}
         .ve-tool-dock{flex:0 0 auto;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:10px clamp(9px,2vw,22px);background:#09120d;border-top:1px solid #ffffff0b}
         .ve-tool-dock button{min-height:62px;gap:5px;border:1px solid #ffffff0d;border-radius:14px;background:linear-gradient(145deg,#17251c,#101a14);color:#9eb5a5;transition:transform .18s,border-color .18s,background .18s}
