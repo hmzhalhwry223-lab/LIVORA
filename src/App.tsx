@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import {
   ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw,
@@ -245,18 +245,37 @@ export default function App() {
   const [storyUploading, setStoryUploading] = useState(false);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
+  const [storyPaused, setStoryPaused] = useState(false);
+  const storyRemainingMs = useRef(6000);
+  const storyStartedAt = useRef(0);
+  const storyTimerCompleted = useRef(false);
+  useEffect(() => {
+    storyRemainingMs.current = 6000;
+    storyStartedAt.current = 0;
+    storyTimerCompleted.current = false;
+    setStoryPaused(false);
+  }, [activeStory?.id]);
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
   const activeStoryIndex = activeStory ? activeUserStories.findIndex((story) => story.id === activeStory.id) : -1;
   useEffect(() => { setStoryVideoProgress(0); }, [activeStory?.id]);
   useEffect(() => {
-    if (!activeStory || activeStory.media_type === "video") return;
+    if (!activeStory || activeStory.media_type === "video" || storyPaused) return;
     const userStories = stories.filter((story) => story.user_id === activeStory.user_id);
     const currentIndex = userStories.findIndex((story) => story.id === activeStory.id);
+    storyStartedAt.current = Date.now();
+    storyTimerCompleted.current = false;
     const timer = window.setTimeout(() => {
+      storyTimerCompleted.current = true;
+      storyRemainingMs.current = 6000;
       setActiveStory(currentIndex >= 0 && currentIndex < userStories.length - 1 ? userStories[currentIndex + 1] : null);
-    }, 6000);
-    return () => window.clearTimeout(timer);
-  }, [activeStory?.id, activeStory?.user_id, stories]);
+    }, Math.max(0, storyRemainingMs.current));
+    return () => {
+      window.clearTimeout(timer);
+      if (!storyTimerCompleted.current && storyStartedAt.current) {
+        storyRemainingMs.current = Math.max(0, storyRemainingMs.current - (Date.now() - storyStartedAt.current));
+      }
+    };
+  }, [activeStory?.id, activeStory?.user_id, stories, storyPaused]);
   useEffect(() => { if (!postImage) { setPostImagePreview(null); return; } const url = URL.createObjectURL(postImage); setPostImagePreview(url); return () => URL.revokeObjectURL(url); }, [postImage]);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("");
@@ -1763,6 +1782,7 @@ export default function App() {
         .story-viewer-progress-segment i { position:absolute; inset:0 auto 0 0; display:block; width:0; height:100%; border-radius:8px; background:#fff; }
         .story-viewer-progress-segment i.is-complete { width:100%; }
         .story-viewer-progress-segment i.is-current { width:100%; animation:livoraStoryProgress 6s linear forwards; }
+        .story-viewer.is-paused .story-viewer-progress-segment i.is-current { animation-play-state:paused; }
         .story-viewer-progress-segment i.is-video { transition:width .12s linear; }
         @keyframes livoraStoryProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
         .story-viewer header { position:absolute; z-index:3; top:22px; left:0; right:0; display:flex; align-items:center; gap:10px; padding:14px 15px; background:linear-gradient(180deg,rgba(0,0,0,.62),transparent); }
@@ -2681,7 +2701,26 @@ export default function App() {
       )}
       {activeStory && (
         <div className="story-viewer-backdrop" onClick={() => setActiveStory(null)}>
-          <section className="story-viewer" dir={rtl ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}>
+          <section
+            className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
+            dir={rtl ? "rtl" : "ltr"}
+            onClick={(event) => event.stopPropagation()}
+            onPointerDown={(event) => {
+              if ((event.target as HTMLElement).closest("button, input, textarea")) return;
+              setStoryPaused(true);
+              const video = event.currentTarget.querySelector("video");
+              if (video && !video.paused) video.pause();
+            }}
+            onPointerUp={(event) => {
+              setStoryPaused(false);
+              const video = event.currentTarget.querySelector("video");
+              if (video && video.paused && video.ended === false) void video.play().catch(() => undefined);
+            }}
+            onPointerCancel={() => setStoryPaused(false)}
+            onPointerLeave={(event) => {
+              if (event.buttons === 0) setStoryPaused(false);
+            }}
+          >
             <div className="story-viewer-progress" aria-label={language === "ar" ? "تقدم القصص" : "Story progress"}>
               {activeUserStories.map((story, index) => (
                 <span className="story-viewer-progress-segment" key={story.id}>
