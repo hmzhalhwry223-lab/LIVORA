@@ -44,6 +44,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const [overlayOpacity, setOverlayOpacity] = useState(75);
   const [exporting, setExporting] = useState(false);
   const [exportUrl, setExportUrl] = useState("");
+  const [exportFile, setExportFile] = useState<File | null>(null);
   const [exportFileName, setExportFileName] = useState("LIVORA-video.webm");
   const [recording, setRecording] = useState(false);
   const [voiceUrl, setVoiceUrl] = useState("");
@@ -80,6 +81,21 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
   const startVoice=async()=>{try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});const recorder=new MediaRecorder(stream);voiceChunks.current=[];recorder.ondataavailable=e=>{if(e.data.size)voiceChunks.current.push(e.data);};recorder.onstop=()=>{const blob=new Blob(voiceChunks.current,{type:recorder.mimeType||"audio/webm"});setVoiceUrl(URL.createObjectURL(blob));stream.getTracks().forEach(t=>t.stop());setRecording(false);};voiceRecorder.current=recorder;recorder.start();setRecording(true);}catch{notify("تعذر الوصول إلى الميكروفون. تحقق من الإذن.");}};
   const stopVoice=()=>voiceRecorder.current?.stop();
   const saveProject=()=>{try{localStorage.setItem("livora-video-project",JSON.stringify({name:"مشروع LIVORA",clipNames:clips.map(c=>c.name),text,ratio,filter,brightness,contrast,saturation}));notify("تم حفظ إعدادات المشروع على هذا الجهاز");}catch{notify("تعذر حفظ المشروع");}};
+  const downloadExport=async()=>{
+    if(!exportFile||!exportUrl){notify("صدّر الفيديو أولاً، ثم حاول تنزيله.");return;}
+    try{
+      const shareNavigator=navigator as Navigator & {canShare?:(data:ShareData)=>boolean;share?:(data:ShareData)=>Promise<void>};
+      if(shareNavigator.share&&shareNavigator.canShare?.({files:[exportFile]})){
+        await shareNavigator.share({files:[exportFile],title:"فيديو من LIVORA"});
+        notify("اختر «حفظ» أو «الملفات» من قائمة المشاركة لحفظ الفيديو.");
+        return;
+      }
+    }catch(error){if(error instanceof Error&&error.name==="AbortError")return;}
+    try{
+      const link=document.createElement("a");link.href=exportUrl;link.download=exportFileName;link.style.display="none";document.body.appendChild(link);link.click();link.remove();
+      notify("إذا لم يبدأ التنزيل، افتح الفيديو من الرابط واختر تنزيل أو حفظ.");
+    }catch{window.open(exportUrl,"_blank","noopener,noreferrer");notify("فتحنا الفيديو في صفحة جديدة؛ استخدم قائمة المتصفح لحفظه.");}
+  };
   const exportPreview=async(sendToStory=false)=>{
     if(!selectedClip||!videoRef.current){notify("أضف مقطع فيديو أولاً");return;}
     if(!selectedClip.file.type.startsWith("video/")){notify("التصدير التجريبي يحتاج مقطع فيديو");return;}
@@ -93,7 +109,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
       const done=new Promise<Blob>(resolve=>recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||"video/webm"})));
       const draw=()=>{if(video.ended||video.paused)return;ctx.fillStyle="#050708";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.filter=`brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.filter="none";if(text){ctx.font=`bold ${fontSize}px sans-serif`;ctx.textAlign="center";ctx.fillStyle=textColor;if(textBg){ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(40,canvas.height*.78,canvas.width-80,70);ctx.fillStyle=textColor;}ctx.fillText(text,canvas.width/2,canvas.height*.83,canvas.width-90);}requestAnimationFrame(draw);};
-      video.currentTime=selectedClip.start;await new Promise<void>(resolve=>{video.onseeked=()=>resolve();});recorder.start();await video.play();draw();await new Promise<void>(resolve=>{video.onended=()=>resolve();});recorder.stop();const blob=await done;const mime=blob.type||recorder.mimeType||"video/webm";const extension=mime.includes("mp4")?"mp4":"webm";const fileName=`LIVORA-video.${extension}`;const exportedFile=new File([blob],fileName,{type:mime});if(sendToStory&&onUseAsStory){onUseAsStory(exportedFile);notify("تم تجهيز الفيديو لإضافته إلى قصتك.");}else{setExportFileName(fileName);setExportUrl(old=>{if(old)URL.revokeObjectURL(old);return URL.createObjectURL(blob);});notify("تم تجهيز الفيديو. اضغط زر تنزيل الفيديو لحفظه على هاتفك.");}video.pause();setPlaying(false);
+      video.currentTime=selectedClip.start;await new Promise<void>(resolve=>{video.onseeked=()=>resolve();});recorder.start();await video.play();draw();await new Promise<void>(resolve=>{video.onended=()=>resolve();});recorder.stop();const blob=await done;const mime=blob.type||recorder.mimeType||"video/webm";const extension=mime.includes("mp4")?"mp4":"webm";const fileName=`LIVORA-video.${extension}`;const exportedFile=new File([blob],fileName,{type:mime});if(sendToStory&&onUseAsStory){onUseAsStory(exportedFile);notify("تم تجهيز الفيديو لإضافته إلى قصتك.");}else{setExportFileName(fileName);setExportFile(exportedFile);setExportUrl(old=>{if(old)URL.revokeObjectURL(old);return URL.createObjectURL(blob);});notify("تم تجهيز الفيديو. اضغط تنزيل الفيديو ثم اختر حفظ في الملفات.");}video.pause();setPlaying(false);
     }catch{notify("تعذر تصدير المعاينة على هذا الجهاز");}finally{setExporting(false);}
   };
   const filterCss=filter==="mono"?`grayscale(${filterStrength/100})`:filter==="warm"?`sepia(${filterStrength/100})`:filter==="vivid"?`saturate(${1+filterStrength/100})`:filter==="cinema"?`contrast(${1+filterStrength/500}) saturate(.85)`:"none";
@@ -115,7 +131,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       {tool==="adjust"&&<><h3><SlidersHorizontal/> ضبط الصورة</h3>{[["السطوع",brightness,setBrightness],["التباين",contrast,setContrast],["التشبع",saturation,setSaturation]].map(([label,value,setter]:any)=><label key={label}>{label}<input type="range" min="0" max="200" value={value} onChange={e=>setter(Number(e.target.value))}/></label>)}<button onClick={()=>{setBrightness(100);setContrast(100);setSaturation(100);setFilter("none");}}>إعادة ضبط</button><small>التعريض والحرارة والحدة والظلال والإضاءات والحبيبات ستضاف في مرحلة ضبط متقدمة.</small></>}
       {tool==="ratio"&&<><h3><Crop/> أبعاد الفيديو والخلفية</h3><div className="ve-actions">{["9:16","1:1","4:5","16:9"].map(r=><button key={r} className={ratio===r?"active":""} onClick={()=>setRatio(r)}>{r}</button>)}</div><div className="ve-actions">{["blur","black","white"].map(v=><button key={v} className={background===v?"active":""} onClick={()=>setBackground(v)}>{v==="blur"?"تمويه":v==="black"?"أسود":"أبيض"}</button>)}</div><small>التكبير والتحريك داخل الإطار متاحان ضمن إعدادات المقطع لاحقاً.</small></>}
     </section>}
-    <footer className="ve-footer"><button className="ve-download" disabled={!exportUrl} onClick={()=>{if(!exportUrl){notify("صدّر الفيديو أولاً، ثم اضغط تنزيل الفيديو.");return;}const link=document.createElement("a");link.href=exportUrl;link.download=exportFileName;link.rel="noopener";document.body.appendChild(link);link.click();link.remove();notify("بدأ تنزيل الفيديو. تحقق من مجلد التنزيلات في هاتفك.");}}>↓ تنزيل الفيديو</button><button className="ve-save" onClick={saveProject}><Save/> حفظ المشروع</button><button className="ve-next" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?"جارٍ التصدير...":"التالي — تصدير"}<ArrowLeft/></button>{onUseAsStory&&<button className="ve-story" disabled={!clips.length} onClick={()=>void exportPreview(true)}>استخدام كقصة</button>}</footer>
+    <footer className="ve-footer"><button className="ve-download" disabled={!exportUrl} onClick={()=>void downloadExport()}>↓ تنزيل الفيديو</button><button className="ve-save" onClick={saveProject}><Save/> حفظ المشروع</button><button className="ve-next" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?"جارٍ التصدير...":"التالي — تصدير"}<ArrowLeft/></button>{onUseAsStory&&<button className="ve-story" disabled={!clips.length} onClick={()=>void exportPreview(true)}>استخدام كقصة</button>}</footer>
     {toast&&<div className="ve-toast">{toast}</div>}
   </div>;
 }
