@@ -267,7 +267,7 @@ export default function VideoEditor({ onClose, onUseAsStory }: Props) {
       </section>}
 
       <nav className="ve-tool-dock" aria-label="أدوات تحرير الفيديو">{tools.map(item=>{const Icon=item.icon;return <button type="button" key={item.id} className={tool===item.id?"active":""} onClick={()=>setTool(current=>current===item.id?null:item.id)} aria-pressed={tool===item.id}><span className="ve-tool-icon"><Icon size={20}/></span><span>{item.label}</span></button>;})}</nav>
-      {tool&&<section className="ve-panel ve-tool-page" role="dialog" aria-modal="true" aria-label={tools.find(item=>item.id===tool)?.label}>
+      {tool&&tool!=="timeline"&&<section className="ve-panel ve-tool-page" role="dialog" aria-modal="true" aria-label={tools.find(item=>item.id===tool)?.label}>
         <div className="ve-tool-page-header"><button type="button" onClick={()=>setTool(null)} aria-label="رجوع"><ArrowRight size={19}/></button><div><b>{tools.find(item=>item.id===tool)?.label}</b><small>أدوات تحرير LIVORA</small></div><span className="ve-page-mark"><Film size={18}/></span></div>
          {tool==="audio"&&<div className="ve-audio-workspace">
           <div className="ve-audio-intro"><div className="ve-audio-intro-icon"><Music2 size={22}/></div><div><h3>استوديو الصوت</h3><p>أضف الموسيقى والتعليق الصوتي واضبطهما قبل التصدير.</p></div></div>
