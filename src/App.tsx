@@ -308,6 +308,11 @@ export default function App() {
   const [privacySaving, setPrivacySaving] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
+  const [followModal, setFollowModal] = useState<"followers" | "following" | null>(null);
+  const [followProfiles, setFollowProfiles] = useState<ChatProfile[]>([]);
+  const [followListLoading, setFollowListLoading] = useState(false);
+  const [followActionBusyId, setFollowActionBusyId] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<"posts" | "media" | "likes" | "saved" | "reposts" | "about">("posts");
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileDisplayName, setProfileDisplayName] = useState("");
@@ -396,11 +401,55 @@ export default function App() {
       if (followers.error) console.error("LIVORA followers load failed:", followers.error);
       if (following.error) console.error("LIVORA following load failed:", following.error);
       setFollowerCount(followers.count || 0);
-      setFollowingCount(following.data?.length || 0);
+      const ids = (following.data || []).map((row: any) => String(row.following_id));
+      setFollowingIds(ids);
+      setFollowingCount(ids.length);
     };
     void loadFollowData();
     return () => { active = false; };
   }, [piUser?.id]);
+
+  async function openFollowList(kind: "followers" | "following") {
+    if (!piUser) return;
+    setFollowModal(kind);
+    setFollowListLoading(true);
+    setFollowProfiles([]);
+    const relation = kind === "followers"
+      ? await supabase.from("user_follows").select("follower_id").eq("following_id", piUser.id)
+      : await supabase.from("user_follows").select("following_id").eq("follower_id", piUser.id);
+    if (relation.error) {
+      console.error("LIVORA follow list load failed:", relation.error);
+      showMessage(language === "ar" ? "تعذر تحميل قائمة المتابعة." : "Could not load follow list.");
+      setFollowListLoading(false);
+      return;
+    }
+    const ids = (relation.data || []).map((row: any) => String(kind === "followers" ? row.follower_id : row.following_id));
+    if (!ids.length) { setFollowListLoading(false); return; }
+    const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids);
+    if (error) {
+      console.error("LIVORA follow profiles load failed:", error);
+      showMessage(language === "ar" ? "تعذر تحميل الحسابات." : "Could not load profiles.");
+    } else setFollowProfiles((data || []) as ChatProfile[]);
+    setFollowListLoading(false);
+  }
+
+  async function toggleFollowProfile(target: ChatProfile) {
+    if (!piUser || followActionBusyId) return;
+    setFollowActionBusyId(target.id);
+    const isFollowing = followingIds.includes(target.id);
+    const result = isFollowing
+      ? await supabase.from("user_follows").delete().eq("follower_id", piUser.id).eq("following_id", target.id)
+      : await supabase.from("user_follows").insert({ follower_id: piUser.id, following_id: target.id });
+    if (result.error) {
+      console.error("LIVORA follow action failed:", result.error);
+      showMessage(language === "ar" ? "تعذر تحديث المتابعة." : "Could not update follow.");
+    } else {
+      setFollowingIds((current) => isFollowing ? current.filter((id) => id !== target.id) : [...current, target.id]);
+      setFollowingCount((count) => Math.max(0, count + (isFollowing ? -1 : 1)));
+      if (isFollowing && followModal === "following") setFollowProfiles((current) => current.filter((profile) => profile.id !== target.id));
+    }
+    setFollowActionBusyId(null);
+  }
 
   useEffect(() => {
     if (!piUser) { setProfileRepostedIds([]); return; }
@@ -3041,8 +3090,8 @@ export default function App() {
                       </div>
                       <div className="profile-stats-row profile-stats-pro">
                         <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === piUser?.id).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
-                        <button type="button" onClick={() => setProfileTab("about")}><strong>{followerCount.toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
-                        <button type="button" onClick={() => setProfileTab("about")}><strong>{followingCount.toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
+                        <button type="button" onClick={() => void openFollowList("followers")}><strong>{followerCount.toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
+                        <button type="button" onClick={() => void openFollowList("following")}><strong>{followingCount.toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
                       </div>
                     </div>
                     <div className="profile-name-block profile-name-pro">
@@ -3155,6 +3204,19 @@ export default function App() {
         })}
       </nav>
 
+      {followModal && (
+        <div className="modal-backdrop" onClick={() => setFollowModal(null)}>
+          <section className="create-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="follow-list-title">
+            <div className="modal-header"><div><span className="section-kicker">LIVORA COMMUNITY</span><h3 id="follow-list-title">{followModal === "followers" ? (language === "ar" ? "المتابعون" : "Followers") : (language === "ar" ? "يتابع" : "Following")}</h3></div><button className="icon-button" type="button" onClick={() => setFollowModal(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={20}/></button></div>
+            {followListLoading ? <div className="profile-empty">{language === "ar" ? "جارٍ تحميل القائمة..." : "Loading list..."}</div> : followProfiles.length === 0 ? <div className="profile-empty">{followModal === "followers" ? (language === "ar" ? "لا يوجد متابعون حتى الآن." : "No followers yet.") : (language === "ar" ? "لا تتابع أي شخص حتى الآن." : "You are not following anyone yet.")}</div> : (
+              <div className="follow-list">{followProfiles.map((profile) => {
+                const isFollowing = followingIds.includes(profile.id);
+                return <div className="follow-result" key={profile.id}><span className="chat-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span className="follow-result-name"><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small></span><button type="button" className={isFollowing ? "follow-action following" : "follow-action"} disabled={followActionBusyId === profile.id} onClick={() => void toggleFollowProfile(profile)}>{isFollowing ? (language === "ar" ? "إلغاء المتابعة" : "Following") : (language === "ar" ? "رد المتابعة" : "Follow back")}</button></div>;
+              })}</div>
+            )}
+          </section>
+        </div>
+      )}
       {showProfileEditor && (
         <div className="modal-backdrop" onClick={() => setShowProfileEditor(false)}>
           <section className="create-modal profile-editor-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
