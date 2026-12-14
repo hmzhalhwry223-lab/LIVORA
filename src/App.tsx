@@ -935,7 +935,6 @@ export default function App() {
 
   async function changePage(page: string) {
     setActivePage(page);
-    setMobileMenu(false);
     if (page === "notifications" && piUser) {
       setNotifications((current) => current.map((item) => ({ ...item, read: true })));
       const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
