@@ -2226,16 +2226,27 @@ export default function App() {
 
   async function recordPostShare(post: Post) {
     if (!piUser) return;
-    const { error } = await supabase.from("post_shares").upsert(
-      { post_id: String(post.id), user_id: piUser.id },
-      { onConflict: "post_id,user_id", ignoreDuplicates: true }
-    );
+    const { data: existingShare, error: lookupError } = await supabase
+      .from("post_shares")
+      .select("post_id")
+      .eq("post_id", String(post.id))
+      .eq("user_id", piUser.id)
+      .maybeSingle();
+    if (lookupError) {
+      console.error("LIVORA post share lookup failed:", lookupError);
+      return;
+    }
+    if (existingShare) return;
+    const { error } = await supabase.from("post_shares").insert({
+      post_id: String(post.id),
+      user_id: piUser.id,
+    });
     if (error) {
       console.error("LIVORA post share tracking failed:", error);
       return;
     }
     setPosts((current) => current.map((item) => item.id === post.id
-      ? { ...item, shares: Math.max(item.shares || 0, (post.shares || 0) + 1) }
+      ? { ...item, shares: (item.shares || 0) + 1 }
       : item));
   }
 
@@ -4441,7 +4452,7 @@ export default function App() {
         return createPortal(
           <div className="reel-menu-portal-backdrop" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); }}>
             <div className="reel-menu-portal" role="menu" style={{ top: reelMenuPosition.top, left: reelMenuPosition.left }} onClick={(event) => event.stopPropagation()}>
-              <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void sharePost(menuPost.text); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
+              <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void sharePost(menuPost); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
               
               <button type="button" role="menuitem" disabled={downloadingReelId === menuPost.id} onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void downloadReelVideo(menuPost); }}><Download size={18}/><span>{downloadingReelId === menuPost.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
               <button type="button" role="menuitem" className={menuPost.saved ? "saved" : ""} onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void togglePost(menuPost.id, "saved"); }}><Bookmark size={18} fill={menuPost.saved ? "currentColor" : "none"}/><span>{menuPost.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
