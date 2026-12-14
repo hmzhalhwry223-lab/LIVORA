@@ -6,7 +6,7 @@ import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
-  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil,
+  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil,
   MessageCircle, Plus, Search, Send, Repeat2,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Crop, SlidersHorizontal, Type, Music2, Layers,
@@ -3110,7 +3110,7 @@ export default function App() {
                     <button className="primary-button" type="button" onClick={() => setShowVideoEditor(true)}><Film size={18}/>{language === "ar" ? "إنشاء فيديو" : "Create video"}</button>
                   </div>
                   <div className="reels-list">
-                    {filteredPosts.filter((post) => !!post.mediaUrl && /\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")).map((post) => (
+                    {filteredPosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")).map((post) => (
                       <article className="reel-card" key={post.id}>
                         <video className="reel-video" src={post.mediaUrl || undefined} controls playsInline loop preload="metadata"/>
                         <div className="reel-details">
@@ -3125,7 +3125,7 @@ export default function App() {
                         </div>
                       </article>
                     ))}
-                    {filteredPosts.every((post) => !post.mediaUrl || !/\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")) && (
+                    {filteredPosts.every((post) => !post.mediaUrl || !/\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")) && (
                       <div className="reels-empty"><Film size={34}/><h3>{language === "ar" ? "لا توجد مقاطع ريلز بعد" : "No reels yet"}</h3><p>{language === "ar" ? "كن أول من يشارك فيديو قصيراً في LIVORA." : "Be the first to share a short video on LIVORA."}</p><button className="primary-button" type="button" onClick={() => setShowVideoEditor(true)}><Plus size={18}/>{language === "ar" ? "أنشئ أول ريلز" : "Create the first reel"}</button></div>
                     )}
                   </div>
