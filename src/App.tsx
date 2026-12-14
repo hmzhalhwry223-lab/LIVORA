@@ -2857,6 +2857,15 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => setShowLanguageMenu(true)}>
                   <span className="settings-page-icon"><Globe size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "لغة التطبيق" : "App language"}</strong><small>{language === "ar" ? "تغيير لغة واجهة LIVORA" : "Change the LIVORA interface language"}</small></span><span className="settings-page-value">{languages.find((item) => item.code === language)?.name}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
+                <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("likes"); }}>
+                  <span className="settings-page-icon"><Heart size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإعجابات" : "Likes"}</strong><small>{language === "ar" ? "المنشورات التي أعجبتك" : "Posts you liked"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("saved"); }}>
+                  <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "المحفوظات" : "Saved posts"}</strong><small>{language === "ar" ? "المنشورات التي حفظتها" : "Posts you saved"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("about"); }}>
+                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حول الملف الشخصي" : "About profile"}</strong><small>{language === "ar" ? "معلوماتك الشخصية والنبذة" : "Your profile information and bio"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
                 <button type="button" className="settings-page-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-status-pill " + (showActivity ? "enabled" : "")}>{showActivity ? (language === "ar" ? "مفعّلة" : "On") : (language === "ar" ? "متوقفة" : "Off")}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
@@ -3092,10 +3101,7 @@ export default function App() {
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
                     <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{language === "ar" ? "المنشورات" : "Posts"}</button>
                     <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{language === "ar" ? "الوسائط" : "Media"}</button>
-                    <button className={profileTab === "likes" ? "active" : ""} onClick={() => setProfileTab("likes")} type="button"><Heart size={15}/>{language === "ar" ? "الإعجابات" : "Likes"}</button>
-                    <button className={profileTab === "saved" ? "active" : ""} onClick={() => setProfileTab("saved")} type="button"><Bookmark size={15}/>{language === "ar" ? "المحفوظات" : "Saved"}</button>
                     <button className={profileTab === "reposts" ? "active" : ""} onClick={() => setProfileTab("reposts")} type="button"><Repeat2 size={15}/>{language === "ar" ? "إعادة النشر" : "Reposts"}</button>
-                    <button className={profileTab === "about" ? "active" : ""} onClick={() => setProfileTab("about")} type="button">{language === "ar" ? "حول" : "About"}</button>
                   </div>
                   {profileTab === "posts" || profileTab === "likes" || profileTab === "saved" || profileTab === "reposts" ? (
                     <div className="profile-posts-list">
