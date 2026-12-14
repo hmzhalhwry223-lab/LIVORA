@@ -3120,6 +3120,8 @@ export default function App() {
                             <button className={post.liked ? "liked" : ""} type="button" onClick={() => void togglePost(post.id, "liked")}><Heart size={19} fill={post.liked ? "currentColor" : "none"}/><span>{post.likes}</span></button>
                             <button type="button" onClick={() => void openComments(post.id)}><MessageCircle size={19}/><span>{post.comments}</span></button>
                             <button type="button" onClick={() => void sharePost(post.text)}><Send size={19}/><span>{language === "ar" ? "مشاركة" : "Share"}</span></button>
+                            <button className={post.saved ? "saved" : ""} type="button" onClick={() => void togglePost(post.id, "saved")}><Bookmark size={19} fill={post.saved ? "currentColor" : "none"}/><span>{language === "ar" ? "حفظ" : "Save"}</span></button>
+                            {post.ownerId && post.ownerId !== piUser?.id && <button type="button" onClick={() => void toggleFollowProfile({id:post.ownerId!,username:post.handle,display_name:post.name,avatar_url:null})}><UserRound size={19}/><span>{followingIds.includes(post.ownerId) ? (language === "ar" ? "تتابعه" : "Following") : (language === "ar" ? "متابعة" : "Follow")}</span></button>}
                             <button className={post.reposted ? "reposted" : ""} type="button" onClick={() => void toggleRepost(post)}><Repeat2 size={19}/><span>{language === "ar" ? "إعادة نشر" : "Repost"}</span></button>
                           </div>
                         </div>
