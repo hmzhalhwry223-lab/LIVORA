@@ -317,6 +317,8 @@ export default function App() {
   const [viewedProfile, setViewedProfile] = useState<ChatProfile | null>(null);
   const [viewedFollowerCount, setViewedFollowerCount] = useState(0);
   const [viewedFollowingCount, setViewedFollowingCount] = useState(0);
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+  const profileImagePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileDisplayName, setProfileDisplayName] = useState("");
   const [profileBio, setProfileBio] = useState("");
@@ -447,6 +449,16 @@ export default function App() {
       showMessage(language === "ar" ? "تعذر تحميل الحسابات." : "Could not load profiles.");
     } else setFollowProfiles((data || []) as ChatProfile[]);
     setFollowListLoading(false);
+  }
+
+  function startProfileImagePress(imageUrl: string | null | undefined) {
+    if (!imageUrl) return;
+    if (profileImagePressTimer.current) clearTimeout(profileImagePressTimer.current);
+    profileImagePressTimer.current = setTimeout(() => setProfileImagePreview(imageUrl), 450);
+  }
+
+  function cancelProfileImagePress() {
+    if (profileImagePressTimer.current) { clearTimeout(profileImagePressTimer.current); profileImagePressTimer.current = null; }
   }
 
   async function openMemberProfile(target: ChatProfile) {
@@ -3134,10 +3146,11 @@ export default function App() {
                 <section className="profile-page">
                   <div className="profile-header-card profile-header-pro">
                     <div className="profile-identity profile-identity-pro">
-                      <div className="profile-avatar-wrap profile-avatar-pro">
-                        {(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) ? <img src={(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) as string} alt="Profile" className="profile-avatar-image" /> : <span className="profile-avatar-letter">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span>}
+                      <div className="profile-avatar-wrap profile-avatar-pro" onPointerDown={() => startProfileImagePress(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl)} onPointerUp={cancelProfileImagePress} onPointerLeave={cancelProfileImagePress} onPointerCancel={cancelProfileImagePress} onContextMenu={(event) => event.preventDefault()}>
+                        {(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) ? <img src={(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) as string} alt="Profile" className="profile-avatar-image" draggable={false} /> : <span className="profile-avatar-letter">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span>}
                         {!viewedProfile && showActivity && <i className="profile-online-dot" />}
                       </div>
+                      {profileImagePreview && <div className="profile-image-preview-overlay" role="dialog" aria-modal="true" aria-label={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} onClick={() => setProfileImagePreview(null)}><button type="button" className="profile-image-preview-close" onClick={() => setProfileImagePreview(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button><img src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي بالحجم الكامل" : "Full-size profile picture"} onClick={(event) => event.stopPropagation()} /></div>}
                       <div className="profile-stats-row profile-stats-pro">
                         <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
                         <button type="button" onClick={() => void openFollowList("followers", viewedProfile?.id)}><strong>{(viewedProfile ? viewedFollowerCount : followerCount).toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
