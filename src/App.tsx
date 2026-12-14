@@ -418,6 +418,12 @@ export default function App() {
   const [followActionBusyId, setFollowActionBusyId] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<"posts" | "media" | "likes" | "saved" | "reposts" | "about">("posts");
   const [viewedProfile, setViewedProfile] = useState<ChatProfile | null>(null);
+  const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const [blockActionBusy, setBlockActionBusy] = useState(false);
+  const [reportTarget, setReportTarget] = useState<ChatProfile | null>(null);
+  const [reportReason, setReportReason] = useState("harassment");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportSubmitting, setReportSubmitting] = useState(false);
   const [profileReturnPage, setProfileReturnPage] = useState("home");
   const [viewedFollowerCount, setViewedFollowerCount] = useState(0);
   const [viewedFollowingCount, setViewedFollowingCount] = useState(0);
@@ -490,6 +496,17 @@ export default function App() {
   }, []);
 
 
+
+  useEffect(() => {
+    if (!piUser) { setBlockedUserIds([]); return; }
+    let active = true;
+    supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", piUser.id).then(({ data, error }) => {
+      if (!active) return;
+      if (error) { console.error("LIVORA blocked users load failed:", error); return; }
+      setBlockedUserIds((data || []).map((row: any) => String(row.blocked_user_id)));
+    });
+    return () => { active = false; };
+  }, [piUser?.id]);
 
   useEffect(() => {
     if (!piUser) return;
@@ -586,6 +603,45 @@ export default function App() {
   function onProfilePhotoPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
     const points = profilePhotoPointers.current; points.delete(event.pointerId);
     profilePhotoGesture.current = null;
+  }
+
+  async function toggleBlockProfile(target: ChatProfile) {
+    if (!piUser || target.id === piUser.id || blockActionBusy) return;
+    const isBlocked = blockedUserIds.includes(target.id);
+    setBlockActionBusy(true);
+    const result = isBlocked
+      ? await supabase.from("user_blocks").delete().eq("blocker_id", piUser.id).eq("blocked_user_id", target.id)
+      : await supabase.from("user_blocks").insert({ blocker_id: piUser.id, blocked_user_id: target.id });
+    if (result.error) {
+      console.error("LIVORA block action failed:", result.error);
+      showMessage(language === "ar" ? "تعذر تحديث قائمة الحظر. حاول مرة أخرى." : "Could not update your blocked users.");
+    } else {
+      setBlockedUserIds(current => isBlocked ? current.filter(id => id !== target.id) : [...current, target.id]);
+      if (!isBlocked) {
+        setFollowingIds(current => current.filter(id => id !== target.id));
+        setChatConversations(current => current.filter(item => item.other.id !== target.id));
+        if (activeConversation?.other.id === target.id) { setActiveConversation(null); setChatMessages([]); }
+        showMessage(language === "ar" ? "تم حظر المستخدم. لن تتمكنوا من مراسلة بعضكما." : "User blocked. You can no longer message each other.");
+      } else showMessage(language === "ar" ? "تم إلغاء حظر المستخدم." : "User unblocked.");
+    }
+    setBlockActionBusy(false);
+  }
+
+  async function submitUserReport() {
+    if (!piUser || !reportTarget || reportSubmitting) return;
+    setReportSubmitting(true);
+    const { error } = await supabase.from("user_reports").insert({
+      reporter_id: piUser.id, reported_user_id: reportTarget.id,
+      reason: reportReason, details: reportDetails.trim().slice(0, 1000),
+    });
+    if (error) {
+      console.error("LIVORA report submission failed:", error);
+      showMessage(language === "ar" ? "تعذر إرسال البلاغ. حاول مرة أخرى." : "Could not submit the report. Please try again.");
+    } else {
+      showMessage(language === "ar" ? "تم استلام بلاغك وسيتم مراجعته." : "Your report has been submitted for review.");
+      setReportTarget(null); setReportDetails(""); setReportReason("harassment");
+    }
+    setReportSubmitting(false);
   }
 
   async function openMemberProfile(target: ChatProfile) {
@@ -971,25 +1027,26 @@ export default function App() {
     { id: "profile", icon: UserRound, label: t[4] },
   ];
 
+  const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || !blockedUserIds.includes(post.ownerId)), [posts, blockedUserIds]);
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return posts;
-    return posts.filter((post) =>
+    if (!query) return visiblePosts;
+    return visiblePosts.filter((post) =>
       `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query)
     );
-  }, [posts, search]);
+  }, [visiblePosts, search]);
 
   const filteredReelPosts = useMemo(() => {
     const query = reelSearchSettled.trim().toLowerCase().replace(/^#/, "");
-    const videoPosts = posts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
+    const videoPosts = visiblePosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
     if (!query) return videoPosts;
     return videoPosts.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
-  }, [posts, reelSearchSettled]);
+  }, [visiblePosts, reelSearchSettled]);
   const reelDiscoveryPosts = useMemo(() => {
     const rawQuery = reelSearchSettled.trim().toLowerCase();
     const query = rawQuery.replace(/^#/, "");
     const isHashtagSearch = rawQuery.startsWith("#");
-    let results = posts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
+    let results = visiblePosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
     if (reelDiscoveryTab === "music") {
       results = results.filter((post) => /#(موسيقى|اغاني|أغاني|music|song|songs|audio)|\b(music|song|songs|audio|soundtrack)\b/i.test(post.text));
     }
@@ -1003,7 +1060,7 @@ export default function App() {
       });
     }
     return results;
-  }, [posts, reelSearchSettled, reelDiscoveryTab]);
+  }, [visiblePosts, reelSearchSettled, reelDiscoveryTab]);
   const sortedReelDiscoveryPosts = useMemo(() => reelDiscoverySort === "popular" ? [...reelDiscoveryPosts].sort((a, b) => b.likes - a.likes) : reelDiscoveryPosts, [reelDiscoveryPosts, reelDiscoverySort]);
 
   async function downloadReelVideo(post: Post) {
@@ -3991,6 +4048,8 @@ export default function App() {
                     <div className="profile-action-buttons profile-actions-pro">
                       {viewedProfile ? <button className="profile-primary-action" type="button" onClick={() => void toggleFollowProfile(viewedProfile)}>{followingIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : (language === "ar" ? "متابعة" : "Follow")}</button> : <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>}
                       <button className="profile-secondary-action" type="button" onClick={() => { const url = getProfileShareUrl(viewedProfile?.username || piUser?.username); if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><Send size={17}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
+                      {viewedProfile && piUser && <button className="profile-secondary-action" type="button" disabled={blockActionBusy} onClick={() => void toggleBlockProfile(viewedProfile)}><ShieldCheck size={17}/>{blockedUserIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء الحظر" : "Unblock") : (language === "ar" ? "حظر" : "Block")}</button>}
+                      {viewedProfile && piUser && <button className="profile-secondary-action" type="button" onClick={() => setReportTarget(viewedProfile)}><ShieldCheck size={17}/>{language === "ar" ? "إبلاغ" : "Report"}</button>}
                     </div>
                   </div>
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
@@ -4091,6 +4150,31 @@ export default function App() {
           );
         })}
       </nav>
+
+      {reportTarget && (
+        <div className="modal-backdrop" onClick={() => { if (!reportSubmitting) setReportTarget(null); }}>
+          <section className="create-modal" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="report-user-title">
+            <div className="modal-header"><div><span className="section-kicker">LIVORA SAFETY</span><h3 id="report-user-title">{language === "ar" ? "الإبلاغ عن المستخدم" : "Report user"}</h3></div><button className="icon-button" type="button" disabled={reportSubmitting} onClick={() => setReportTarget(null)} aria-label="Close"><X size={20}/></button></div>
+            <p style={{color:"#9bb5a5",fontSize:13,margin:"0 0 14px"}}>{language === "ar" ? "سيتم إرسال بلاغك بسرية إلى فريق المراجعة." : "Your report will be sent privately to the moderation team."} <strong style={{color:"#eafff1"}}>@{reportTarget.username}</strong></p>
+            <label className="profile-editor-label">{language === "ar" ? "سبب البلاغ" : "Reason"}
+              <select value={reportReason} onChange={event => setReportReason(event.target.value)} disabled={reportSubmitting}>
+                <option value="spam">{language === "ar" ? "رسائل أو محتوى مزعج" : "Spam"}</option>
+                <option value="harassment">{language === "ar" ? "مضايقة أو تنمر" : "Harassment or bullying"}</option>
+                <option value="hate">{language === "ar" ? "خطاب كراهية" : "Hate speech"}</option>
+                <option value="violence">{language === "ar" ? "تهديد أو عنف" : "Threats or violence"}</option>
+                <option value="sexual_content">{language === "ar" ? "محتوى جنسي غير مناسب" : "Inappropriate sexual content"}</option>
+                <option value="scam">{language === "ar" ? "احتيال أو انتحال مالي" : "Scam or fraud"}</option>
+                <option value="impersonation">{language === "ar" ? "انتحال شخصية" : "Impersonation"}</option>
+                <option value="other">{language === "ar" ? "سبب آخر" : "Other"}</option>
+              </select>
+            </label>
+            <label className="profile-editor-label">{language === "ar" ? "تفاصيل إضافية (اختياري)" : "Additional details (optional)"}
+              <textarea rows={4} maxLength={1000} value={reportDetails} onChange={event => setReportDetails(event.target.value)} placeholder={language === "ar" ? "اشرح المشكلة باختصار..." : "Briefly describe the issue..."}/>
+            </label>
+            <div className="modal-footer"><span>{language === "ar" ? "البلاغات الكيدية قد تؤثر على المجتمع." : "Please submit accurate reports."}</span><button className="primary-button" type="button" disabled={reportSubmitting} onClick={() => void submitUserReport()}>{reportSubmitting ? (language === "ar" ? "جارٍ الإرسال..." : "Submitting...") : (language === "ar" ? "إرسال البلاغ" : "Submit report")}</button></div>
+          </section>
+        </div>
+      )}
 
       {showProfileEditor && (
         <div className="modal-backdrop" onClick={() => setShowProfileEditor(false)}>
