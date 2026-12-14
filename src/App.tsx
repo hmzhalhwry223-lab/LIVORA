@@ -2721,8 +2721,8 @@ export default function App() {
 </style>
 
       <header className="topbar">
-        <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu((open) => !open)} aria-label="Menu" type="button">
-          <Menu size={21} />
+        <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu((open) => !open)} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
+          <Settings size={21} />
         </button>
 
         <button className="brand" onClick={() => changePage("home")} type="button" aria-label="LIVORA Home">
@@ -2810,16 +2810,20 @@ export default function App() {
       </header>
 
       {mobileMenu && (
-        <div className="mobile-menu-panel">
-          {navigation.map((item) => {
-            const Icon = item.icon;
-            return (
-              <button key={item.id} type="button" onClick={() => changePage(item.id)}>
-                <Icon size={20} />
-                {item.label}
-              </button>
-            );
-          })}
+        <div className="mobile-menu-panel settings-menu-panel" role="dialog" aria-label={language === "ar" ? "الإعدادات" : "Settings"}>
+          <div className="settings-menu-heading"><Settings size={19}/><strong>{language === "ar" ? "الإعدادات" : "Settings"}</strong></div>
+          <button type="button" onClick={() => { setMobileMenu(false); changePage("profile"); setProfileTab("about"); }}>
+            <UserRound size={19}/>{language === "ar" ? "الحساب والخصوصية" : "Account & privacy"}
+          </button>
+          <button type="button" onClick={() => { setMobileMenu(false); setShowLanguageMenu(true); }}>
+            <Globe size={19}/>{language === "ar" ? "لغة التطبيق" : "App language"}<span className="settings-menu-value">{languages.find((item) => item.code === language)?.name}</span>
+          </button>
+          <button type="button" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving}>
+            <ShieldCheck size={19}/>{language === "ar" ? "حالة النشاط" : "Activity status"}<span className="settings-menu-value">{showActivity ? (language === "ar" ? "مفعّلة" : "On") : (language === "ar" ? "متوقفة" : "Off")}</span>
+          </button>
+          <button type="button" onClick={() => { setMobileMenu(false); changePage("notifications"); }}>
+            <Bell size={19}/>{language === "ar" ? "الإشعارات" : "Notifications"}
+          </button>
         </div>
       )}
 
