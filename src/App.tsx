@@ -315,6 +315,8 @@ export default function App() {
   const [followActionBusyId, setFollowActionBusyId] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<"posts" | "media" | "likes" | "saved" | "reposts" | "about">("posts");
   const [viewedProfile, setViewedProfile] = useState<ChatProfile | null>(null);
+  const [viewedFollowerCount, setViewedFollowerCount] = useState(0);
+  const [viewedFollowingCount, setViewedFollowingCount] = useState(0);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileDisplayName, setProfileDisplayName] = useState("");
   const [profileBio, setProfileBio] = useState("");
@@ -449,9 +451,13 @@ export default function App() {
   async function openMemberProfile(target: ChatProfile) {
     if (target.id === piUser?.id) { setViewedProfile(null); setActivePage("profile"); setProfileTab("posts"); return; }
     setFollowListLoading(true);
-    const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url").eq("id", target.id).maybeSingle();
-    if (error || !data) { console.error("Could not load member profile:", error); showMessage(language === "ar" ? "تعذر فتح الملف الشخصي." : "Could not open profile."); setFollowListLoading(false); return; }
-    setViewedProfile(data as ChatProfile); setProfileTab("posts"); setActivePage("profile"); setFollowListLoading(false);
+    const [profileResult, followers, following] = await Promise.all([
+      supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url").eq("id", target.id).maybeSingle(),
+      supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", target.id),
+      supabase.from("user_follows").select("following_id").eq("follower_id", target.id),
+    ]);
+    if (profileResult.error || !profileResult.data) { console.error("Could not load member profile:", profileResult.error); showMessage(language === "ar" ? "تعذر فتح الملف الشخصي." : "Could not open profile."); setFollowListLoading(false); return; }
+    setViewedProfile(profileResult.data as ChatProfile); setViewedFollowerCount(followers.count || 0); setViewedFollowingCount(following.data?.length || 0); setProfileTab("posts"); setActivePage("profile"); setFollowListLoading(false);
   }
 
   async function toggleFollowProfile(target: ChatProfile) {
@@ -3128,13 +3134,13 @@ export default function App() {
                   <div className="profile-header-card profile-header-pro">
                     <div className="profile-identity profile-identity-pro">
                       <div className="profile-avatar-wrap profile-avatar-pro">
-                        {(viewedProfile?.avatar_url || profileAvatarUrl) ? <img src={(viewedProfile?.avatar_url || profileAvatarUrl) as string} alt="Profile" className="profile-avatar-image" /> : <span className="profile-avatar-letter">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span>}
+                        {(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) ? <img src={(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) as string} alt="Profile" className="profile-avatar-image" /> : <span className="profile-avatar-letter">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span>}
                         {!viewedProfile && showActivity && <i className="profile-online-dot" />}
                       </div>
                       <div className="profile-stats-row profile-stats-pro">
                         <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
-                        <button type="button" onClick={() => void openFollowList("followers")}><strong>{followerCount.toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
-                        <button type="button" onClick={() => void openFollowList("following")}><strong>{followingCount.toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
+                        <button type="button" onClick={() => { if (!viewedProfile) void openFollowList("followers"); }}><strong>{(viewedProfile ? viewedFollowerCount : followerCount).toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
+                        <button type="button" onClick={() => { if (!viewedProfile) void openFollowList("following"); }}><strong>{(viewedProfile ? viewedFollowingCount : followingCount).toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
                       </div>
                     </div>
                     <div className="profile-name-block profile-name-pro">
@@ -3142,7 +3148,7 @@ export default function App() {
                       <span>@{viewedProfile?.username || piUser?.username || "pioneer"}</span>
                     </div>
                     <p className="profile-bio profile-bio-pro">{viewedProfile ? (viewedProfile.bio || (language === "ar" ? "لا توجد نبذة تعريفية." : "No bio yet.")) : (profileBio || (language === "ar" ? "أضف نبذة تعريفية عن نفسك 💚" : "Add a bio about yourself 💚"))}</p>
-                    {(profileLocation || profileWebsite) && <div className="profile-extra-info profile-extra-pro">{profileLocation && <span><MapPin size={15}/>{profileLocation}</span>}{profileWebsite && <a href={profileWebsite.startsWith("http") ? profileWebsite : `https://${profileWebsite}`} target="_blank" rel="noreferrer"><Link2 size={15}/>{profileWebsite}</a>}</div>}
+                    {((viewedProfile?.location || profileLocation) || (viewedProfile?.website || profileWebsite)) && <div className="profile-extra-info profile-extra-pro">{(viewedProfile?.location || profileLocation) && <span><MapPin size={15}/>{viewedProfile?.location || profileLocation}</span>}{(viewedProfile?.website || profileWebsite) && <a href={String(viewedProfile?.website || profileWebsite).startsWith("http") ? String(viewedProfile?.website || profileWebsite) : "https://" + (viewedProfile?.website || profileWebsite)} target="_blank" rel="noreferrer"><Link2 size={15}/>{viewedProfile?.website || profileWebsite}</a>}</div>}
                     <div className="profile-action-buttons profile-actions-pro">
                       {viewedProfile ? <button className="profile-primary-action" type="button" onClick={() => void toggleFollowProfile(viewedProfile)}>{followingIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : (language === "ar" ? "متابعة" : "Follow")}</button> : <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>}
                       <button className="profile-secondary-action" type="button" onClick={() => { const url = window.location.href; if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><Send size={17}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
@@ -3160,7 +3166,7 @@ export default function App() {
                       ) : null}
                       {(profileTab === "posts" ? posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).map((post) => (
                         <article className="profile-post-card" key={post.id}>
-                          <div className="profile-post-meta"><span className="profile-post-avatar">{(piUser?.username || "L").slice(0,1).toUpperCase()}</span><div><strong>{profileDisplayName || piUser?.username}</strong><small>{post.time}</small></div><MoreHorizontal size={20}/></div>
+                          <div className="profile-post-meta"><span className="profile-post-avatar">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span><div><strong>{viewedProfile?.display_name || viewedProfile?.username || profileDisplayName || piUser?.username}</strong><small>{post.time}</small></div><MoreHorizontal size={20}/></div>
                           <p>{post.text}</p>
                           {post.mediaUrl && (/\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl) ? <video className="profile-post-media" src={post.mediaUrl} controls playsInline preload="metadata"/> : <img className="profile-post-media" src={post.mediaUrl} alt={post.text || "Post media"} loading="lazy"/>)}
                           <div className="profile-post-stats"><span><Heart size={16}/>{post.likes}</span><span><MessageCircle size={16}/>{post.comments}</span><button type="button" className="profile-repost-button" onClick={() => void toggleProfileRepost(post.id)}><Repeat2 size={15}/>{profileRepostedIds.includes(String(post.id)) ? (language === "ar" ? "إلغاء إعادة النشر" : "Undo repost") : (language === "ar" ? "إعادة نشر" : "Repost")}</button></div>
