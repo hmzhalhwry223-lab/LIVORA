@@ -589,6 +589,34 @@ export default function App() {
   useEffect(() => {
     if (!piUser) return;
     let active = true;
+    const refreshBlockRelationships = async () => {
+      const [mine, theirs] = await Promise.all([
+        supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", piUser.id),
+        supabase.from("user_blocks").select("blocker_id").eq("blocked_user_id", piUser.id),
+      ]);
+      if (!active) return;
+      if (mine.error) console.error("LIVORA realtime blocked users refresh failed:", mine.error);
+      else setBlockedUserIds((mine.data || []).map((row: any) => String(row.blocked_user_id)));
+      if (theirs.error) console.error("LIVORA realtime blocked-by refresh failed:", theirs.error);
+      else setBlockedByUserIds((theirs.data || []).map((row: any) => String(row.blocker_id)));
+    };
+    const channel = supabase
+      .channel(`livora-blocks-${piUser.id}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "user_blocks",
+      }, () => { void refreshBlockRelationships(); })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [piUser?.id]);
+
+  useEffect(() => {
+    if (!piUser) return;
+    let active = true;
     const loadFollowData = async () => {
       const [followers, following] = await Promise.all([
         supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", piUser.id),
