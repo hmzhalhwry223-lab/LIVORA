@@ -4357,7 +4357,7 @@ export default function App() {
       </nav>
 
       {reportTarget && (
-        <div className="modal-backdrop" onClick={() => { if (!reportSubmitting) setReportTarget(null); }}>
+        <div className="modal-backdrop" style={{ zIndex: 2000 }} onClick={() => { if (!reportSubmitting) setReportTarget(null); }}>
           <section className="create-modal" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="report-user-title">
             <div className="modal-header"><div><span className="section-kicker">LIVORA SAFETY</span><h3 id="report-user-title">{reportTarget.postId || reportTarget.commentId ? (language === "ar" ? "الإبلاغ عن المحتوى" : "Report content") : (language === "ar" ? "الإبلاغ عن المستخدم" : "Report user")}</h3></div><button className="icon-button" type="button" disabled={reportSubmitting} onClick={() => setReportTarget(null)} aria-label="Close"><X size={20}/></button></div>
             <p style={{color:"#9bb5a5",fontSize:13,margin:"0 0 14px"}}>{language === "ar" ? "سيتم إرسال بلاغك بسرية إلى فريق المراجعة." : "Your report will be sent privately to the moderation team."} <strong style={{color:"#eafff1"}}>{reportTarget.contentLabel || `@${reportTarget.username}`}</strong></p>
