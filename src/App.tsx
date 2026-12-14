@@ -4638,7 +4638,7 @@ export default function App() {
       )}
 
       {showCreate && (
-        <div className="modal-backdrop" onClick={() => setShowCreate(false)}>
+        <div className="modal-backdrop create-post-backdrop" onClick={() => setShowCreate(false)}>
           <section className="create-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="create-title">
             <div className="modal-header">
               <div><span className="section-kicker">SHARE WITH THE WORLD</span><h3 id="create-title">{t[5]}</h3></div>
