@@ -3713,7 +3713,23 @@ export default function App() {
                                   <div className="chat-shared-video">
                                     <div className="chat-shared-video-heading"><Film size={17}/><strong>{language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA"}</strong></div>
                                     {messageText && <p className="chat-shared-video-caption">{messageText.split("\n").slice(1).join("\n").trim() || (language === "ar" ? "شاهد المقطع الذي تمت مشاركته معك" : "Watch the video shared with you")}</p>}
-                                    <video src={sharedVideoUrl} controls playsInline preload="metadata" />
+                                    <div className="chat-shared-video-player">
+                                      <video src={sharedVideoUrl} playsInline preload="metadata" onClick={(event) => {
+                                        const video = event.currentTarget;
+                                        if (video.paused) void video.play();
+                                        else video.pause();
+                                      }} />
+                                      <button type="button" className="chat-shared-video-play" aria-label={language === "ar" ? "تشغيل المقطع" : "Play video"} onClick={(event) => {
+                                        const player = event.currentTarget.parentElement;
+                                        const video = player?.querySelector("video");
+                                        if (video) {
+                                          video.controls = true;
+                                          void video.play();
+                                        }
+                                        player?.classList.add("is-playing");
+                                      }}><Play size={28} fill="currentColor"/></button>
+                                      <span className="chat-shared-video-hint">{language === "ar" ? "اضغط لمشاهدة المقطع" : "Tap to watch"}</span>
+                                    </div>
                                   </div>
                                 ) : <p>{message.content}</p>}
                                 <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}</small>
