@@ -205,6 +205,33 @@ export default function App() {
   const [reelSoundOn, setReelSoundOn] = useState(false);
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
+  const [reelSearchHistory, setReelSearchHistory] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem("livora-reel-search-history");
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string").slice(0, 8) : [];
+    } catch { return []; }
+  });
+  const saveReelSearch = (value: string) => {
+    const query = value.trim();
+    if (!query) return;
+    setReelSearchHistory((current) => {
+      const next = [query, ...current.filter((item) => item.toLowerCase() !== query.toLowerCase())].slice(0, 8);
+      try { localStorage.setItem("livora-reel-search-history", JSON.stringify(next)); } catch (error) { console.warn("Could not save reel search history:", error); }
+      return next;
+    });
+  };
+  const removeReelSearchHistoryItem = (value: string) => {
+    setReelSearchHistory((current) => {
+      const next = current.filter((item) => item !== value);
+      try { localStorage.setItem("livora-reel-search-history", JSON.stringify(next)); } catch (error) { console.warn("Could not update reel search history:", error); }
+      return next;
+    });
+  };
+  const clearReelSearchHistory = () => {
+    setReelSearchHistory([]);
+    try { localStorage.removeItem("livora-reel-search-history"); } catch (error) { console.warn("Could not clear reel search history:", error); }
+  };
   const [pausedReelIds, setPausedReelIds] = useState<Set<string | number>>(new Set());
   const [doubleTapHeartIds, setDoubleTapHeartIds] = useState<Set<string | number>>(new Set());
   const reelClickTimerRef = useRef<number | null>(null);
@@ -3243,8 +3270,11 @@ export default function App() {
                 showReelDiscovery ? (
                   <section className="reel-discovery-page">
                     <div className="reel-discovery-header"><button type="button" className="reel-discovery-back" onClick={() => setShowReelDiscovery(false)}><ArrowRight size={21}/></button><h2>{language === "ar" ? "اكتشف الريلز" : "Discover Reels"}</h2></div>
-                    <label className="reel-discovery-search"><Search size={20}/><input autoFocus value={reelSearchQuery} onChange={(event) => setReelSearchQuery(event.target.value)} placeholder={language === "ar" ? "ابحث عن محتوى أو هاشتاغ..." : "Search content or hashtags..."}/>{reelSearchQuery && <button type="button" onClick={() => setReelSearchQuery("")}><X size={18}/></button>}</label>
-                    {!reelSearchQuery.trim() && <section className="reel-trending-tags"><h3>{language === "ar" ? "هاشتاغات من المجتمع" : "Community hashtags"}</h3><div>{Array.from(new Set(posts.flatMap((post) => post.text.match(/#[\p{L}\p{N}_]+/gu) || []))).slice(0,12).map((tag) => <button type="button" key={tag} onClick={() => setReelSearchQuery(tag)}>{tag}</button>)}</div></section>}
+                    <label className="reel-discovery-search"><Search size={20}/><input autoFocus value={reelSearchQuery} onChange={(event) => setReelSearchQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); saveReelSearch(reelSearchQuery); } }} placeholder={language === "ar" ? "ابحث عن محتوى أو هاشتاغ..." : "Search content or hashtags..."}/>{reelSearchQuery && <button type="button" onClick={() => setReelSearchQuery("")}><X size={18}/></button>}</label>
+                    {!reelSearchQuery.trim() && <>
+                      {reelSearchHistory.length > 0 && <section className="reel-search-history"><div className="reel-search-history-heading"><h3><Clock3 size={16}/>{language === "ar" ? "عمليات البحث الأخيرة" : "Recent searches"}</h3><button type="button" onClick={clearReelSearchHistory}>{language === "ar" ? "مسح الكل" : "Clear all"}</button></div><div className="reel-search-history-list">{reelSearchHistory.map((item) => <div className="reel-search-history-item" key={item}><button type="button" className="reel-search-history-query" onClick={() => setReelSearchQuery(item)}><Clock3 size={15}/><span>{item}</span></button><button type="button" className="reel-search-history-remove" aria-label={language === "ar" ? "حذف البحث" : "Remove search"} onClick={() => removeReelSearchHistoryItem(item)}><X size={16}/></button></div>)}</div></section>}
+                      <section className="reel-trending-tags"><h3>{language === "ar" ? "هاشتاغات من المجتمع" : "Community hashtags"}</h3><div>{Array.from(new Set(posts.flatMap((post) => post.text.match(/#[\p{L}\p{N}_]+/gu) || []))).slice(0,12).map((tag) => <button type="button" key={tag} onClick={() => { setReelSearchQuery(tag); saveReelSearch(tag); }}>{tag}</button>)}</div></section>
+                    </>}
                     <div className="reel-discovery-results"><h3>{reelSearchQuery.trim() ? (language === "ar" ? "نتائج البحث" : "Search results") : (language === "ar" ? "ريلز قد تعجبك" : "Reels you may like")}</h3>
                     {filteredReelPosts.length ? <div className="reel-discovery-grid">{filteredReelPosts.map((post) => <button type="button" className="reel-discovery-tile" key={post.id} onClick={() => setShowReelDiscovery(false)}><video src={post.mediaUrl || undefined} muted playsInline preload="metadata"/><span>{post.text || post.name}</span></button>)}</div> : <div className="reels-empty"><Search size={30}/><h3>{language === "ar" ? "ما لقينا نتائج" : "No results found"}</h3><p>{language === "ar" ? "جرّب كلمة أو هاشتاغ ثاني." : "Try another keyword or hashtag."}</p></div>}</div>
                   </section>
@@ -3264,7 +3294,7 @@ export default function App() {
                             </div>
                           )}
                           <div className="reel-overlay-author"><button className="reel-avatar" type="button" aria-label={language === "ar" ? `فتح الملف الشخصي لـ ${post.name}` : `Open ${post.name} profile`} onClick={() => { if (post.ownerId) void openMemberProfile({ id: post.ownerId, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null }); }}><>{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} /> : post.avatar}</></button><div><strong>{post.name}</strong><small>{post.handle} · {post.time}</small></div>{post.ownerId && post.ownerId !== piUser?.id && <button className="reel-follow" type="button" onClick={() => void toggleFollowProfile({id:post.ownerId!,username:post.handle,display_name:post.name,avatar_url:null})}>{followingIds.includes(post.ownerId) ? (language === "ar" ? "تتابعه" : "Following") : (language === "ar" ? "متابعة +" : "Follow +")}</button>}</div>
-                          <div className="reel-overlay-caption">{post.text.trim() && <p>{post.text.split(/(#[\p{L}\p{N}_]+)/gu).map((part, index) => part.startsWith("#") ? <button key={`${post.id}-tag-${index}`} type="button" className="reel-hashtag" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setReelSearchQuery(part.replace(/^#/, "")); setShowReelDiscovery(true); }} aria-label={`${language === "ar" ? "بحث عن الوسم" : "Search hashtag"} ${part}`}>{part}</button> : <span key={`${post.id}-caption-${index}`}>{part}</span>)}</p>}</div>
+                          <div className="reel-overlay-caption">{post.text.trim() && <p>{post.text.split(/(#[\p{L}\p{N}_]+)/gu).map((part, index) => part.startsWith("#") ? <button key={`${post.id}-tag-${index}`} type="button" className="reel-hashtag" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setReelSearchQuery(part.replace(/^#/, "")); saveReelSearch(part); setShowReelDiscovery(true); }} aria-label={`${language === "ar" ? "بحث عن الوسم" : "Search hashtag"} ${part}`}>{part}</button> : <span key={`${post.id}-caption-${index}`}>{part}</span>)}</p>}</div>
                           <div className="reel-overlay-actions">
                             <button className={post.liked ? "liked" : ""} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><Heart size={25} fill={post.liked ? "currentColor" : "none"}/><span>{post.likes.toLocaleString()}</span></button>
                             <button type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><MessageCircle size={25}/><span>{post.comments.toLocaleString()}</span></button>
