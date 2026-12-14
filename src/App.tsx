@@ -204,6 +204,7 @@ export default function App() {
   const [showVideoEditor, setShowVideoEditor] = useState(false);
   const [reelSoundOn, setReelSoundOn] = useState(false);
   const [pausedReelIds, setPausedReelIds] = useState<Set<string | number>>(new Set());
+  const [doubleTapHeartIds, setDoubleTapHeartIds] = useState<Set<string | number>>(new Set());
   const [reelFile, setReelFile] = useState<File | null>(null);
   const [reelCaption, setReelCaption] = useState("");
   const [reelPreviewUrl, setReelPreviewUrl] = useState<string | null>(null);
@@ -3206,8 +3207,9 @@ export default function App() {
                     {filteredPosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")).map((post) => (
                       <article className="reel-card" key={post.id}>
                         <div className="reel-media-stage">
-                          <video className="reel-video" src={post.mediaUrl || undefined} autoPlay muted={!reelSoundOn} playsInline loop preload="auto" onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play(); else video.pause(); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
+                          <video className="reel-video" src={post.mediaUrl || undefined} autoPlay muted={!reelSoundOn} playsInline loop preload="auto" onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play(); else video.pause(); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
                           <div className="reel-overlay-shade"/>
+                          {doubleTapHeartIds.has(post.id) && <div className="reel-double-tap-heart" aria-hidden="true"><Heart size={92} fill="white" stroke="white"/></div>}
                           {pausedReelIds.has(post.id) && (
                             <div className="reel-center-controls">
                               <button className="reel-mute-button" type="button" aria-label={reelSoundOn ? (language === "ar" ? "كتم الصوت" : "Mute audio") : (language === "ar" ? "تشغيل الصوت" : "Enable audio")} onClick={() => setReelSoundOn((value) => !value)}>{reelSoundOn ? <Volume2 size={19}/> : <VolumeX size={19}/>}</button>
