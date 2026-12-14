@@ -3176,7 +3176,7 @@ export default function App() {
                       {profileImagePreview && createPortal(<div className="profile-image-preview-overlay" role="dialog" aria-modal="true" aria-label={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} onClick={() => setProfileImagePreview(null)}>
                         <div className="profile-image-preview-content" onClick={(event) => event.stopPropagation()}>
                           <button type="button" className="profile-image-preview-close" onClick={() => setProfileImagePreview(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button>
-                          <div className="profile-image-preview-photo-wrap"><img src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} /></div>
+                          <div className="profile-image-preview-photo-wrap"><img className="profile-image-preview-backdrop" src={profileImagePreview} alt="" aria-hidden="true" /><img className="profile-image-preview-foreground" src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} /></div>
                           {!viewedProfile && <button type="button" className="profile-image-preview-edit" onClick={() => { setProfileImagePreview(null); setShowProfileEditor(true); }} aria-label={language === "ar" ? "تعديل صورة الملف الشخصي" : "Edit profile picture"}><Pencil size={21}/></button>}
                           <div className="profile-image-preview-actions">
                             <button type="button" onClick={() => { setProfileImagePreview(null); setShowStoryCreate(true); }}><span><Sparkles size={23}/></span><strong>{language === "ar" ? "إضافة قصة" : "Add to story"}</strong></button>
