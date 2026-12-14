@@ -46,6 +46,15 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   const [ratio, setRatio] = useState("9:16");
   const [background, setBackground] = useState("blur");
   const [audioUrl, setAudioUrl] = useState("");
+  const [audioTrackTitle, setAudioTrackTitle] = useState("");
+  const [musicTracks, setMusicTracks] = useState<Array<{id:string;title:string;artist:string;audio_url:string;duration_seconds:number|null;user_id:string}>>([]);
+  const [musicSearch, setMusicSearch] = useState("");
+  const [musicLibraryLoading, setMusicLibraryLoading] = useState(false);
+  const [musicUploading, setMusicUploading] = useState(false);
+  const [musicUploadTitle, setMusicUploadTitle] = useState("");
+  const [musicUploadArtist, setMusicUploadArtist] = useState("");
+  const [musicUploadFile, setMusicUploadFile] = useState<File|null>(null);
+  const [musicRightsConfirmed, setMusicRightsConfirmed] = useState(false);
   const [audioVolume, setAudioVolume] = useState(80);
   const [audioDuration, setAudioDuration] = useState(0);
   const [audioStart, setAudioStart] = useState(0);
@@ -85,6 +94,43 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   useEffect(() => { if(audioRef.current) audioRef.current.volume=audioVolume/100; },[audioVolume,audioUrl]);
   useEffect(() => { if(videoRef.current) videoRef.current.playbackRate=selectedClip?.speed || 1; },[selectedClip?.id,selectedClip?.speed]);
   const notify=(message:string)=>{setToast(message);window.setTimeout(()=>setToast(""),2600);};
+  const loadMusicLibrary=async()=>{
+    setMusicLibraryLoading(true);
+    try{
+      const {data,error}=await supabase.from("livora_music_tracks").select("id,title,artist,audio_url,duration_seconds,user_id").order("created_at",{ascending:false}).limit(200);
+      if(error)throw error;
+      setMusicTracks((data||[]) as typeof musicTracks);
+    }catch(error){console.error("Music library load failed:",error);notify("تعذر تحميل مكتبة الموسيقى حالياً.");}
+    finally{setMusicLibraryLoading(false);}
+  };
+  useEffect(()=>{if(tool==="audio")void loadMusicLibrary();},[tool]);
+  const uploadMusicTrack=async()=>{
+    if(!musicUploadFile||!musicUploadTitle.trim()||!musicUploadArtist.trim()){notify("أدخل اسم الأغنية والفنان واختر الملف.");return;}
+    if(!musicRightsConfirmed){notify("أكد أنك تملك حقوق الأغنية أو إذن استخدامها.");return;}
+    if(!musicUploadFile.type.startsWith("audio/")||musicUploadFile.size>100*1024*1024){notify("اختر ملفاً صوتياً لا يتجاوز 100MB.");return;}
+    setMusicUploading(true);
+    try{
+      const {data:{session},error:sessionError}=await supabase.auth.getSession();
+      if(sessionError||!session?.user)throw new Error("سجّل الدخول أولاً لرفع الموسيقى.");
+      const extension=(musicUploadFile.name.split(".").pop()||"mp3").replace(/[^a-zA-Z0-9]/g,"").toLowerCase()||"mp3";
+      const path=`${session.user.id}/${crypto.randomUUID()}.${extension}`;
+      const {error:uploadError}=await supabase.storage.from("livora-music").upload(path,musicUploadFile,{contentType:musicUploadFile.type,upsert:false});
+      if(uploadError)throw uploadError;
+      const {data:{publicUrl}}=supabase.storage.from("livora-music").getPublicUrl(path);
+      const metadata=new Audio(URL.createObjectURL(musicUploadFile));
+      const duration=await new Promise<number>(resolve=>{metadata.onloadedmetadata=()=>resolve(Number.isFinite(metadata.duration)?Math.round(metadata.duration):0);metadata.onerror=()=>resolve(0);});
+      URL.revokeObjectURL(metadata.src);
+      const {data,error:insertError}=await supabase.from("livora_music_tracks").insert({user_id:session.user.id,title:musicUploadTitle.trim(),artist:musicUploadArtist.trim(),audio_path:path,audio_url:publicUrl,duration_seconds:duration||null}).select("id,title,artist,audio_url,duration_seconds,user_id").single();
+      if(insertError)throw insertError;
+      setMusicTracks(current=>[insert as typeof musicTracks[number],...current]);
+      setMusicUploadTitle("");setMusicUploadArtist("");setMusicUploadFile(null);setMusicRightsConfirmed(false);
+      notify("تمت إضافة الأغنية إلى مكتبة LIVORA.");
+    }catch(error){console.error("Music upload failed:",error);notify(error instanceof Error?error.message:"تعذر رفع الأغنية.");}
+    finally{setMusicUploading(false);}
+  };
+  const chooseLibraryTrack=(track:typeof musicTracks[number])=>{
+    setAudioUrl(track.audio_url);setAudioTrackTitle(`${track.title} — ${track.artist}`);setAudioDuration(track.duration_seconds||0);setAudioStart(0);setAudioEnd(0);setMusicCurrentTime(0);setMusicPlaying(false);setTool("audio");
+  };
   const formatTime=(seconds:number)=>{const safe=Number.isFinite(seconds)?Math.max(0,seconds):0;return `${Math.floor(safe/60)}:${String(Math.floor(safe%60)).padStart(2,"0")}`;};
   const startTextDrag=(e:PointerEvent<HTMLDivElement>)=>{e.preventDefault();e.currentTarget.setPointerCapture(e.pointerId);dragText.current={pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,originX:textX,originY:textY};};
   const moveTextDrag=(e:React.PointerEvent<HTMLDivElement>)=>{const drag=dragText.current;if(!drag||drag.pointerId!==e.pointerId)return;const bounds=e.currentTarget.parentElement?.getBoundingClientRect();if(!bounds)return;setTextX(Math.max(5,Math.min(95,drag.originX+(e.clientX-drag.startX)/bounds.width*100)));setTextY(Math.max(5,Math.min(95,drag.originY+(e.clientY-drag.startY)/bounds.height*100)));};
@@ -277,12 +323,30 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         <div className="ve-tool-page-header"><button type="button" onClick={()=>setTool(null)} aria-label={tr("رجوع")}><ArrowRight size={19}/></button><div><b>{tools.find(item=>item.id===tool)?.label}</b><small>{tr("أدوات تحرير LIVORA")}</small></div><span className="ve-page-mark"><Film size={18}/></span></div>
          {tool==="audio"&&<div className="ve-audio-workspace">
           <div className="ve-audio-intro"><div className="ve-audio-intro-icon"><Music2 size={22}/></div><div><h3>{tr("استوديو الصوت")}</h3><p>{tr("أضف الموسيقى والتعليق الصوتي واضبطهما قبل التصدير.")}</p></div></div>
+          <section className="ve-music-library">
+            <div className="ve-music-library-head"><div><span className="ve-music-library-icon"><Music2 size={20}/></span><div><b>مكتبة LIVORA Music</b><small>استمع واختر موسيقى أضافها الفنانون والمستخدمون أصحاب الحقوق</small></div></div><button type="button" onClick={()=>void loadMusicLibrary()} aria-label="تحديث المكتبة">↻</button></div>
+            <input className="ve-music-search" value={musicSearch} onChange={e=>setMusicSearch(e.target.value)} placeholder="ابحث باسم الأغنية أو الفنان..." aria-label="البحث في الموسيقى"/>
+            <div className="ve-music-track-list">
+              {musicLibraryLoading?<p className="ve-music-empty">جارٍ تحميل المكتبة...</p>:musicTracks.filter(track=>`${track.title} ${track.artist}`.toLowerCase().includes(musicSearch.trim().toLowerCase())).map(track=><div className="ve-music-track" key={track.id}><span className="ve-music-track-art"><Music2 size={18}/></span><span className="ve-music-track-info"><b>{track.title}</b><small>{track.artist}</small></span><button type="button" onClick={()=>chooseLibraryTrack(track)}>اختيار</button></div>)}
+              {!musicLibraryLoading&&musicTracks.filter(track=>`${track.title} ${track.artist}`.toLowerCase().includes(musicSearch.trim().toLowerCase())).length===0&&<p className="ve-music-empty">{musicTracks.length?"لا توجد نتائج مطابقة.":"المكتبة فارغة حالياً — أضف أول أغنية تملك حقوق استخدامها."}</p>}
+            </div>
+            <details className="ve-music-upload">
+              <summary><Plus size={17}/> أضف أغنية إلى المكتبة</summary>
+              <div className="ve-music-upload-fields">
+                <input value={musicUploadTitle} onChange={e=>setMusicUploadTitle(e.target.value)} maxLength={120} placeholder="اسم الأغنية"/>
+                <input value={musicUploadArtist} onChange={e=>setMusicUploadArtist(e.target.value)} maxLength={120} placeholder="اسم الفنان"/>
+                <label className="ve-music-file"><Music2 size={17}/><span>{musicUploadFile?.name||"اختر ملف MP3 أو WAV أو AAC"}</span><input type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/webm" onChange={e=>setMusicUploadFile(e.target.files?.[0]||null)}/></label>
+                <label className="ve-music-rights"><input type="checkbox" checked={musicRightsConfirmed} onChange={e=>setMusicRightsConfirmed(e.target.checked)}/> أؤكد أنني أملك حقوق هذا التسجيل أو إذناً واضحاً بنشره وتشغيله داخل LIVORA.</label>
+                <button type="button" disabled={musicUploading} onClick={()=>void uploadMusicTrack()}>{musicUploading?"جارٍ الرفع...":"رفع الأغنية ونشرها بالمكتبة"}</button>
+              </div>
+            </details>
+          </section>
           <div className="ve-audio-source-grid">
             <label className="ve-audio-source-card"><span className="ve-audio-source-icon"><Music2 size={20}/></span><b>{tr("إضافة موسيقى")}</b><small>{audioUrl?"تمت إضافة ملف موسيقي":tr("اختر ملفاً صوتياً من جهازك")}</small><input type="file" accept="audio/*" onChange={e=>{const f=e.target.files?.[0];if(f){setAudioUrl(URL.createObjectURL(f));setAudioDuration(0);setAudioStart(0);setAudioEnd(0);}}}/></label>
             <button className={`ve-audio-source-card ve-voice-record-card ${recording?"is-recording":voiceUrl?"has-recording":""}`} type="button" onClick={recording?stopVoice:startVoice}><span className="ve-audio-source-icon ve-voice-mic-icon">{recording?<span className="ve-voice-recording-bars"><i/><i/><i/></span>:<Mic size={23}/>}</span><span className="ve-voice-record-copy"><b>{recording?tr("إيقاف التسجيل"):voiceUrl?tr("إعادة تسجيل التعليق"):tr("تسجيل تعليق صوتي")}</b><small>{recording?tr("التسجيل جارٍ الآن — اضغط للإيقاف"):voiceUrl?tr("تم حفظ التسجيل ويمكنك إعادة تسجيله"):tr("سجّل صوتك ليظهر مع الفيديو")}</small></span><span className="ve-voice-record-action">{recording?tr("إيقاف"):voiceUrl?tr("إعادة"):tr("بدء التسجيل")}</span></button>
           </div>
           <button className={`ve-audio-original-toggle ${videoMuted?"is-muted":""}`} type="button" onClick={()=>setVideoMuted(v=>!v)}><span><Volume2 size={19}/><span><b>{tr("صوت الفيديو الأصلي")}</b><small>{videoMuted?tr("مكتوم أثناء التصدير"):tr("مفعّل أثناء التصدير")}</small></span></span><strong>{videoMuted?tr("تشغيل الصوت"):tr("كتم الصوت")}</strong></button>
-          {audioUrl&&<div className="ve-audio-track-card"><div className="ve-audio-track-head"><div><b>{tr("الموسيقى المضافة")}</b><small>{tr("استمع للملف وحدد الجزء المستخدم")}</small></div><span className="ve-audio-track-badge">{tr("موسيقى")}</span></div><audio ref={audioRef} src={audioUrl} preload="metadata" onLoadedMetadata={e=>{const duration=Number.isFinite(e.currentTarget.duration)?e.currentTarget.duration:0;setAudioDuration(duration);setAudioStart(0);setAudioEnd(duration);}} onTimeUpdate={e=>{setMusicCurrentTime(e.currentTarget.currentTime);if(e.currentTarget.currentTime>=(audioEnd||audioDuration)&&musicPlaying){e.currentTarget.pause();setMusicPlaying(false);}}} onEnded={()=>setMusicPlaying(false)} style={{display:"none"}}/><div className="ve-custom-audio-player"><button type="button" className="ve-audio-play" onClick={()=>{const el=audioRef.current;if(!el)return;if(musicPlaying){el.pause();setMusicPlaying(false);}else{if(el.currentTime<(audioStart)||el.currentTime>=(audioEnd||audioDuration))el.currentTime=audioStart;void el.play().then(()=>setMusicPlaying(true)).catch(()=>notify("تعذر تشغيل الملف الصوتي."));}}} aria-label={musicPlaying?"إيقاف الموسيقى":"تشغيل الموسيقى"}>{musicPlaying?<Pause size={18}/>:<Play size={18}/>}</button><div className="ve-audio-player-main"><div className="ve-audio-player-time"><b>{formatTime(musicCurrentTime)}</b><span>{formatTime(audioDuration)}</span></div><input aria-label="موضع تشغيل الموسيقى" type="range" min="0" max={Math.max(.1,audioDuration)} step=".1" value={Math.min(musicCurrentTime,audioDuration||0)} onChange={e=>{const el=audioRef.current;if(el){el.currentTime=Number(e.target.value);setMusicCurrentTime(el.currentTime);}}}/></div><span className="ve-audio-player-tag">{tr("معاينة")}</span></div><div className="ve-audio-track-meta"><span>{tr("مدة الملف")}</span><b>{formatTime(audioDuration)}</b></div></div>}
+          {audioUrl&&<div className="ve-audio-track-card"><div className="ve-audio-track-head"><div><b>{audioTrackTitle||tr("الموسيقى المضافة")}</b><small>{tr("استمع للملف وحدد الجزء المستخدم")}</small></div><span className="ve-audio-track-badge">{tr("موسيقى")}</span></div><audio ref={audioRef} src={audioUrl} preload="metadata" onLoadedMetadata={e=>{const duration=Number.isFinite(e.currentTarget.duration)?e.currentTarget.duration:0;setAudioDuration(duration);setAudioStart(0);setAudioEnd(duration);}} onTimeUpdate={e=>{setMusicCurrentTime(e.currentTarget.currentTime);if(e.currentTarget.currentTime>=(audioEnd||audioDuration)&&musicPlaying){e.currentTarget.pause();setMusicPlaying(false);}}} onEnded={()=>setMusicPlaying(false)} style={{display:"none"}}/><div className="ve-custom-audio-player"><button type="button" className="ve-audio-play" onClick={()=>{const el=audioRef.current;if(!el)return;if(musicPlaying){el.pause();setMusicPlaying(false);}else{if(el.currentTime<(audioStart)||el.currentTime>=(audioEnd||audioDuration))el.currentTime=audioStart;void el.play().then(()=>setMusicPlaying(true)).catch(()=>notify("تعذر تشغيل الملف الصوتي."));}}} aria-label={musicPlaying?"إيقاف الموسيقى":"تشغيل الموسيقى"}>{musicPlaying?<Pause size={18}/>:<Play size={18}/>}</button><div className="ve-audio-player-main"><div className="ve-audio-player-time"><b>{formatTime(musicCurrentTime)}</b><span>{formatTime(audioDuration)}</span></div><input aria-label="موضع تشغيل الموسيقى" type="range" min="0" max={Math.max(.1,audioDuration)} step=".1" value={Math.min(musicCurrentTime,audioDuration||0)} onChange={e=>{const el=audioRef.current;if(el){el.currentTime=Number(e.target.value);setMusicCurrentTime(el.currentTime);}}}/></div><span className="ve-audio-player-tag">{tr("معاينة")}</span></div><div className="ve-audio-track-meta"><span>{tr("مدة الملف")}</span><b>{formatTime(audioDuration)}</b></div></div>}
           {voiceUrl&&<div className="ve-audio-track-card"><div className="ve-audio-track-head"><div><b>{tr("التعليق الصوتي")}</b><small>{tr("التسجيل الذي أضفته للمشروع")}</small></div><span className="ve-audio-track-badge">{tr("صوتك")}</span></div><audio ref={voiceAudioRef} src={voiceUrl} preload="metadata" onLoadedMetadata={e=>setVoiceDuration(Number.isFinite(e.currentTarget.duration)?e.currentTarget.duration:0)} onTimeUpdate={e=>setVoiceCurrentTime(e.currentTarget.currentTime)} onEnded={()=>setVoicePlaying(false)} style={{display:"none"}}/><div className="ve-custom-audio-player"><button type="button" className="ve-audio-play" onClick={()=>{const el=voiceAudioRef.current;if(!el)return;if(voicePlaying){el.pause();setVoicePlaying(false);}else{void el.play().then(()=>setVoicePlaying(true)).catch(()=>notify("تعذر تشغيل التعليق الصوتي."));}}} aria-label={voicePlaying?"إيقاف التعليق":"تشغيل التعليق"}>{voicePlaying?<Pause size={18}/>:<Play size={18}/>}</button><div className="ve-audio-player-main"><div className="ve-audio-player-time"><b>{formatTime(voiceCurrentTime)}</b><span>{formatTime(voiceDuration)}</span></div><input aria-label="موضع تشغيل التعليق الصوتي" type="range" min="0" max={Math.max(.1,voiceDuration)} step=".1" value={Math.min(voiceCurrentTime,voiceDuration||0)} onChange={e=>{const el=voiceAudioRef.current;if(el){el.currentTime=Number(e.target.value);setVoiceCurrentTime(el.currentTime);}}}/></div><span className="ve-audio-player-tag">{tr("معاينة")}</span></div></div>}
           {audioUrl&&<div className="ve-audio-trim"><div className="ve-audio-trim-heading"><div><b>{tr("تحديد جزء الموسيقى")}</b><small>{tr("حرّك المؤشرين لاختيار بداية ونهاية المقطع")}</small></div><span className="ve-audio-trim-duration">{formatTime(Math.max(0,(audioEnd||audioDuration)-audioStart))}</span></div><div className="ve-audio-trim-step"><div className="ve-audio-trim-label"><b>{tr("بداية المقطع")}</b><strong>{formatTime(audioStart)}</strong></div><input aria-label="بداية الجزء الموسيقي" type="range" min="0" max={Math.max(.1,audioDuration)} step=".1" value={Math.min(audioStart,Math.max(.1,audioDuration))} onChange={e=>setAudioStart(Math.min(Number(e.target.value),Math.max(0,(audioEnd||audioDuration)-.1)))}/></div><div className="ve-audio-trim-step"><div className="ve-audio-trim-label"><b>{tr("نهاية المقطع")}</b><strong>{formatTime(audioEnd||audioDuration)}</strong></div><input aria-label="نهاية الجزء الموسيقي" type="range" min={Math.min(audioStart+.1,audioDuration||.1)} max={Math.max(audioDuration,.1)} step=".1" value={audioEnd||audioDuration||.1} onChange={e=>setAudioEnd(Math.max(audioStart+.1,Number(e.target.value)))}/></div><div className="ve-audio-trim-footer"><span>{tr("الجزء المحدد")} <b>{formatTime(Math.max(0,(audioEnd||audioDuration)-audioStart))}</b></span><button type="button" onClick={()=>{setAudioStart(0);setAudioEnd(audioDuration);}}>{tr("إعادة ضبط التحديد")}</button></div></div>}
           <div className="ve-audio-settings"><div className="ve-audio-settings-title"><b>{tr("إعدادات الموسيقى")}</b><small>{tr("اضبط مستوى الصوت ونعومة البداية والنهاية")}</small></div><label><span>{tr("مستوى صوت الموسيقى")} <b>{audioVolume}%</b></span><input type="range" min="0" max="100" value={audioVolume} onChange={e=>setAudioVolume(Number(e.target.value))}/></label><label><span>{tr("تلاشي الدخول")} <b>{fadeIn} ث</b></span><input type="range" min="0" max="10" value={fadeIn} onChange={e=>setFadeIn(Number(e.target.value))}/></label><label><span>{tr("تلاشي الخروج")} <b>{fadeOut} ث</b></span><input type="range" min="0" max="10" value={fadeOut} onChange={e=>setFadeOut(Number(e.target.value))}/></label></div>
