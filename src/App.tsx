@@ -419,6 +419,7 @@ export default function App() {
   const [profileTab, setProfileTab] = useState<"posts" | "media" | "likes" | "saved" | "reposts" | "about">("posts");
   const [viewedProfile, setViewedProfile] = useState<ChatProfile | null>(null);
   const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const [blockedByUserIds, setBlockedByUserIds] = useState<string[]>([]);
   const [blockActionBusy, setBlockActionBusy] = useState(false);
   const [reportTarget, setReportTarget] = useState<ChatProfile | null>(null);
   const [reportReason, setReportReason] = useState("harassment");
@@ -498,12 +499,17 @@ export default function App() {
 
 
   useEffect(() => {
-    if (!piUser) { setBlockedUserIds([]); return; }
+    if (!piUser) { setBlockedUserIds([]); setBlockedByUserIds([]); return; }
     let active = true;
-    supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", piUser.id).then(({ data, error }) => {
+    Promise.all([
+      supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", piUser.id),
+      supabase.from("user_blocks").select("blocker_id").eq("blocked_user_id", piUser.id),
+    ]).then(([mine, theirs]) => {
       if (!active) return;
-      if (error) { console.error("LIVORA blocked users load failed:", error); return; }
-      setBlockedUserIds((data || []).map((row: any) => String(row.blocked_user_id)));
+      if (mine.error) console.error("LIVORA blocked users load failed:", mine.error);
+      if (theirs.error) console.error("LIVORA blocked-by users load failed:", theirs.error);
+      setBlockedUserIds((mine.data || []).map((row: any) => String(row.blocked_user_id)));
+      setBlockedByUserIds((theirs.data || []).map((row: any) => String(row.blocker_id)));
     });
     return () => { active = false; };
   }, [piUser?.id]);
@@ -1027,7 +1033,7 @@ export default function App() {
     { id: "profile", icon: UserRound, label: t[4] },
   ];
 
-  const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || !blockedUserIds.includes(post.ownerId)), [posts, blockedUserIds]);
+  const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || (!blockedUserIds.includes(post.ownerId) && !blockedByUserIds.includes(post.ownerId))), [posts, blockedUserIds, blockedByUserIds]);
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return visiblePosts;
@@ -2152,11 +2158,15 @@ export default function App() {
       showMessage(language === "ar" ? "تعذر البحث عن المستخدمين." : "Could not search users.");
       return;
     }
-    setChatResults((data || []) as ChatProfile[]);
+    setChatResults(((data || []) as ChatProfile[]).filter(profile => !blockedUserIds.includes(profile.id) && !blockedByUserIds.includes(profile.id)));
   }
 
   async function startChatWith(profile: ChatProfile) {
     if (!piUser) return;
+    if (blockedUserIds.includes(profile.id) || blockedByUserIds.includes(profile.id)) {
+      showMessage(language === "ar" ? "لا يمكن بدء محادثة بسبب إعدادات الحظر." : "You cannot start a conversation because of blocking settings.");
+      return;
+    }
     const [participant_1, participant_2] = [piUser.id, profile.id].sort();
     const { data: existing, error: findError } = await supabase
       .from("conversations")
