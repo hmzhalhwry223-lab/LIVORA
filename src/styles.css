@@ -3598,3 +3598,53 @@ svg {
   .comment-item>.comment-side-actions{min-width:32px;gap:6px}
   .comment-side-actions button{width:30px;height:30px;flex-basis:30px}
 }
+
+
+/* Compact overflow menu for comment moderation */
+.comment-side-actions{
+  position:relative;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  gap:8px!important;
+}
+.comment-options-wrap{position:relative;z-index:12;display:flex;justify-content:center}
+.comment-side-actions .comment-options-trigger{
+  display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;
+  border:1px solid rgba(133,211,157,.2);border-radius:10px;
+  color:#a8eabb;background:rgba(105,224,151,.09);
+}
+.comment-side-actions .comment-options-trigger:hover,
+.comment-side-actions .comment-options-trigger[aria-expanded="true"]{
+  color:#d8ffe3;background:rgba(105,224,151,.19);
+  border-color:rgba(133,235,166,.4)
+}
+.comment-options-menu{
+  position:absolute;top:0;right:calc(100% + 8px);z-index:30;
+  min-width:158px;padding:6px;border-radius:13px;
+  background:linear-gradient(155deg,#102b1b,#06150c);
+  border:1px solid rgba(115,220,151,.28);
+  box-shadow:0 12px 32px rgba(0,0,0,.48);
+  display:flex;flex-direction:column;gap:3px;
+  direction:rtl;animation:commentMenuIn .14s ease-out;
+}
+.comment-options-menu button{
+  display:flex!important;align-items:center;justify-content:flex-start;
+  gap:9px;width:100%!important;height:38px!important;flex:0 0 38px!important;
+  padding:0 10px!important;border:0!important;border-radius:9px!important;
+  background:transparent!important;color:#dff5e6!important;
+  font-family:inherit;font-size:12px;font-weight:700;white-space:nowrap;
+  text-align:right;cursor:pointer
+}
+.comment-options-menu button:hover{background:rgba(111,220,150,.12)!important}
+.comment-options-menu .comment-menu-pin{color:#a9efbe!important}
+.comment-options-menu .comment-menu-delete{color:#ff9aaa!important}
+.comment-options-menu .comment-menu-delete:hover{background:rgba(255,95,125,.1)!important}
+@keyframes commentMenuIn{
+  from{opacity:0;transform:translateX(4px) scale(.97)}
+  to{opacity:1;transform:translateX(0) scale(1)}
+}
+@media(max-width:700px){
+  .comment-side-actions .comment-options-trigger{width:30px;height:30px;flex-basis:30px}
+  .comment-options-menu{min-width:148px;right:calc(100% + 6px)}
+}
