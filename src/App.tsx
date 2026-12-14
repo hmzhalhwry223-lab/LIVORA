@@ -1797,7 +1797,15 @@ export default function App() {
   }
 
   async function toggleCommentLike(postId: string | number, commentId: string | number) {
-    const comment = (commentsByPost[postId] || []).find((item) => item.id === commentId);
+    const findInThread = (items: PostComment[]): PostComment | undefined => {
+      for (const item of items) {
+        if (item.id === commentId) return item;
+        const nested = findInThread(item.replies || []);
+        if (nested) return nested;
+      }
+      return undefined;
+    };
+    const comment = findInThread(commentsByPost[postId] || []);
     if (!comment) return;
 
     if (!piUser) {
@@ -1841,15 +1849,12 @@ export default function App() {
       return;
     }
 
+    const updateThread = (items: PostComment[]): PostComment[] => items.map((item) => item.id === commentId
+      ? { ...item, liked: isAdding, likes: Math.max(0, item.likes + (isAdding ? 1 : -1)) }
+      : { ...item, replies: updateThread(item.replies || []) });
     setCommentsByPost((current) => ({
       ...current,
-      [postId]: (current[postId] || []).map((item) => item.id === commentId
-        ? {
-            ...item,
-            liked: isAdding,
-            likes: Math.max(0, item.likes + (isAdding ? 1 : -1)),
-          }
-        : item),
+      [postId]: updateThread(current[postId] || []),
     }));
 
   }
@@ -2082,13 +2087,18 @@ export default function App() {
           showMessage(language === "ar" ? "تعذر حذف التعليق. حاول مرة ثانية." : "Could not delete the comment. Please try again.");
           return;
         }
+        const removeFromThread = (items: PostComment[]): PostComment[] => items
+          .filter((item) => item.id !== comment.id)
+          .map((item) => ({ ...item, replies: removeFromThread(item.replies || []) }));
         setCommentsByPost((current) => ({
           ...current,
-          [postId]: (current[postId] || []).filter((item) => item.id !== comment.id),
+          [postId]: removeFromThread(current[postId] || []),
         }));
-        setPosts((current) => current.map((post) =>
-          post.id === postId ? { ...post, comments: Math.max(0, post.comments - 1) } : post
-        ));
+        if (!comment.parentCommentId) {
+          setPosts((current) => current.map((post) =>
+            post.id === postId ? { ...post, comments: Math.max(0, post.comments - 1) } : post
+          ));
+        }
         setNotifications((current) => current.filter((item) => item.commentId !== comment.id));
         showMessage(language === "ar" ? "تم حذف التعليق بنجاح." : "Comment deleted successfully.");
       },
