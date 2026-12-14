@@ -1129,7 +1129,7 @@ export default function App() {
       const insertTimeout = window.setTimeout(() => insertController.abort(), 25000);
       let insertError: Error | null = null;
       try {
-        const result = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, audio_url: audioUrl, mute_original_audio: storyMuteOriginalAudio, media_type: mediaType, caption: storyCaption.trim() || null, expires_at: expires.toISOString() }).abortSignal(insertController.signal);
+        const result = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, audio_url: audioUrl, mute_original_audio: storyMuteOriginalAudio, media_type: mediaType, caption: storyCaption.trim(), expires_at: expires.toISOString() }).abortSignal(insertController.signal);
         if (result.error) insertError = new Error(result.error.message + (result.error.details ? " — " + result.error.details : ""));
       } catch (error) {
         insertError = error instanceof Error ? error : new Error("Story record request failed");
