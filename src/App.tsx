@@ -461,7 +461,7 @@ export default function App() {
   function startProfileImagePress(imageUrl: string | null | undefined) {
     if (!imageUrl) return;
     if (profileImagePressTimer.current) clearTimeout(profileImagePressTimer.current);
-    profileImagePressTimer.current = setTimeout(() => setProfileImagePreview(imageUrl), 450);
+    profileImagePressTimer.current = setTimeout(() => { setProfilePhotoScale(1); setProfilePhotoOffset({ x: 0, y: 0 }); profilePhotoPointers.current.clear(); profilePhotoGesture.current = null; setProfileImagePreview(imageUrl); }, 450);
   }
 
   function cancelProfileImagePress() {
@@ -493,10 +493,13 @@ export default function App() {
     if (gesture.mode === "pinch" && values.length >= 2) {
       const [a, b] = values; const dx = b.x - a.x; const dy = b.y - a.y;
       const midX = (a.x + b.x) / 2; const midY = (a.y + b.y) / 2;
-      setProfilePhotoScale(Math.min(4, Math.max(1, gesture.startScale * Math.hypot(dx, dy) / gesture.startDistance)));
-      setProfilePhotoOffset({ x: gesture.startOffsetX + midX - gesture.startMidX, y: gesture.startOffsetY + midY - gesture.startMidY });
+      const nextScale = Math.min(4, Math.max(1, gesture.startScale * Math.hypot(dx, dy) / gesture.startDistance));
+      const maxOffset = 165 * (nextScale - 1);
+      setProfilePhotoScale(nextScale);
+      setProfilePhotoOffset({ x: Math.max(-maxOffset, Math.min(maxOffset, gesture.startOffsetX + midX - gesture.startMidX)), y: Math.max(-maxOffset, Math.min(maxOffset, gesture.startOffsetY + midY - gesture.startMidY)) });
     } else if (gesture.mode === "pan" && values.length === 1) {
-      setProfilePhotoOffset({ x: gesture.startOffsetX + event.clientX - gesture.startX, y: gesture.startOffsetY + event.clientY - gesture.startY });
+      const maxOffset = 165 * (profilePhotoScale - 1);
+      setProfilePhotoOffset({ x: Math.max(-maxOffset, Math.min(maxOffset, gesture.startOffsetX + event.clientX - gesture.startX)), y: Math.max(-maxOffset, Math.min(maxOffset, gesture.startOffsetY + event.clientY - gesture.startY)) });
     }
   }
 
