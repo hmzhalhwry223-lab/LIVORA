@@ -290,6 +290,7 @@ export default function App() {
   const storyHoldTimer = useRef<number | null>(null);
   const storyAudioRef = useRef<HTMLAudioElement | null>(null);
   const [storyAudioMuted, setStoryAudioMuted] = useState(false);
+  const [storyVideoMuted, setStoryVideoMuted] = useState(true);
   const storyHoldTriggered = useRef(false);
   useEffect(() => {
     setShowStoryMenu(false);
@@ -297,6 +298,7 @@ export default function App() {
     storyStartedAt.current = 0;
     storyTimerCompleted.current = false;
     setStoryPaused(false);
+    setStoryVideoMuted(true);
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
   const activeStoryIndex = activeStory ? activeUserStories.findIndex((story) => story.id === activeStory.id) : -1;
@@ -3720,11 +3722,12 @@ export default function App() {
                   )}
                 </div>
               )}
+              {activeStory.media_type === "video" && !activeStory.mute_original_audio && <button type="button" className="story-audio-toggle" onClick={() => { const video = document.querySelector<HTMLVideoElement>(".story-viewer video"); if (!video) return; const nextMuted = !video.muted; video.muted = nextMuted; setStoryVideoMuted(nextMuted); if (!nextMuted && storyAudioRef.current) { storyAudioRef.current.pause(); setStoryAudioMuted(true); } if (!nextMuted && video.paused) void video.play().catch((error) => console.warn("Story video audio could not start:", error)); }} aria-label={storyVideoMuted ? (language === "ar" ? "تشغيل صوت الفيديو" : "Unmute video") : (language === "ar" ? "كتم صوت الفيديو" : "Mute video")} title={storyVideoMuted ? (language === "ar" ? "تشغيل صوت الفيديو" : "Unmute video") : (language === "ar" ? "كتم صوت الفيديو" : "Mute video")}><span className="story-audio-icon">{storyVideoMuted ? <VolumeX size={19}/> : <Volume2 size={19}/>}</span></button>}
               <button type="button" className={`story-audio-toggle ${storyAudioMuted ? "is-muted" : ""}`} onClick={() => { const audio = storyAudioRef.current; const nextMuted = !storyAudioMuted; setStoryAudioMuted(nextMuted); if (audio) { if (nextMuted) audio.pause(); else void audio.play().catch(() => undefined); } }} aria-label={storyAudioMuted ? (language === "ar" ? "إلغاء كتم موسيقى القصة" : "Unmute story music") : (language === "ar" ? "كتم موسيقى القصة" : "Mute story music")} title={storyAudioMuted ? (language === "ar" ? "إلغاء الكتم" : "Unmute") : (language === "ar" ? "كتم الصوت" : "Mute")}><span className="story-audio-icon"><Music2 size={19}/>{storyAudioMuted && <i/>}</span></button>
               <button type="button" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
             </header>
             {activeStory.media_type === "video"
-              ? <video className="story-viewer-image" src={activeStory.media_url} muted autoPlay playsInline webkit-playsinline="true" preload="auto" onClick={(event) => { const video = event.currentTarget; if (!activeStory.mute_original_audio) { video.muted = !video.muted; if (!video.muted && storyAudioRef.current) { storyAudioRef.current.pause(); setStoryAudioMuted(true); } } if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = true; void video.play().catch((error) => console.warn("Story video autoplay blocked:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
+              ? <video className="story-viewer-image" src={activeStory.media_url} muted autoPlay playsInline webkit-playsinline="true" preload="auto" onClick={(event) => { const video = event.currentTarget; if (!activeStory.mute_original_audio) { video.muted = !video.muted; setStoryVideoMuted(video.muted); if (!video.muted && storyAudioRef.current) { storyAudioRef.current.pause(); setStoryAudioMuted(true); } } if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = true; setStoryVideoMuted(true); void video.play().catch((error) => console.warn("Story video autoplay blocked:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
               : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/>}
             
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
