@@ -2859,3 +2859,61 @@ svg {
  .profile-tabs-pro button{font-size:9px!important;padding:12px 1px!important}
  .profile-post-card{margin-inline:8px!important}
 }
+
+
+/* Mobile settings shortcut: anchored below the left account badge */
+@media(max-width:700px){
+ .topbar .mobile-menu-button{
+   position:fixed!important;
+   left:10px!important;
+   right:auto!important;
+   top:72px!important;
+   z-index:75!important;
+   width:38px!important;
+   height:38px!important;
+   display:grid!important;
+   flex:0 0 38px!important;
+   border-radius:12px!important;
+   color:#9df4bd!important;
+   background:rgba(8,27,16,.96)!important;
+   border:1px solid rgba(91,222,143,.28)!important;
+   box-shadow:0 5px 18px rgba(0,0,0,.25)!important;
+ }
+ .topbar{padding-inline:10px 10px}
+ .mobile-menu-panel.settings-menu-panel{
+   top:116px!important;
+   left:10px!important;
+   right:auto!important;
+   width:min(285px,calc(100vw - 20px))!important;
+   padding:10px!important;
+   gap:4px!important;
+   border-radius:14px!important;
+   background:#08170e!important;
+   border:1px solid rgba(91,222,143,.22)!important;
+ }
+ .settings-menu-heading{
+   display:flex;align-items:center;gap:9px;
+   padding:9px 11px 12px;
+   margin-bottom:3px;
+   color:#a6f2c0;
+   border-bottom:1px solid rgba(190,220,198,.12);
+   font-size:14px;
+ }
+ .settings-menu-panel button{
+   min-height:45px!important;
+   display:flex!important;
+   align-items:center!important;
+   gap:11px!important;
+   padding:9px 11px!important;
+   border-radius:9px!important;
+   color:#e4f3e9!important;
+   font-size:12px!important;
+   text-align:start!important;
+ }
+ .settings-menu-panel button:disabled{opacity:.5}
+ .settings-menu-value{
+   margin-inline-start:auto;
+   color:#82dba4;
+   font-size:10px;
+ }
+}
