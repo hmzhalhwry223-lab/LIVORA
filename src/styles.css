@@ -3073,3 +3073,37 @@ svg {
     border-radius:13px!important;
   }
 }
+
+
+/* LIVORA Reels page */
+.reels-page{width:100%;max-width:920px;margin:0 auto;padding:8px 0 36px}
+.reels-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 22px}
+.reels-heading h2{margin:5px 0;font-size:clamp(24px,4vw,32px);font-weight:900}
+.reels-heading p{margin:0;color:var(--muted,#91a79b)}
+.reels-list{display:flex;flex-direction:column;align-items:center;gap:24px}
+.reel-card{width:min(100%,520px);overflow:hidden;border:1px solid rgba(116,222,164,.16);border-radius:22px;background:rgba(7,25,17,.88);box-shadow:0 12px 34px rgba(0,0,0,.18)}
+.reel-video{display:block;width:100%;max-height:72dvh;aspect-ratio:9/14;background:#020805;object-fit:contain}
+.reel-details{padding:15px 17px 17px}
+.reel-author{display:flex;align-items:center;gap:10px}
+.reel-avatar{width:40px;height:40px;display:grid;place-items:center;flex:0 0 40px;border-radius:50%;background:linear-gradient(135deg,#9bf4c1,#27c98b);color:#07321f;font-weight:900}
+.reel-author strong,.reel-author small{display:block}
+.reel-author small{margin-top:3px;color:var(--muted,#91a79b);font-size:12px}
+.reel-details>p{margin:12px 0;color:#edf7f0;white-space:pre-wrap}
+.reel-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:13px}
+.reel-actions button{display:inline-flex;align-items:center;gap:6px;padding:9px 11px;border:1px solid rgba(127,215,164,.12);border-radius:12px;background:rgba(17,49,33,.62);color:#d9eee1;font:inherit;font-size:13px;cursor:pointer}
+.reel-actions button.liked{color:#ff6d91}
+.reel-actions button.reposted{color:#7fe0ad}
+.reels-empty{width:min(100%,520px);padding:46px 20px;border:1px dashed rgba(126,225,170,.24);border-radius:22px;text-align:center;color:#a9c4b3;background:rgba(7,25,17,.55)}
+.reels-empty>svg{color:#7ce5ad}
+.reels-empty h3{margin:12px 0 6px;color:#effaf2}
+.reels-empty p{margin:0 0 18px}
+@media(max-width:700px){
+ .reels-page{padding-top:2px}
+ .reels-heading{align-items:flex-start}
+ .reels-heading .primary-button{white-space:nowrap;padding:10px 12px;font-size:13px}
+ .reel-card{width:100%;border-radius:17px}
+ .reel-video{max-height:66dvh}
+ .reel-details{padding:13px}
+ .reel-actions{gap:6px}
+ .reel-actions button{padding:8px 9px}
+}
