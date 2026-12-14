@@ -4121,7 +4121,7 @@ export default function App() {
               gap: "12px",
               alignItems: "flex-start",
             }}>
-              <div className="post-avatar">{selectedCommentPost.avatar}</div>
+              <div className="post-avatar comments-post-avatar" aria-label={selectedCommentPost.name}>{selectedCommentPost.avatarUrl ? <img src={selectedCommentPost.avatarUrl} alt={selectedCommentPost.name} /> : selectedCommentPost.avatar}</div>
               <div style={{ minWidth: 0 }}>
                 <strong style={{ fontSize: "14px" }}>{selectedCommentPost.name}</strong>
                 <p style={{ margin: "6px 0 0", lineHeight: 1.7, overflowWrap: "anywhere", color: "#d1ded6" }}>
@@ -4294,7 +4294,7 @@ export default function App() {
                 background: "#091810",
               }}
             >
-              <div className="post-avatar" style={{ flexShrink: 0 }}>Y</div>
+              <div className="post-avatar comments-current-user-avatar" style={{ flexShrink: 0 }} aria-label={piUser?.username || "Profile"}>{profileAvatarUrl ? <img src={profileAvatarUrl} alt={piUser?.username || "Profile"} /> : (piUser?.username || "Y").slice(0, 1).toUpperCase()}</div>
               <input
                 autoFocus
                 value={commentDrafts[activeCommentPost] || ""}
