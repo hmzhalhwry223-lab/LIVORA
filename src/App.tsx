@@ -3059,29 +3059,24 @@ export default function App() {
                 </section>
               ) : activePage === "profile" ? (
                 <section className="profile-page">
-                  <div className="profile-cover" style={profileCoverUrl ? { backgroundImage: `linear-gradient(0deg,rgba(2,15,8,.22),rgba(2,15,8,.05)),url(${profileCoverUrl})`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>
-                    <div className="profile-cover-light" />
-                    <span className="profile-cover-mark">LIVORA</span>
-                  </div>
                   <div className="profile-header-card profile-header-pro">
                     <div className="profile-identity profile-identity-pro">
                       <div className="profile-avatar-wrap profile-avatar-pro">
                         {profileAvatarUrl ? <img src={profileAvatarUrl} alt="Profile" className="profile-avatar-image" /> : <span className="profile-avatar-letter">{(piUser?.username || "L").slice(0,1).toUpperCase()}</span>}
                         {showActivity && <i className="profile-online-dot" />}
                       </div>
-                      <div className="profile-name-block profile-name-pro">
-                        <h2>{profileDisplayName || piUser?.username || (language === "ar" ? "عضو LIVORA" : "LIVORA Member")} <ShieldCheck size={18}/></h2>
-                        <span>@{piUser?.username || "pioneer"}</span>
-                        <small className="profile-member-label"><Sparkles size={13}/>{language === "ar" ? "عضو في مجتمع LIVORA" : "LIVORA community member"}</small>
+                      <div className="profile-stats-row profile-stats-pro">
+                        <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === piUser?.id).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
+                        <button type="button" onClick={() => setProfileTab("about")}><strong>{followerCount.toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
+                        <button type="button" onClick={() => setProfileTab("about")}><strong>{followingCount.toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
                       </div>
+                    </div>
+                    <div className="profile-name-block profile-name-pro">
+                      <h2>{profileDisplayName || piUser?.username || (language === "ar" ? "عضو LIVORA" : "LIVORA Member")} <ShieldCheck size={18}/></h2>
+                      <span>@{piUser?.username || "pioneer"}</span>
                     </div>
                     <p className="profile-bio profile-bio-pro">{profileBio || (language === "ar" ? "أضف نبذة تعريفية عن نفسك 💚" : "Add a bio about yourself 💚")}</p>
                     {(profileLocation || profileWebsite) && <div className="profile-extra-info profile-extra-pro">{profileLocation && <span><MapPin size={15}/>{profileLocation}</span>}{profileWebsite && <a href={profileWebsite.startsWith("http") ? profileWebsite : `https://${profileWebsite}`} target="_blank" rel="noreferrer"><Link2 size={15}/>{profileWebsite}</a>}</div>}
-                    <div className="profile-stats-row profile-stats-pro">
-                      <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === piUser?.id).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
-                      <button type="button" onClick={() => setProfileTab("about")}><strong>{followerCount.toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
-                      <button type="button" onClick={() => setProfileTab("about")}><strong>{followingCount.toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
-                    </div>
                     <div className="profile-action-buttons profile-actions-pro">
                       <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>
                       <button className="profile-secondary-action" type="button" onClick={() => { const url = window.location.href; if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><Send size={17}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
