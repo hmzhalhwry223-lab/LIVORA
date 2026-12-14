@@ -274,7 +274,7 @@ export default function App() {
     }, { threshold: [0, 0.3, 0.6] });
     feedVideos.forEach((video) => feedObserver.observe(video));
     let activeVideo: HTMLVideoElement | null = null;
-    const reelObserver = new IntersectionObserver((entries) => {
+    const reelObserver = new IntersectionObserver(() => {
       const rootRect = reelList?.getBoundingClientRect();
       const visible = reelVideos.map((video) => {
         const rect = video.getBoundingClientRect();
@@ -291,7 +291,7 @@ export default function App() {
     }, { root: reelList || null, threshold: [0, 0.25, 0.45, 0.58, 0.75, 0.9] });
     reelVideos.forEach((video) => { video.pause(); reelObserver.observe(video); });
     return () => { feedObserver.disconnect(); reelObserver.disconnect(); reelVideos.forEach((video) => video.pause()); };
-  }, [posts, activePage, filteredReelPosts.length]);
+  }, [posts, activePage]);
   useEffect(() => {
     if (!reelFile) { setReelPreviewUrl(null); return; }
     const url = URL.createObjectURL(reelFile);
