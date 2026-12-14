@@ -75,7 +75,7 @@ type PostComment = {
 
 type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null };
 type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
-type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null };
+type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; reply_to_message_id?: string | null };
 
 type NotificationItem = {
   id: string | number;
@@ -399,6 +399,7 @@ export default function App() {
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatDraft, setChatDraft] = useState("");
+  const [replyingToMessage, setReplyingToMessage] = useState<ChatMessage | null>(null);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatSending, setChatSending] = useState(false);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
@@ -2012,9 +2013,10 @@ export default function App() {
     setChatResults([]);
     setChatSearch("");
     setChatMessages([]);
+    setReplyingToMessage(null);
     const { data: messages, error: messagesError } = await supabase
       .from("messages")
-      .select("id, conversation_id, sender_id, content, created_at, read_at")
+       .select("id, conversation_id, sender_id, content, created_at, read_at, reply_to_message_id")
       .eq("conversation_id", selected.id)
       .order("created_at", { ascending: true });
     if (messagesError) {
@@ -2043,8 +2045,8 @@ export default function App() {
     const content = chatDraft.trim();
     const { data, error } = await supabase
       .from("messages")
-      .insert({ conversation_id: activeConversation.id, sender_id: piUser.id, content })
-      .select("id, conversation_id, sender_id, content, created_at, read_at")
+      .insert({ conversation_id: activeConversation.id, sender_id: piUser.id, content, reply_to_message_id: replyingToMessage?.id || null })
+      .select("id, conversation_id, sender_id, content, created_at, read_at, reply_to_message_id")
       .single();
     if (error) {
       console.error("LIVORA message send failed:", error);
@@ -2052,6 +2054,7 @@ export default function App() {
     } else {
       setChatMessages((current) => current.some((item) => item.id === data.id) ? current : [...current, data as ChatMessage]);
       setChatDraft("");
+      setReplyingToMessage(null);
       await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", activeConversation.id);
       await loadChatConversations();
     }
@@ -3709,6 +3712,7 @@ export default function App() {
                           return (
                             <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`}>
                               <div className={`chat-bubble ${sharedVideoUrl ? "chat-video-share-bubble" : ""}`}>
+                                {message.reply_to_message_id && (() => { const quoted = chatMessages.find((item) => item.id === message.reply_to_message_id); return quoted ? <div className="chat-quoted-message"><strong>{quoted.sender_id === piUser.id ? (language === "ar" ? "أنت" : "You") : (language === "ar" ? activeConversation.other.display_name || activeConversation.other.username : activeConversation.other.display_name || activeConversation.other.username)}</strong><span>{quoted.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : quoted.content}</span></div> : <div className="chat-quoted-message"><strong>{language === "ar" ? "رسالة" : "Message"}</strong><span>{language === "ar" ? "تم الرد على رسالة سابقة" : "Reply to an earlier message"}</span></div>; })()}
                                 {sharedVideoUrl ? (
                                   <div className="chat-shared-video">
                                     <div className="chat-shared-video-heading"><Film size={17}/><strong>{language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA"}</strong></div>
@@ -3733,12 +3737,14 @@ export default function App() {
                                   </div>
                                 ) : <p>{message.content}</p>}
                                 <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}</small>
+                                <button type="button" className="chat-reply-action" onClick={() => setReplyingToMessage(message)}><Reply size={13}/>{language === "ar" ? "رد" : "Reply"}</button>
                               </div>
                             </div>
                           );
                         })}
                       </div>
                       <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void sendChatMessage(); }}>
+                        {replyingToMessage && <div className="chat-reply-preview"><div><strong>{language === "ar" ? "الرد على رسالة" : "Replying to message"}</strong><span>{replyingToMessage.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : replyingToMessage.content}</span></div><button type="button" onClick={() => setReplyingToMessage(null)} aria-label={language === "ar" ? "إلغاء الرد" : "Cancel reply"}><X size={17}/></button></div>}
                         <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={5000} placeholder={language === "ar" ? "اكتب رسالتك..." : "Write a message..."} aria-label={language === "ar" ? "نص الرسالة" : "Message text"}/>
                         <button type="submit" disabled={!chatDraft.trim() || chatSending}><Send size={19}/></button>
                       </form>
