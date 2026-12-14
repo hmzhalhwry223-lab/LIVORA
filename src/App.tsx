@@ -400,6 +400,7 @@ export default function App() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatDraft, setChatDraft] = useState("");
   const [replyingToMessage, setReplyingToMessage] = useState<ChatMessage | null>(null);
+  const chatSwipeStart = useRef<{ x: number; y: number } | null>(null);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatSending, setChatSending] = useState(false);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
@@ -3710,7 +3711,7 @@ export default function App() {
                           const sharedVideoUrl = message.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i)?.[0]?.replace(/[),]+$/, "");
                           const messageText = sharedVideoUrl ? message.content.replace(sharedVideoUrl, "").trim() : message.content;
                           return (
-                            <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`}>
+                            <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`} onTouchStart={(event) => { const touch = event.touches[0]; chatSwipeStart.current = { x: touch.clientX, y: touch.clientY }; }} onTouchEnd={(event) => { const start = chatSwipeStart.current; chatSwipeStart.current = null; if (!start) return; const touch = event.changedTouches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; if (deltaX < -65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) { setReplyingToMessage(message); } }} onTouchCancel={() => { chatSwipeStart.current = null; }}>
                               <div className={`chat-bubble ${sharedVideoUrl ? "chat-video-share-bubble" : ""}`}>
                                 {message.reply_to_message_id && (() => { const quoted = chatMessages.find((item) => item.id === message.reply_to_message_id); return quoted ? <div className="chat-quoted-message"><strong>{quoted.sender_id === piUser.id ? (language === "ar" ? "أنت" : "You") : (language === "ar" ? activeConversation.other.display_name || activeConversation.other.username : activeConversation.other.display_name || activeConversation.other.username)}</strong><span>{quoted.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : quoted.content}</span></div> : <div className="chat-quoted-message"><strong>{language === "ar" ? "رسالة" : "Message"}</strong><span>{language === "ar" ? "تم الرد على رسالة سابقة" : "Reply to an earlier message"}</span></div>; })()}
                                 {sharedVideoUrl ? (
@@ -3737,7 +3738,6 @@ export default function App() {
                                   </div>
                                 ) : <p>{message.content}</p>}
                                 <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}</small>
-                                <button type="button" className="chat-reply-action" onClick={() => setReplyingToMessage(message)}><Reply size={13}/>{language === "ar" ? "رد" : "Reply"}</button>
                               </div>
                             </div>
                           );
