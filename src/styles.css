@@ -3251,3 +3251,13 @@ svg {
 
 .reel-avatar{padding:0;border:0;appearance:none;-webkit-appearance:none;cursor:pointer;flex:0 0 auto}
 .reel-avatar:focus-visible{outline:2px solid #8df0b6;outline-offset:3px}
+
+/* Instagram-style playback controls on Reels */
+.reels-topline .reels-sound-toggle{display:none!important}
+.reel-center-controls{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px;pointer-events:none}
+.reel-center-controls button{display:grid;place-items:center;border:0;color:#fff;background:rgba(20,20,20,.58);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:50%;pointer-events:auto;cursor:pointer}
+.reel-mute-button{width:46px;height:46px}
+.reel-play-button{width:88px;height:88px}
+.reel-play-button svg{margin-left:2px}
+.reel-center-controls button:active{transform:scale(.94)}
+@media(max-width:600px){.reel-mute-button{width:44px;height:44px}.reel-play-button{width:82px;height:82px}}
