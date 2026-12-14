@@ -4043,3 +4043,37 @@ svg {
   .privacy-document .privacy-lead{font-size:14px}
   .privacy-document h3{font-size:14px}
 }
+
+
+/* Keep the create-post action clear of the fixed mobile navigation. */
+.create-post-backdrop {
+  box-sizing: border-box;
+  padding: 14px 12px calc(92px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.create-post-backdrop .create-modal {
+  box-sizing: border-box;
+  max-height: calc(100dvh - 112px - env(safe-area-inset-bottom));
+  margin-block: auto;
+  display: flex;
+  flex-direction: column;
+}
+.create-post-backdrop .create-modal .modal-footer {
+  position: sticky;
+  bottom: 0;
+  flex: 0 0 auto;
+  padding-bottom: 3px;
+  background: linear-gradient(180deg, rgba(8, 20, 12, 0.94), #08140c 32%);
+}
+@media (max-width: 560px) {
+  .create-post-backdrop {
+    align-items: flex-start;
+    padding: 10px 9px calc(88px + env(safe-area-inset-bottom));
+  }
+  .create-post-backdrop .create-modal {
+    width: 100%;
+    max-height: calc(100dvh - 108px - env(safe-area-inset-bottom));
+    margin-block: auto;
+  }
+}
