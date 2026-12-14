@@ -1191,6 +1191,85 @@ export default function App() {
         const editedBlob = await new Promise<Blob>((resolve, reject) => finalCanvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not process image")), storyFile.type, .92));
         uploadFile = new File([editedBlob], storyFile.name, { type: storyFile.type });
       }
+      // Compress story videos to 720p before upload when the browser supports MediaRecorder.
+      // The original file is kept as a safe fallback on browsers without compatible recording support.
+      if (mediaType === "video" && typeof MediaRecorder !== "undefined") {
+        const video = document.createElement("video");
+        const sourceUrl = URL.createObjectURL(uploadFile);
+        let animationFrame = 0;
+        let recorder: MediaRecorder | null = null;
+        try {
+          video.src = sourceUrl;
+          video.playsInline = true;
+          video.preload = "auto";
+          await new Promise<void>((resolve, reject) => {
+            video.onloadedmetadata = () => resolve();
+            video.onerror = () => reject(new Error("Could not read the selected video"));
+            video.load();
+          });
+          const sourceCapture = (video as HTMLVideoElement & { captureStream?: () => MediaStream; mozCaptureStream?: () => MediaStream }).captureStream
+            || (video as HTMLVideoElement & { mozCaptureStream?: () => MediaStream }).mozCaptureStream;
+          const canvas = document.createElement("canvas");
+          const scale = Math.min(1, 1280 / video.videoWidth, 720 / video.videoHeight);
+          canvas.width = Math.max(2, Math.round(video.videoWidth * scale / 2) * 2);
+          canvas.height = Math.max(2, Math.round(video.videoHeight * scale / 2) * 2);
+          const context = canvas.getContext("2d");
+          if (!context || !sourceCapture || typeof canvas.captureStream !== "function") {
+            throw new Error("720p video compression is not supported in this browser");
+          }
+          const mimeType = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"]
+            .find((type) => MediaRecorder.isTypeSupported(type));
+          if (!mimeType) throw new Error("No supported video compression format");
+          const canvasStream = canvas.captureStream(24);
+          const sourceStream = sourceCapture.call(video);
+          sourceStream.getAudioTracks().forEach((track) => canvasStream.addTrack(track));
+          const chunks: BlobPart[] = [];
+          recorder = new MediaRecorder(canvasStream, {
+            mimeType,
+            videoBitsPerSecond: 2500000,
+            audioBitsPerSecond: 128000,
+          });
+          const recordingFinished = new Promise<Blob>((resolve, reject) => {
+            recorder!.ondataavailable = (event) => { if (event.data.size > 0) chunks.push(event.data); };
+            recorder!.onerror = () => reject(new Error("Video compression failed"));
+            recorder!.onstop = () => resolve(new Blob(chunks, { type: mimeType }));
+          });
+          const drawFrame = () => {
+            if (video.paused || video.ended) return;
+            context.drawImage(video, 0, 0, canvas.width, canvas.height);
+            animationFrame = requestAnimationFrame(drawFrame);
+          };
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+          recorder.start(1000);
+          await video.play();
+          drawFrame();
+          await new Promise<void>((resolve) => {
+            video.onended = () => resolve();
+            video.onerror = () => resolve();
+          });
+          if (animationFrame) cancelAnimationFrame(animationFrame);
+          if (recorder.state !== "inactive") recorder.stop();
+          const compressedBlob = await recordingFinished;
+          if (compressedBlob.size > 0 && compressedBlob.size < uploadFile.size) {
+            uploadFile = new File(
+              [compressedBlob],
+              storyFile.name.replace(/\\.[^.]+$/, "") + ".webm",
+              { type: mimeType.split(";")[0] }
+            );
+          }
+          sourceStream.getTracks().forEach((track) => track.stop());
+          canvasStream.getTracks().forEach((track) => track.stop());
+        } catch (compressionError) {
+          if (recorder && recorder.state !== "inactive") recorder.stop();
+          console.warn("LIVORA: 720p compression skipped; uploading original video.", compressionError);
+        } finally {
+          if (animationFrame) cancelAnimationFrame(animationFrame);
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+          URL.revokeObjectURL(sourceUrl);
+        }
+      }
       // Optimize story photos before upload: cap resolution at 1920px and encode efficiently.
       // Videos keep their original codec, duration and audio to avoid damaging playback or compatibility.
       if (mediaType === "image") {
@@ -1210,7 +1289,7 @@ export default function App() {
         }
       }
       const ext = mediaType === "video"
-        ? (fileExtension === "webm" ? "webm" : fileExtension === "mov" ? "mov" : fileExtension === "m4v" ? "m4v" : "mp4")
+        ? (uploadFile.type.includes("webm") ? "webm" : fileExtension === "mov" ? "mov" : fileExtension === "m4v" ? "m4v" : "mp4")
         : storyFile.type === "image/png" ? "png" : storyFile.type === "image/webp" ? "webp" : "jpg";
       const path = userId + "/stories/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
       const mediaContentType = (uploadFile.type || (mediaType === "video" ? detectedVideoType : "image/jpeg")).split(";")[0].trim();
@@ -1219,7 +1298,7 @@ export default function App() {
           endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
           retryDelays: [0, 3000, 5000, 10000, 20000],
           headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
-          uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: mediaType === "video" ? 8 * 1024 * 1024 : 4 * 1024 * 1024,
+          uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: mediaType === "video" ? 5 * 1024 * 1024 : 4 * 1024 * 1024,
           metadata: { bucketName: "livora-post-media", objectName: path, contentType: mediaContentType, cacheControl: "3600" },
           onError: reject,
           onProgress: (uploaded, total) => setStoryUploadProgress(Math.min(85, Math.round(uploaded / total * 85))),
