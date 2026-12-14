@@ -495,7 +495,6 @@ export default function App() {
 
   function onProfilePhotoPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
     const points = profilePhotoPointers.current; points.delete(event.pointerId);
-    const remaining = Array.from(points.values());
     profilePhotoGesture.current = null;
   }
 
