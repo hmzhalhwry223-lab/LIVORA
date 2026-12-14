@@ -726,8 +726,12 @@ export default function App() {
       reason: reportReason, details: reportDetails.trim().slice(0, 1000),
     });
     if (error) {
-      console.error("LIVORA report submission failed:", error);
-      showMessage(language === "ar" ? "تعذر إرسال البلاغ. حاول مرة أخرى." : "Could not submit the report. Please try again.");
+      if (error.code === "23505") {
+        showMessage(language === "ar" ? "سبق وأرسلت بلاغاً عن هذا المحتوى، وبلاغك الحالي ما زال قيد المراجعة." : "You already have an open report for this content.");
+      } else {
+        console.error("LIVORA report submission failed:", error);
+        showMessage(language === "ar" ? "تعذر إرسال البلاغ. حاول مرة أخرى." : "Could not submit the report. Please try again.");
+      }
     } else {
       showMessage(language === "ar" ? "تم استلام بلاغك وسيتم مراجعته." : "Your report has been submitted for review.");
       setReportTarget(null); setReportDetails(""); setReportReason("harassment");
