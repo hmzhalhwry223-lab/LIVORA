@@ -4,7 +4,7 @@ import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
-  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw,
+  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Compass, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Copy,
   MessageCircle, Plus, Search, Send, Repeat2,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Crop, SlidersHorizontal, Type, Music2, Layers,
@@ -318,6 +318,7 @@ export default function App() {
   const [viewedFollowerCount, setViewedFollowerCount] = useState(0);
   const [viewedFollowingCount, setViewedFollowingCount] = useState(0);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+  const [profileQrOpen, setProfileQrOpen] = useState(false);
   const profileImagePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileDisplayName, setProfileDisplayName] = useState("");
@@ -3150,7 +3151,20 @@ export default function App() {
                         {(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) ? <img src={(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) as string} alt="Profile" className="profile-avatar-image" draggable={false} /> : <span className="profile-avatar-letter">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span>}
                         {!viewedProfile && showActivity && <i className="profile-online-dot" />}
                       </div>
-                      {profileImagePreview && <div className="profile-image-preview-overlay" role="dialog" aria-modal="true" aria-label={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} onClick={() => setProfileImagePreview(null)}><button type="button" className="profile-image-preview-close" onClick={() => setProfileImagePreview(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button><img src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي بالحجم الكامل" : "Full-size profile picture"} onClick={(event) => event.stopPropagation()} /></div>}
+                      {profileImagePreview && <div className="profile-image-preview-overlay" role="dialog" aria-modal="true" aria-label={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} onClick={() => setProfileImagePreview(null)}>
+                        <div className="profile-image-preview-content" onClick={(event) => event.stopPropagation()}>
+                          <button type="button" className="profile-image-preview-close" onClick={() => setProfileImagePreview(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button>
+                          <div className="profile-image-preview-photo-wrap"><img src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} /></div>
+                          {!viewedProfile && <button type="button" className="profile-image-preview-edit" onClick={() => { setProfileImagePreview(null); setShowProfileEditor(true); }} aria-label={language === "ar" ? "تعديل صورة الملف الشخصي" : "Edit profile picture"}><Pencil size={21}/></button>}
+                          <div className="profile-image-preview-actions">
+                            <button type="button" onClick={() => { setProfileImagePreview(null); setShowStoryCreate(true); }}><span><Sparkles size={23}/></span><strong>{language === "ar" ? "إضافة قصة" : "Add to story"}</strong></button>
+                            <button type="button" onClick={() => setProfileQrOpen(true)}><span><QrCode size={23}/></span><strong>{language === "ar" ? "رمز QR" : "QR code"}</strong></button>
+                            <button type="button" onClick={() => { const url = window.location.href; void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><span><Link2 size={23}/></span><strong>{language === "ar" ? "نسخ الرابط" : "Copy link"}</strong></button>
+                            <button type="button" onClick={() => { const url = window.location.href; if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><span><UserRound size={23}/></span><strong>{language === "ar" ? "مشاركة الملف الشخصي" : "Share profile"}</strong></button>
+                          </div>
+                        </div>
+                      </div>}
+                      {profileQrOpen && <div className="profile-qr-overlay" role="dialog" aria-modal="true" onClick={() => setProfileQrOpen(false)}><div className="profile-qr-card" onClick={(event) => event.stopPropagation()}><button type="button" className="profile-image-preview-close" onClick={() => setProfileQrOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button><h3>{language === "ar" ? "رمز QR للملف الشخصي" : "Profile QR code"}</h3><img src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(window.location.href)}`} alt="Profile QR code"/><p>{language === "ar" ? "امسح الرمز لفتح الملف الشخصي" : "Scan to open this profile"}</p></div></div>}
                       <div className="profile-stats-row profile-stats-pro">
                         <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
                         <button type="button" onClick={() => void openFollowList("followers", viewedProfile?.id)}><strong>{(viewedProfile ? viewedFollowerCount : followerCount).toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
