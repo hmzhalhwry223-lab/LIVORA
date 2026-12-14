@@ -3275,3 +3275,9 @@ svg {
   .reels-topline .reel-search-input{position:absolute;left:104px;top:6px;width:calc(100% - 166px);height:36px;padding:0 13px;border:1px solid rgba(125,230,170,.5);border-radius:22px;background:rgba(0,12,7,.92);color:#fff;font:inherit;font-size:13px;outline:none;pointer-events:auto}
   .reels-topline .reel-search-input::placeholder{color:rgba(255,255,255,.68)}
 }
+
+
+/* Reels hashtag styling */
+.reel-hashtag{display:inline;border:0;padding:0;margin:0 2px;background:transparent;color:#79e6ad;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;text-shadow:0 0 10px rgba(74,220,145,.18)}
+.reel-hashtag:active{opacity:.72}
+.reel-hashtag-hint{display:block;margin-top:7px;color:var(--muted,#91a79b);font-size:12px;line-height:1.6}
