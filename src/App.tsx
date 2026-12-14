@@ -261,20 +261,32 @@ export default function App() {
   const [reelPreviewUrl, setReelPreviewUrl] = useState<string | null>(null);
   const [reelPublishing, setReelPublishing] = useState(false);
   const [reelUploadProgress, setReelUploadProgress] = useState(0);
-  // Pause feed/reel videos when they scroll out of view so audio never continues off-screen.
+  // Keep only the most visible Reel playing to prevent skipped/double playback.
   useEffect(() => {
-    const videos = Array.from(document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video"));
-    if (!videos.length) return;
-    const observer = new IntersectionObserver((entries) => {
+    const reelList = document.querySelector<HTMLElement>(".reels-list");
+    const reelVideos = Array.from(document.querySelectorAll<HTMLVideoElement>(".reel-video"));
+    const feedVideos = Array.from(document.querySelectorAll<HTMLVideoElement>(".post-media-image"));
+    if (!reelVideos.length && !feedVideos.length) return;
+    const feedObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (!entry.isIntersecting || entry.intersectionRatio < 0.25) {
-          (entry.target as HTMLVideoElement).pause();
-        }
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.3) (entry.target as HTMLVideoElement).pause();
       });
-    }, { threshold: [0, 0.25, 0.5] });
-    videos.forEach((video) => observer.observe(video));
-    return () => observer.disconnect();
-  }, [posts, activePage]);
+    }, { threshold: [0, 0.3, 0.6] });
+    feedVideos.forEach((video) => feedObserver.observe(video));
+    let activeVideo: HTMLVideoElement | null = null;
+    const reelObserver = new IntersectionObserver((entries) => {
+      const visible = reelVideos.map((video) => ({ video, ratio: entries.find((entry) => entry.target === video)?.intersectionRatio ?? 0 })).filter((item) => item.ratio >= 0.58).sort((a, b) => b.ratio - a.ratio);
+      const nextActive = visible.length ? visible[0].video : null;
+      reelVideos.forEach((video) => { if (video !== nextActive && !video.paused) video.pause(); });
+      if (nextActive && nextActive !== activeVideo) {
+        activeVideo = nextActive;
+        const playPromise = nextActive.play();
+        if (playPromise && typeof playPromise.catch === "function") void playPromise.catch(() => {});
+      } else if (!nextActive) activeVideo = null;
+    }, { root: reelList || null, threshold: [0, 0.25, 0.45, 0.58, 0.75, 0.9] });
+    reelVideos.forEach((video) => { video.pause(); reelObserver.observe(video); });
+    return () => { feedObserver.disconnect(); reelObserver.disconnect(); reelVideos.forEach((video) => video.pause()); };
+  }, [posts, activePage, filteredReelPosts.length]);
   useEffect(() => {
     if (!reelFile) { setReelPreviewUrl(null); return; }
     const url = URL.createObjectURL(reelFile);
@@ -3514,7 +3526,7 @@ export default function App() {
                     {filteredReelPosts.map((post) => (
                       <article className="reel-card" key={post.id}>
                         <div className="reel-media-stage">
-                          <video className="reel-video" src={post.mediaUrl || undefined} autoPlay muted={!reelSoundOn} playsInline loop preload="auto" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) void video.play(); else video.pause(); reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
+                          <video className="reel-video" src={post.mediaUrl || undefined} muted={!reelSoundOn} playsInline loop preload="metadata" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) void video.play(); else video.pause(); reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
                           <div className="reel-overlay-shade"/>
                           {doubleTapHeartIds.has(post.id) && <div className="reel-double-tap-heart" aria-hidden="true"><Heart size={92} fill="white" stroke="white"/></div>}
                           {pausedReelIds.has(post.id) && (
