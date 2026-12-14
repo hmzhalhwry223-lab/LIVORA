@@ -3479,6 +3479,9 @@ svg {
 .reel-overlay-actions .reel-share-friends-action .reel-share-label{
   min-width:52px;border-color:rgba(105,224,151,.38);color:#b6f5cb;background:rgba(3,16,8,.96)
 }
+.reel-overlay-actions .reel-share-friends-action .reel-share-count{
+  color:#8fe6ad;font-weight:800
+}
 .reel-overlay-actions .reel-more-trigger{min-width:58px;min-height:58px;gap:5px;padding:0}
 .reel-overlay-actions .reel-more-trigger .reel-action-icon{color:#a4efbd}
 @media(max-width:700px){
