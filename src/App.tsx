@@ -890,6 +890,7 @@ export default function App() {
   }, [piUser?.id, language]);
 
   const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
+  const [openCommentMenuId, setOpenCommentMenuId] = useState<string | number | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -4088,22 +4089,35 @@ export default function App() {
                         }}>{comment.text}</p>
                       </div>
                       <div className="comment-side-actions">
-                        {isActivePostOwner && (
-                          <button type="button" onClick={() => void toggleCommentPin(activeCommentPost, comment)} className={comment.isPinned ? "comment-pin-action active" : "comment-pin-action"} aria-label={comment.isPinned ? (language === "ar" ? "إلغاء تثبيت التعليق" : "Unpin comment") : (language === "ar" ? "تثبيت التعليق" : "Pin comment")} title={comment.isPinned ? (language === "ar" ? "إلغاء التثبيت" : "Unpin") : (language === "ar" ? "تثبيت التعليق" : "Pin")}>
-                            <Pin size={16} />
-                          </button>
-                        )}
-                        {piUser && (comment.userId === piUser.id || isActivePostOwner) && (
-                          <button
-                            type="button"
-                            onClick={() => void deleteOwnComment(activeCommentPost, comment)}
-                            className="comment-delete-action"
-                            aria-label={language === "ar" ? "حذف التعليق" : "Delete comment"}
-                            title={language === "ar" ? "حذف التعليق" : "Delete comment"}
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        )}
+                        <div className="comment-options-wrap">
+                          {(piUser && (comment.userId === piUser.id || isActivePostOwner)) && (
+                            <button
+                              type="button"
+                              className="comment-options-trigger"
+                              onClick={() => setOpenCommentMenuId((current) => current === comment.id ? null : comment.id)}
+                              aria-label={language === "ar" ? "خيارات التعليق" : "Comment options"}
+                              aria-haspopup="menu"
+                              aria-expanded={openCommentMenuId === comment.id}
+                              title={language === "ar" ? "خيارات التعليق" : "Comment options"}
+                            >
+                              <MoreHorizontal size={19} />
+                            </button>
+                          )}
+                          {openCommentMenuId === comment.id && piUser && (comment.userId === piUser.id || isActivePostOwner) && (
+                            <div className="comment-options-menu" role="menu">
+                              {isActivePostOwner && (
+                                <button type="button" role="menuitem" className="comment-menu-pin" onClick={() => { setOpenCommentMenuId(null); void toggleCommentPin(activeCommentPost, comment); }}>
+                                  <Pin size={16} />
+                                  <span>{comment.isPinned ? (language === "ar" ? "إلغاء التثبيت" : "Unpin comment") : (language === "ar" ? "تثبيت التعليق" : "Pin comment")}</span>
+                                </button>
+                              )}
+                              <button type="button" role="menuitem" className="comment-menu-delete" onClick={() => { setOpenCommentMenuId(null); void deleteOwnComment(activeCommentPost, comment); }}>
+                                <Trash2 size={16} />
+                                <span>{language === "ar" ? "حذف التعليق" : "Delete comment"}</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={() => toggleCommentLike(activeCommentPost, comment.id)}
