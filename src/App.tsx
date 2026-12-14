@@ -7,8 +7,7 @@ import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
   ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil,
-  MessageCircle, Plus, Search, Send, Repeat2, Play, Pause,
-  Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
+  MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Crop, SlidersHorizontal, Type, Music2, Layers,
 } from "lucide-react";
 
