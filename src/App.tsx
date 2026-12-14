@@ -290,11 +290,11 @@ export default function App() {
   const storyHoldTimer = useRef<number | null>(null);
   const storyAudioRef = useRef<HTMLAudioElement | null>(null);
   const [storyVideoMuted, setStoryVideoMuted] = useState(() => {
-    try { return localStorage.getItem("livora-story-video-muted") === "true"; }
+    try { return localStorage.getItem("livora-story-video-muted-v2") === "true"; }
     catch { return false; }
   });
   useEffect(() => {
-    try { localStorage.setItem("livora-story-video-muted", String(storyVideoMuted)); }
+    try { localStorage.setItem("livora-story-video-muted-v2", String(storyVideoMuted)); }
     catch (error) { console.warn("Could not save story sound preference:", error); }
   }, [storyVideoMuted]);
   const storyHoldTriggered = useRef(false);
