@@ -3598,6 +3598,9 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-status-pill " + (showActivity ? "enabled" : "")}>{showActivity ? (language === "ar" ? "مفعّلة" : "On") : (language === "ar" ? "متوقفة" : "Off")}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
+                <button type="button" className="settings-page-item" onClick={() => changePage("privacy")}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "سياسة الخصوصية" : "Privacy policy"}</strong><small>{language === "ar" ? "كيف نتعامل مع معلوماتك وبياناتك" : "How we handle your information and data"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
                 <button type="button" className="settings-page-item" onClick={() => changePage("notifications")}>
                   <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong><small>{language === "ar" ? "عرض وإدارة تنبيهاتك" : "View and manage your alerts"}</small></span>{unreadCount > 0 && <span className="settings-page-value">{unreadCount}</span>}<ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
