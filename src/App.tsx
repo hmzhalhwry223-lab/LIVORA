@@ -2161,10 +2161,7 @@ export default function App() {
 
   async function startChatWith(profile: ChatProfile) {
     if (!piUser) return;
-    if (blockedUserIds.includes(profile.id) || blockedByUserIds.includes(profile.id)) {
-      showMessage(language === "ar" ? "لا يمكن بدء محادثة بسبب إعدادات الحظر." : "You cannot start a conversation because of blocking settings.");
-      return;
-    }
+    const isBlockedWithProfile = blockedUserIds.includes(profile.id) || blockedByUserIds.includes(profile.id);
     const [participant_1, participant_2] = [piUser.id, profile.id].sort();
     const { data: existing, error: findError } = await supabase
       .from("conversations")
@@ -2178,6 +2175,10 @@ export default function App() {
       return;
     }
     let conversation = existing;
+    if (!conversation && isBlockedWithProfile) {
+      showMessage(language === "ar" ? "لا يمكن بدء محادثة جديدة بسبب إعدادات الحظر." : "A new conversation cannot be started because of blocking settings.");
+      return;
+    }
     if (!conversation) {
       const { data, error } = await supabase
         .from("conversations")
