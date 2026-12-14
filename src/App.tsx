@@ -828,7 +828,7 @@ export default function App() {
 
   const navigation = [
     { id: "home", icon: House, label: t[0] },
-    { id: "explore", icon: Compass, label: t[1] },
+    { id: "reels", icon: Film, label: language === "ar" ? "ريلز" : "Reels" },
     { id: "messages", icon: MessageCircle, label: t[2] },
     { id: "notifications", icon: Bell, label: t[3] },
     { id: "profile", icon: UserRound, label: t[4] },
@@ -3103,7 +3103,34 @@ export default function App() {
                 </section>
               )}
 
-              {activePage === "home" || activePage === "explore" ? (
+              {activePage === "reels" ? (
+                <section className="reels-page">
+                  <div className="reels-heading">
+                    <div><span className="section-kicker">LIVORA SHORT VIDEOS</span><h2>{language === "ar" ? "ريلز LIVORA" : "LIVORA Reels"}</h2><p>{language === "ar" ? "مقاطع قصيرة من مجتمعك" : "Short videos from your community"}</p></div>
+                    <button className="primary-button" type="button" onClick={() => setShowVideoEditor(true)}><Film size={18}/>{language === "ar" ? "إنشاء فيديو" : "Create video"}</button>
+                  </div>
+                  <div className="reels-list">
+                    {filteredPosts.filter((post) => !!post.mediaUrl && /\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")).map((post) => (
+                      <article className="reel-card" key={post.id}>
+                        <video className="reel-video" src={post.mediaUrl || undefined} controls playsInline loop preload="metadata"/>
+                        <div className="reel-details">
+                          <div className="reel-author"><span className="reel-avatar">{post.avatar}</span><div><strong>{post.name}</strong><small>{post.handle} · {post.time}</small></div></div>
+                          {post.text.trim() && <p>{post.text}</p>}
+                          <div className="reel-actions">
+                            <button className={post.liked ? "liked" : ""} type="button" onClick={() => void togglePost(post.id, "liked")}><Heart size={19} fill={post.liked ? "currentColor" : "none"}/><span>{post.likes}</span></button>
+                            <button type="button" onClick={() => void openComments(post.id)}><MessageCircle size={19}/><span>{post.comments}</span></button>
+                            <button type="button" onClick={() => void sharePost(post.text)}><Send size={19}/><span>{language === "ar" ? "مشاركة" : "Share"}</span></button>
+                            <button className={post.reposted ? "reposted" : ""} type="button" onClick={() => void toggleRepost(post)}><Repeat2 size={19}/><span>{language === "ar" ? "إعادة نشر" : "Repost"}</span></button>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                    {filteredPosts.every((post) => !post.mediaUrl || !/\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")) && (
+                      <div className="reels-empty"><Film size={34}/><h3>{language === "ar" ? "لا توجد مقاطع ريلز بعد" : "No reels yet"}</h3><p>{language === "ar" ? "كن أول من يشارك فيديو قصيراً في LIVORA." : "Be the first to share a short video on LIVORA."}</p><button className="primary-button" type="button" onClick={() => setShowVideoEditor(true)}><Plus size={18}/>{language === "ar" ? "أنشئ أول ريلز" : "Create the first reel"}</button></div>
+                    )}
+                  </div>
+                </section>
+              ) : activePage === "home" ? (
                 <>
                   <section className="feed-heading">
                     <div>
