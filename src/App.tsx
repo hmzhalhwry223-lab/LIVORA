@@ -206,6 +206,7 @@ export default function App() {
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [openReelMenuId, setOpenReelMenuId] = useState<string | number | null>(null);
+  const [reelMenuPosition, setReelMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
   const [reelSearchSettled, setReelSearchSettled] = useState("");
   useEffect(() => {
@@ -3379,13 +3380,17 @@ export default function App() {
                             <button type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><MessageCircle size={25}/><span>{post.comments.toLocaleString()}</span></button>
                             <button className={post.reposted ? "reposted" : ""} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><Repeat2 size={25}/><span>{language === "ar" ? "إعادة" : "Repost"}</span></button>
                             <div className="reel-more-wrap">
-                              <button type="button" className="reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMenuId === post.id} onClick={(event) => { event.stopPropagation(); setOpenReelMenuId((current) => current === post.id ? null : post.id); }}><MoreHorizontal size={25}/><span>{language === "ar" ? "المزيد" : "More"}</span></button>
-                              {openReelMenuId === post.id && <div className="reel-more-menu" role="menu" onPointerDown={(event) => event.stopPropagation()} onClick={(event) => event.stopPropagation()}>
-                                <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); void sharePost(post.text); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
-                                <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => void downloadReelVideo(post)}><Download size={18}/><span>{downloadingReelId === post.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
-                                <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { setOpenReelMenuId(null); void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
-                                {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { setOpenReelMenuId(null); void deleteOwnPost(post); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
-                              </div>}
+                              <button type="button" className="reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMenuId === post.id} onClick={(event) => {
+                                event.preventDefault();
+                                event.stopPropagation();
+                                if (openReelMenuId === post.id) { setOpenReelMenuId(null); setReelMenuPosition(null); return; }
+                                const rect = event.currentTarget.getBoundingClientRect();
+                                setReelMenuPosition({
+                                  top: Math.max(12, Math.min(rect.top - 12, window.innerHeight - 230)),
+                                  left: Math.max(12, Math.min(rect.left - 170, window.innerWidth - 190))
+                                });
+                                setOpenReelMenuId(post.id);
+                              }}><MoreHorizontal size={25}/><span>{language === "ar" ? "المزيد" : "More"}</span></button>
                             </div>
                           </div>
                         </div>
@@ -4166,6 +4171,22 @@ export default function App() {
           </section>
         </div>
       )}
+
+      {openReelMenuId !== null && reelMenuPosition && (() => {
+        const menuPost = posts.find((item) => item.id === openReelMenuId);
+        if (!menuPost) return null;
+        return createPortal(
+          <div className="reel-menu-portal-backdrop" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); }}>
+            <div className="reel-menu-portal" role="menu" style={{ top: reelMenuPosition.top, left: reelMenuPosition.left }} onClick={(event) => event.stopPropagation()}>
+              <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void sharePost(menuPost.text); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
+              <button type="button" role="menuitem" disabled={downloadingReelId === menuPost.id} onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void downloadReelVideo(menuPost); }}><Download size={18}/><span>{downloadingReelId === menuPost.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
+              <button type="button" role="menuitem" className={menuPost.saved ? "saved" : ""} onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void togglePost(menuPost.id, "saved"); }}><Bookmark size={18} fill={menuPost.saved ? "currentColor" : "none"}/><span>{menuPost.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
+              {piUser && menuPost.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void deleteOwnPost(menuPost); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
+            </div>
+          </div>,
+          document.body
+        );
+      })()}
 
       {notice && (
         <div className="toast-message" role="status">
