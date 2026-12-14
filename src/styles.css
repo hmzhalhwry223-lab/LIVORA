@@ -3824,3 +3824,16 @@ svg {
     transform:translateZ(0);
   }
 }
+
+
+/* Repost counters */
+.reel-repost-count,
+.feed-repost-count{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:14px;margin-top:1px;color:#a9b9ae;
+  font-size:10px;font-weight:750;line-height:1.2;
+  font-variant-numeric:tabular-nums
+}
+.reel-overlay-actions .reel-repost-action.reposted .reel-repost-count{
+  color:#8fe6ad
+}
