@@ -483,7 +483,6 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!piUser) return;
     const requestedUsername = new URLSearchParams(window.location.search).get("profile");
     if (!requestedUsername) return;
     let active = true;
@@ -495,7 +494,7 @@ export default function App() {
     };
     void loadSharedProfile();
     return () => { active = false; };
-  }, [piUser?.id]);
+  }, [language]);
 
   async function toggleFollowProfile(target: ChatProfile) {
     if (!piUser || followActionBusyId) return;
