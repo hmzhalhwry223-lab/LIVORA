@@ -1,5 +1,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
@@ -3151,7 +3152,7 @@ export default function App() {
                         {(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) ? <img src={(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) as string} alt="Profile" className="profile-avatar-image" draggable={false} /> : <span className="profile-avatar-letter">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span>}
                         {!viewedProfile && showActivity && <i className="profile-online-dot" />}
                       </div>
-                      {profileImagePreview && <div className="profile-image-preview-overlay" role="dialog" aria-modal="true" aria-label={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} onClick={() => setProfileImagePreview(null)}>
+                      {profileImagePreview && createPortal(<div className="profile-image-preview-overlay" role="dialog" aria-modal="true" aria-label={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} onClick={() => setProfileImagePreview(null)}>
                         <div className="profile-image-preview-content" onClick={(event) => event.stopPropagation()}>
                           <button type="button" className="profile-image-preview-close" onClick={() => setProfileImagePreview(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button>
                           <div className="profile-image-preview-photo-wrap"><img src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} /></div>
@@ -3163,7 +3164,7 @@ export default function App() {
                             <button type="button" onClick={() => { const url = window.location.href; if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><span><UserRound size={23}/></span><strong>{language === "ar" ? "مشاركة الملف الشخصي" : "Share profile"}</strong></button>
                           </div>
                         </div>
-                      </div>}
+                      </div>, document.body)}
                       {profileQrOpen && <div className="profile-qr-overlay" role="dialog" aria-modal="true" onClick={() => setProfileQrOpen(false)}><div className="profile-qr-card" onClick={(event) => event.stopPropagation()}><button type="button" className="profile-image-preview-close" onClick={() => setProfileQrOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button><h3>{language === "ar" ? "رمز QR للملف الشخصي" : "Profile QR code"}</h3><img src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(window.location.href)}`} alt="Profile QR code"/><p>{language === "ar" ? "امسح الرمز لفتح الملف الشخصي" : "Scan to open this profile"}</p></div></div>}
                       <div className="profile-stats-row profile-stats-pro">
                         <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
