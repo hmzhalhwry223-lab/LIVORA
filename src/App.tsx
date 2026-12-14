@@ -2831,7 +2831,7 @@ export default function App() {
       <header className="topbar">
         {activePage === "profile" && (
           <button className="icon-button mobile-menu-button" onClick={() => changePage("settings")} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
-            <Settings size={21}/>
+            <Settings size={17}/>
           </button>
         )}
 
