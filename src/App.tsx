@@ -3252,7 +3252,11 @@ export default function App() {
                         </div>
 
                         <p className="post-text">{post.text}</p>
-                        {post.mediaUrl && <img className="post-media-image" src={post.mediaUrl} alt={language === "ar" ? "صورة المنشور" : "Post image"} loading="lazy"/>}
+                        {post.mediaUrl && (/\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl) ? (
+                          <video className="post-media-image" src={post.mediaUrl} controls playsInline preload="metadata" style={{ objectFit: "contain", background: "#020805" }} aria-label={language === "ar" ? "فيديو المنشور" : "Post video"} />
+                        ) : (
+                          <img className="post-media-image" src={post.mediaUrl} alt={language === "ar" ? "صورة المنشور" : "Post image"} loading="lazy"/>
+                        ))}
 
                         <div className="post-stats">
                           <span>{post.likes.toLocaleString()} ♥</span>
