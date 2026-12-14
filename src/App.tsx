@@ -1164,6 +1164,9 @@ export default function App() {
       .on("postgres_changes", { event: "*", schema: "public", table: "comment_likes" }, () => {
         void loadCommunityPosts();
       })
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_reposts" }, () => {
+        void loadCommunityPosts();
+      })
       .subscribe((status) => {
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           console.error("LIVORA realtime subscription status:", status);
