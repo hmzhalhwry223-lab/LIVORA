@@ -64,6 +64,8 @@ type PostComment = {
   likes: number;
   liked: boolean;
   userId?: string;
+  avatarUrl?: string | null;
+  authorUsername?: string;
 };
 
 type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null };
@@ -1057,7 +1059,7 @@ export default function App() {
       const commentLikeRows = commentLikesResult.data || [];
       const commentUserIds = [...new Set(commentRows.map((comment: any) => comment.user_id))];
       const commentProfilesResult = commentUserIds.length
-        ? await supabase.from("profiles").select("id, username, display_name").in("id", commentUserIds)
+        ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", commentUserIds)
         : { data: [] as any[], error: null };
       if (commentProfilesResult.error) {
         console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
@@ -1076,6 +1078,8 @@ export default function App() {
           likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
           liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
           userId: comment.user_id,
+          avatarUrl: authorProfile?.avatar_url || null,
+          authorUsername: authorProfile?.username || null,
         });
       }
       if (active) setCommentsByPost(groupedComments);
@@ -1628,7 +1632,7 @@ export default function App() {
 
     const userIds = [...new Set((rows || []).map((row: any) => row.user_id))];
     const { data: profiles, error: profilesError } = userIds.length
-      ? await supabase.from("profiles").select("id, username, display_name").in("id", userIds)
+      ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds)
       : { data: [], error: null };
 
     if (profilesError) {
@@ -1651,6 +1655,9 @@ export default function App() {
         id: row.id,
         text: row.content,
         author: profile?.display_name || profile?.username || "Pi Pioneer",
+        authorUsername: profile?.username || null,
+        avatarUrl: profile?.avatar_url || null,
+        userId: row.user_id,
         time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
         likes: likesForComment.length,
         liked: !!piUser && likesForComment.some((like: any) => like.user_id === piUser.id),
@@ -1684,6 +1691,8 @@ export default function App() {
       userId: commentRow.user_id,
       text: commentRow.content,
       author: piUser.username,
+      authorUsername: piUser.username,
+      avatarUrl: profileAvatarUrl,
       time: language === "ar" ? "الآن" : "Now",
       likes: 0,
       liked: false,
@@ -4032,7 +4041,7 @@ export default function App() {
                 <div className="comments-items">
                   {(commentsByPost[activeCommentPost] || []).map((comment) => (
                     <div className="comment-item" key={comment.id}>
-                      <div className="post-avatar comment-author-avatar" style={{ flexShrink: 0 }}>{(comment.author || "L").trim().slice(0, 1).toUpperCase()}</div>
+                      <button type="button" className="post-avatar comment-author-avatar" style={{ flexShrink: 0, padding: 0, overflow: "hidden", cursor: comment.userId ? "pointer" : "default" }} onClick={() => { if (comment.userId) void openMemberProfile({ id: comment.userId, username: comment.authorUsername || comment.author, display_name: comment.author, avatar_url: comment.avatarUrl || null }); }} aria-label={language === "ar" ? `فتح الملف الشخصي لـ ${comment.author}` : `Open ${comment.author} profile`}>{comment.avatarUrl ? <img src={comment.avatarUrl} alt={comment.author} /> : <span>{(comment.author || "L").trim().slice(0, 1).toUpperCase()}</span>}</button>
                       <div className="comment-content" style={{ minWidth: 0, flex: 1 }}>
                         <div className="comment-meta" style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
                           <strong style={{ fontSize: "13px" }}>{comment.author}</strong>
