@@ -3961,3 +3961,19 @@ svg {
 .chat-page-conversation .chat-bubble-row:active .chat-bubble{
   transition-duration:.08s;
 }
+
+
+/* Keep the chat send button beside the message field; only wrap when replying */
+.chat-page-conversation .chat-composer:not(:has(.chat-reply-preview)){
+  flex-wrap:nowrap!important;
+}
+.chat-page-conversation .chat-composer:not(:has(.chat-reply-preview)) input{
+  flex:1 1 0!important;
+  width:0!important;
+  min-width:0!important;
+}
+.chat-page-conversation .chat-composer:not(:has(.chat-reply-preview))>button{
+  flex:0 0 48px!important;
+  width:48px!important;
+  min-width:48px!important;
+}
