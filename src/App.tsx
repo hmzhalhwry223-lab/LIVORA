@@ -1051,7 +1051,7 @@ export default function App() {
         piUser && postIds.length
           ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds)
           : Promise.resolve({ data: [] as any[] }),
-        postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at, pinned_at").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as any[] }),
       ]);
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
