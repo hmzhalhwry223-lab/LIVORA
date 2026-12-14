@@ -3383,3 +3383,12 @@ svg {
 .reel-more-menu button:active{background:rgba(255,255,255,.08)}
 .reel-more-menu button.saved{color:#8ce5b0}
 .reel-more-menu .reel-delete-menu-item{color:#ff7777}
+
+
+/* Reels options rendered in document.body to escape video stacking contexts */
+.reel-menu-portal-backdrop{position:fixed;inset:0;z-index:20000;background:transparent;pointer-events:auto;touch-action:manipulation}
+.reel-menu-portal{position:fixed;z-index:20001;min-width:190px;max-width:calc(100vw - 24px);padding:7px;border:1px solid rgba(255,255,255,.16);border-radius:15px;background:rgba(12,19,15,.98);box-shadow:0 14px 40px rgba(0,0,0,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;flex-direction:column;gap:3px;pointer-events:auto;direction:rtl}
+.reel-menu-portal button{width:100%;min-height:46px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#f2fff6;text-align:right;font-family:inherit;font-size:14px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.reel-menu-portal button:active{background:rgba(255,255,255,.1)}
+.reel-menu-portal button.saved{color:#8ce5b0}
+.reel-menu-portal .reel-delete-menu-item{color:#ff7777}
