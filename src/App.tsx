@@ -475,6 +475,28 @@ export default function App() {
     setViewedProfile(profileResult.data as ChatProfile); setViewedFollowerCount(followers.count || 0); setViewedFollowingCount(following.data?.length || 0); setProfileTab("posts"); setActivePage("profile"); setFollowListLoading(false);
   }
 
+  function getProfileShareUrl(username?: string | null) {
+    const profileUsername = username || piUser?.username;
+    const url = new URL(window.location.origin + window.location.pathname);
+    if (profileUsername) url.searchParams.set("profile", profileUsername);
+    return url.toString();
+  }
+
+  useEffect(() => {
+    if (!piUser) return;
+    const requestedUsername = new URLSearchParams(window.location.search).get("profile");
+    if (!requestedUsername) return;
+    let active = true;
+    const loadSharedProfile = async () => {
+      const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url").eq("username", requestedUsername).maybeSingle();
+      if (!active) return;
+      if (error || !data) { console.error("Could not load shared profile:", error); showMessage(language === "ar" ? "تعذر العثور على هذا الملف الشخصي." : "This profile could not be found."); return; }
+      await openMemberProfile(data as ChatProfile);
+    };
+    void loadSharedProfile();
+    return () => { active = false; };
+  }, [piUser?.id]);
+
   async function toggleFollowProfile(target: ChatProfile) {
     if (!piUser || followActionBusyId) return;
     setFollowActionBusyId(target.id);
@@ -3160,12 +3182,12 @@ export default function App() {
                           <div className="profile-image-preview-actions">
                             <button type="button" onClick={() => { setProfileImagePreview(null); setShowStoryCreate(true); }}><span><Sparkles size={23}/></span><strong>{language === "ar" ? "إضافة قصة" : "Add to story"}</strong></button>
                             <button type="button" onClick={() => setProfileQrOpen(true)}><span><QrCode size={23}/></span><strong>{language === "ar" ? "رمز QR" : "QR code"}</strong></button>
-                            <button type="button" onClick={() => { const url = window.location.href; void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><span><Link2 size={23}/></span><strong>{language === "ar" ? "نسخ الرابط" : "Copy link"}</strong></button>
-                            <button type="button" onClick={() => { const url = window.location.href; if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><span><UserRound size={23}/></span><strong>{language === "ar" ? "مشاركة الملف الشخصي" : "Share profile"}</strong></button>
+                            <button type="button" onClick={() => { const url = getProfileShareUrl(viewedProfile?.username || piUser?.username); void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><span><Link2 size={23}/></span><strong>{language === "ar" ? "نسخ الرابط" : "Copy link"}</strong></button>
+                            <button type="button" onClick={() => { const url = getProfileShareUrl(viewedProfile?.username || piUser?.username); if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><span><UserRound size={23}/></span><strong>{language === "ar" ? "مشاركة الملف الشخصي" : "Share profile"}</strong></button>
                           </div>
                         </div>
                       </div>, document.body)}
-                      {profileQrOpen && createPortal(<div className="profile-qr-overlay" role="dialog" aria-modal="true" onClick={() => setProfileQrOpen(false)}><div className="profile-qr-card" onClick={(event) => event.stopPropagation()}><button type="button" className="profile-image-preview-close" onClick={() => setProfileQrOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button><h3>{language === "ar" ? "رمز QR للملف الشخصي" : "Profile QR code"}</h3><img src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(window.location.href)}`} alt="Profile QR code"/><p>{language === "ar" ? "امسح الرمز لفتح الملف الشخصي" : "Scan to open this profile"}</p></div></div>, document.body)}
+                      {profileQrOpen && createPortal(<div className="profile-qr-overlay" role="dialog" aria-modal="true" onClick={() => setProfileQrOpen(false)}><div className="profile-qr-card" onClick={(event) => event.stopPropagation()}><button type="button" className="profile-image-preview-close" onClick={() => setProfileQrOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button><h3>{language === "ar" ? "رمز QR للملف الشخصي" : "Profile QR code"}</h3><img src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(getProfileShareUrl(viewedProfile?.username || piUser?.username))}`} alt="Profile QR code"/><p>{language === "ar" ? "امسح الرمز لفتح الملف الشخصي" : "Scan to open this profile"}</p></div></div>, document.body)}
                       <div className="profile-stats-row profile-stats-pro">
                         <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
                         <button type="button" onClick={() => void openFollowList("followers", viewedProfile?.id)}><strong>{(viewedProfile ? viewedFollowerCount : followerCount).toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
@@ -3180,7 +3202,7 @@ export default function App() {
                     {((viewedProfile?.location || profileLocation) || (viewedProfile?.website || profileWebsite)) && <div className="profile-extra-info profile-extra-pro">{(viewedProfile?.location || profileLocation) && <span><MapPin size={15}/>{viewedProfile?.location || profileLocation}</span>}{(viewedProfile?.website || profileWebsite) && <a href={String(viewedProfile?.website || profileWebsite).startsWith("http") ? String(viewedProfile?.website || profileWebsite) : "https://" + (viewedProfile?.website || profileWebsite)} target="_blank" rel="noreferrer"><Link2 size={15}/>{viewedProfile?.website || profileWebsite}</a>}</div>}
                     <div className="profile-action-buttons profile-actions-pro">
                       {viewedProfile ? <button className="profile-primary-action" type="button" onClick={() => void toggleFollowProfile(viewedProfile)}>{followingIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : (language === "ar" ? "متابعة" : "Follow")}</button> : <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>}
-                      <button className="profile-secondary-action" type="button" onClick={() => { const url = window.location.href; if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><Send size={17}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
+                      <button className="profile-secondary-action" type="button" onClick={() => { const url = getProfileShareUrl(viewedProfile?.username || piUser?.username); if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><Send size={17}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
                     </div>
                   </div>
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
