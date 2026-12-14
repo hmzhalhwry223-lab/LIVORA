@@ -874,7 +874,7 @@ export default function App() {
 
   const filteredReelPosts = useMemo(() => {
     const query = reelSearchQuery.trim().toLowerCase().replace(/^#/, "");
-    const videoPosts = posts.filter((post) => !!post.mediaUrl && /\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
+    const videoPosts = posts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
     if (!query) return videoPosts;
     return videoPosts.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
   }, [posts, reelSearchQuery]);
