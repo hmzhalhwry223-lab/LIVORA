@@ -207,6 +207,8 @@ export default function App() {
   const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [openReelMenuId, setOpenReelMenuId] = useState<string | number | null>(null);
   const [reelMenuPosition, setReelMenuPosition] = useState<{ top: number; left: number } | null>(null);
+  const [shareReelPost, setShareReelPost] = useState<Post | null>(null);
+  const [sharingReelTo, setSharingReelTo] = useState<string | null>(null);
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
   const [reelSearchSettled, setReelSearchSettled] = useState("");
   useEffect(() => {
@@ -2063,6 +2065,33 @@ export default function App() {
     } else {
       setActivePage("home");
     }
+  }
+
+  async function shareReelWithFriend(conversation: ChatConversation) {
+    if (!piUser || !shareReelPost || sharingReelTo) return;
+    setSharingReelTo(conversation.id);
+    const reelUrl = shareReelPost.mediaUrl || "";
+    const messageContent = [
+      language === "ar" ? "🎬 شارك معك مقطعاً من LIVORA" : "🎬 Shared a video with you on LIVORA",
+      shareReelPost.text.trim(),
+      reelUrl,
+    ].filter(Boolean).join("\n");
+    const { data, error } = await supabase
+      .from("messages")
+      .insert({ conversation_id: conversation.id, sender_id: piUser.id, content: messageContent })
+      .select("id")
+      .single();
+    if (error) {
+      console.error("LIVORA reel share failed:", error);
+      showMessage(language === "ar" ? "تعذرت مشاركة المقطع. حاول مرة ثانية." : "Could not share this video. Try again.");
+    } else {
+      await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
+      showMessage(language === "ar" ? "تم إرسال المقطع لصديقك 💚" : "Video sent to your friend 💚");
+      setShareReelPost(null);
+      setActivePage("messages");
+      await loadChatConversations();
+    }
+    setSharingReelTo(null);
   }
 
   async function sharePost(text: string) {
@@ -4179,6 +4208,7 @@ export default function App() {
           <div className="reel-menu-portal-backdrop" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); }}>
             <div className="reel-menu-portal" role="menu" style={{ top: reelMenuPosition.top, left: reelMenuPosition.left }} onClick={(event) => event.stopPropagation()}>
               <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void sharePost(menuPost.text); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
+              <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); setShareReelPost(menuPost); if (!chatConversations.length) void loadChatConversations(); }}><Users size={18}/><span>{language === "ar" ? "مشاركة مع الأصدقاء" : "Share with friends"}</span></button>
               <button type="button" role="menuitem" disabled={downloadingReelId === menuPost.id} onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void downloadReelVideo(menuPost); }}><Download size={18}/><span>{downloadingReelId === menuPost.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
               <button type="button" role="menuitem" className={menuPost.saved ? "saved" : ""} onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void togglePost(menuPost.id, "saved"); }}><Bookmark size={18} fill={menuPost.saved ? "currentColor" : "none"}/><span>{menuPost.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
               {piUser && menuPost.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); void deleteOwnPost(menuPost); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
@@ -4187,6 +4217,22 @@ export default function App() {
           document.body
         );
       })()}
+
+      {shareReelPost && createPortal(
+        <div className="reel-friends-share-backdrop" onClick={() => { if (!sharingReelTo) setShareReelPost(null); }}>
+          <section className="reel-friends-share-modal" dir={rtl ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}>
+            <header><div><strong>{language === "ar" ? "مشاركة مع الأصدقاء" : "Share with friends"}</strong><small>{language === "ar" ? "اختر صديقاً لإرسال هذا المقطع إليه" : "Choose a friend to send this video"}</small></div><button type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => { if (!sharingReelTo) setShareReelPost(null); }}><X size={20}/></button></header>
+            <div className="reel-friends-share-list">
+              {chatLoading ? <p>{language === "ar" ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : chatConversations.length ? chatConversations.map((conversation) => <button type="button" key={conversation.id} disabled={!!sharingReelTo} onClick={() => void shareReelWithFriend(conversation)}>
+                <span className="reel-friend-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt=""/> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span>
+                <span className="reel-friend-name"><strong>{conversation.other.display_name || conversation.other.username}</strong><small>@{conversation.other.username}</small></span>
+                <span className="reel-friend-send">{sharingReelTo === conversation.id ? (language === "ar" ? "جارٍ الإرسال..." : "Sending...") : <Send size={18}/>}</span>
+              </button>) : <p>{language === "ar" ? "ما عندك محادثات بعد. ابدأ محادثة مع صديق أولاً." : "No conversations yet. Start a chat with a friend first."}</p>}
+            </div>
+          </section>
+        </div>,
+        document.body
+      )}
 
       {notice && (
         <div className="toast-message" role="status">
