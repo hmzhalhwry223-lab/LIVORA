@@ -3927,6 +3927,7 @@ export default function App() {
 
       {activeCommentPost !== null && selectedCommentPost && (
         <div
+          className="comments-overlay"
           onClick={() => setActiveCommentPost(null)}
           style={{
             position: "fixed",
@@ -3942,6 +3943,7 @@ export default function App() {
           }}
         >
           <section
+            className="comments-dialog"
             role="dialog"
             aria-modal="true"
             aria-label={t[10]}
@@ -3960,7 +3962,7 @@ export default function App() {
               color: "#f2fff7",
             }}
           >
-            <header style={{
+            <header className="comments-dialog-header" style={{
               minHeight: "62px",
               padding: "0 18px",
               display: "flex",
@@ -4005,7 +4007,7 @@ export default function App() {
               </div>
             </div>
 
-            <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "18px" }}>
+            <div className="comments-list-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "18px" }}>
               {(commentsByPost[activeCommentPost] || []).length === 0 ? (
                 <div style={{
                   height: "100%",
@@ -4027,10 +4029,10 @@ export default function App() {
                   </span>
                 </div>
               ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
+                <div className="comments-items">
                   {(commentsByPost[activeCommentPost] || []).map((comment) => (
-                    <div key={comment.id} style={{ display: "flex", alignItems: "flex-start", gap: "11px" }}>
-                      <div className="post-avatar" style={{ flexShrink: 0 }}>L</div>
+                    <div className="comment-item" key={comment.id}>
+                      <div className="post-avatar comment-author-avatar" style={{ flexShrink: 0 }}>{(comment.author || "L").trim().slice(0, 1).toUpperCase()}</div>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
                           <strong style={{ fontSize: "13px" }}>{comment.author}</strong>
@@ -4082,7 +4084,7 @@ export default function App() {
                           padding: "4px",
                           border: 0,
                           background: "transparent",
-                          color: comment.liked ? "#ff6685" : "#81958a",
+                          color: comment.liked ? "#83e6a8" : "#819b8b",
                           cursor: "pointer",
                         }}
                       >
@@ -4096,6 +4098,7 @@ export default function App() {
             </div>
 
             <form
+              className="comments-composer"
               onSubmit={(event) => {
                 event.preventDefault();
                 addComment();
