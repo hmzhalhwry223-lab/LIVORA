@@ -120,9 +120,10 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
       const metadata=new Audio(URL.createObjectURL(musicUploadFile));
       const duration=await new Promise<number>(resolve=>{metadata.onloadedmetadata=()=>resolve(Number.isFinite(metadata.duration)?Math.round(metadata.duration):0);metadata.onerror=()=>resolve(0);});
       URL.revokeObjectURL(metadata.src);
-      const {data,error:insertError}=await supabase.from("livora_music_tracks").insert({user_id:session.user.id,title:musicUploadTitle.trim(),artist:musicUploadArtist.trim(),audio_path:path,audio_url:publicUrl,duration_seconds:duration||null}).select("id,title,artist,audio_url,duration_seconds,user_id").single();
+      const {data:insertedTrack,error:insertError}=await supabase.from("livora_music_tracks").insert({user_id:session.user.id,title:musicUploadTitle.trim(),artist:musicUploadArtist.trim(),audio_path:path,audio_url:publicUrl,duration_seconds:duration||null}).select("id,title,artist,audio_url,duration_seconds,user_id").single();
       if(insertError)throw insertError;
-      setMusicTracks(current=>[insert as typeof musicTracks[number],...current]);
+      if(!insertedTrack)throw new Error("لم يتم حفظ بيانات الأغنية.");
+      setMusicTracks(current=>[insertedTrack as typeof musicTracks[number],...current]);
       setMusicUploadTitle("");setMusicUploadArtist("");setMusicUploadFile(null);setMusicRightsConfirmed(false);
       notify("تمت إضافة الأغنية إلى مكتبة LIVORA.");
     }catch(error){console.error("Music upload failed:",error);notify(error instanceof Error?error.message:"تعذر رفع الأغنية.");}
