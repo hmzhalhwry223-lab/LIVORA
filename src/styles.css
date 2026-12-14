@@ -3195,7 +3195,7 @@ svg {
   .reel-follow{padding:7px 13px;border-color:rgba(255,255,255,.7);font-size:12px;font-weight:800}
   .reel-overlay-caption{left:16px;right:78px;bottom:72px;max-width:calc(100% - 100px)}
   .reel-overlay-caption p{max-height:66px;font-size:13px;line-height:1.55;-webkit-line-clamp:3}
-  .reel-overlay-actions{left:13px;right:auto;bottom:142px;gap:18px}
+  .reel-overlay-actions{left:13px;right:auto;bottom:116px;gap:18px}
   .reel-overlay-actions button{min-width:48px;gap:5px;color:#fff;text-shadow:0 1px 6px #000}
   .reel-overlay-actions button svg{filter:drop-shadow(0 1px 5px #000)}
   .reel-overlay-actions button span{font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 5px #000}
