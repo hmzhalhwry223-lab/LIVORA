@@ -179,33 +179,6 @@ const translations: Record<Language, string[]> = {
   ],
 };
 
-const initialPosts: Post[] = [
-  {
-    id: "demo-1",
-    name: "LIVORA Community",
-    handle: "@livora",
-    avatar: "L",
-    time: "الآن",
-    text: "أهلاً بكم في مجتمع LIVORA 💚 مساحة جديدة للتواصل والإبداع ومشاركة الأفكار مع العالم.",
-    likes: 241,
-    comments: 38,
-    liked: false,
-    saved: false,
-  },
-  {
-    id: "demo-2",
-    name: "LIVORA Team",
-    handle: "@livora_team",
-    avatar: "L",
-    time: "منذ قليل",
-    text: "رحلتنا تبدأ هنا. نبني مجتمعاً يجمع الأشخاص والأفكار والثقافات في مكان واحد. 🌍",
-    likes: 191,
-    comments: 24,
-    liked: false,
-    saved: false,
-  },
-];
-
 export default function App() {
   const [language, setLanguage] = useState<Language>(() => {
     try {
@@ -218,7 +191,7 @@ export default function App() {
   }, [language]);
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [activePage, setActivePage] = useState("home");
-  const [posts, setPosts] = useState<Post[]>(initialPosts);
+  const [posts, setPosts] = useState<Post[]>([]);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [postImage, setPostImage] = useState<File | null>(null);
@@ -877,10 +850,7 @@ export default function App() {
         };
       });
 
-      setPosts((current) => [
-        ...savedPosts,
-        ...current.filter((post) => typeof post.id === "number"),
-      ]);
+      setPosts(savedPosts);
     }
 
     void loadCommunityPosts();
