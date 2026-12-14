@@ -1258,7 +1258,8 @@ svg {
 
 @media (max-width: 700px) {
   .app {
-    padding-bottom: calc(78px + env(safe-area-inset-bottom));
+    /* Reserve the same lower browser-safe area as the reference layout */
+    padding-bottom: calc(150px + env(safe-area-inset-bottom));
   }
 
   .topbar {
@@ -1542,11 +1543,12 @@ svg {
   .mobile-nav {
     position: fixed;
     inset-inline: 0;
-    bottom: 0;
-    z-index: 80;
+    /* Lift navigation above the bottom browser/system area */
+    bottom: max(72px, env(safe-area-inset-bottom));
+    z-index: 100;
     width: 100%;
     min-height: 65px;
-    padding: 7px 3px calc(7px + env(safe-area-inset-bottom));
+    padding: 7px 3px;
     display: flex;
     align-items: center;
     justify-content: space-around;
