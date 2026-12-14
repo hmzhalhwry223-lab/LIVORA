@@ -306,12 +306,8 @@ export default function App() {
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
   const [showActivity, setShowActivity] = useState(true);
   const [privacySaving, setPrivacySaving] = useState(false);
-  const [followSearch, setFollowSearch] = useState("");
-  const [followResults, setFollowResults] = useState<ChatProfile[]>([]);
-  const [followingIds, setFollowingIds] = useState<string[]>([]);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
-  const [followBusyId, setFollowBusyId] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<"posts" | "media" | "likes" | "saved" | "reposts" | "about">("posts");
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileDisplayName, setProfileDisplayName] = useState("");
@@ -400,29 +396,11 @@ export default function App() {
       if (followers.error) console.error("LIVORA followers load failed:", followers.error);
       if (following.error) console.error("LIVORA following load failed:", following.error);
       setFollowerCount(followers.count || 0);
-      setFollowingIds((following.data || []).map((row: any) => row.following_id));
       setFollowingCount(following.data?.length || 0);
     };
     void loadFollowData();
     return () => { active = false; };
   }, [piUser?.id]);
-
-  useEffect(() => {
-    let active = true;
-    const query = followSearch.trim().replace(/^@/, "");
-    if (!query || !piUser) { setFollowResults([]); return; }
-    const timer = window.setTimeout(async () => {
-      const { data, error } = await supabase.from("profiles")
-        .select("id, username, display_name, avatar_url")
-        .ilike("username", `%${query}%`)
-        .neq("id", piUser.id)
-        .limit(12);
-      if (!active) return;
-      if (error) { console.error("LIVORA follow search failed:", error); return; }
-      setFollowResults((data || []) as ChatProfile[]);
-    }, 250);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [followSearch, piUser?.id]);
 
   useEffect(() => {
     if (!piUser) { setProfileRepostedIds([]); return; }
@@ -504,23 +482,6 @@ export default function App() {
     }
     if (kind === "avatar") setProfileAvatarUrl(url); else setProfileCoverUrl(url);
     showMessage(language === "ar" ? "تم تحديث الصورة." : "Image updated.");
-  }
-
-  async function toggleFollow(target: ChatProfile) {
-    if (!piUser || followBusyId) return;
-    setFollowBusyId(target.id);
-    const alreadyFollowing = followingIds.includes(target.id);
-    const result = alreadyFollowing
-      ? await supabase.from("user_follows").delete().eq("follower_id", piUser.id).eq("following_id", target.id)
-      : await supabase.from("user_follows").insert({ follower_id: piUser.id, following_id: target.id });
-    if (result.error) {
-      console.error("LIVORA follow action failed:", result.error);
-      showMessage(language === "ar" ? "تعذر تحديث المتابعة." : "Could not update follow.");
-    } else {
-      setFollowingIds((current) => alreadyFollowing ? current.filter((id) => id !== target.id) : [...current, target.id]);
-      setFollowingCount((count) => Math.max(0, count + (alreadyFollowing ? -1 : 1)));
-    }
-    setFollowBusyId(null);
   }
 
   useEffect(() => {
