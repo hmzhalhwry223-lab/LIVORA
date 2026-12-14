@@ -4033,8 +4033,8 @@ export default function App() {
                   {(commentsByPost[activeCommentPost] || []).map((comment) => (
                     <div className="comment-item" key={comment.id}>
                       <div className="post-avatar comment-author-avatar" style={{ flexShrink: 0 }}>{(comment.author || "L").trim().slice(0, 1).toUpperCase()}</div>
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <div style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
+                      <div className="comment-content" style={{ minWidth: 0, flex: 1 }}>
+                        <div className="comment-meta" style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
                           <strong style={{ fontSize: "13px" }}>{comment.author}</strong>
                           <small style={{ color: "#80968a" }}>{comment.time}</small>
                         </div>
@@ -4050,6 +4050,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => void deleteOwnComment(activeCommentPost, comment)}
+                          className="comment-delete-action"
                           aria-label={language === "ar" ? "حذف التعليق" : "Delete comment"}
                           title={language === "ar" ? "حذف التعليق" : "Delete comment"}
                           style={{
@@ -4071,6 +4072,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => toggleCommentLike(activeCommentPost, comment.id)}
+                        className="comment-like-action"
                         aria-label={comment.liked ? "Unlike comment" : "Like comment"}
                         aria-pressed={comment.liked}
                         style={{
