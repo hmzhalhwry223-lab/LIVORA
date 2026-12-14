@@ -204,6 +204,7 @@ export default function App() {
   const [showVideoEditor, setShowVideoEditor] = useState(false);
   const [reelSoundOn, setReelSoundOn] = useState(false);
   const [showReelSearch, setShowReelSearch] = useState(false);
+  const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [pausedReelIds, setPausedReelIds] = useState<Set<string | number>>(new Set());
   const [doubleTapHeartIds, setDoubleTapHeartIds] = useState<Set<string | number>>(new Set());
@@ -3240,14 +3241,16 @@ export default function App() {
               )}
 
               {activePage === "reels" ? (
-                <section className="reels-page">
-                  <div className="reels-topline">
-                    {showReelSearch ? <input className="reel-search-input" autoFocus value={reelSearchQuery} onChange={(event) => setReelSearchQuery(event.target.value)} placeholder={language === "ar" ? "ابحث عن ريلز أو وسم..." : "Search reels or hashtags..."} aria-label={language === "ar" ? "البحث في الريلز" : "Search reels"}/> : <strong>{language === "ar" ? "ريلز" : "Reels"}</strong>}
-                    <div className="reels-topline-actions">
-                      <button type="button" onClick={() => { setShowReelSearch((value) => !value); if (showReelSearch) setReelSearchQuery(""); }} aria-label={showReelSearch ? (language === "ar" ? "إغلاق البحث" : "Close search") : (language === "ar" ? "بحث في الريلز" : "Search reels")}><Search size={20}/></button>
-                      <button type="button" onClick={() => setShowVideoEditor(true)} aria-label={language === "ar" ? "إنشاء ريلز" : "Create a reel"}><Plus size={23}/></button>
-                    </div>
-                  </div>
+                showReelDiscovery ? (
+                  <section className="reel-discovery-page">
+                    <div className="reel-discovery-header"><button type="button" className="reel-discovery-back" onClick={() => setShowReelDiscovery(false)}><ArrowLeft size={21}/></button><h2>{language === "ar" ? "اكتشف الريلز" : "Discover Reels"}</h2></div>
+                    <label className="reel-discovery-search"><Search size={20}/><input autoFocus value={reelSearchQuery} onChange={(event) => setReelSearchQuery(event.target.value)} placeholder={language === "ar" ? "ابحث عن محتوى أو هاشتاغ..." : "Search content or hashtags..."}/>{reelSearchQuery && <button type="button" onClick={() => setReelSearchQuery("")}><X size={18}/></button>}</label>
+                    {!reelSearchQuery.trim() && <section className="reel-trending-tags"><h3>{language === "ar" ? "هاشتاغات من المجتمع" : "Community hashtags"}</h3><div>{Array.from(new Set(posts.flatMap((post) => post.text.match(/#[\p{L}\p{N}_]+/gu) || []))).slice(0,12).map((tag) => <button type="button" key={tag} onClick={() => setReelSearchQuery(tag)}>{tag}</button>)}</div></section>}
+                    <div className="reel-discovery-results"><h3>{reelSearchQuery.trim() ? (language === "ar" ? "نتائج البحث" : "Search results") : (language === "ar" ? "ريلز قد تعجبك" : "Reels you may like")}</h3>
+                    {filteredReelPosts.length ? <div className="reel-discovery-grid">{filteredReelPosts.map((post) => <button type="button" className="reel-discovery-tile" key={post.id} onClick={() => setShowReelDiscovery(false)}><video src={post.mediaUrl || undefined} muted playsInline preload="metadata"/><span>{post.text || post.name}</span></button>)}</div> : <div className="reels-empty"><Search size={30}/><h3>{language === "ar" ? "ما لقينا نتائج" : "No results found"}</h3><p>{language === "ar" ? "جرّب كلمة أو هاشتاغ ثاني." : "Try another keyword or hashtag."}</p></div>}</div>
+                  </section>
+                ) : (
+                  <section className="reels-page"><div className="reels-topline"><strong>{language === "ar" ? "ريلز" : "Reels"}</strong><div className="reels-topline-actions"><button type="button" onClick={() => setShowReelDiscovery(true)}><Search size={20}/></button><button type="button" onClick={() => setShowVideoEditor(true)}><Plus size={23}/></button></div></div>
                   <div className="reels-list">
                     {filteredReelPosts.map((post) => (
                       <article className="reel-card" key={post.id}>
@@ -3277,7 +3280,8 @@ export default function App() {
                       <div className="reels-empty"><Film size={34}/><h3>{reelSearchQuery.trim() ? (language === "ar" ? "ما لقينا ريلز بهذا الوسم" : "No matching reels found") : (language === "ar" ? "لا توجد مقاطع ريلز بعد" : "No reels yet")}</h3><p>{reelSearchQuery.trim() ? (language === "ar" ? `ما في فيديوهات تطابق ${reelSearchQuery.startsWith("#") ? reelSearchQuery : `#${reelSearchQuery}`} حالياً. جرّب وسماً آخر.` : `No videos match “${reelSearchQuery}”. Try another hashtag or keyword.`) : (language === "ar" ? "كن أول من يشارك فيديو قصيراً في LIVORA." : "Be the first to share a short video on LIVORA.")}</p>{!reelSearchQuery.trim() && <button className="primary-button" type="button" onClick={() => setShowVideoEditor(true)}><Plus size={18}/>{language === "ar" ? "أنشئ أول ريلز" : "Create the first reel"}</button>}</div>
                     )}
                   </div>
-                </section>
+                  </section>
+                )
               ) : activePage === "home" ? (
                 <>
                   <section className="feed-heading">
