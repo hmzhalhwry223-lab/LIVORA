@@ -2076,11 +2076,9 @@ export default function App() {
       shareReelPost.text.trim(),
       reelUrl,
     ].filter(Boolean).join("\n");
-    const { data, error } = await supabase
+    const { error } = await supabase
       .from("messages")
-      .insert({ conversation_id: conversation.id, sender_id: piUser.id, content: messageContent })
-      .select("id")
-      .single();
+      .insert({ conversation_id: conversation.id, sender_id: piUser.id, content: messageContent });
     if (error) {
       console.error("LIVORA reel share failed:", error);
       showMessage(language === "ar" ? "تعذرت مشاركة المقطع. حاول مرة ثانية." : "Could not share this video. Try again.");
