@@ -3045,8 +3045,3 @@ svg {
 /* Circular crop editor: fill the circle, then allow drag/pinch framing */
 .profile-image-preview-photo-wrap{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .profile-image-preview-photo-wrap:active{cursor:grabbing}
-.profile-photo-zoom-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:22px;padding:8px 12px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(14,23,20,.78);backdrop-filter:blur(10px)}
-.profile-photo-zoom-controls button{width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(255,255,255,.06);color:#f5fff8;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer}
-.profile-photo-zoom-controls input[type=range]{width:min(34vw,170px);accent-color:#62e5a0;cursor:pointer}
-.profile-photo-gesture-hint{margin:9px 0 0;color:rgba(235,248,240,.68);font-size:11px;text-align:center}
-@media(max-width:480px){.profile-photo-zoom-controls{margin-top:16px;gap:8px}.profile-photo-zoom-controls input[type=range]{width:34vw}.profile-photo-gesture-hint{font-size:10px}}
