@@ -4752,7 +4752,6 @@ export default function App() {
                           overflowWrap: "anywhere",
                           fontSize: "14px",
                         }}>{comment.text}</p>
-                        {piUser && comment.userId && comment.userId !== piUser.id && <button type="button" className="comment-reply-trigger" style={{ marginInlineStart: 10 }} onClick={() => { setReportTarget({ id: comment.userId!, username: comment.authorUsername || comment.author, display_name: comment.author, avatar_url: comment.avatarUrl || null, postId: activeCommentPost, commentId: comment.id, contentLabel: language === "ar" ? `تعليق من @${comment.authorUsername || comment.author}` : `Comment by @${comment.authorUsername || comment.author}` }); setReportReason("harassment"); setReportDetails(""); }}><Flag size={13}/>{language === "ar" ? "إبلاغ" : "Report"}</button>}
                         <button
                           type="button"
                           className="comment-reply-trigger"
@@ -4817,7 +4816,7 @@ export default function App() {
                       </div>
                       <div className="comment-side-actions">
                         <div className="comment-options-wrap">
-                          {(piUser && (comment.userId === piUser.id || isActivePostOwner)) && (
+                          {piUser && (
                             <button
                               type="button"
                               className="comment-options-trigger"
@@ -4830,18 +4829,19 @@ export default function App() {
                               <MoreHorizontal size={19} />
                             </button>
                           )}
-                          {openCommentMenuId === comment.id && piUser && (comment.userId === piUser.id || isActivePostOwner) && (
+                          {openCommentMenuId === comment.id && piUser && (
                             <div className="comment-options-menu" role="menu">
+                              {comment.userId && comment.userId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setOpenCommentMenuId(null); setReportTarget({ id: comment.userId!, username: comment.authorUsername || comment.author, display_name: comment.author, avatar_url: comment.avatarUrl || null, postId: activeCommentPost, commentId: comment.id, contentLabel: language === "ar" ? `تعليق من @${comment.authorUsername || comment.author}` : `Comment by @${comment.authorUsername || comment.author}` }); setReportReason("harassment"); setReportDetails(""); }}><Flag size={16}/><span>{language === "ar" ? "الإبلاغ عن التعليق" : "Report comment"}</span></button>}
                               {isActivePostOwner && (
                                 <button type="button" role="menuitem" className="comment-menu-pin" onClick={() => { setOpenCommentMenuId(null); void toggleCommentPin(activeCommentPost, comment); }}>
                                   <Pin size={16} />
                                   <span>{comment.isPinned ? (language === "ar" ? "إلغاء التثبيت" : "Unpin comment") : (language === "ar" ? "تثبيت التعليق" : "Pin comment")}</span>
                                 </button>
                               )}
-                              <button type="button" role="menuitem" className="comment-menu-delete" onClick={() => { setOpenCommentMenuId(null); void deleteOwnComment(activeCommentPost, comment); }}>
+                              {(comment.userId === piUser.id || isActivePostOwner) && <button type="button" role="menuitem" className="comment-menu-delete" onClick={() => { setOpenCommentMenuId(null); void deleteOwnComment(activeCommentPost, comment); }}>
                                 <Trash2 size={16} />
                                 <span>{language === "ar" ? "حذف التعليق" : "Delete comment"}</span>
-                              </button>
+                              </button>}
                             </div>
                           )}
                         </div>
