@@ -211,6 +211,20 @@ export default function App() {
   const [reelPreviewUrl, setReelPreviewUrl] = useState<string | null>(null);
   const [reelPublishing, setReelPublishing] = useState(false);
   const [reelUploadProgress, setReelUploadProgress] = useState(0);
+  // Pause feed/reel videos when they scroll out of view so audio never continues off-screen.
+  useEffect(() => {
+    const videos = Array.from(document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video"));
+    if (!videos.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.25) {
+          (entry.target as HTMLVideoElement).pause();
+        }
+      });
+    }, { threshold: [0, 0.25, 0.5] });
+    videos.forEach((video) => observer.observe(video));
+    return () => observer.disconnect();
+  }, [posts, activePage]);
   useEffect(() => {
     if (!reelFile) { setReelPreviewUrl(null); return; }
     const url = URL.createObjectURL(reelFile);
