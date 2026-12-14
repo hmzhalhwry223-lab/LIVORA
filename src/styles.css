@@ -3947,3 +3947,17 @@ svg {
 .chat-page-conversation .chat-reply-preview{order:0}
 .chat-page-conversation .chat-reply-preview+input{order:1}
 .chat-page-conversation .chat-reply-preview+input+button{order:2}
+
+
+/* Native-style swipe-left gesture for replying to chat messages */
+.chat-page-conversation .chat-bubble-row{
+  touch-action:pan-y;
+  -webkit-user-select:none;
+  user-select:none;
+}
+.chat-page-conversation .chat-bubble{
+  transition:transform .16s ease;
+}
+.chat-page-conversation .chat-bubble-row:active .chat-bubble{
+  transition-duration:.08s;
+}
