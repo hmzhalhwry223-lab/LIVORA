@@ -3273,8 +3273,8 @@ export default function App() {
                         </div>
                       </article>
                     ))}
-                    {filteredPosts.every((post) => !post.mediaUrl || !/\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")) && (
-                      <div className="reels-empty"><Film size={34}/><h3>{language === "ar" ? "لا توجد مقاطع ريلز بعد" : "No reels yet"}</h3><p>{language === "ar" ? "كن أول من يشارك فيديو قصيراً في LIVORA." : "Be the first to share a short video on LIVORA."}</p><button className="primary-button" type="button" onClick={() => setShowVideoEditor(true)}><Plus size={18}/>{language === "ar" ? "أنشئ أول ريلز" : "Create the first reel"}</button></div>
+                    {filteredReelPosts.length === 0 && (
+                      <div className="reels-empty"><Film size={34}/><h3>{reelSearchQuery.trim() ? (language === "ar" ? "ما لقينا ريلز بهذا الوسم" : "No matching reels found") : (language === "ar" ? "لا توجد مقاطع ريلز بعد" : "No reels yet")}</h3><p>{reelSearchQuery.trim() ? (language === "ar" ? `ما في فيديوهات تطابق ${reelSearchQuery.startsWith("#") ? reelSearchQuery : `#${reelSearchQuery}`} حالياً. جرّب وسماً آخر.` : `No videos match “${reelSearchQuery}”. Try another hashtag or keyword.`) : (language === "ar" ? "كن أول من يشارك فيديو قصيراً في LIVORA." : "Be the first to share a short video on LIVORA.")}</p>{!reelSearchQuery.trim() && <button className="primary-button" type="button" onClick={() => setShowVideoEditor(true)}><Plus size={18}/>{language === "ar" ? "أنشئ أول ريلز" : "Create the first reel"}</button>}</div>
                     )}
                   </div>
                 </section>
