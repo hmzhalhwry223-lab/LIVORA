@@ -43,6 +43,7 @@ type Post = {
   name: string;
   handle: string;
   avatar: string;
+  avatarUrl?: string | null;
   time: string;
   text: string;
   likes: number;
@@ -961,6 +962,7 @@ export default function App() {
           name: profile?.display_name || username,
           handle: `@${username}`,
           avatar: username.slice(0, 1).toUpperCase(),
+          avatarUrl: profile?.avatar_url || null,
           time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
           text: row.content,
           mediaUrl: row.media_url || null,
@@ -1342,6 +1344,7 @@ export default function App() {
         name: username,
         handle: `@${username}`,
         avatar: username.slice(0, 1).toUpperCase(),
+        avatarUrl: profileAvatarUrl,
         time: language === "ar" ? "الآن" : "Now",
         text: data.content,
         mediaUrl: data.media_url || mediaUrl,
@@ -3205,7 +3208,7 @@ export default function App() {
                         <div className="reel-media-stage">
                           <video className="reel-video" src={post.mediaUrl || undefined} autoPlay muted={!reelSoundOn} playsInline loop preload="auto" onPlay={(event) => { const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} />
                           <div className="reel-overlay-shade"/>
-                          <div className="reel-overlay-author"><span className="reel-avatar">{post.avatar}</span><div><strong>{post.name}</strong><small>{post.handle} · {post.time}</small></div>{post.ownerId && post.ownerId !== piUser?.id && <button className="reel-follow" type="button" onClick={() => void toggleFollowProfile({id:post.ownerId!,username:post.handle,display_name:post.name,avatar_url:null})}>{followingIds.includes(post.ownerId) ? (language === "ar" ? "تتابعه" : "Following") : (language === "ar" ? "متابعة +" : "Follow +")}</button>}</div>
+                          <div className="reel-overlay-author"><span className="reel-avatar">{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} /> : post.avatar}</span><div><strong>{post.name}</strong><small>{post.handle} · {post.time}</small></div>{post.ownerId && post.ownerId !== piUser?.id && <button className="reel-follow" type="button" onClick={() => void toggleFollowProfile({id:post.ownerId!,username:post.handle,display_name:post.name,avatar_url:null})}>{followingIds.includes(post.ownerId) ? (language === "ar" ? "تتابعه" : "Following") : (language === "ar" ? "متابعة +" : "Follow +")}</button>}</div>
                           <div className="reel-overlay-caption">{post.text.trim() && <p>{post.text}</p>}</div>
                           <div className="reel-overlay-actions">
                             <button className={post.liked ? "liked" : ""} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><Heart size={25} fill={post.liked ? "currentColor" : "none"}/><span>{post.likes.toLocaleString()}</span></button>
