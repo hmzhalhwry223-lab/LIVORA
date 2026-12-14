@@ -225,11 +225,6 @@ export default function App() {
     videos.forEach((video) => observer.observe(video));
     return () => observer.disconnect();
   }, [posts, activePage]);
-  // Opening a story takes audio focus: stop every background feed/reel video immediately.
-  useEffect(() => {
-    if (!activeStory) return;
-    document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause());
-  }, [activeStory?.id]);
   useEffect(() => {
     if (!reelFile) { setReelPreviewUrl(null); return; }
     const url = URL.createObjectURL(reelFile);
@@ -285,6 +280,11 @@ export default function App() {
   const [storyUploading, setStoryUploading] = useState(false);
   const [storyUploadProgress, setStoryUploadProgress] = useState(0);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
+  // Opening a story takes audio focus: stop every background feed/reel video immediately.
+  useEffect(() => {
+    if (!activeStory) return;
+    document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause());
+  }, [activeStory?.id]);
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
   const [storyPaused, setStoryPaused] = useState(false);
   const [storyDeleting, setStoryDeleting] = useState(false);
