@@ -1,6 +1,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
@@ -319,6 +320,10 @@ export default function App() {
   const [viewedFollowerCount, setViewedFollowerCount] = useState(0);
   const [viewedFollowingCount, setViewedFollowingCount] = useState(0);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+  const [profilePhotoScale, setProfilePhotoScale] = useState(1);
+  const [profilePhotoOffset, setProfilePhotoOffset] = useState({ x: 0, y: 0 });
+  const profilePhotoPointers = useRef(new Map<number, { x: number; y: number }>());
+  const profilePhotoGesture = useRef<{ mode: "pan" | "pinch"; startX: number; startY: number; startDistance: number; startMidX: number; startMidY: number; startOffsetX: number; startOffsetY: number; startScale: number } | null>(null);
   const [profileQrOpen, setProfileQrOpen] = useState(false);
   const profileImagePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
@@ -461,6 +466,46 @@ export default function App() {
 
   function cancelProfileImagePress() {
     if (profileImagePressTimer.current) { clearTimeout(profileImagePressTimer.current); profileImagePressTimer.current = null; }
+  }
+
+  function resetProfilePhotoView() {
+    setProfilePhotoScale(1); setProfilePhotoOffset({ x: 0, y: 0 });
+    profilePhotoPointers.current.clear(); profilePhotoGesture.current = null;
+  }
+
+  function onProfilePhotoPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
+    const points = profilePhotoPointers.current; points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const values = Array.from(points.values());
+    if (values.length >= 2) {
+      const [a, b] = values; const dx = b.x - a.x; const dy = b.y - a.y;
+      profilePhotoGesture.current = { mode: "pinch", startX: 0, startY: 0, startScale: profilePhotoScale, startDistance: Math.max(1, Math.hypot(dx, dy)), startMidX: (a.x + b.x) / 2, startMidY: (a.y + b.y) / 2, startOffsetX: profilePhotoOffset.x, startOffsetY: profilePhotoOffset.y };
+    } else {
+      profilePhotoGesture.current = { mode: "pan", startX: event.clientX, startY: event.clientY, startScale: profilePhotoScale, startDistance: 0, startMidX: 0, startMidY: 0, startOffsetX: profilePhotoOffset.x, startOffsetY: profilePhotoOffset.y };
+    }
+  }
+
+  function onProfilePhotoPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const points = profilePhotoPointers.current; if (!points.has(event.pointerId)) return;
+    points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const gesture = profilePhotoGesture.current; if (!gesture) return;
+    const values = Array.from(points.values());
+    if (gesture.mode === "pinch" && values.length >= 2) {
+      const [a, b] = values; const dx = b.x - a.x; const dy = b.y - a.y;
+      const midX = (a.x + b.x) / 2; const midY = (a.y + b.y) / 2;
+      setProfilePhotoScale(Math.min(4, Math.max(1, gesture.startScale * Math.hypot(dx, dy) / gesture.startDistance)));
+      setProfilePhotoOffset({ x: gesture.startOffsetX + midX - gesture.startMidX, y: gesture.startOffsetY + midY - gesture.startMidY });
+    } else if (gesture.mode === "pan" && values.length === 1) {
+      setProfilePhotoOffset({ x: gesture.startOffsetX + event.clientX - gesture.startX, y: gesture.startOffsetY + event.clientY - gesture.startY });
+    }
+  }
+
+  function onProfilePhotoPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    const points = profilePhotoPointers.current; points.delete(event.pointerId);
+    const remaining = Array.from(points.values());
+    if (remaining.length === 1) {
+      const p = remaining[0]; profilePhotoGesture.current = { mode: "pan", startX: p.x, startY: p.y, startScale: profilePhotoScale, startDistance: 0, startMidX: 0, startMidY: 0, startOffsetX: profilePhotoOffset.x, startOffsetY: profilePhotoOffset.y };
+    } else profilePhotoGesture.current = null;
   }
 
   async function openMemberProfile(target: ChatProfile) {
@@ -3176,7 +3221,8 @@ export default function App() {
                       {profileImagePreview && createPortal(<div className="profile-image-preview-overlay" role="dialog" aria-modal="true" aria-label={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} onClick={() => setProfileImagePreview(null)}>
                         <div className="profile-image-preview-content" onClick={(event) => event.stopPropagation()}>
                           <button type="button" className="profile-image-preview-close" onClick={() => setProfileImagePreview(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button>
-                          <div className="profile-image-preview-photo-wrap"><img className="profile-image-preview-backdrop" src={profileImagePreview} alt="" aria-hidden="true" /><img className="profile-image-preview-foreground" src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} /></div>
+                          <div className="profile-image-preview-photo-wrap" onPointerDown={onProfilePhotoPointerDown} onPointerMove={onProfilePhotoPointerMove} onPointerUp={onProfilePhotoPointerUp} onPointerCancel={onProfilePhotoPointerUp} onLostPointerCapture={onProfilePhotoPointerUp}><img className="profile-image-preview-foreground" src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} draggable={false} style={{ transform: `translate3d(${profilePhotoOffset.x}px, ${profilePhotoOffset.y}px, 0) scale(${profilePhotoScale})` }} /></div>
+                          <div className="profile-photo-zoom-controls"><button type="button" onClick={() => setProfilePhotoScale((value) => Math.max(1, Number((value - 0.25).toFixed(2))))} aria-label={language === "ar" ? "تصغير" : "Zoom out"}>−</button><input type="range" min="1" max="4" step="0.05" value={profilePhotoScale} onChange={(event) => setProfilePhotoScale(Number(event.target.value))} aria-label={language === "ar" ? "تقريب الصورة" : "Zoom photo"} /><button type="button" onClick={() => setProfilePhotoScale((value) => Math.min(4, Number((value + 0.25).toFixed(2))))} aria-label={language === "ar" ? "تكبير" : "Zoom in"}>+</button><button type="button" onClick={resetProfilePhotoView} aria-label={language === "ar" ? "إعادة ضبط الصورة" : "Reset photo"}>↺</button></div><p className="profile-photo-gesture-hint">{language === "ar" ? "اسحب لتحريك الصورة • استخدم إصبعين للتقريب" : "Drag to move • Pinch to zoom"}</p>
                           {!viewedProfile && <button type="button" className="profile-image-preview-edit" onClick={() => { setProfileImagePreview(null); setShowProfileEditor(true); }} aria-label={language === "ar" ? "تعديل صورة الملف الشخصي" : "Edit profile picture"}><Pencil size={21}/></button>}
                           <div className="profile-image-preview-actions">
                             <button type="button" onClick={() => { setProfileImagePreview(null); setShowStoryCreate(true); }}><span><Sparkles size={23}/></span><strong>{language === "ar" ? "إضافة قصة" : "Add to story"}</strong></button>
