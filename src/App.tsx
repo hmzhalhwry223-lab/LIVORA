@@ -3352,6 +3352,7 @@ export default function App() {
                             <button className={post.reposted ? "reposted" : ""} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><Repeat2 size={25}/><span>{language === "ar" ? "إعادة" : "Repost"}</span></button>
                             <button type="button" aria-label={language === "ar" ? "مشاركة" : "Share"} onClick={() => void sharePost(post.text)}><Send size={24}/><span>{language === "ar" ? "مشاركة" : "Share"}</span></button>
                             <button className={post.saved ? "saved" : ""} type="button" aria-label={language === "ar" ? "حفظ" : "Save"} onClick={() => void togglePost(post.id, "saved")}><Bookmark size={25} fill={post.saved ? "currentColor" : "none"}/><span>{language === "ar" ? "حفظ" : "Save"}</span></button>
+                            {piUser && post.ownerId === piUser.id && <button className="reel-delete-button" type="button" aria-label={language === "ar" ? "حذف الفيديو" : "Delete video"} title={language === "ar" ? "حذف الفيديو" : "Delete video"} onClick={() => void deleteOwnPost(post)}><Trash2 size={24}/><span>{language === "ar" ? "حذف" : "Delete"}</span></button>}
                           </div>
                         </div>
                       </article>
