@@ -205,6 +205,7 @@ export default function App() {
   const [reelSoundOn, setReelSoundOn] = useState(false);
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
+  const [openReelMenuId, setOpenReelMenuId] = useState<string | number | null>(null);
   const [reelSearchSettled, setReelSearchSettled] = useState("");
   useEffect(() => {
     const query = reelSearchQuery.trim();
@@ -3350,9 +3351,14 @@ export default function App() {
                             <button className={post.liked ? "liked" : ""} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><Heart size={25} fill={post.liked ? "currentColor" : "none"}/><span>{post.likes.toLocaleString()}</span></button>
                             <button type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><MessageCircle size={25}/><span>{post.comments.toLocaleString()}</span></button>
                             <button className={post.reposted ? "reposted" : ""} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><Repeat2 size={25}/><span>{language === "ar" ? "إعادة" : "Repost"}</span></button>
-                            <button type="button" aria-label={language === "ar" ? "مشاركة" : "Share"} onClick={() => void sharePost(post.text)}><Send size={24}/><span>{language === "ar" ? "مشاركة" : "Share"}</span></button>
-                            <button className={post.saved ? "saved" : ""} type="button" aria-label={language === "ar" ? "حفظ" : "Save"} onClick={() => void togglePost(post.id, "saved")}><Bookmark size={25} fill={post.saved ? "currentColor" : "none"}/><span>{language === "ar" ? "حفظ" : "Save"}</span></button>
-                            {piUser && post.ownerId === piUser.id && <button className="reel-delete-button" type="button" aria-label={language === "ar" ? "حذف الفيديو" : "Delete video"} title={language === "ar" ? "حذف الفيديو" : "Delete video"} onClick={() => void deleteOwnPost(post)}><Trash2 size={24}/><span>{language === "ar" ? "حذف" : "Delete"}</span></button>}
+                            <div className="reel-more-wrap">
+                              <button type="button" className="reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMenuId === post.id} onClick={() => setOpenReelMenuId((current) => current === post.id ? null : post.id)}><MoreHorizontal size={25}/><span>{language === "ar" ? "المزيد" : "More"}</span></button>
+                              {openReelMenuId === post.id && <div className="reel-more-menu" role="menu">
+                                <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); void sharePost(post.text); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
+                                <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { setOpenReelMenuId(null); void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
+                                {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { setOpenReelMenuId(null); void deleteOwnPost(post); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
+                              </div>}
+                            </div>
                           </div>
                         </div>
                       </article>
