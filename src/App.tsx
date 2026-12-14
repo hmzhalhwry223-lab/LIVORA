@@ -3287,7 +3287,7 @@ export default function App() {
         </div>
       )}
       {activeStory && (
-        <div className="story-viewer-backdrop" onClick={() => setActiveStory(null)}>
+        <div className="story-viewer-backdrop" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }}>
           <section
             className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
             dir={rtl ? "rtl" : "ltr"}
