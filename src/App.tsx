@@ -1641,7 +1641,7 @@ export default function App() {
 
     const { data: rows, error } = await supabase
       .from("comments")
-      .select("id, post_id, user_id, content, created_at, pinned_at")
+      .select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id")
       .eq("post_id", postId)
       .order("created_at", { ascending: true });
 
@@ -1671,10 +1671,11 @@ export default function App() {
       console.error("LIVORA comment likes load failed:", commentLikesError);
       showMessage(language === "ar" ? "تعذر تحميل إعجابات التعليقات." : "Could not load comment likes.");
     }
-    const loadedComments: PostComment[] = (rows || []).map((row: any) => {
+    const mappedComments = new Map<string, PostComment>();
+    (rows || []).forEach((row: any) => {
       const profile: any = profileMap.get(row.user_id);
       const likesForComment = (commentLikes || []).filter((like: any) => like.comment_id === row.id);
-      return {
+      mappedComments.set(String(row.id), {
         id: row.id,
         text: row.content,
         author: profile?.display_name || profile?.username || "Pi Pioneer",
@@ -1685,9 +1686,21 @@ export default function App() {
         likes: likesForComment.length,
         liked: !!piUser && likesForComment.some((like: any) => like.user_id === piUser.id),
         isPinned: !!row.pinned_at,
-      };
+        parentCommentId: row.parent_comment_id || null,
+        replies: [],
+      });
     });
-
+    const loadedComments: PostComment[] = [];
+    (rows || []).forEach((row: any) => {
+      const mapped = mappedComments.get(String(row.id));
+      if (!mapped) return;
+      if (row.parent_comment_id) {
+        const parent = mappedComments.get(String(row.parent_comment_id));
+        if (parent) parent.replies = [...(parent.replies || []), mapped];
+      } else {
+        loadedComments.push(mapped);
+      }
+    });
     loadedComments.sort((a, b) => Number(!!b.isPinned) - Number(!!a.isPinned));
     setCommentsByPost((current) => ({ ...current, [postId]: loadedComments }));
   }
@@ -1738,6 +1751,49 @@ export default function App() {
 
     setCommentDrafts((current) => ({ ...current, [activeCommentPost]: "" }));
     showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
+  }
+
+  async function addCommentReply(postId: string | number, parentComment: PostComment) {
+    const parentId = String(parentComment.id);
+    const content = (replyDrafts[parentId] || "").trim();
+    if (!content) return;
+    if (!piUser || typeof postId !== "string" || typeof parentComment.id !== "string") {
+      showMessage(language === "ar" ? "سجّل الدخول للرد على التعليقات." : "Sign in to reply to comments.");
+      return;
+    }
+    const { data: replyRow, error } = await supabase
+      .from("comments")
+      .insert({ post_id: postId, user_id: piUser.id, content, parent_comment_id: parentComment.id })
+      .select("id, post_id, user_id, content, created_at, parent_comment_id")
+      .single();
+    if (error || !replyRow) {
+      console.error("LIVORA comment reply failed:", error);
+      showMessage(language === "ar" ? "تعذر إرسال الرد. حاول مرة أخرى." : "Could not send reply. Please try again.");
+      return;
+    }
+    const reply: PostComment = {
+      id: replyRow.id,
+      userId: replyRow.user_id,
+      text: replyRow.content,
+      author: piUser.username,
+      authorUsername: piUser.username,
+      avatarUrl: profileAvatarUrl,
+      time: language === "ar" ? "الآن" : "Now",
+      likes: 0,
+      liked: false,
+      isPinned: false,
+      parentCommentId: parentComment.id as string,
+      replies: [],
+    };
+    setCommentsByPost((current) => ({
+      ...current,
+      [postId]: (current[postId] || []).map((item) => item.id === parentComment.id
+        ? { ...item, replies: [...(item.replies || []), reply] }
+        : item),
+    }));
+    setReplyDrafts((current) => ({ ...current, [parentId]: "" }));
+    setReplyingToCommentId(null);
+    showMessage(language === "ar" ? "تم إرسال ردك." : "Your reply was sent.");
   }
 
   async function toggleCommentLike(postId: string | number, commentId: string | number) {
