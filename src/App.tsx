@@ -225,6 +225,11 @@ export default function App() {
     videos.forEach((video) => observer.observe(video));
     return () => observer.disconnect();
   }, [posts, activePage]);
+  // Opening a story takes audio focus: stop every background feed/reel video immediately.
+  useEffect(() => {
+    if (!activeStory) return;
+    document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause());
+  }, [activeStory?.id]);
   useEffect(() => {
     if (!reelFile) { setReelPreviewUrl(null); return; }
     const url = URL.createObjectURL(reelFile);
