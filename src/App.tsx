@@ -2719,6 +2719,11 @@ export default function App() {
 </style>
 
       <header className="topbar">
+        {activePage === "profile" && (
+          <button className="icon-button mobile-menu-button" onClick={() => changePage("settings")} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
+            <Settings size={21}/>
+          </button>
+        )}
 
         <button className="brand" onClick={() => changePage("home")} type="button" aria-label="LIVORA Home">
           <span className="brand-mark">L</span>
