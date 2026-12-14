@@ -3104,12 +3104,26 @@ export default function App() {
                         <article className="profile-post-card" key={post.id}>
                           <div className="profile-post-meta"><span className="profile-post-avatar">{(piUser?.username || "L").slice(0,1).toUpperCase()}</span><div><strong>{profileDisplayName || piUser?.username}</strong><small>{post.time}</small></div><MoreHorizontal size={20}/></div>
                           <p>{post.text}</p>
+                          {post.mediaUrl && (/\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl) ? <video className="profile-post-media" src={post.mediaUrl} controls playsInline preload="metadata"/> : <img className="profile-post-media" src={post.mediaUrl} alt={post.text || "Post media"} loading="lazy"/>)}
                           <div className="profile-post-stats"><span><Heart size={16}/>{post.likes}</span><span><MessageCircle size={16}/>{post.comments}</span><button type="button" className="profile-repost-button" onClick={() => void toggleProfileRepost(post.id)}><Repeat2 size={15}/>{profileRepostedIds.includes(String(post.id)) ? (language === "ar" ? "إلغاء إعادة النشر" : "Undo repost") : (language === "ar" ? "إعادة نشر" : "Repost")}</button></div>
                         </article>
                       ))}
                     </div>
                   ) : profileTab === "media" ? (
-                    <div className="profile-empty"><ImagePlus size={30}/><strong>{language === "ar" ? "الوسائط" : "Media"}</strong><span>{language === "ar" ? "الصور والفيديوهات التي تشاركها ستظهر هون." : "Your shared photos and videos will appear here."}</span></div>
+                    <div className="profile-media-grid">
+                      {posts.filter((post) => post.ownerId === piUser?.id && post.mediaUrl).length === 0 ? (
+                        <div className="profile-empty"><ImagePlus size={30}/><strong>{language === "ar" ? "ما في صور أو فيديوهات لسه" : "No photos or videos yet"}</strong><span>{language === "ar" ? "أي صورة أو فيديو تنشره رح يظهر هون تلقائياً." : "Photos and videos you publish will appear here."}</span></div>
+                      ) : posts.filter((post) => post.ownerId === piUser?.id && post.mediaUrl).map((post) => {
+                        const mediaUrl = post.mediaUrl || "";
+                        const isVideo = /\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(mediaUrl);
+                        return (
+                          <a className="profile-media-tile" href={mediaUrl} target="_blank" rel="noreferrer" key={post.id} aria-label={post.text || (isVideo ? "Video" : "Photo")}>
+                            {isVideo ? <video src={mediaUrl} muted playsInline preload="metadata"/> : <img src={mediaUrl} alt={post.text || "LIVORA media"} loading="lazy"/>}
+                            {isVideo && <span className="profile-media-video"><Film size={17}/></span>}
+                          </a>
+                        );
+                      })}
+                    </div>
                   ) : (
                     <div className="profile-about-panel">
                       <div className="profile-about-heading"><ShieldCheck size={19}/><strong>{language === "ar" ? "الخصوصية والنشاط" : "Privacy & activity"}</strong></div>
