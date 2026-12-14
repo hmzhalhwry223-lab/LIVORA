@@ -3648,3 +3648,25 @@ svg {
   .comment-side-actions .comment-options-trigger{width:30px;height:30px;flex-basis:30px}
   .comment-options-menu{min-width:148px;right:calc(100% + 6px)}
 }
+
+
+/* Keep comment overflow menu inside the comments panel on RTL mobile layouts */
+.comment-options-wrap{position:relative;overflow:visible!important}
+.comment-options-menu{
+  left:calc(100% + 8px)!important;
+  right:auto!important;
+  top:0!important;
+  max-width:min(190px,calc(100vw - 110px));
+  z-index:60!important;
+}
+.comment-side-actions{overflow:visible!important;position:relative;z-index:20}
+.comment-item{overflow:visible!important}
+.comments-items{overflow:visible!important}
+@media(max-width:700px){
+  .comment-options-menu{
+    left:calc(100% + 6px)!important;
+    right:auto!important;
+    min-width:145px;
+    max-width:calc(100vw - 105px);
+  }
+}
