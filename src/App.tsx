@@ -468,6 +468,13 @@ export default function App() {
     if (profileImagePressTimer.current) { clearTimeout(profileImagePressTimer.current); profileImagePressTimer.current = null; }
   }
 
+  function changeProfilePhotoScale(nextValue: number) {
+    const nextScale = Math.min(4, Math.max(1, nextValue));
+    const maxOffset = 165 * (nextScale - 1);
+    setProfilePhotoScale(nextScale);
+    setProfilePhotoOffset((current) => ({ x: Math.max(-maxOffset, Math.min(maxOffset, current.x)), y: Math.max(-maxOffset, Math.min(maxOffset, current.y)) }));
+  }
+
   function resetProfilePhotoView() {
     setProfilePhotoScale(1); setProfilePhotoOffset({ x: 0, y: 0 });
     profilePhotoPointers.current.clear(); profilePhotoGesture.current = null;
@@ -3225,7 +3232,7 @@ export default function App() {
                         <div className="profile-image-preview-content" onClick={(event) => event.stopPropagation()}>
                           <button type="button" className="profile-image-preview-close" onClick={() => setProfileImagePreview(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button>
                           <div className="profile-image-preview-photo-wrap" onPointerDown={onProfilePhotoPointerDown} onPointerMove={onProfilePhotoPointerMove} onPointerUp={onProfilePhotoPointerUp} onPointerCancel={onProfilePhotoPointerUp} onLostPointerCapture={onProfilePhotoPointerUp}><img className="profile-image-preview-foreground" src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} draggable={false} style={{ transform: `translate3d(${profilePhotoOffset.x}px, ${profilePhotoOffset.y}px, 0) scale(${profilePhotoScale})` }} /></div>
-                          <div className="profile-photo-zoom-controls"><button type="button" onClick={() => setProfilePhotoScale((value) => Math.max(1, Number((value - 0.25).toFixed(2))))} aria-label={language === "ar" ? "تصغير" : "Zoom out"}>−</button><input type="range" min="1" max="4" step="0.05" value={profilePhotoScale} onChange={(event) => setProfilePhotoScale(Number(event.target.value))} aria-label={language === "ar" ? "تقريب الصورة" : "Zoom photo"} /><button type="button" onClick={() => setProfilePhotoScale((value) => Math.min(4, Number((value + 0.25).toFixed(2))))} aria-label={language === "ar" ? "تكبير" : "Zoom in"}>+</button><button type="button" onClick={resetProfilePhotoView} aria-label={language === "ar" ? "إعادة ضبط الصورة" : "Reset photo"}>↺</button></div><p className="profile-photo-gesture-hint">{language === "ar" ? "اسحب لتحريك الصورة • استخدم إصبعين للتقريب" : "Drag to move • Pinch to zoom"}</p>
+                          <div className="profile-photo-zoom-controls"><button type="button" onClick={() => changeProfilePhotoScale(profilePhotoScale - 0.25)} aria-label={language === "ar" ? "تصغير" : "Zoom out"}>−</button><input type="range" min="1" max="4" step="0.05" value={profilePhotoScale} onChange={(event) => changeProfilePhotoScale(Number(event.target.value))} aria-label={language === "ar" ? "تقريب الصورة" : "Zoom photo"} /><button type="button" onClick={() => changeProfilePhotoScale(profilePhotoScale + 0.25)} aria-label={language === "ar" ? "تكبير" : "Zoom in"}>+</button><button type="button" onClick={resetProfilePhotoView} aria-label={language === "ar" ? "إعادة ضبط الصورة" : "Reset photo"}>↺</button></div><p className="profile-photo-gesture-hint">{language === "ar" ? "اسحب لتحريك الصورة • استخدم إصبعين للتقريب" : "Drag to move • Pinch to zoom"}</p>
                           {!viewedProfile && <button type="button" className="profile-image-preview-edit" onClick={() => { setProfileImagePreview(null); setShowProfileEditor(true); }} aria-label={language === "ar" ? "تعديل صورة الملف الشخصي" : "Edit profile picture"}><Pencil size={21}/></button>}
                           <div className="profile-image-preview-actions">
                             <button type="button" onClick={() => { setProfileImagePreview(null); setShowStoryCreate(true); }}><span><Sparkles size={23}/></span><strong>{language === "ar" ? "إضافة قصة" : "Add to story"}</strong></button>
