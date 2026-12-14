@@ -207,7 +207,7 @@ export default function App() {
   const [stories, setStories] = useState<LivoraStory[]>([]);
   const [showStoryCreate, setShowStoryCreate] = useState(false);
   const [showVideoEditor, setShowVideoEditor] = useState(false);
-  const [reelSoundOn, setReelSoundOn] = useState(false);
+  const [reelSoundOn, setReelSoundOn] = useState(true);
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [openReelMenuId, setOpenReelMenuId] = useState<string | number | null>(null);
