@@ -3511,3 +3511,18 @@ svg {
 .comments-composer input:focus{border-color:#63d98f!important;box-shadow:0 0 0 3px rgba(99,217,143,.1)}
 .comments-composer button[type="submit"]{background:linear-gradient(145deg,#1d7544,#0b3a20)!important;color:#baf7cf!important;border:1px solid rgba(126,240,164,.35)!important;box-shadow:0 5px 16px rgba(0,0,0,.3)}
 @media(max-width:700px){.comments-overlay{padding:12px!important;align-items:flex-end!important}.comments-dialog{width:100%!important;max-width:none!important;height:min(76dvh,680px)!important;max-height:calc(100dvh - 100px);border-radius:24px 24px 18px 18px!important}.comments-list-scroll{padding:12px 16px!important}.comment-item{padding:14px 0}}
+
+
+/* Correct RTL comment row layout: avatar, content and reactions stay aligned */
+.comments-items{width:100%;direction:rtl}
+.comment-item{width:100%;display:grid!important;grid-template-columns:42px minmax(0,1fr) 36px;grid-template-rows:auto;column-gap:11px;row-gap:0;align-items:start;padding:16px 0!important;direction:rtl;text-align:right;box-sizing:border-box}
+.comment-item>.comment-author-avatar{grid-column:1;grid-row:1;width:42px!important;height:42px!important}
+.comment-item>.comment-content{grid-column:2;grid-row:1;min-width:0;width:100%;text-align:right;direction:rtl}
+.comment-item .comment-meta{display:flex!important;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;direction:rtl}
+.comment-item .comment-meta strong{font-size:13px!important;color:#b7f4cb!important}
+.comment-item .comment-meta small{font-size:10px!important;color:#7f9b89!important;white-space:normal}
+.comment-item .comment-content>p{margin:7px 0 0!important;text-align:right;line-height:1.8!important;overflow-wrap:anywhere}
+.comment-item>.comment-like-action{grid-column:3;grid-row:1;justify-self:center;align-self:center;min-width:32px!important;padding:4px!important;color:#8de8ad!important}
+.comment-item>.comment-delete-action{grid-column:3;grid-row:1;justify-self:center;align-self:start;width:30px!important;height:30px!important;margin-top:44px}
+.comment-item>.comment-delete-action+.comment-like-action{margin-top:78px}
+@media(max-width:700px){.comment-item{grid-template-columns:40px minmax(0,1fr) 34px;column-gap:9px}.comment-item>.comment-author-avatar{width:40px!important;height:40px!important;min-width:40px}}
