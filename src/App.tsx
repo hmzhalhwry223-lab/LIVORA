@@ -3508,6 +3508,74 @@ export default function App() {
                 })}
               </div>
             </section>
+          ) : activePage === "privacy" ? (
+            <section className="privacy-page">
+              <div className="settings-page-heading">
+                <div>
+                  <span className="section-kicker">LIVORA · PRIVACY</span>
+                  <h2>{language === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}</h2>
+                  <p>{language === "ar" ? "آخر تحديث: 14 ديسمبر 2026" : "Last updated: December 14, 2026"}</p>
+                </div>
+                <button type="button" className="settings-back-button" onClick={() => changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+              </div>
+              {language === "ar" ? (
+                <div className="privacy-document" dir="rtl">
+                  <p className="privacy-lead">نحترم خصوصيتك ونعمل على حماية معلوماتك. توضح هذه السياسة البيانات التي يجمعها تطبيق LIVORA وكيفية استخدامها ومشاركتها والتحكم بها.</p>
+                  <h3>1. المعلومات التي نتعامل معها</h3>
+                  <ul>
+                    <li><strong>بيانات حساب Pi:</strong> معرّف Pi الفريد واسم المستخدم الذي نحصل عليهما عند تسجيل الدخول عبر Pi Authentication.</li>
+                    <li><strong>بيانات الملف الشخصي:</strong> الاسم الظاهر، النبذة، الموقع، الموقع الإلكتروني، وصور الملف الشخصي والغلاف التي تختار إضافتها.</li>
+                    <li><strong>المحتوى والنشاط:</strong> المنشورات والصور والفيديوهات والقصص والتعليقات والإعجابات وإعادة النشر والمتابعات والمشاركات.</li>
+                    <li><strong>الرسائل:</strong> محتوى الرسائل وبيانات المحادثة اللازمة لإيصالها وعرضها للمشاركين فيها.</li>
+                    <li><strong>التفضيلات والحالة:</strong> لغة التطبيق وإعداد إظهار حالة النشاط، إضافة إلى بيانات الجلسة اللازمة لتسجيل الدخول.</li>
+                  </ul>
+                  <h3>2. كيف نستخدم المعلومات</h3>
+                  <p>نستخدم البيانات لإنشاء حسابك وتشغيل ميزات LIVORA، وعرض المحتوى والملفات، وتقديم الرسائل والإشعارات، وإظهار حالة النشاط وفق اختيارك، وحماية الخدمة واكتشاف الأعطال وإصلاحها.</p>
+                  <h3>3. ما الذي يراه الآخرون؟</h3>
+                  <p>المنشورات والقصص والتعليقات والملفات التي تنشرها في المساحات العامة قد تكون متاحة لمستخدمي LIVORA. وقد تكون معلومات الملف الشخصي مثل اسم المستخدم والاسم الظاهر والصورة والنبذة والموقع والموقع الإلكتروني متاحة للعرض العام. الرسائل الخاصة مخصصة للمشاركين في المحادثة. لا تنشر معلومات لا ترغب في أن يراها الآخرون.</p>
+                  <h3>4. مزودو الخدمة ومشاركة البيانات</h3>
+                  <p>تعتمد LIVORA على Pi Network للتحقق من تسجيل الدخول، وعلى Supabase لتشغيل قاعدة البيانات والمصادقة وتخزين الملفات والاتصال الفوري. تُرسل البيانات اللازمة إلى هذه الخدمات لتقديم الوظائف المطلوبة. لا نبيع معلوماتك الشخصية للمعلنين.</p>
+                  <h3>5. التخزين والأمان</h3>
+                  <p>نستخدم ضوابط وصول وصلاحيات قاعدة البيانات لحماية الحسابات والمحادثات والملفات. تُخزّن جلسة تسجيل الدخول وتفضيل اللغة على جهازك. لا توجد وسيلة نقل أو تخزين إلكتروني آمنة بصورة مطلقة، لذلك لا يمكن ضمان الأمان المطلق.</p>
+                  <h3>6. الاحتفاظ بالمعلومات والتحكم بها</h3>
+                  <p>نحتفظ بالبيانات ما دامت لازمة لتشغيل الحساب والميزات أو للامتثال للمتطلبات القانونية وحل النزاعات. يمكنك تعديل معلومات ملفك، وحذف منشوراتك وتعليقاتك وقصصك من الأدوات المتاحة داخل التطبيق. تنتهي صلاحية ظهور القصة بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلها من أنظمة التخزين فوراً. لا يتوفر حالياً زر لحذف الحساب بالكامل داخل التطبيق؛ يجب توفير قناة دعم واضحة لطلبات حذف الحساب والبيانات قبل الإطلاق العام.</p>
+                  <h3>7. خياراتك</h3>
+                  <p>يمكنك التحكم في ظهور حالة نشاطك من الإعدادات، وتغيير اللغة، وإدارة المحتوى الذي تنشره من الأدوات المتاحة. يمكنك أيضاً إيقاف استخدام التطبيق في أي وقت. حذف التطبيق من جهازك لا يحذف تلقائياً البيانات المخزنة على الخوادم.</p>
+                  <h3>8. خصوصية الأطفال</h3>
+                  <p>الخدمة ليست موجهة للأطفال دون السن المسموح به بموجب القوانين المعمول بها. إذا كنت تعتقد أن طفلاً قد زودنا ببيانات شخصية، يرجى التواصل عبر قناة الدعم الرسمية المنشورة للتطبيق.</p>
+                  <h3>9. التعديلات والتواصل</h3>
+                  <p>قد نحدّث هذه السياسة عند إضافة ميزات أو تغيير طريقة معالجة البيانات. سننشر النسخة المحدثة داخل التطبيق مع تاريخ التحديث. لطلبات الخصوصية أو الاستفسارات، استخدم قناة الدعم الرسمية المنشورة في صفحة LIVORA على Pi Network.</p>
+                </div>
+              ) : (
+                <div className="privacy-document" dir="ltr">
+                  <p className="privacy-lead">We respect your privacy and work to protect your information. This policy explains what LIVORA handles, how information is used and shared, and the choices available to you.</p>
+                  <h3>1. Information we handle</h3>
+                  <ul>
+                    <li><strong>Pi account data:</strong> Your Pi unique identifier and username received through Pi Authentication.</li>
+                    <li><strong>Profile data:</strong> Display name, bio, location, website, and profile or cover images you choose to add.</li>
+                    <li><strong>Content and activity:</strong> Posts, images, videos, stories, comments, likes, reposts, follows, and shares.</li>
+                    <li><strong>Messages:</strong> Message content and conversation data needed to deliver messages to conversation participants.</li>
+                    <li><strong>Preferences and status:</strong> App language, activity-visibility setting, and session data required to keep you signed in.</li>
+                  </ul>
+                  <h3>2. How we use information</h3>
+                  <p>We use information to create and operate your account, provide LIVORA features, display content and media, deliver messages and notifications, show activity status according to your setting, protect the service, and diagnose errors.</p>
+                  <h3>3. What other users can see</h3>
+                  <p>Posts, stories, comments, and media you publish in public areas may be visible to LIVORA users. Profile information such as username, display name, photo, bio, location, and website may also be publicly visible. Private messages are intended for the participants in that conversation. Do not publish information you do not want others to see.</p>
+                  <h3>4. Service providers and sharing</h3>
+                  <p>LIVORA relies on Pi Network to verify sign-in and Supabase for database, authentication, file storage, and realtime services. Necessary information is sent to these providers to operate the requested features. We do not sell personal information to advertisers.</p>
+                  <h3>5. Storage and security</h3>
+                  <p>We use database access controls and permissions to protect accounts, conversations, and files. Your sign-in session and language preference are stored on your device. No electronic transmission or storage method is completely secure, so absolute security cannot be guaranteed.</p>
+                  <h3>6. Retention and control</h3>
+                  <p>We retain information while it is needed to operate accounts and features, comply with legal requirements, or resolve disputes. You can edit profile information and delete posts, comments, and stories using the available in-app controls. Stories stop appearing after 24 hours; this does not necessarily mean their stored records are immediately erased. A complete account-deletion control is not currently available in the app; a clear support channel for account and data deletion requests must be provided before public launch.</p>
+                  <h3>7. Your choices</h3>
+                  <p>You can control activity visibility in Settings, change the app language, and manage content using the available controls. You can stop using the app at any time. Removing the app from your device does not automatically delete data stored on our servers.</p>
+                  <h3>8. Children's privacy</h3>
+                  <p>The service is not directed to children below the age permitted by applicable law. If you believe a child has provided personal information, contact us through the official support channel published for the app.</p>
+                  <h3>9. Changes and contact</h3>
+                  <p>We may update this policy when features or data practices change. The updated version and revision date will be published in the app. For privacy requests or questions, use the official support channel published on LIVORA's Pi Network app listing.</p>
+                </div>
+              )}
+            </section>
           ) : activePage === "settings" ? (
             <section className="settings-page">
               <div className="settings-page-heading">
@@ -3952,7 +4020,7 @@ export default function App() {
           </div>
 
           <div className="rail-footer">
-            <span>{t[18]}</span><span>Privacy · Terms</span><small>© 2026 LIVORA</small>
+            <span>{t[18]}</span><button className="privacy-footer-link" type="button" onClick={() => changePage("privacy")}>{language === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}</button><small>© 2026 LIVORA</small>
           </div>
         </aside>
       </div>
