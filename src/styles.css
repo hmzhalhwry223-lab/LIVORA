@@ -1543,8 +1543,8 @@ svg {
   .mobile-nav {
     position: fixed;
     inset-inline: 0;
-    /* Lift navigation above the bottom browser/system area */
-    bottom: max(72px, env(safe-area-inset-bottom));
+    /* Keep navigation closer to the bottom edge while respecting device safe area */
+    bottom: max(48px, env(safe-area-inset-bottom));
     z-index: 100;
     width: 100%;
     min-height: 65px;
