@@ -67,6 +67,8 @@ type PostComment = {
   avatarUrl?: string | null;
   authorUsername?: string;
   isPinned?: boolean;
+  parentCommentId?: string | null;
+  replies?: PostComment[];
 };
 
 type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null };
@@ -893,6 +895,8 @@ export default function App() {
   const [openCommentMenuId, setOpenCommentMenuId] = useState<string | number | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyingToCommentId, setReplyingToCommentId] = useState<string | number | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationFilter, setNotificationFilter] = useState<"all" | "unread">("all");
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ title: string; description: string; action: () => Promise<void> } | null>(null);
@@ -1070,14 +1074,13 @@ export default function App() {
       }
       const commentProfileMap = new Map((commentProfilesResult.data || []).map((profile: any) => [profile.id, profile]));
       const groupedComments: Record<string, PostComment[]> = {};
+      const mappedComments = new Map<string, PostComment>();
       for (const comment of commentRows as any[]) {
         const authorProfile: any = commentProfileMap.get(comment.user_id);
-        const author = authorProfile?.display_name || authorProfile?.username || "Pi Pioneer";
-        if (!groupedComments[comment.post_id]) groupedComments[comment.post_id] = [];
-        groupedComments[comment.post_id].push({
+        const mapped: PostComment = {
           id: comment.id,
           text: comment.content,
-          author,
+          author: authorProfile?.display_name || authorProfile?.username || "Pi Pioneer",
           time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
           likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
           liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
@@ -1085,7 +1088,21 @@ export default function App() {
           avatarUrl: authorProfile?.avatar_url || null,
           authorUsername: authorProfile?.username || null,
           isPinned: !!comment.pinned_at,
-        });
+          parentCommentId: comment.parent_comment_id || null,
+          replies: [],
+        };
+        mappedComments.set(String(comment.id), mapped);
+      }
+      for (const comment of commentRows as any[]) {
+        const mapped = mappedComments.get(String(comment.id));
+        if (!mapped) continue;
+        if (comment.parent_comment_id) {
+          const parent = mappedComments.get(String(comment.parent_comment_id));
+          if (parent) parent.replies = [...(parent.replies || []), mapped];
+        } else {
+          if (!groupedComments[comment.post_id]) groupedComments[comment.post_id] = [];
+          groupedComments[comment.post_id].push(mapped);
+        }
       }
       Object.values(groupedComments).forEach((items) => items.sort((left, right) => Number(!!right.isPinned) - Number(!!left.isPinned)));
       if (active) setCommentsByPost(groupedComments);
@@ -1105,7 +1122,7 @@ export default function App() {
           text: row.content,
           mediaUrl: row.media_url || null,
           likes: postLikes.length,
-          comments: commentRows.filter((comment: any) => comment.post_id === row.id).length,
+          comments: commentRows.filter((comment: any) => comment.post_id === row.id && !comment.parent_comment_id).length,
           liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
           saved: bookmarkedIds.has(row.id),
         };
