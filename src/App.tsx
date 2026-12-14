@@ -317,6 +317,7 @@ export default function App() {
   const [followActionBusyId, setFollowActionBusyId] = useState<string | null>(null);
   const [profileTab, setProfileTab] = useState<"posts" | "media" | "likes" | "saved" | "reposts" | "about">("posts");
   const [viewedProfile, setViewedProfile] = useState<ChatProfile | null>(null);
+  const [profileReturnPage, setProfileReturnPage] = useState("home");
   const [viewedFollowerCount, setViewedFollowerCount] = useState(0);
   const [viewedFollowingCount, setViewedFollowingCount] = useState(0);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
@@ -499,6 +500,7 @@ export default function App() {
   }
 
   async function openMemberProfile(target: ChatProfile) {
+    setProfileReturnPage(activePage);
     if (target.id === piUser?.id) { setViewedProfile(null); setActivePage("profile"); setProfileTab("posts"); return; }
     setFollowListLoading(true);
     const [profileResult, followers, following] = await Promise.all([
@@ -3202,6 +3204,7 @@ export default function App() {
                 </section>
               ) : activePage === "profile" ? (
                 <section className="profile-page">
+                  {viewedProfile && <div className="viewed-profile-nav"><button type="button" onClick={() => { setViewedProfile(null); setProfileTab("posts"); setActivePage(profileReturnPage === "profile" ? "profile" : profileReturnPage); }} aria-label={language === "ar" ? "الرجوع" : "Back"}><ArrowRight size={20}/><span>{language === "ar" ? "رجوع" : "Back"}</span></button></div>}
                   <div className="profile-header-card profile-header-pro">
                     <div className="profile-identity profile-identity-pro">
                       <div className="profile-avatar-wrap profile-avatar-pro" onPointerDown={() => startProfileImagePress(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl)} onPointerUp={cancelProfileImagePress} onPointerLeave={cancelProfileImagePress} onPointerCancel={cancelProfileImagePress} onContextMenu={(event) => event.preventDefault()}>
