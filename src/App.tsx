@@ -7,7 +7,7 @@ import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
   ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil,
-  MessageCircle, Plus, Search, Send, Repeat2,
+  MessageCircle, Plus, Search, Send, Repeat2, Play, Pause,
   Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Crop, SlidersHorizontal, Type, Music2, Layers,
 } from "lucide-react";
@@ -204,6 +204,7 @@ export default function App() {
   const [showStoryCreate, setShowStoryCreate] = useState(false);
   const [showVideoEditor, setShowVideoEditor] = useState(false);
   const [reelSoundOn, setReelSoundOn] = useState(false);
+  const [pausedReelIds, setPausedReelIds] = useState<Set<string | number>>(new Set());
   const [reelFile, setReelFile] = useState<File | null>(null);
   const [reelCaption, setReelCaption] = useState("");
   const [reelPreviewUrl, setReelPreviewUrl] = useState<string | null>(null);
@@ -3200,14 +3201,18 @@ export default function App() {
                   <div className="reels-topline">
                     <strong>{language === "ar" ? "ريلز" : "Reels"}</strong>
                     <button type="button" onClick={() => setShowVideoEditor(true)} aria-label={language === "ar" ? "إنشاء ريلز" : "Create a reel"}><Plus size={23}/></button>
-                    <button type="button" className="reels-sound-toggle" onClick={() => setReelSoundOn((value) => !value)} aria-label={reelSoundOn ? (language === "ar" ? "كتم الصوت" : "Mute audio") : (language === "ar" ? "تشغيل الصوت" : "Enable audio")}>{reelSoundOn ? <Volume2 size={20}/> : <VolumeX size={20}/>}</button>
+                    
                   </div>
                   <div className="reels-list">
                     {filteredPosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")).map((post) => (
                       <article className="reel-card" key={post.id}>
                         <div className="reel-media-stage">
-                          <video className="reel-video" src={post.mediaUrl || undefined} autoPlay muted={!reelSoundOn} playsInline loop preload="auto" onPlay={(event) => { const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} />
+                          <video className="reel-video" src={post.mediaUrl || undefined} autoPlay muted={!reelSoundOn} playsInline loop preload="auto" onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play(); else video.pause(); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
                           <div className="reel-overlay-shade"/>
+                          <div className="reel-center-controls">
+                            <button className="reel-mute-button" type="button" aria-label={reelSoundOn ? (language === "ar" ? "كتم الصوت" : "Mute audio") : (language === "ar" ? "تشغيل الصوت" : "Enable audio")} onClick={() => setReelSoundOn((value) => !value)}>{reelSoundOn ? <Volume2 size={19}/> : <VolumeX size={19}/>}</button>
+                            <button className="reel-play-button" type="button" aria-label={pausedReelIds.has(post.id) ? (language === "ar" ? "تشغيل الفيديو" : "Play video") : (language === "ar" ? "إيقاف الفيديو" : "Pause video")} onClick={(event) => { event.stopPropagation(); const video = event.currentTarget.closest(".reel-media-stage")?.querySelector("video"); if (!video) return; if (video.paused) void video.play(); else video.pause(); }}>{pausedReelIds.has(post.id) ? <Play size={29} fill="currentColor"/> : <Pause size={29} fill="currentColor"/>}</button>
+                          </div>
                           <div className="reel-overlay-author"><button className="reel-avatar" type="button" aria-label={language === "ar" ? `فتح الملف الشخصي لـ ${post.name}` : `Open ${post.name} profile`} onClick={() => { if (post.ownerId) void openMemberProfile({ id: post.ownerId, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null }); }}><>{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} /> : post.avatar}</></button><div><strong>{post.name}</strong><small>{post.handle} · {post.time}</small></div>{post.ownerId && post.ownerId !== piUser?.id && <button className="reel-follow" type="button" onClick={() => void toggleFollowProfile({id:post.ownerId!,username:post.handle,display_name:post.name,avatar_url:null})}>{followingIds.includes(post.ownerId) ? (language === "ar" ? "تتابعه" : "Following") : (language === "ar" ? "متابعة +" : "Follow +")}</button>}</div>
                           <div className="reel-overlay-caption">{post.text.trim() && <p>{post.text}</p>}</div>
                           <div className="reel-overlay-actions">
