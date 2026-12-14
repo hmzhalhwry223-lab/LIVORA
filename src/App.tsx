@@ -52,6 +52,7 @@ type Post = {
   ownerId?: string;
   mediaUrl?: string | null;
   reposted?: boolean;
+  reposts?: number;
 };
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
@@ -431,19 +432,7 @@ export default function App() {
   const [showProfileEditor, setShowProfileEditor] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileRepostedIds, setProfileRepostedIds] = useState<string[]>([]);
-  useEffect(() => {
-    if (!piUser) { setProfileRepostedIds([]); return; }
-    let active = true;
-    supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).then(({ data, error }) => {
-      if (error) { console.error("Could not load reposts:", error); return; }
-      if (active) {
-        const ids = (data || []).map((row) => String(row.post_id));
-        setProfileRepostedIds(ids);
-        setPosts((current) => current.map((post) => ({ ...post, reposted: ids.includes(String(post.id)) })));
-      }
-    });
-    return () => { active = false; };
-  }, [piUser?.id]);
+
 
 
 
@@ -669,6 +658,9 @@ export default function App() {
       return;
     }
     setProfileRepostedIds((current) => exists ? current.filter((item) => item !== id) : [...current, id]);
+    setPosts((current) => current.map((item) => String(item.id) === id
+      ? { ...item, reposted: !exists, reposts: Math.max(0, (item.reposts || 0) + (exists ? -1 : 1)) }
+      : item));
     showMessage(exists ? (language === "ar" ? "تم إلغاء إعادة النشر" : "Repost removed") : (language === "ar" ? "تمت إعادة النشر" : "Post reposted"));
   }
 
@@ -1060,7 +1052,7 @@ export default function App() {
 
       const postIds = data.map((row) => row.id);
       const userIds = [...new Set(data.map((row) => row.user_id))];
-      const [profileResult, likesResult, bookmarksResult, commentsResult] = await Promise.all([
+      const [profileResult, likesResult, bookmarksResult, commentsResult, repostCountsResult, myRepostsResult] = await Promise.all([
         userIds.length
           ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds)
           : Promise.resolve({ data: [] as any[] }),
@@ -1069,11 +1061,18 @@ export default function App() {
           ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds)
           : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
+        piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
       ]);
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
       const bookmarkedIds = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
       const commentRows = commentsResult.data || [];
+      if (repostCountsResult.error) console.error("Could not load repost counts:", repostCountsResult.error.message);
+      if (myRepostsResult.error) console.error("Could not load current user's reposts:", myRepostsResult.error.message);
+      const repostCountMap = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
+      const myRepostedIds = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
+      if (active) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
       const commentIds = commentRows.map((comment: any) => comment.id);
       const commentLikesResult = commentIds.length
         ? await supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds)
@@ -1142,6 +1141,8 @@ export default function App() {
           comments: commentRows.filter((comment: any) => comment.post_id === row.id && !comment.parent_comment_id).length,
           liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
           saved: bookmarkedIds.has(row.id),
+          reposted: myRepostedIds.has(String(row.id)),
+          reposts: repostCountMap.get(String(row.id)) || 0,
         };
       });
 
@@ -1479,7 +1480,9 @@ export default function App() {
       return;
     }
     setProfileRepostedIds((current) => isReposted ? current.filter((id) => id !== String(post.id)) : [...current, String(post.id)]);
-    setPosts((current) => current.map((item) => item.id === post.id ? { ...item, reposted: !isReposted } : item));
+    setPosts((current) => current.map((item) => item.id === post.id
+      ? { ...item, reposted: !isReposted, reposts: Math.max(0, (item.reposts || 0) + (isReposted ? -1 : 1)) }
+      : item));
     showMessage(language === "ar" ? (isReposted ? "تم إلغاء إعادة النشر." : "تمت إعادة نشر المنشور.") : (isReposted ? "Repost removed." : "Post reposted."));
   }
 
@@ -3545,7 +3548,7 @@ export default function App() {
                           <div className="reel-overlay-actions">
                             <button className={`reel-action-button reel-like-action ${post.liked ? "liked" : ""}`} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><span className="reel-action-icon"><Heart size={21} fill={post.liked ? "currentColor" : "none"}/></span><span className="reel-action-label">{post.likes.toLocaleString()}</span></button>
                             <button className="reel-action-button reel-comment-action" type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><span className="reel-action-icon"><MessageCircle size={21}/></span><span className="reel-action-label">{post.comments.toLocaleString()}</span></button>
-                            <button className={`reel-action-button reel-repost-action ${post.reposted ? "reposted" : ""}`} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><span className="reel-action-icon"><Repeat2 size={21}/></span><span className="reel-action-label">{language === "ar" ? "إعادة" : "Repost"}</span></button>
+                            <button className={`reel-action-button reel-repost-action ${post.reposted ? "reposted" : ""}`} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><span className="reel-action-icon"><Repeat2 size={21}/></span><span className="reel-action-label">{language === "ar" ? "إعادة" : "Repost"}</span><span className="reel-repost-count">{(post.reposts || 0).toLocaleString()}</span></button>
                             <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{language === "ar" ? "للأصدقاء" : "Friends"}</span></button>
                             <div className="reel-more-wrap">
                               <button type="button" className="reel-action-button reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMenuId === post.id} onClick={(event) => {
@@ -3631,6 +3634,7 @@ export default function App() {
                           <button className={post.reposted ? "reposted" : ""} onClick={() => void toggleRepost(post)} type="button" aria-label={language === "ar" ? "إعادة النشر" : "Repost"} title={language === "ar" ? "إعادة النشر" : "Repost"}>
                             <Repeat2 size={19}/>
                             <span>{language === "ar" ? "إعادة نشر" : "Repost"}</span>
+                            <span className="feed-repost-count">{(post.reposts || 0).toLocaleString()}</span>
                           </button>
                           <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
                             <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
