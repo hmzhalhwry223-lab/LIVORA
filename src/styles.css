@@ -3080,9 +3080,9 @@ svg {
 .reels-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 22px}
 .reels-heading h2{margin:5px 0;font-size:clamp(24px,4vw,32px);font-weight:900}
 .reels-heading p{margin:0;color:var(--muted,#91a79b)}
-.reels-list{display:flex;flex-direction:column;align-items:center;gap:24px}
-.reel-card{width:min(100%,520px);overflow:hidden;border:1px solid rgba(116,222,164,.16);border-radius:22px;background:rgba(7,25,17,.88);box-shadow:0 12px 34px rgba(0,0,0,.18)}
-.reel-video{display:block;width:100%;max-height:72dvh;aspect-ratio:9/14;background:#020805;object-fit:contain}
+.reels-list{display:flex;flex-direction:column;align-items:center;gap:24px;scroll-snap-type:y proximity}
+.reel-card{width:min(100%,520px);scroll-snap-align:start;overflow:hidden;border:1px solid rgba(116,222,164,.16);border-radius:22px;background:rgba(7,25,17,.88);box-shadow:0 12px 34px rgba(0,0,0,.18)}
+.reel-video{display:block;width:100%;height:min(68dvh,680px);max-height:680px;aspect-ratio:9/14;background:#020805;object-fit:contain}
 .reel-details{padding:15px 17px 17px}
 .reel-author{display:flex;align-items:center;gap:10px}
 .reel-avatar{width:40px;height:40px;display:grid;place-items:center;flex:0 0 40px;border-radius:50%;background:linear-gradient(135deg,#9bf4c1,#27c98b);color:#07321f;font-weight:900}
@@ -3102,7 +3102,7 @@ svg {
  .reels-heading{align-items:flex-start}
  .reels-heading .primary-button{white-space:nowrap;padding:10px 12px;font-size:13px}
  .reel-card{width:100%;border-radius:17px}
- .reel-video{max-height:66dvh}
+ .reel-video{height:62dvh;max-height:620px}
  .reel-details{padding:13px}
  .reel-actions{gap:6px}
  .reel-actions button{padding:8px 9px}
