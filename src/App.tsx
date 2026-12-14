@@ -420,6 +420,10 @@ export default function App() {
   const [viewedProfile, setViewedProfile] = useState<ChatProfile | null>(null);
   const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
   const [blockedByUserIds, setBlockedByUserIds] = useState<string[]>([]);
+  const [isLivoraAdmin, setIsLivoraAdmin] = useState(false);
+  const [adminReports, setAdminReports] = useState<any[]>([]);
+  const [adminReportsLoading, setAdminReportsLoading] = useState(false);
+  const [adminReportBusyId, setAdminReportBusyId] = useState<string | null>(null);
   const [blockedProfiles, setBlockedProfiles] = useState<ChatProfile[]>([]);
   const [blockedProfilesLoading, setBlockedProfilesLoading] = useState(false);
   const [blockActionBusy, setBlockActionBusy] = useState(false);
@@ -517,6 +521,37 @@ export default function App() {
       });
     return () => { active = false; };
   }, [piUser?.id, blockedUserIds.join(",")]);
+
+  useEffect(() => {
+    let active = true;
+    if (!piUser) {
+      setIsLivoraAdmin(false); setAdminReports([]); setAdminReportsLoading(false);
+      return () => { active = false; };
+    }
+    const loadAdminAccessAndReports = async () => {
+      const { data: adminRecord, error: adminError } = await supabase.from("app_admins").select("user_id").eq("user_id", piUser.id).maybeSingle();
+      if (!active) return;
+      if (adminError) { console.error("LIVORA admin access check failed:", adminError); setIsLivoraAdmin(false); return; }
+      const allowed = !!adminRecord;
+      setIsLivoraAdmin(allowed);
+      if (!allowed) { setAdminReports([]); return; }
+      setAdminReportsLoading(true);
+      const { data: reports, error: reportsError } = await supabase.from("user_reports").select("*").order("created_at", { ascending: false }).limit(100);
+      if (!active) return;
+      if (reportsError) { console.error("LIVORA reports load failed:", reportsError); setAdminReports([]); setAdminReportsLoading(false); return; }
+      const ids = Array.from(new Set((reports || []).flatMap((report: any) => [report.reporter_id, report.reported_user_id]).filter(Boolean)));
+      const { data: profiles, error: profilesError } = ids.length
+        ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids)
+        : { data: [], error: null };
+      if (!active) return;
+      if (profilesError) console.error("LIVORA report profile lookup failed:", profilesError);
+      const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
+      setAdminReports((reports || []).map((report: any) => ({ ...report, reporterProfile: profileMap.get(report.reporter_id) || null, reportedProfile: profileMap.get(report.reported_user_id) || null })));
+      setAdminReportsLoading(false);
+    };
+    void loadAdminAccessAndReports();
+    return () => { active = false; };
+  }, [piUser?.id]);
 
   useEffect(() => {
     if (!piUser) { setBlockedUserIds([]); setBlockedByUserIds([]); return; }
@@ -649,6 +684,20 @@ export default function App() {
       } else showMessage(language === "ar" ? "تم إلغاء حظر المستخدم." : "User unblocked.");
     }
     setBlockActionBusy(false);
+  }
+
+  async function updateAdminReportStatus(reportId: string, status: "reviewing" | "resolved" | "dismissed") {
+    if (!isLivoraAdmin || adminReportBusyId) return;
+    setAdminReportBusyId(reportId);
+    const { error } = await supabase.from("user_reports").update({ status }).eq("id", reportId);
+    if (error) {
+      console.error("LIVORA moderation update failed:", error);
+      showMessage(language === "ar" ? "تعذر تحديث حالة البلاغ." : "Could not update report status.");
+    } else {
+      setAdminReports(current => current.map(report => report.id === reportId ? { ...report, status } : report));
+      showMessage(language === "ar" ? "تم تحديث حالة البلاغ." : "Report status updated.");
+    }
+    setAdminReportBusyId(null);
   }
 
   async function submitUserReport() {
@@ -3703,6 +3752,40 @@ export default function App() {
                 </div>
               )}
             </section>
+          ) : activePage === "moderation" ? (
+            <section className="settings-page moderation-page">
+              <div className="settings-page-heading">
+                <div><span className="section-kicker">LIVORA · TRUST & SAFETY</span><h2>{language === "ar" ? "لوحة مراجعة البلاغات" : "Report moderation"}</h2><p>{language === "ar" ? "راجع البلاغات الواردة وحدّث حالتها بعد اتخاذ القرار." : "Review incoming reports and update each case after a decision."}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:9,margin:"8px 0 18px"}}>
+                {[
+                  {label:language === "ar" ? "جديد" : "Pending",value:adminReports.filter(report=>report.status==="pending").length},
+                  {label:language === "ar" ? "قيد المراجعة" : "Reviewing",value:adminReports.filter(report=>report.status==="reviewing").length},
+                  {label:language === "ar" ? "مغلق" : "Closed",value:adminReports.filter(report=>report.status==="resolved"||report.status==="dismissed").length},
+                ].map(item=><div key={item.label} style={{padding:"13px 9px",borderRadius:16,textAlign:"center",background:"rgba(13,74,48,.45)",border:"1px solid rgba(72,220,145,.18)"}}><strong style={{display:"block",fontSize:22,color:"#a8f0c5"}}>{item.value}</strong><small style={{fontSize:11,opacity:.76}}>{item.label}</small></div>)}
+              </div>
+              {adminReportsLoading ? <div style={{padding:32,textAlign:"center",opacity:.75}}>{language === "ar" ? "جارٍ تحميل البلاغات..." : "Loading reports..."}</div>
+              : adminReports.length === 0 ? <div style={{padding:"42px 22px",textAlign:"center",border:"1px dashed rgba(72,220,145,.28)",borderRadius:22,background:"rgba(4,35,25,.34)"}}><div style={{width:68,height:68,borderRadius:22,margin:"0 auto 16px",display:"grid",placeItems:"center",color:"#8ce8b2",background:"rgba(49,190,117,.14)"}}><ShieldCheck size={32}/></div><h3 style={{margin:"0 0 8px",fontSize:19}}>{language === "ar" ? "لا توجد بلاغات" : "No reports yet"}</h3><p style={{margin:0,opacity:.72}}>{language === "ar" ? "ستظهر البلاغات الجديدة هنا عند إرسالها." : "New reports will appear here when submitted."}</p></div>
+              : <div style={{display:"grid",gap:13}}>
+                  {adminReports.map(report => (
+                    <article key={report.id} style={{padding:16,borderRadius:20,border:"1px solid rgba(72,220,145,.18)",background:"linear-gradient(145deg,rgba(10,65,43,.48),rgba(5,22,18,.82))",display:"grid",gap:12}}>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><strong>{language === "ar" ? "بلاغ" : "Report"} #{String(report.id).slice(0,8)}</strong><span style={{padding:"6px 10px",borderRadius:99,fontSize:11,fontWeight:800,background:report.status==="pending"?"rgba(245,158,11,.14)":report.status==="reviewing"?"rgba(59,130,246,.14)":"rgba(72,220,145,.13)",color:report.status==="pending"?"#fbbf24":report.status==="reviewing"?"#93c5fd":"#8be6b2"}}>{report.status==="pending"?(language==="ar"?"جديد":"Pending"):report.status==="reviewing"?(language==="ar"?"قيد المراجعة":"Reviewing"):report.status==="resolved"?(language==="ar"?"تمت المعالجة":"Resolved"):(language==="ar"?"مرفوض":"Dismissed")}</span></div>
+                      <div style={{display:"grid",gap:6,fontSize:13}}>
+                        <div><span style={{opacity:.65}}>{language==="ar"?"المُبلّغ: ":"Reporter: "}</span><strong>{report.reporterProfile?.display_name || report.reporterProfile?.username || String(report.reporter_id).slice(0,8)}</strong></div>
+                        <div><span style={{opacity:.65}}>{language==="ar"?"الحساب المُبلّغ عنه: ":"Reported account: "}</span><strong>{report.reportedProfile?.display_name || report.reportedProfile?.username || String(report.reported_user_id).slice(0,8)}</strong></div>
+                        <div><span style={{opacity:.65}}>{language==="ar"?"السبب: ":"Reason: "}</span><strong>{({spam:language==="ar"?"محتوى مزعج":"Spam",harassment:language==="ar"?"مضايقة أو تنمر":"Harassment",hate:language==="ar"?"خطاب كراهية":"Hate speech",violence:language==="ar"?"تهديد أو عنف":"Threats or violence",sexual_content:language==="ar"?"محتوى جنسي غير مناسب":"Sexual content",scam:language==="ar"?"احتيال":"Scam",impersonation:language==="ar"?"انتحال شخصية":"Impersonation",other:language==="ar"?"سبب آخر":"Other"} as Record<string,string>)[report.reason] || report.reason}</strong></div>
+                        {report.details && <p style={{margin:0,padding:11,borderRadius:12,background:"rgba(0,0,0,.18)",lineHeight:1.7}}>{report.details}</p>}
+                        <small style={{opacity:.58}}>{new Date(report.created_at).toLocaleString(language==="ar"?"ar-JO":"en-US")}</small>
+                      </div>
+                      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                        {report.status==="pending" && <button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"reviewing")}>{language==="ar"?"بدء المراجعة":"Start review"}</button>}
+                        {(report.status==="pending"||report.status==="reviewing") && <><button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"resolved")}>{language==="ar"?"تمت المعالجة":"Resolve"}</button><button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"dismissed")}>{language==="ar"?"رفض البلاغ":"Dismiss"}</button></>}
+                      </div>
+                    </article>
+                  ))}
+                </div>}
+            </section>
           ) : activePage === "blocked" ? (
             <section className="settings-page blocked-accounts-page">
               <div className="settings-page-heading">
@@ -3764,6 +3847,14 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("likes"); }}>
                   <span className="settings-page-icon"><Heart size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإعجابات" : "Likes"}</strong><small>{language === "ar" ? "المنشورات التي أعجبتك" : "Posts you liked"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
+                {isLivoraAdmin && (
+                  <button type="button" className="settings-page-item" onClick={() => void changePage("moderation")}>
+                    <span className="settings-page-icon"><ShieldCheck size={21}/></span>
+                    <span className="settings-page-copy"><strong>{language === "ar" ? "لوحة مراجعة البلاغات" : "Report moderation"}</strong><small>{language === "ar" ? "مراجعة البلاغات وإدارة الحالات" : "Review reports and manage their status"}</small></span>
+                    <span className="settings-page-value">{adminReports.filter(report => report.status === "pending").length}</span>
+                    <ArrowRight size={18} className="settings-page-chevron"/>
+                  </button>
+                )}
                 <button type="button" className="settings-page-item" onClick={() => void changePage("blocked")}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحسابات المحظورة" : "Blocked accounts"}</strong><small>{language === "ar" ? "إدارة الحسابات التي حظرتها" : "Manage accounts you have blocked"}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
