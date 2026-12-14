@@ -1191,6 +1191,24 @@ export default function App() {
         const editedBlob = await new Promise<Blob>((resolve, reject) => finalCanvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not process image")), storyFile.type, .92));
         uploadFile = new File([editedBlob], storyFile.name, { type: storyFile.type });
       }
+      // Optimize story photos before upload: cap resolution at 1920px and encode efficiently.
+      // Videos keep their original codec, duration and audio to avoid damaging playback or compatibility.
+      if (mediaType === "image") {
+        const bitmap = await createImageBitmap(uploadFile);
+        const maxDimension = 1920;
+        const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+        const optimizedCanvas = document.createElement("canvas");
+        optimizedCanvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        optimizedCanvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const optimizedContext = optimizedCanvas.getContext("2d");
+        if (!optimizedContext) { bitmap.close(); throw new Error("Could not optimize story image"); }
+        optimizedContext.drawImage(bitmap, 0, 0, optimizedCanvas.width, optimizedCanvas.height);
+        bitmap.close();
+        const optimizedBlob = await new Promise<Blob>((resolve, reject) => optimizedCanvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not compress story image")), "image/webp", 0.82));
+        if (optimizedBlob.size < uploadFile.size) {
+          uploadFile = new File([optimizedBlob], storyFile.name.replace(/\\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+        }
+      }
       const ext = mediaType === "video"
         ? (fileExtension === "webm" ? "webm" : fileExtension === "mov" ? "mov" : fileExtension === "m4v" ? "m4v" : "mp4")
         : storyFile.type === "image/png" ? "png" : storyFile.type === "image/webp" ? "webp" : "jpg";
@@ -1201,7 +1219,7 @@ export default function App() {
           endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
           retryDelays: [0, 3000, 5000, 10000, 20000],
           headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
-          uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: 6 * 1024 * 1024,
+          uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: mediaType === "video" ? 8 * 1024 * 1024 : 4 * 1024 * 1024,
           metadata: { bucketName: "livora-post-media", objectName: path, contentType: mediaContentType, cacheControl: "3600" },
           onError: reject,
           onProgress: (uploaded, total) => setStoryUploadProgress(Math.min(85, Math.round(uploaded / total * 85))),
