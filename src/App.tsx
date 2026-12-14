@@ -6,7 +6,7 @@ import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
-  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu,
+  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download,
 } from "lucide-react";
@@ -428,7 +428,7 @@ export default function App() {
   const [blockedProfiles, setBlockedProfiles] = useState<ChatProfile[]>([]);
   const [blockedProfilesLoading, setBlockedProfilesLoading] = useState(false);
   const [blockActionBusy, setBlockActionBusy] = useState(false);
-  const [reportTarget, setReportTarget] = useState<ChatProfile | null>(null);
+  const [reportTarget, setReportTarget] = useState<(ChatProfile & { postId?: string | number; commentId?: string | number; contentLabel?: string }) | null>(null);
   const [reportReason, setReportReason] = useState("harassment");
   const [reportDetails, setReportDetails] = useState("");
   const [reportSubmitting, setReportSubmitting] = useState(false);
@@ -722,6 +722,7 @@ export default function App() {
     setReportSubmitting(true);
     const { error } = await supabase.from("user_reports").insert({
       reporter_id: piUser.id, reported_user_id: reportTarget.id,
+      post_id: reportTarget.postId ?? null, comment_id: reportTarget.commentId ?? null,
       reason: reportReason, details: reportDetails.trim().slice(0, 1000),
     });
     if (error) {
@@ -4046,6 +4047,7 @@ export default function App() {
                             <button className="reel-action-button reel-comment-action" type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><span className="reel-action-icon"><MessageCircle size={21}/></span><span className="reel-action-label">{post.comments.toLocaleString()}</span></button>
                             <button className={`reel-action-button reel-repost-action ${post.reposted ? "reposted" : ""}`} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><span className="reel-action-icon"><Repeat2 size={21}/></span><span className="reel-action-label">{language === "ar" ? "إعادة" : "Repost"}</span><span className="reel-repost-count">{(post.reposts || 0).toLocaleString()}</span></button>
                             <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{language === "ar" ? "للأصدقاء" : "Friends"}</span><span className="reel-repost-count reel-share-count">{(post.shares || 0).toLocaleString()}</span></button>
+                            {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" className="reel-action-button" aria-label={language === "ar" ? "إبلاغ عن الريلز" : "Report reel"} title={language === "ar" ? "إبلاغ عن الريلز" : "Report reel"} onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><span className="reel-action-icon"><Flag size={20}/></span><span className="reel-action-label">{language === "ar" ? "إبلاغ" : "Report"}</span></button>}
                             <div className="reel-more-wrap">
                               <button type="button" className="reel-action-button reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMenuId === post.id} onClick={(event) => {
                                 event.preventDefault();
@@ -4135,6 +4137,7 @@ export default function App() {
                           <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
                             <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
                           </button>
+                          {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `منشور @${post.handle.replace(/^@/, "")}` : `Post by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }} aria-label={language === "ar" ? "إبلاغ عن المنشور" : "Report post"} title={language === "ar" ? "إبلاغ عن المنشور" : "Report post"}><Flag size={19}/><span>{language === "ar" ? "إبلاغ" : "Report"}</span></button>}
                         </div>
                       </article>
                     ))}
@@ -4357,8 +4360,8 @@ export default function App() {
       {reportTarget && (
         <div className="modal-backdrop" onClick={() => { if (!reportSubmitting) setReportTarget(null); }}>
           <section className="create-modal" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="report-user-title">
-            <div className="modal-header"><div><span className="section-kicker">LIVORA SAFETY</span><h3 id="report-user-title">{language === "ar" ? "الإبلاغ عن المستخدم" : "Report user"}</h3></div><button className="icon-button" type="button" disabled={reportSubmitting} onClick={() => setReportTarget(null)} aria-label="Close"><X size={20}/></button></div>
-            <p style={{color:"#9bb5a5",fontSize:13,margin:"0 0 14px"}}>{language === "ar" ? "سيتم إرسال بلاغك بسرية إلى فريق المراجعة." : "Your report will be sent privately to the moderation team."} <strong style={{color:"#eafff1"}}>@{reportTarget.username}</strong></p>
+            <div className="modal-header"><div><span className="section-kicker">LIVORA SAFETY</span><h3 id="report-user-title">{reportTarget.postId || reportTarget.commentId ? (language === "ar" ? "الإبلاغ عن المحتوى" : "Report content") : (language === "ar" ? "الإبلاغ عن المستخدم" : "Report user")}</h3></div><button className="icon-button" type="button" disabled={reportSubmitting} onClick={() => setReportTarget(null)} aria-label="Close"><X size={20}/></button></div>
+            <p style={{color:"#9bb5a5",fontSize:13,margin:"0 0 14px"}}>{language === "ar" ? "سيتم إرسال بلاغك بسرية إلى فريق المراجعة." : "Your report will be sent privately to the moderation team."} <strong style={{color:"#eafff1"}}>{reportTarget.contentLabel || `@${reportTarget.username}`}</strong></p>
             <label className="profile-editor-label">{language === "ar" ? "سبب البلاغ" : "Reason"}
               <select value={reportReason} onChange={event => setReportReason(event.target.value)} disabled={reportSubmitting}>
                 <option value="spam">{language === "ar" ? "رسائل أو محتوى مزعج" : "Spam"}</option>
@@ -4750,6 +4753,7 @@ export default function App() {
                           overflowWrap: "anywhere",
                           fontSize: "14px",
                         }}>{comment.text}</p>
+                        {piUser && comment.userId && comment.userId !== piUser.id && <button type="button" className="comment-reply-trigger" style={{ marginInlineStart: 10 }} onClick={() => { setReportTarget({ id: comment.userId!, username: comment.authorUsername || comment.author, display_name: comment.author, avatar_url: comment.avatarUrl || null, postId: activeCommentPost, commentId: comment.id, contentLabel: language === "ar" ? `تعليق من @${comment.authorUsername || comment.author}` : `Comment by @${comment.authorUsername || comment.author}` }); setReportReason("harassment"); setReportDetails(""); }}><Flag size={13}/>{language === "ar" ? "إبلاغ" : "Report"}</button>}
                         <button
                           type="button"
                           className="comment-reply-trigger"
