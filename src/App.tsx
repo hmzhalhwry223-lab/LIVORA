@@ -3193,24 +3193,24 @@ export default function App() {
 
               {activePage === "reels" ? (
                 <section className="reels-page">
-                  <div className="reels-heading">
-                    <div><span className="section-kicker">LIVORA SHORT VIDEOS</span><h2>{language === "ar" ? "ريلز LIVORA" : "LIVORA Reels"}</h2><p>{language === "ar" ? "مقاطع قصيرة من مجتمعك" : "Short videos from your community"}</p></div>
-                    <button className="primary-button" type="button" onClick={() => setShowVideoEditor(true)}><Film size={18}/>{language === "ar" ? "إنشاء فيديو" : "Create video"}</button>
+                  <div className="reels-topline">
+                    <strong>{language === "ar" ? "ريلز" : "Reels"}</strong>
+                    <button type="button" onClick={() => setShowVideoEditor(true)} aria-label={language === "ar" ? "إنشاء ريلز" : "Create a reel"}><Plus size={23}/></button>
                   </div>
                   <div className="reels-list">
                     {filteredPosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")).map((post) => (
                       <article className="reel-card" key={post.id}>
                         <div className="reel-media-stage">
-                          <video className="reel-video" src={post.mediaUrl || undefined} controls playsInline loop preload="metadata"/>
+                          <video className="reel-video" src={post.mediaUrl || undefined} autoPlay muted playsInline loop preload="auto" onPlay={(event) => { const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} />
                           <div className="reel-overlay-shade"/>
                           <div className="reel-overlay-author"><span className="reel-avatar">{post.avatar}</span><div><strong>{post.name}</strong><small>{post.handle} · {post.time}</small></div>{post.ownerId && post.ownerId !== piUser?.id && <button className="reel-follow" type="button" onClick={() => void toggleFollowProfile({id:post.ownerId!,username:post.handle,display_name:post.name,avatar_url:null})}>{followingIds.includes(post.ownerId) ? (language === "ar" ? "تتابعه" : "Following") : (language === "ar" ? "متابعة +" : "Follow +")}</button>}</div>
                           <div className="reel-overlay-caption">{post.text.trim() && <p>{post.text}</p>}</div>
                           <div className="reel-overlay-actions">
-                            <button className={post.liked ? "liked" : ""} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><Heart size={23} fill={post.liked ? "currentColor" : "none"}/><span>{post.likes}</span></button>
-                            <button type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><MessageCircle size={23}/><span>{post.comments}</span></button>
-                            <button type="button" aria-label={language === "ar" ? "مشاركة" : "Share"} onClick={() => void sharePost(post.text)}><Send size={22}/><span>{language === "ar" ? "مشاركة" : "Share"}</span></button>
-                            <button className={post.saved ? "saved" : ""} type="button" aria-label={language === "ar" ? "حفظ" : "Save"} onClick={() => void togglePost(post.id, "saved")}><Bookmark size={22} fill={post.saved ? "currentColor" : "none"}/><span>{language === "ar" ? "حفظ" : "Save"}</span></button>
-                            <button className={post.reposted ? "reposted" : ""} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><Repeat2 size={22}/><span>{language === "ar" ? "إعادة" : "Repost"}</span></button>
+                            <button className={post.liked ? "liked" : ""} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><Heart size={25} fill={post.liked ? "currentColor" : "none"}/><span>{post.likes.toLocaleString()}</span></button>
+                            <button type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><MessageCircle size={25}/><span>{post.comments.toLocaleString()}</span></button>
+                            <button className={post.reposted ? "reposted" : ""} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><Repeat2 size={25}/><span>{language === "ar" ? "إعادة" : "Repost"}</span></button>
+                            <button type="button" aria-label={language === "ar" ? "مشاركة" : "Share"} onClick={() => void sharePost(post.text)}><Send size={24}/><span>{language === "ar" ? "مشاركة" : "Share"}</span></button>
+                            <button className={post.saved ? "saved" : ""} type="button" aria-label={language === "ar" ? "حفظ" : "Save"} onClick={() => void togglePost(post.id, "saved")}><Bookmark size={25} fill={post.saved ? "currentColor" : "none"}/><span>{language === "ar" ? "حفظ" : "Save"}</span></button>
                           </div>
                         </div>
                       </article>
