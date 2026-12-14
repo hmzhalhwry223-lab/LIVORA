@@ -3538,13 +3538,13 @@ export default function App() {
                   <h3>5. التخزين والأمان</h3>
                   <p>نستخدم ضوابط وصول وصلاحيات قاعدة البيانات لحماية الحسابات والمحادثات والملفات. تُخزّن جلسة تسجيل الدخول وتفضيل اللغة على جهازك. لا توجد وسيلة نقل أو تخزين إلكتروني آمنة بصورة مطلقة، لذلك لا يمكن ضمان الأمان المطلق.</p>
                   <h3>6. الاحتفاظ بالمعلومات والتحكم بها</h3>
-                  <p>نحتفظ بالبيانات ما دامت لازمة لتشغيل الحساب والميزات أو للامتثال للمتطلبات القانونية وحل النزاعات. يمكنك تعديل معلومات ملفك، وحذف منشوراتك وتعليقاتك وقصصك من الأدوات المتاحة داخل التطبيق. تنتهي صلاحية ظهور القصة بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلها من أنظمة التخزين فوراً. لا يتوفر حالياً زر لحذف الحساب بالكامل داخل التطبيق؛ يجب توفير قناة دعم واضحة لطلبات حذف الحساب والبيانات قبل الإطلاق العام.</p>
+                  <p>نحتفظ بالبيانات ما دامت لازمة لتشغيل الحساب والميزات أو للامتثال للمتطلبات القانونية وحل النزاعات. يمكنك تعديل معلومات ملفك، وحذف منشوراتك وتعليقاتك وقصصك من الأدوات المتاحة داخل التطبيق. تنتهي صلاحية ظهور القصة بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلها من أنظمة التخزين فوراً. لا يتوفر حالياً زر لحذف الحساب بالكامل داخل التطبيق. لطلب حذف الحساب والبيانات، راسلنا عبر <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>، مع ذكر اسم مستخدم Pi وطلب الحذف بوضوح. لا ترسل كلمة مرورك أو رموز التحقق.</p>
                   <h3>7. خياراتك</h3>
                   <p>يمكنك التحكم في ظهور حالة نشاطك من الإعدادات، وتغيير اللغة، وإدارة المحتوى الذي تنشره من الأدوات المتاحة. يمكنك أيضاً إيقاف استخدام التطبيق في أي وقت. حذف التطبيق من جهازك لا يحذف تلقائياً البيانات المخزنة على الخوادم.</p>
                   <h3>8. خصوصية الأطفال</h3>
-                  <p>الخدمة ليست موجهة للأطفال دون السن المسموح به بموجب القوانين المعمول بها. إذا كنت تعتقد أن طفلاً قد زودنا ببيانات شخصية، يرجى التواصل عبر قناة الدعم الرسمية المنشورة للتطبيق.</p>
+                  <p>الخدمة ليست موجهة للأطفال دون السن المسموح به بموجب القوانين المعمول بها. إذا كنت تعتقد أن طفلاً قد زودنا ببيانات شخصية، يرجى التواصل معنا عبر <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
                   <h3>9. التعديلات والتواصل</h3>
-                  <p>قد نحدّث هذه السياسة عند إضافة ميزات أو تغيير طريقة معالجة البيانات. سننشر النسخة المحدثة داخل التطبيق مع تاريخ التحديث. لطلبات الخصوصية أو الاستفسارات، استخدم قناة الدعم الرسمية المنشورة في صفحة LIVORA على Pi Network.</p>
+                  <p>قد نحدّث هذه السياسة عند إضافة ميزات أو تغيير طريقة معالجة البيانات. سننشر النسخة المحدثة داخل التطبيق مع تاريخ التحديث. لطلبات الخصوصية أو حذف الحساب أو الاستفسارات، راسلنا عبر <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
                 </div>
               ) : (
                 <div className="privacy-document" dir="ltr">
@@ -3566,13 +3566,13 @@ export default function App() {
                   <h3>5. Storage and security</h3>
                   <p>We use database access controls and permissions to protect accounts, conversations, and files. Your sign-in session and language preference are stored on your device. No electronic transmission or storage method is completely secure, so absolute security cannot be guaranteed.</p>
                   <h3>6. Retention and control</h3>
-                  <p>We retain information while it is needed to operate accounts and features, comply with legal requirements, or resolve disputes. You can edit profile information and delete posts, comments, and stories using the available in-app controls. Stories stop appearing after 24 hours; this does not necessarily mean their stored records are immediately erased. A complete account-deletion control is not currently available in the app; a clear support channel for account and data deletion requests must be provided before public launch.</p>
+                  <p>We retain information while it is needed to operate accounts and features, comply with legal requirements, or resolve disputes. You can edit profile information and delete posts, comments, and stories using the available in-app controls. Stories stop appearing after 24 hours; this does not necessarily mean their stored records are immediately erased. A complete account-deletion control is not currently available in the app. To request deletion of your account and associated data, email <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a> and clearly state your Pi username and deletion request. Do not send your password or verification codes.</p>
                   <h3>7. Your choices</h3>
                   <p>You can control activity visibility in Settings, change the app language, and manage content using the available controls. You can stop using the app at any time. Removing the app from your device does not automatically delete data stored on our servers.</p>
                   <h3>8. Children's privacy</h3>
-                  <p>The service is not directed to children below the age permitted by applicable law. If you believe a child has provided personal information, contact us through the official support channel published for the app.</p>
+                  <p>The service is not directed to children below the age permitted by applicable law. If you believe a child has provided personal information, contact us at <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
                   <h3>9. Changes and contact</h3>
-                  <p>We may update this policy when features or data practices change. The updated version and revision date will be published in the app. For privacy requests or questions, use the official support channel published on LIVORA's Pi Network app listing.</p>
+                  <p>We may update this policy when features or data practices change. The updated version and revision date will be published in the app. For privacy requests, account-deletion requests, or questions, email us at <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
                 </div>
               )}
             </section>
