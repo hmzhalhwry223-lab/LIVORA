@@ -2949,3 +2949,33 @@ svg {
  .settings-page-copy strong{font-size:12px}
  .settings-page-copy small{font-size:10px}
 }
+
+
+/* Instagram-style connections page */
+.follow-page{max-width:900px;margin:18px auto 30px;padding:22px 20px;border:1px solid rgba(125,190,145,.16);border-radius:20px;background:linear-gradient(145deg,rgba(9,28,17,.94),rgba(4,17,10,.96))}
+.follow-page-heading{margin-bottom:0}
+.follow-page-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:18px 0 8px;padding:5px;border:1px solid rgba(143,190,156,.12);border-radius:14px;background:rgba(0,0,0,.2)}
+.follow-page-tabs button{min-height:44px;padding:9px 7px;border:0;border-radius:10px;background:transparent;color:#91a99a;font:inherit;font-size:13px;font-weight:750;cursor:pointer;transition:background .18s,color .18s}
+.follow-page-tabs button span{margin-inline-start:5px;color:#75d99b;font-size:11px}
+.follow-page-tabs button.active{background:rgba(65,195,119,.15);color:#9af0b8;box-shadow:inset 0 0 0 1px rgba(83,216,135,.18)}
+.follow-page-list{display:grid;gap:0;min-height:170px}
+.follow-page-person{display:flex;align-items:center;gap:13px;min-height:78px;padding:12px 5px;border-bottom:1px solid rgba(145,190,155,.1)}
+.follow-page-person:last-child{border-bottom:0}
+.follow-page-avatar{width:49px;height:49px;flex:0 0 49px;display:grid;place-items:center;overflow:hidden;border-radius:15px;background:linear-gradient(145deg,#a1f4c1,#36c985);color:#062412;font-size:18px;font-weight:900}
+.follow-page-avatar img{width:100%;height:100%;object-fit:cover}
+.follow-page-person-name{display:grid;gap:5px;flex:1;min-width:0}
+.follow-page-person-name strong{overflow:hidden;color:#effaf2;font-size:14px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
+.follow-page-person-name small{color:#8da396;font-size:11px}
+.follow-page-action{min-width:104px;min-height:37px;padding:8px 12px;border:1px solid rgba(74,211,132,.32);border-radius:11px;background:linear-gradient(135deg,#168b58,#116b45);color:#f0fff5;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+.follow-page-action.is-following{border-color:rgba(145,180,153,.2);background:rgba(125,160,135,.1);color:#b4c7ba}
+.follow-page-action:disabled{opacity:.55;cursor:wait}
+@media(max-width:700px){
+ .follow-page{width:100%;margin:10px auto 24px;padding:16px 12px;border-radius:15px}
+ .follow-page-tabs{margin-top:14px}
+ .follow-page-tabs button{font-size:11px;min-height:42px}
+ .follow-page-person{gap:10px;min-height:72px;padding:10px 2px}
+ .follow-page-avatar{width:43px;height:43px;flex-basis:43px;border-radius:13px}
+ .follow-page-person-name strong{font-size:12px}
+ .follow-page-person-name small{font-size:10px}
+ .follow-page-action{min-width:88px;min-height:34px;padding:7px 8px;font-size:10px}
+}
