@@ -3439,47 +3439,48 @@ svg {
 }
 
 
-/* Unified premium glass controls for the complete Reels action rail */
+/* Unified LIVORA black and green controls for the complete Reels action rail */
 .reel-overlay-actions{gap:13px!important;align-items:center}
 .reel-overlay-actions .reel-action-button{
   width:58px;min-width:58px;min-height:58px;padding:0;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  border:0;background:transparent;color:#f2fff6;text-shadow:none;filter:none;
+  border:0;background:transparent;color:#8ff0b4;text-shadow:none;filter:none;
   font:inherit;cursor:pointer
 }
 .reel-action-icon{
   width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;
-  border:1px solid rgba(255,255,255,.25);border-radius:50%;
-  color:#f2fff6;background:linear-gradient(145deg,rgba(28,37,32,.88),rgba(5,13,9,.9));
-  box-shadow:0 5px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);
+  border:1px solid rgba(105,224,151,.48);border-radius:50%;
+  color:#91efb4;background:linear-gradient(145deg,#102d1d 0%,#050b07 78%);
+  box-shadow:0 5px 18px rgba(0,0,0,.48),inset 0 1px 0 rgba(142,244,181,.13);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease
 }
 .reel-action-label{
-  min-width:42px;max-width:66px;padding:4px 7px;border:1px solid rgba(255,255,255,.13);
-  border-radius:999px;background:rgba(4,12,8,.78);color:#e9f5ed;
+  min-width:42px;max-width:66px;padding:4px 7px;border:1px solid rgba(105,224,151,.25);
+  border-radius:999px;background:rgba(3,13,7,.92);color:#a8edc1;
   font-size:10px!important;font-weight:800;line-height:1.2;text-align:center;
   text-shadow:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
 }
 .reel-overlay-actions .reel-action-button:active .reel-action-icon{
-  transform:scale(.92);box-shadow:0 0 0 4px rgba(139,240,177,.1),0 5px 18px rgba(0,0,0,.42)
+  transform:scale(.92);background:linear-gradient(145deg,#1b5734,#030805);
+  box-shadow:0 0 0 4px rgba(89,224,143,.16),0 5px 18px rgba(0,0,0,.48)
 }
 .reel-overlay-actions .reel-like-action.liked .reel-action-icon{
-  color:#ff7897;border-color:rgba(255,120,151,.55);background:linear-gradient(145deg,rgba(94,29,48,.94),rgba(28,9,16,.96))
+  color:#9af2bb;border-color:rgba(105,240,159,.8);background:linear-gradient(145deg,#17683b,#06130b)
 }
 .reel-overlay-actions .reel-repost-action.reposted .reel-action-icon{
-  color:#9af2bb;border-color:rgba(139,240,177,.55)
+  color:#b0f7c8;border-color:rgba(139,240,177,.8);background:linear-gradient(145deg,#17683b,#06130b)
 }
 .reel-overlay-actions .reel-share-friends-action .reel-share-icon{
-  color:#9af2bb;border-color:rgba(139,240,177,.55);
-  background:linear-gradient(145deg,rgba(27,77,49,.92),rgba(7,20,13,.94))
+  color:#a4f4bf;border-color:rgba(105,240,159,.8);
+  background:linear-gradient(145deg,#17683b,#06130b)
 }
 .reel-overlay-actions .reel-share-friends-action .reel-share-label{
-  min-width:52px;border-color:rgba(154,242,187,.2);color:#d9f9e4
+  min-width:52px;border-color:rgba(105,224,151,.38);color:#b6f5cb;background:rgba(3,16,8,.96)
 }
 .reel-overlay-actions .reel-more-trigger{min-width:58px;min-height:58px;gap:5px;padding:0}
-.reel-overlay-actions .reel-more-trigger .reel-action-icon{color:#dce9e0}
+.reel-overlay-actions .reel-more-trigger .reel-action-icon{color:#a4efbd}
 @media(max-width:700px){
   .reel-overlay-actions{left:10px;right:auto;bottom:112px;gap:10px!important}
 }
