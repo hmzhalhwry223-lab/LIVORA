@@ -3270,7 +3270,8 @@ svg {
 /* Reels content search */
 @media(max-width:700px){
   .reels-topline{gap:10px;pointer-events:none}
-  .reels-topline-actions{display:flex;align-items:center;gap:9px;pointer-events:auto}
-  .reels-topline .reel-search-input{flex:1;min-width:0;height:36px;padding:0 13px;border:1px solid rgba(125,230,170,.5);border-radius:22px;background:rgba(0,12,7,.88);color:#fff;font:inherit;font-size:13px;outline:none;pointer-events:auto}
+  .reels-topline-actions{position:absolute;left:17px;top:5px;display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px;width:auto;height:38px;pointer-events:auto}
+  .reels-topline-actions button{position:relative!important;inset:auto!important;display:grid!important;flex:0 0 38px!important;width:38px!important;min-width:38px!important;height:38px!important;margin:0!important;padding:0!important;transform:none!important;opacity:1!important;visibility:visible!important;place-items:center;border:1px solid rgba(255,255,255,.38);border-radius:50%;background:rgba(0,0,0,.45);color:#fff;pointer-events:auto}
+  .reels-topline .reel-search-input{position:absolute;left:104px;top:6px;width:calc(100% - 166px);height:36px;padding:0 13px;border:1px solid rgba(125,230,170,.5);border-radius:22px;background:rgba(0,12,7,.92);color:#fff;font:inherit;font-size:13px;outline:none;pointer-events:auto}
   .reels-topline .reel-search-input::placeholder{color:rgba(255,255,255,.68)}
 }
