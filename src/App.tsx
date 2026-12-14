@@ -1086,6 +1086,7 @@ export default function App() {
           isPinned: !!comment.pinned_at,
         });
       }
+      Object.values(groupedComments).forEach((items) => items.sort((left, right) => Number(!!right.isPinned) - Number(!!left.isPinned)));
       if (active) setCommentsByPost(groupedComments);
 
       const savedPosts: Post[] = data.map((row) => {
