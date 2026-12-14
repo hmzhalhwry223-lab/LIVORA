@@ -3026,3 +3026,8 @@ svg {
 .profile-image-preview-actions{bottom:max(30px,env(safe-area-inset-bottom));z-index:4}
 .profile-image-preview-close{z-index:5}
 .profile-image-preview-edit{z-index:5}
+
+
+/* QR dialog must sit above profile tabs, app header and bottom navigation */
+.profile-qr-overlay{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:2147483600!important;isolation:isolate}
+.profile-qr-card{z-index:1}
