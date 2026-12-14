@@ -1921,14 +1921,43 @@ export default function App() {
     const channel = supabase
       .channel(`livora-unread-messages-${piUser.id}`)
       .on("postgres_changes", {
-        event: "*",
+        event: "INSERT",
+        schema: "public",
+        table: "messages",
+        filter: `sender_id=neq.${piUser.id}`,
+      }, (payload) => {
+        void refreshUnreadMessagesCount();
+        const incoming = payload.new as ChatMessage;
+        if (!incoming?.id || incoming.sender_id === piUser.id) return;
+        // Avoid interrupting the user with a toast while this exact chat is open.
+        if (activePage === "messages" && activeConversation?.id === incoming.conversation_id) return;
+        void (async () => {
+          const { data: sender } = await supabase
+            .from("profiles")
+            .select("username, display_name")
+            .eq("id", incoming.sender_id)
+            .maybeSingle();
+          const senderName = sender?.display_name || sender?.username || (language === "ar" ? "مستخدم" : "Someone");
+          const preview = String(incoming.content || "").trim();
+          const shortPreview = preview.length > 70 ? preview.slice(0, 67) + "…" : preview;
+          showMessage(language === "ar"
+            ? `رسالة جديدة من ${senderName}${shortPreview ? `: ${shortPreview}` : ""}`
+            : `New message from ${senderName}${shortPreview ? `: ${shortPreview}` : ""}`);
+        })();
+      })
+      .on("postgres_changes", {
+        event: "UPDATE",
         schema: "public",
         table: "messages",
         filter: `sender_id=neq.${piUser.id}`,
       }, () => {
         void refreshUnreadMessagesCount();
       })
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("LIVORA incoming message notification channel:", status);
+        }
+      });
     return () => { void supabase.removeChannel(channel); };
   }, [piUser?.id]);
 
