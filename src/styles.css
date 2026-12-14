@@ -3487,3 +3487,27 @@ svg {
 @media(min-width:701px){
   .reel-overlay-actions{gap:12px!important}
 }
+
+
+/* LIVORA premium comments panel */
+.comments-overlay{padding:16px!important;align-items:center!important}
+.comments-dialog{border-color:rgba(105,224,151,.28)!important;background:linear-gradient(160deg,#07160e 0%,#030906 100%)!important;border-radius:24px!important;box-shadow:0 26px 90px rgba(0,0,0,.72),inset 0 1px 0 rgba(145,244,181,.06)!important}
+.comments-dialog-header{min-height:66px!important;background:linear-gradient(90deg,rgba(13,48,28,.72),rgba(4,15,9,.88));border-bottom:1px solid rgba(115,226,165,.15)!important}
+.comments-dialog-header strong{font-size:18px!important;font-weight:900;letter-spacing:.1px}
+.comments-dialog-header button{background:rgba(102,218,145,.12)!important;border:1px solid rgba(105,224,151,.18)!important;color:#a4f1bd!important;transition:transform .18s ease,background .18s ease}
+.comments-dialog-header button:active{transform:scale(.94);background:rgba(102,218,145,.22)!important}
+.comments-list-scroll{scrollbar-width:thin;scrollbar-color:rgba(105,224,151,.28) transparent;background:linear-gradient(180deg,rgba(7,25,15,.3),rgba(1,7,4,.12))}
+.comments-items{display:flex;flex-direction:column;gap:0}
+.comment-item{display:flex;align-items:flex-start;gap:12px;padding:16px 2px;border-bottom:1px solid rgba(125,205,153,.11)}
+.comment-author-avatar{width:42px!important;height:42px!important;min-width:42px;display:grid!important;place-items:center;border:1px solid rgba(105,224,151,.48)!important;background:linear-gradient(145deg,#1b6840,#071a0e)!important;color:#b6f5ca!important;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.comment-item>div:nth-child(2){padding-top:2px}
+.comment-item>div:nth-child(2)>div strong{color:#a8efbf;font-size:13px}
+.comment-item>div:nth-child(2)>div small{font-size:10px;color:#718b7a!important}
+.comment-item>div:nth-child(2)>p{margin-top:7px!important;color:#effaf2!important;font-size:14px!important;line-height:1.75!important}
+.comment-item>button[aria-label="Like comment"],.comment-item>button[aria-label="Unlike comment"]{color:#8de8ad!important}
+.comment-item>button[aria-label="Like comment"]:active,.comment-item>button[aria-label="Unlike comment"]:active{transform:scale(.92)}
+.comments-composer{padding:13px 15px calc(13px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,#07180e,#041008)!important;border-top:1px solid rgba(105,224,151,.18)!important}
+.comments-composer input{background:#0b2114!important;border-color:rgba(105,224,151,.3)!important;box-shadow:inset 0 1px 5px rgba(0,0,0,.22)}
+.comments-composer input:focus{border-color:#63d98f!important;box-shadow:0 0 0 3px rgba(99,217,143,.1)}
+.comments-composer button[type="submit"]{background:linear-gradient(145deg,#1d7544,#0b3a20)!important;color:#baf7cf!important;border:1px solid rgba(126,240,164,.35)!important;box-shadow:0 5px 16px rgba(0,0,0,.3)}
+@media(max-width:700px){.comments-overlay{padding:12px!important;align-items:flex-end!important}.comments-dialog{width:100%!important;max-width:none!important;height:min(76dvh,680px)!important;max-height:calc(100dvh - 100px);border-radius:24px 24px 18px 18px!important}.comments-list-scroll{padding:12px 16px!important}.comment-item{padding:14px 0}}
