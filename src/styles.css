@@ -2979,3 +2979,8 @@ svg {
  .follow-page-person-name small{font-size:10px}
  .follow-page-action{min-width:88px;min-height:34px;padding:7px 8px;font-size:10px}
 }
+
+
+.follow-page-person-identity{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:start;cursor:pointer}
+.follow-page-person-identity .follow-page-person-name{flex:1}
+.follow-page-person-identity:focus-visible{outline:2px solid #68dfa0;outline-offset:4px;border-radius:10px}
