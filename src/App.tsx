@@ -2977,7 +2977,7 @@ export default function App() {
                     {groupedStories.map((group) => {
                       const story = group.stories[0];
                       return (
-                        <button className="story" key={group.userId} type="button" onClick={() => setActiveStory(story)}>
+                        <button className="story" key={group.userId} type="button" onClick={() => { setActiveStory(story); setStoryAudioMuted(false); if (story.audio_url) { const audio = new Audio(story.audio_url); audio.preload = "auto"; storyAudioRef.current = audio; void audio.play().catch(() => undefined); } else { storyAudioRef.current?.pause(); storyAudioRef.current = null; } }}>
                           <span className="story-ring story-photo-ring"><span>{story.avatar_url ? <img src={story.avatar_url} alt=""/> : <b>{(story.username || "P").slice(0,1).toUpperCase()}</b>}</span></span>
                           <small>{group.userId === piUser?.id ? (language === "ar" ? "قصتك" : "Your story") : (story.display_name || story.username)}{group.stories.length > 1 ? <span className="story-count">{group.stories.length}</span> : null}</small>
                         </button>
@@ -3411,12 +3411,12 @@ export default function App() {
                 </div>
               )}
               <button type="button" className={`story-audio-toggle ${storyAudioMuted ? "is-muted" : ""}`} onClick={() => { const audio = storyAudioRef.current; const nextMuted = !storyAudioMuted; setStoryAudioMuted(nextMuted); if (audio) { if (nextMuted) audio.pause(); else void audio.play().catch(() => undefined); } }} aria-label={storyAudioMuted ? (language === "ar" ? "إلغاء كتم موسيقى القصة" : "Unmute story music") : (language === "ar" ? "كتم موسيقى القصة" : "Mute story music")} title={storyAudioMuted ? (language === "ar" ? "إلغاء الكتم" : "Unmute") : (language === "ar" ? "كتم الصوت" : "Mute")}><span className="story-audio-icon"><Music2 size={19}/>{storyAudioMuted && <i/>}</span></button>
-              <button type="button" onClick={() => setActiveStory(null)} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
+              <button type="button" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
             </header>
             {activeStory.media_type === "video"
               ? <video className="story-viewer-image" src={activeStory.media_url} muted={!!activeStory.mute_original_audio} autoPlay playsInline preload="metadata" onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
               : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"}/>}
-            {activeStory.audio_url && <audio key={activeStory.id} ref={storyAudioRef} className="story-viewer-audio" src={activeStory.audio_url} autoPlay={!storyAudioMuted} muted={storyAudioMuted} playsInline preload="auto"/>}
+            
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
             <button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); else setActiveStory(null); }}/>
             <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>=0 && i<userStories.length-1) setActiveStory(userStories[i+1]); else setActiveStory(null); }}/>
