@@ -3200,17 +3200,17 @@ export default function App() {
                   <div className="reels-list">
                     {filteredPosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")).map((post) => (
                       <article className="reel-card" key={post.id}>
-                        <video className="reel-video" src={post.mediaUrl || undefined} controls playsInline loop preload="metadata"/>
-                        <div className="reel-details">
-                          <div className="reel-author"><span className="reel-avatar">{post.avatar}</span><div><strong>{post.name}</strong><small>{post.handle} · {post.time}</small></div></div>
-                          {post.text.trim() && <p>{post.text}</p>}
-                          <div className="reel-actions">
-                            <button className={post.liked ? "liked" : ""} type="button" onClick={() => void togglePost(post.id, "liked")}><Heart size={19} fill={post.liked ? "currentColor" : "none"}/><span>{post.likes}</span></button>
-                            <button type="button" onClick={() => void openComments(post.id)}><MessageCircle size={19}/><span>{post.comments}</span></button>
-                            <button type="button" onClick={() => void sharePost(post.text)}><Send size={19}/><span>{language === "ar" ? "مشاركة" : "Share"}</span></button>
-                            <button className={post.saved ? "saved" : ""} type="button" onClick={() => void togglePost(post.id, "saved")}><Bookmark size={19} fill={post.saved ? "currentColor" : "none"}/><span>{language === "ar" ? "حفظ" : "Save"}</span></button>
-                            {post.ownerId && post.ownerId !== piUser?.id && <button type="button" onClick={() => void toggleFollowProfile({id:post.ownerId!,username:post.handle,display_name:post.name,avatar_url:null})}><UserRound size={19}/><span>{followingIds.includes(post.ownerId) ? (language === "ar" ? "تتابعه" : "Following") : (language === "ar" ? "متابعة" : "Follow")}</span></button>}
-                            <button className={post.reposted ? "reposted" : ""} type="button" onClick={() => void toggleRepost(post)}><Repeat2 size={19}/><span>{language === "ar" ? "إعادة نشر" : "Repost"}</span></button>
+                        <div className="reel-media-stage">
+                          <video className="reel-video" src={post.mediaUrl || undefined} controls playsInline loop preload="metadata"/>
+                          <div className="reel-overlay-shade"/>
+                          <div className="reel-overlay-author"><span className="reel-avatar">{post.avatar}</span><div><strong>{post.name}</strong><small>{post.handle} · {post.time}</small></div>{post.ownerId && post.ownerId !== piUser?.id && <button className="reel-follow" type="button" onClick={() => void toggleFollowProfile({id:post.ownerId!,username:post.handle,display_name:post.name,avatar_url:null})}>{followingIds.includes(post.ownerId) ? (language === "ar" ? "تتابعه" : "Following") : (language === "ar" ? "متابعة +" : "Follow +")}</button>}</div>
+                          <div className="reel-overlay-caption">{post.text.trim() && <p>{post.text}</p>}</div>
+                          <div className="reel-overlay-actions">
+                            <button className={post.liked ? "liked" : ""} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><Heart size={23} fill={post.liked ? "currentColor" : "none"}/><span>{post.likes}</span></button>
+                            <button type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><MessageCircle size={23}/><span>{post.comments}</span></button>
+                            <button type="button" aria-label={language === "ar" ? "مشاركة" : "Share"} onClick={() => void sharePost(post.text)}><Send size={22}/><span>{language === "ar" ? "مشاركة" : "Share"}</span></button>
+                            <button className={post.saved ? "saved" : ""} type="button" aria-label={language === "ar" ? "حفظ" : "Save"} onClick={() => void togglePost(post.id, "saved")}><Bookmark size={22} fill={post.saved ? "currentColor" : "none"}/><span>{language === "ar" ? "حفظ" : "Save"}</span></button>
+                            <button className={post.reposted ? "reposted" : ""} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><Repeat2 size={22}/><span>{language === "ar" ? "إعادة" : "Repost"}</span></button>
                           </div>
                         </div>
                       </article>
