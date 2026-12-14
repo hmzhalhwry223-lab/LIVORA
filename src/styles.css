@@ -3846,3 +3846,27 @@ svg {
   min-width:14px;color:#a9b9ae;font-size:10px;font-weight:750;
   font-variant-numeric:tabular-nums
 }
+
+
+/* Rich playable video shares inside private messages */
+.chat-bubble.chat-video-share-bubble{
+  width:min(390px, min(76vw, 100%))!important;
+  max-width:min(390px, 76vw)!important;
+  padding:12px!important;
+  overflow:hidden!important;
+  background:linear-gradient(145deg,#10432b,#092719)!important;
+  border:1px solid rgba(111,230,157,.24)!important;
+}
+.chat-shared-video{display:flex;flex-direction:column;gap:9px;min-width:0}
+.chat-shared-video-heading{display:flex;align-items:center;gap:8px;color:#a9f0c1;font-size:13px}
+.chat-shared-video-heading strong{font-weight:850}
+.chat-shared-video-caption{margin:0!important;color:#e5f7eb;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+.chat-shared-video video{
+  display:block;width:100%;max-height:390px;aspect-ratio:9/16;
+  object-fit:contain;background:#020604;border-radius:12px;
+}
+.chat-video-share-bubble>small{display:block;margin-top:9px}
+@media(max-width:600px){
+  .chat-bubble.chat-video-share-bubble{width:min(78vw,340px)!important;max-width:78vw!important}
+  .chat-shared-video video{max-height:330px}
+}
