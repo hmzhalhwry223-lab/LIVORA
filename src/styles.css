@@ -3004,7 +3004,7 @@ svg {
 .profile-image-preview-photo-wrap{isolation:isolate;background:#0b1710}
 .profile-image-preview-photo-wrap img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
 .profile-image-preview-photo-wrap .profile-image-preview-backdrop{z-index:0;object-fit:cover;filter:blur(22px) brightness(.48);transform:scale(1.12)}
-.profile-image-preview-photo-wrap .profile-image-preview-foreground{z-index:1;object-fit:contain;object-position:center;background:transparent}
+.profile-image-preview-photo-wrap .profile-image-preview-foreground{z-index:1;object-fit:cover;object-position:center;background:transparent;transform-origin:center;will-change:transform;pointer-events:none}
 .profile-image-preview-edit{position:absolute;left:calc(50% - min(34vw,195px) + 12px);top:calc(50% + min(34vw,195px) - 78px);z-index:2;width:54px;height:54px;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:#080d12;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 5px 20px rgba(0,0,0,.4)}
 .profile-image-preview-actions{position:absolute;left:18px;right:18px;bottom:max(28px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start}
 .profile-image-preview-actions button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;min-width:0;padding:0 2px;border:0;background:transparent;color:#f4f7fa;font:inherit;cursor:pointer}
@@ -3041,3 +3041,12 @@ svg {
 /* Friend profile photos in search, conversations and chat header */
 .chat-avatar img,.chat-contact-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
 .chat-avatar,.chat-contact-avatar{overflow:hidden;padding:0}
+
+/* Circular crop editor: fill the circle, then allow drag/pinch framing */
+.profile-image-preview-photo-wrap{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.profile-image-preview-photo-wrap:active{cursor:grabbing}
+.profile-photo-zoom-controls{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:22px;padding:8px 12px;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:rgba(14,23,20,.78);backdrop-filter:blur(10px)}
+.profile-photo-zoom-controls button{width:34px;height:34px;flex:0 0 34px;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:rgba(255,255,255,.06);color:#f5fff8;font-size:22px;line-height:1;display:grid;place-items:center;cursor:pointer}
+.profile-photo-zoom-controls input[type=range]{width:min(34vw,170px);accent-color:#62e5a0;cursor:pointer}
+.profile-photo-gesture-hint{margin:9px 0 0;color:rgba(235,248,240,.68);font-size:11px;text-align:center}
+@media(max-width:480px){.profile-photo-zoom-controls{margin-top:16px;gap:8px}.profile-photo-zoom-controls input[type=range]{width:34vw}.profile-photo-gesture-hint{font-size:10px}}
