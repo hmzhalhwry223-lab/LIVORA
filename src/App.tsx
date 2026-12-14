@@ -4170,6 +4170,67 @@ export default function App() {
                           overflowWrap: "anywhere",
                           fontSize: "14px",
                         }}>{comment.text}</p>
+                        <button
+                          type="button"
+                          className="comment-reply-trigger"
+                          onClick={() => setReplyingToCommentId((current) => current === comment.id ? null : comment.id)}
+                        >
+                          <MessageCircle size={13} />
+                          {language === "ar" ? "رد" : "Reply"}
+                          {(comment.replies || []).length > 0 && <span>({comment.replies!.length})</span>}
+                        </button>
+                        {replyingToCommentId === comment.id && (
+                          <form
+                            className="comment-reply-composer"
+                            onSubmit={(event) => { event.preventDefault(); void addCommentReply(activeCommentPost, comment); }}
+                          >
+                            <input
+                              value={replyDrafts[String(comment.id)] || ""}
+                              onChange={(event) => setReplyDrafts((current) => ({ ...current, [String(comment.id)]: event.target.value }))}
+                              placeholder={language === "ar" ? "اكتب ردك..." : "Write a reply..."}
+                              maxLength={2000}
+                            />
+                            <button type="submit" disabled={!(replyDrafts[String(comment.id)] || "").trim()}>
+                              <Send size={14} />
+                            </button>
+                          </form>
+                        )}
+                        {(comment.replies || []).length > 0 && (
+                          <div className="comment-replies-list">
+                            {comment.replies!.map((reply) => (
+                              <div className="comment-reply-item" key={reply.id}>
+                                <button
+                                  type="button"
+                                  className="comment-reply-avatar"
+                                  onClick={() => { if (reply.userId) void openMemberProfile({ id: reply.userId, username: reply.authorUsername || reply.author, display_name: reply.author, avatar_url: reply.avatarUrl || null }); }}
+                                  aria-label={language === "ar" ? `فتح الملف الشخصي لـ ${reply.author}` : `Open ${reply.author} profile`}
+                                >
+                                  {reply.avatarUrl ? <img src={reply.avatarUrl} alt={reply.author} /> : (reply.author || "L").slice(0,1).toUpperCase()}
+                                </button>
+                                <div className="comment-reply-body">
+                                  <div className="comment-reply-meta">
+                                    <strong>{reply.author}</strong>
+                                    {reply.userId && reply.userId === activeCommentPostOwnerId && <span className="comment-author-badge">{language === "ar" ? "الكاتب" : "Author"}</span>}
+                                    <small>{reply.time}</small>
+                                  </div>
+                                  <p>{reply.text}</p>
+                                  <div className="comment-reply-actions">
+                                    <button type="button" onClick={() => void toggleCommentLike(activeCommentPost, reply.id)} aria-pressed={reply.liked}>
+                                      <Heart size={13} fill={reply.liked ? "currentColor" : "none"} />
+                                      <span>{reply.likes}</span>
+                                    </button>
+                                    {piUser && (reply.userId === piUser.id || isActivePostOwner) && (
+                                      <button type="button" className="comment-reply-delete" onClick={() => void deleteOwnComment(activeCommentPost, reply)}>
+                                        <Trash2 size={13} />
+                                        <span>{language === "ar" ? "حذف" : "Delete"}</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
                       </div>
                       <div className="comment-side-actions">
                         <div className="comment-options-wrap">
