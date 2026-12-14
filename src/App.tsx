@@ -202,6 +202,17 @@ export default function App() {
   const [stories, setStories] = useState<LivoraStory[]>([]);
   const [showStoryCreate, setShowStoryCreate] = useState(false);
   const [showVideoEditor, setShowVideoEditor] = useState(false);
+  const [reelFile, setReelFile] = useState<File | null>(null);
+  const [reelCaption, setReelCaption] = useState("");
+  const [reelPreviewUrl, setReelPreviewUrl] = useState<string | null>(null);
+  const [reelPublishing, setReelPublishing] = useState(false);
+  const [reelUploadProgress, setReelUploadProgress] = useState(0);
+  useEffect(() => {
+    if (!reelFile) { setReelPreviewUrl(null); return; }
+    const url = URL.createObjectURL(reelFile);
+    setReelPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [reelFile]);
   const [storyFile, setStoryFile] = useState<File | null>(null);
   const [storyAudioFile, setStoryAudioFile] = useState<File | null>(null);
   const [storyMuteOriginalAudio, setStoryMuteOriginalAudio] = useState(false);
@@ -1275,6 +1286,83 @@ export default function App() {
     setProfileRepostedIds((current) => isReposted ? current.filter((id) => id !== String(post.id)) : [...current, String(post.id)]);
     setPosts((current) => current.map((item) => item.id === post.id ? { ...item, reposted: !isReposted } : item));
     showMessage(language === "ar" ? (isReposted ? "تم إلغاء إعادة النشر." : "تمت إعادة نشر المنشور.") : (isReposted ? "Repost removed." : "Post reposted."));
+  }
+
+  async function publishReel() {
+    if (!reelFile || reelPublishing) return;
+    if (reelFile.size > 50 * 1024 * 1024) {
+      showMessage(language === "ar" ? "حجم الريلز يجب ألا يتجاوز 50MB." : "Reel size must be 50MB or less.");
+      return;
+    }
+    setReelPublishing(true);
+    setReelUploadProgress(0);
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const session = sessionData.session;
+      if (sessionError || !session?.user?.id) throw new Error(language === "ar" ? "انتهت جلسة الدخول. سجّل الدخول مجدداً." : "Your session expired. Please sign in again.");
+      const extension = reelFile.name.split(".").pop()?.toLowerCase() || (reelFile.type.includes("mp4") ? "mp4" : "webm");
+      const safeExtension = ["mp4", "webm", "mov", "m4v"].includes(extension) ? extension : "webm";
+      const mediaPath = session.user.id + "/reels/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + safeExtension;
+      const contentType = (reelFile.type || (safeExtension === "mp4" ? "video/mp4" : "video/webm")).split(";")[0].trim();
+      await new Promise<void>((resolve, reject) => {
+        const upload = new tus.Upload(reelFile, {
+          endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
+          retryDelays: [0, 3000, 5000, 10000, 20000],
+          headers: { authorization: `Bearer ${session.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
+          uploadDataDuringCreation: true,
+          removeFingerprintOnSuccess: true,
+          chunkSize: 6 * 1024 * 1024,
+          metadata: { bucketName: "livora-post-media", objectName: mediaPath, contentType, cacheControl: "3600" },
+          onError: reject,
+          onProgress: (uploaded, total) => setReelUploadProgress(Math.min(95, Math.round(uploaded / total * 95))),
+          onSuccess: () => resolve(),
+        });
+        void upload.findPreviousUploads().then(previous => {
+          if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+          upload.start();
+        }).catch(reject);
+      });
+      const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(mediaPath).data.publicUrl;
+      setReelUploadProgress(97);
+      const content = reelCaption.trim() || " ";
+      const { data, error } = await supabase.from("posts").insert({
+        user_id: session.user.id,
+        content,
+        media_url: mediaUrl,
+      }).select("id, user_id, content, media_url, created_at").single();
+      if (error || !data) {
+        await supabase.storage.from("livora-post-media").remove([mediaPath]);
+        throw new Error(error?.message || "Could not create reel post");
+      }
+      const username = piUser?.username || String(session.user.user_metadata?.pi_username || "Pi Pioneer");
+      const newPost: Post = {
+        id: data.id,
+        ownerId: session.user.id,
+        name: username,
+        handle: `@${username}`,
+        avatar: username.slice(0, 1).toUpperCase(),
+        time: language === "ar" ? "الآن" : "Now",
+        text: data.content,
+        mediaUrl: data.media_url || mediaUrl,
+        likes: 0,
+        comments: 0,
+        liked: false,
+        saved: false,
+      };
+      setPosts(current => [newPost, ...current.filter(post => post.id !== data.id)]);
+      setReelUploadProgress(100);
+      setReelFile(null);
+      setReelCaption("");
+      setActivePage("reels");
+      showMessage(language === "ar" ? "تم نشر الريلز بنجاح! 💚" : "Your reel is now live! 💚");
+    } catch (error) {
+      console.error("LIVORA reel publishing failed:", error);
+      const detail = error instanceof Error ? error.message : "";
+      showMessage(language === "ar" ? (detail ? `تعذر نشر الريلز: ${detail}` : "تعذر نشر الريلز. حاول مرة أخرى.") : (detail ? `Could not publish reel: ${detail}` : "Could not publish reel. Please try again."));
+    } finally {
+      setReelPublishing(false);
+      setReelUploadProgress(0);
+    }
   }
 
   async function publishPost() {
@@ -3396,7 +3484,22 @@ export default function App() {
         </div>
       )}
 
-      {showVideoEditor && <VideoEditor language={language} onClose={()=>setShowVideoEditor(false)} onUseAsStory={(file)=>{setStoryFile(file);setStoryCaption("");setShowVideoEditor(false);setShowStoryCreate(true);}} />}
+      {showVideoEditor && <VideoEditor language={language} onClose={()=>setShowVideoEditor(false)} onPublishAsReel={(file)=>{setReelFile(file);setReelCaption("");setShowVideoEditor(false);}} onUseAsStory={(file)=>{setStoryFile(file);setStoryCaption("");setShowVideoEditor(false);setShowStoryCreate(true);}} />}
+
+      {reelFile && (
+        <div className="modal-backdrop reel-publish-backdrop" onClick={() => { if (!reelPublishing) setReelFile(null); }}>
+          <section className="create-modal reel-publish-modal" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reel-publish-title">
+            <div className="modal-header">
+              <div><span className="section-kicker">LIVORA REELS</span><h3 id="reel-publish-title">{language === "ar" ? "نشر ريلز جديد" : "Publish a new reel"}</h3></div>
+              <button className="icon-button" type="button" disabled={reelPublishing} onClick={() => setReelFile(null)} aria-label="Close"><X size={20}/></button>
+            </div>
+            {reelPreviewUrl && <video className="reel-publish-preview" src={reelPreviewUrl} controls playsInline />}
+            <label className="profile-editor-label">{language === "ar" ? "اكتب وصفاً للريلز" : "Write a caption"}<textarea rows={3} maxLength={500} value={reelCaption} onChange={event => setReelCaption(event.target.value)} placeholder={language === "ar" ? "شارك فكرتك مع المجتمع..." : "Share your video with the community..."} disabled={reelPublishing}/></label>
+            {reelPublishing && <div className="reel-publish-progress"><div><span>{language === "ar" ? "جارٍ رفع ونشر الفيديو" : "Uploading and publishing video"}</span><strong>{reelUploadProgress}%</strong></div><span><i style={{width: reelUploadProgress + "%"}}/></span></div>}
+            <div className="modal-footer"><span>{language === "ar" ? "سيظهر الفيديو في صفحة الريلز والمنشورات." : "Your video will appear in Reels and posts."}</span><button className="primary-button" type="button" disabled={reelPublishing} onClick={() => void publishReel()}>{reelPublishing ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : (language === "ar" ? "نشر الريلز" : "Publish reel")}<Film size={17}/></button></div>
+          </section>
+        </div>
+      )}
 
       {showStoryCreate && (
         <div className="modal-backdrop story-modal-backdrop" onClick={() => { if (!storyUploading) setShowStoryCreate(false); }}>
