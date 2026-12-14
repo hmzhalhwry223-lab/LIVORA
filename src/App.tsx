@@ -4114,19 +4114,15 @@ export default function App() {
               </button>
             </header>
 
-            <div style={{
-              padding: "16px 18px",
-              borderBottom: "1px solid rgba(255,255,255,0.08)",
-              display: "flex",
-              gap: "12px",
-              alignItems: "flex-start",
-            }}>
-              <div className="post-avatar comments-post-avatar" aria-label={selectedCommentPost.name}>{selectedCommentPost.avatarUrl ? <img src={selectedCommentPost.avatarUrl} alt={selectedCommentPost.name} /> : selectedCommentPost.avatar}</div>
-              <div style={{ minWidth: 0 }}>
-                <strong style={{ fontSize: "14px" }}>{selectedCommentPost.name}</strong>
-                <p style={{ margin: "6px 0 0", lineHeight: 1.7, overflowWrap: "anywhere", color: "#d1ded6" }}>
-                  {selectedCommentPost.text}
-                </p>
+            <div className="comments-post-preview" dir="rtl">
+              <div className="post-avatar comments-post-avatar" aria-label={selectedCommentPost.name}>
+                {selectedCommentPost.avatarUrl
+                  ? <img src={selectedCommentPost.avatarUrl} alt={selectedCommentPost.name} />
+                  : <span>{selectedCommentPost.avatar}</span>}
+              </div>
+              <div className="comments-post-preview-copy">
+                <strong>{selectedCommentPost.name}</strong>
+                <p>{selectedCommentPost.text}</p>
               </div>
             </div>
 
