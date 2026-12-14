@@ -6,7 +6,7 @@ import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
-  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil,
+  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Crop, SlidersHorizontal, Type, Music2, Layers,
 } from "lucide-react";
@@ -205,6 +205,9 @@ export default function App() {
   const [reelSoundOn, setReelSoundOn] = useState(false);
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
+  const [reelDiscoveryTab, setReelDiscoveryTab] = useState<"tags" | "music" | "people" | "more">("tags");
+  const [reelPeopleResults, setReelPeopleResults] = useState<ChatProfile[]>([]);
+  const [reelPeopleLoading, setReelPeopleLoading] = useState(false);
   const [reelSearchHistory, setReelSearchHistory] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem("livora-reel-search-history");
@@ -905,6 +908,24 @@ export default function App() {
     if (!query) return videoPosts;
     return videoPosts.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
   }, [posts, reelSearchQuery]);
+  const reelDiscoveryPosts = useMemo(() => {
+    const query = reelSearchQuery.trim().toLowerCase().replace(/^#/, "");
+    let results = posts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
+    if (reelDiscoveryTab === "music") results = results.filter((post) => /#(موسيقى|اغاني|أغاني|music|song|songs|audio)|\b(music|song|songs|audio|soundtrack)\b/i.test(post.text));
+    if (query && reelDiscoveryTab !== "people") results = results.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
+    return results;
+  }, [posts, reelSearchQuery, reelDiscoveryTab]);
+
+  async function searchReelPeople() {
+    const query = reelSearchQuery.trim();
+    if (!query) { setReelPeopleResults([]); return; }
+    setReelPeopleLoading(true);
+    const clean = query.replace(/^@/, "");
+    const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url").or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`).limit(30);
+    if (error) { console.error("LIVORA people search failed:", error); setReelPeopleResults([]); }
+    else setReelPeopleResults((data || []) as ChatProfile[]);
+    setReelPeopleLoading(false);
+  }
 
   const selectedCommentPost = posts.find((post) => post.id === activeCommentPost);
 
@@ -3268,15 +3289,20 @@ export default function App() {
 
               {activePage === "reels" ? (
                 showReelDiscovery ? (
-                  <section className="reel-discovery-page">
-                    <div className="reel-discovery-header"><button type="button" className="reel-discovery-back" onClick={() => setShowReelDiscovery(false)}><ArrowRight size={21}/></button><h2>{language === "ar" ? "اكتشف الريلز" : "Discover Reels"}</h2></div>
-                    <label className="reel-discovery-search"><Search size={20}/><input autoFocus value={reelSearchQuery} onChange={(event) => setReelSearchQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); saveReelSearch(reelSearchQuery); } }} placeholder={language === "ar" ? "ابحث عن محتوى أو هاشتاغ..." : "Search content or hashtags..."}/>{reelSearchQuery && <button type="button" onClick={() => setReelSearchQuery("")}><X size={18}/></button>}</label>
-                    {!reelSearchQuery.trim() && <>
+                  <section className="reel-discovery-page reel-discovery-reference">
+                    <div className="reel-discovery-header"><button type="button" className="reel-discovery-back" onClick={() => setShowReelDiscovery(false)}><ArrowRight size={25}/></button><label className="reel-discovery-search"><input autoFocus value={reelSearchQuery} onChange={(event) => setReelSearchQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); saveReelSearch(reelSearchQuery); if (reelDiscoveryTab === "people") void searchReelPeople(); } }} placeholder={language === "ar" ? "ابحث عن محتوى..." : "Search content..."}/>{reelSearchQuery && <button type="button" onClick={() => { setReelSearchQuery(""); setReelPeopleResults([]); }}><X size={18}/></button>}<Search size={20}/></label></div>
+                    <nav className="reel-discovery-tabs" aria-label={language === "ar" ? "أقسام البحث" : "Search categories"}>
+                      <button type="button" className={reelDiscoveryTab === "tags" ? "active" : ""} onClick={() => setReelDiscoveryTab("tags")} aria-label={language === "ar" ? "هاشتاغات" : "Hashtags"}><Hash size={29}/></button>
+                      <button type="button" className={reelDiscoveryTab === "music" ? "active" : ""} onClick={() => setReelDiscoveryTab("music")} aria-label={language === "ar" ? "موسيقى" : "Music"}><Music2 size={29}/></button>
+                      <button type="button" className={reelDiscoveryTab === "people" ? "active" : ""} onClick={() => { setReelDiscoveryTab("people"); if (reelSearchQuery.trim()) void searchReelPeople(); }} aria-label={language === "ar" ? "أشخاص" : "People"}><UserRound size={29}/></button>
+                      <button type="button" className={reelDiscoveryTab === "more" ? "active" : ""} onClick={() => setReelDiscoveryTab("more")} aria-label={language === "ar" ? "المزيد" : "More"}><Menu size={29}/></button>
+                    </nav>
+                    {reelDiscoveryTab === "more" && <section className="reel-discovery-more"><h3>{language === "ar" ? "استكشف" : "Explore"}</h3><div>{[{label:language === "ar" ? "الأحدث" : "Latest",value:"latest"},{label:language === "ar" ? "الأكثر مشاهدة" : "Most viewed",value:"popular"},{label:language === "ar" ? "هاشتاغات المجتمع" : "Community hashtags",value:"tags"}].map((item) => <button type="button" key={item.value} onClick={() => { setReelDiscoveryTab("tags"); if(item.value === "latest") setReelSearchQuery(""); }}>{item.label}</button>)}</div></section>}
+                    {!reelSearchQuery.trim() && reelDiscoveryTab === "tags" && <>
                       {reelSearchHistory.length > 0 && <section className="reel-search-history"><div className="reel-search-history-heading"><h3><Clock3 size={16}/>{language === "ar" ? "عمليات البحث الأخيرة" : "Recent searches"}</h3><button type="button" onClick={clearReelSearchHistory}>{language === "ar" ? "مسح الكل" : "Clear all"}</button></div><div className="reel-search-history-list">{reelSearchHistory.map((item) => <div className="reel-search-history-item" key={item}><button type="button" className="reel-search-history-query" onClick={() => setReelSearchQuery(item)}><Clock3 size={15}/><span>{item}</span></button><button type="button" className="reel-search-history-remove" aria-label={language === "ar" ? "حذف البحث" : "Remove search"} onClick={() => removeReelSearchHistoryItem(item)}><X size={16}/></button></div>)}</div></section>}
                       <section className="reel-trending-tags"><h3>{language === "ar" ? "هاشتاغات من المجتمع" : "Community hashtags"}</h3><div>{Array.from(new Set(posts.flatMap((post) => post.text.match(/#[\p{L}\p{N}_]+/gu) || []))).slice(0,12).map((tag) => <button type="button" key={tag} onClick={() => { setReelSearchQuery(tag); saveReelSearch(tag); }}>{tag}</button>)}</div></section>
                     </>}
-                    <div className="reel-discovery-results"><h3>{reelSearchQuery.trim() ? (language === "ar" ? "نتائج البحث" : "Search results") : (language === "ar" ? "ريلز قد تعجبك" : "Reels you may like")}</h3>
-                    {filteredReelPosts.length ? <div className="reel-discovery-grid">{filteredReelPosts.map((post) => <button type="button" className="reel-discovery-tile" key={post.id} onClick={() => setShowReelDiscovery(false)}><video src={post.mediaUrl || undefined} muted playsInline preload="metadata"/><span>{post.text || post.name}</span></button>)}</div> : <div className="reels-empty"><Search size={30}/><h3>{language === "ar" ? "ما لقينا نتائج" : "No results found"}</h3><p>{language === "ar" ? "جرّب كلمة أو هاشتاغ ثاني." : "Try another keyword or hashtag."}</p></div>}</div>
+                    {reelDiscoveryTab === "people" ? <div className="reel-discovery-people">{reelPeopleLoading ? <p>{language === "ar" ? "جاري البحث..." : "Searching..."}</p> : reelPeopleResults.length ? reelPeopleResults.map((person) => <button type="button" key={person.id} onClick={() => { setShowReelDiscovery(false); void openMemberProfile(person); }}><span className="reel-discovery-person-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : <UserRound size={22}/>}</span><span><strong>{person.display_name || person.username}</strong><small>@{person.username}</small></span><ArrowRight size={18}/></button>) : <p>{language === "ar" ? "اكتب اسم شخص أو اسم المستخدم ثم اضغط بحث." : "Enter a name or username, then search."}</p>}</div> : reelDiscoveryTab !== "more" && <div className="reel-discovery-results"><div className="reel-discovery-grid">{reelDiscoveryPosts.map((post) => <button type="button" className="reel-discovery-tile" key={post.id} onClick={() => setShowReelDiscovery(false)}><video src={post.mediaUrl || undefined} muted playsInline preload="metadata"/><span>{post.text || post.name}</span></button>)}</div>{!reelDiscoveryPosts.length && <div className="reels-empty"><Search size={30}/><h3>{language === "ar" ? "ما لقينا نتائج" : "No results found"}</h3><p>{reelDiscoveryTab === "music" ? (language === "ar" ? "لا توجد مقاطع موسومة بالموسيقى حالياً." : "No music-tagged videos found yet.") : (language === "ar" ? "جرّب كلمة أو هاشتاغ ثاني." : "Try another keyword or hashtag.")}</p></div>}</div>}
                   </section>
                 ) : (
                   <section className="reels-page"><div className="reels-topline"><strong>{language === "ar" ? "ريلز" : "Reels"}</strong><div className="reels-topline-actions"><button type="button" onClick={() => setShowReelDiscovery(true)}><Search size={20}/></button><button type="button" onClick={() => setShowVideoEditor(true)}><Plus size={23}/></button></div></div>
