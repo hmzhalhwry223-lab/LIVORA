@@ -3704,6 +3704,51 @@ export default function App() {
                 </div>
               )}
             </section>
+          ) : activePage === "blocked" ? (
+            <section className="settings-page blocked-accounts-page">
+              <div className="settings-page-heading">
+                <div>
+                  <span className="section-kicker">LIVORA · PRIVACY & SAFETY</span>
+                  <h2>{language === "ar" ? "الحسابات المحظورة" : "Blocked accounts"}</h2>
+                  <p>{language === "ar" ? "تحكّم بمن حظرتهم. يمكنك إلغاء الحظر في أي وقت." : "Manage the people you've blocked. You can unblock an account at any time."}</p>
+                </div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+              </div>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,margin:"8px 0 18px",padding:"16px 18px",borderRadius:20,border:"1px solid rgba(72,220,145,.2)",background:"linear-gradient(135deg,rgba(17,112,69,.24),rgba(4,25,20,.72))"}}>
+                <div style={{display:"grid",gap:5}}>
+                  <strong style={{fontSize:16}}>{language === "ar" ? "قائمة الحظر الخاصة بك" : "Your block list"}</strong>
+                  <small style={{opacity:.72}}>{language === "ar" ? "الحسابات التي لا يمكنها مراسلتك أو التفاعل معك أثناء الحظر" : "Accounts that cannot message or interact with you while blocked"}</small>
+                </div>
+                <span style={{minWidth:46,height:46,borderRadius:15,display:"grid",placeItems:"center",fontWeight:800,fontSize:18,color:"#a8f0c5",background:"rgba(49,190,117,.18)",border:"1px solid rgba(72,220,145,.24)"}}>{blockedUserIds.length}</span>
+              </div>
+              {blockedProfilesLoading ? (
+                <div style={{padding:28,textAlign:"center",opacity:.75}}>{language === "ar" ? "جارٍ تحميل الحسابات المحظورة..." : "Loading blocked accounts..."}</div>
+              ) : blockedProfiles.length === 0 ? (
+                <div style={{padding:"42px 22px",textAlign:"center",border:"1px dashed rgba(72,220,145,.28)",borderRadius:22,background:"rgba(4,35,25,.34)"}}>
+                  <div style={{width:68,height:68,borderRadius:22,margin:"0 auto 16px",display:"grid",placeItems:"center",color:"#8ce8b2",background:"rgba(49,190,117,.14)"}}><ShieldCheck size={32}/></div>
+                  <h3 style={{margin:"0 0 8px",fontSize:19}}>{language === "ar" ? "قائمتك فارغة" : "Your list is empty"}</h3>
+                  <p style={{margin:"0 auto",maxWidth:320,lineHeight:1.8,opacity:.72}}>{language === "ar" ? "لم تحظر أي حساب حتى الآن. عندما تحظر شخصاً، سيظهر هنا ويمكنك إلغاء الحظر من هذه الصفحة." : "You haven't blocked anyone yet. Accounts you block will appear here, where you can unblock them."}</p>
+                </div>
+              ) : (
+                <div style={{display:"grid",gap:12}}>
+                  {blockedProfiles.map(profile => (
+                    <article key={profile.id} style={{display:"flex",alignItems:"center",gap:13,padding:"15px",borderRadius:20,border:"1px solid rgba(72,220,145,.16)",background:"linear-gradient(145deg,rgba(10,65,43,.55),rgba(5,22,18,.8))",boxShadow:"0 10px 28px rgba(0,0,0,.12)"}}>
+                      <button type="button" onClick={() => void openMemberProfile(profile)} aria-label={language === "ar" ? "فتح الملف الشخصي" : "Open profile"} style={{width:54,height:54,flexShrink:0,padding:0,borderRadius:18,overflow:"hidden",border:"2px solid rgba(72,220,145,.42)",background:"rgba(49,190,117,.15)",color:"#a8f0c5",fontWeight:800,fontSize:20}}>
+                        {profile.avatar_url ? <img src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/> : (profile.display_name || profile.username || "?").slice(0,1).toUpperCase()}
+                      </button>
+                      <button type="button" onClick={() => void openMemberProfile(profile)} style={{display:"grid",gap:4,flex:1,minWidth:0,textAlign:"start",background:"none",border:0,color:"inherit",padding:0}}>
+                        <strong style={{fontSize:15,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{profile.display_name || profile.username}</strong>
+                        <small style={{opacity:.68,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>@{profile.username}</small>
+                        <small style={{color:"#9be7b8",fontSize:11}}>{language === "ar" ? "محظور" : "Blocked"}</small>
+                      </button>
+                      <button type="button" className="profile-secondary-action" disabled={blockActionBusy} onClick={() => void toggleBlockProfile(profile)} style={{minWidth:104,borderRadius:13,fontWeight:700}}>
+                        {blockActionBusy ? (language === "ar" ? "يرجى الانتظار..." : "Please wait...") : (language === "ar" ? "إلغاء الحظر" : "Unblock")}
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
           ) : activePage === "settings" ? (
             <section className="settings-page">
               <div className="settings-page-heading">
@@ -3720,26 +3765,9 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("likes"); }}>
                   <span className="settings-page-icon"><Heart size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإعجابات" : "Likes"}</strong><small>{language === "ar" ? "المنشورات التي أعجبتك" : "Posts you liked"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
-                <button type="button" className="settings-page-item" onClick={() => { setShowBlockedAccounts(value => !value); }}>
+                <button type="button" className="settings-page-item" onClick={() => void changePage("blocked")}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحسابات المحظورة" : "Blocked accounts"}</strong><small>{language === "ar" ? "إدارة الحسابات التي حظرتها" : "Manage accounts you have blocked"}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
-                {showBlockedAccounts && (
-                  <div className="settings-blocked-list" style={{padding:"14px",border:"1px solid rgba(72,220,145,.18)",borderRadius:18,background:"rgba(4,35,25,.48)",display:"grid",gap:10}}>
-                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
-                      <strong>{language === "ar" ? "الحسابات التي حظرتها" : "Your blocked accounts"}</strong>
-                      <span className="settings-page-value">{blockedUserIds.length}</span>
-                    </div>
-                    {blockedProfilesLoading ? <p style={{margin:0,opacity:.75}}>{language === "ar" ? "جارٍ تحميل الحسابات..." : "Loading accounts..."}</p>
-                    : blockedProfiles.length === 0 ? <p style={{margin:0,opacity:.75}}>{language === "ar" ? "لا توجد حسابات محظورة." : "You haven't blocked anyone."}</p>
-                    : blockedProfiles.map(profile => (
-                      <div key={profile.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px",borderRadius:14,background:"rgba(255,255,255,.035)"}}>
-                        <span className="chat-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span>
-                        <span style={{display:"grid",gap:3,flex:1,minWidth:0}}><strong>{profile.display_name || profile.username}</strong><small style={{opacity:.7}}>@{profile.username}</small></span>
-                        <button type="button" className="profile-secondary-action" disabled={blockActionBusy} onClick={() => void toggleBlockProfile(profile)}>{language === "ar" ? "إلغاء الحظر" : "Unblock"}</button>
-                      </div>
-                    ))}
-                  </div>
-                )}
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("saved"); }}>
                   <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "المحفوظات" : "Saved posts"}</strong><small>{language === "ar" ? "المنشورات التي حفظتها" : "Posts you saved"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
