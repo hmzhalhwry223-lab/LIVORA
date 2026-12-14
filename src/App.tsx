@@ -2863,9 +2863,6 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("saved"); }}>
                   <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "المحفوظات" : "Saved posts"}</strong><small>{language === "ar" ? "المنشورات التي حفظتها" : "Posts you saved"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
-                <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("about"); }}>
-                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حول الملف الشخصي" : "About profile"}</strong><small>{language === "ar" ? "معلوماتك الشخصية والنبذة" : "Your profile information and bio"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
-                </button>
                 <button type="button" className="settings-page-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-status-pill " + (showActivity ? "enabled" : "")}>{showActivity ? (language === "ar" ? "مفعّلة" : "On") : (language === "ar" ? "متوقفة" : "Off")}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
@@ -3132,19 +3129,7 @@ export default function App() {
                         );
                       })}
                     </div>
-                  ) : (
-                    <div className="profile-about-panel">
-                      <div className="profile-about-heading"><ShieldCheck size={19}/><strong>{language === "ar" ? "الخصوصية والنشاط" : "Privacy & activity"}</strong></div>
-                      <p>{language === "ar" ? "تحكم بكيفية ظهور حالة نشاطك لأعضاء LIVORA." : "Control how your activity status appears to LIVORA members."}</p>
-                      <div className="privacy-setting-card">
-                        <div className="privacy-setting-icon"><UserRound size={22}/></div>
-                        <div className="privacy-setting-copy"><strong>{language === "ar" ? "إظهار حالة النشاط" : "Show activity status"}</strong><p>{language === "ar" ? "عند التفعيل، تظهر نقطة خضراء بجانب اسمك عندما تكون متصلاً." : "When enabled, a green dot appears beside your name while you are online."}</p><small className={showActivity ? "privacy-status-enabled" : "privacy-status-disabled"}>{showActivity ? (language === "ar" ? "حالة النشاط ظاهرة" : "Activity status visible") : (language === "ar" ? "حالة النشاط مخفية" : "Activity status hidden")}</small></div>
-                        <button type="button" role="switch" aria-checked={showActivity} aria-label={language === "ar" ? "إظهار حالة النشاط" : "Show activity status"} className={"privacy-toggle " + (showActivity ? "enabled" : "")} disabled={!piUser || privacySaving} onClick={() => void updateShowActivity(!showActivity)}><span/></button>
-                      </div>
-                      <div className="privacy-note"><ShieldCheck size={18}/>{language === "ar" ? "إخفاء النشاط لا يمنعك من إرسال أو استقبال الرسائل." : "Hiding activity does not prevent sending or receiving messages."}</div>
-                      <div className="profile-follow-search"><strong>{language === "ar" ? "ابحث عن أشخاص لمتابعتهم" : "Find people to follow"}</strong><div className="follow-search-input"><Search size={18}/><input value={followSearch} onChange={(event) => setFollowSearch(event.target.value)} placeholder={language === "ar" ? "ابحث عن اسم مستخدم..." : "Search usernames..."}/></div>{followResults.map((profile) => { const isFollowing = followingIds.includes(profile.id); return <div className="follow-result" key={profile.id}><span className="chat-avatar">{(profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span className="follow-result-name"><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small></span><button type="button" className={isFollowing ? "follow-action following" : "follow-action"} disabled={followBusyId === profile.id} onClick={() => void toggleFollow(profile)}>{isFollowing ? (language === "ar" ? "تتابعه ✓" : "Following ✓") : (language === "ar" ? "متابعة +" : "Follow +")}</button></div>; })}</div>
-                    </div>
-                  )}
+                  ) : null}
                 </section>              ) : (
                 <section className="empty-state page-empty">
                   <div className="empty-icon"><Sparkles size={27} /></div>
