@@ -752,7 +752,17 @@ export default function App() {
 
     setAccountDeleting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("delete-account", { body: {} });
+      if (!window.Pi) throw new Error(language === "ar"
+        ? "افتح LIVORA من متصفح Pi لإعادة التحقق من هويتك."
+        : "Open LIVORA in Pi Browser to re-verify your identity.");
+      const piAuth = await window.Pi.authenticate(
+        ["username"],
+        (payment) => console.warn("LIVORA incomplete Pi payment during account deletion:", payment)
+      );
+      if (!piAuth?.accessToken) throw new Error("Pi identity verification was not completed.");
+      const { data, error } = await supabase.functions.invoke("delete-account", {
+        body: { accessToken: piAuth.accessToken },
+      });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Account deletion could not be confirmed.");
       await supabase.auth.signOut({ scope: "local" });
