@@ -420,6 +420,9 @@ export default function App() {
   const [viewedProfile, setViewedProfile] = useState<ChatProfile | null>(null);
   const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
   const [blockedByUserIds, setBlockedByUserIds] = useState<string[]>([]);
+  const [blockedProfiles, setBlockedProfiles] = useState<ChatProfile[]>([]);
+  const [blockedProfilesLoading, setBlockedProfilesLoading] = useState(false);
+  const [showBlockedAccounts, setShowBlockedAccounts] = useState(false);
   const [blockActionBusy, setBlockActionBusy] = useState(false);
   const [reportTarget, setReportTarget] = useState<ChatProfile | null>(null);
   const [reportReason, setReportReason] = useState("harassment");
@@ -497,6 +500,24 @@ export default function App() {
   }, []);
 
 
+
+  useEffect(() => {
+    if (!piUser || blockedUserIds.length === 0) {
+      setBlockedProfiles([]);
+      setBlockedProfilesLoading(false);
+      return;
+    }
+    let active = true;
+    setBlockedProfilesLoading(true);
+    supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", blockedUserIds)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) console.error("LIVORA blocked profiles load failed:", error);
+        setBlockedProfiles((data || []) as ChatProfile[]);
+        setBlockedProfilesLoading(false);
+      });
+    return () => { active = false; };
+  }, [piUser?.id, blockedUserIds.join(",")]);
 
   useEffect(() => {
     if (!piUser) { setBlockedUserIds([]); setBlockedByUserIds([]); return; }
@@ -3699,6 +3720,26 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("likes"); }}>
                   <span className="settings-page-icon"><Heart size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإعجابات" : "Likes"}</strong><small>{language === "ar" ? "المنشورات التي أعجبتك" : "Posts you liked"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
+                <button type="button" className="settings-page-item" onClick={() => { setShowBlockedAccounts(value => !value); }}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحسابات المحظورة" : "Blocked accounts"}</strong><small>{language === "ar" ? "إدارة الحسابات التي حظرتها" : "Manage accounts you have blocked"}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                {showBlockedAccounts && (
+                  <div className="settings-blocked-list" style={{padding:"14px",border:"1px solid rgba(72,220,145,.18)",borderRadius:18,background:"rgba(4,35,25,.48)",display:"grid",gap:10}}>
+                    <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
+                      <strong>{language === "ar" ? "الحسابات التي حظرتها" : "Your blocked accounts"}</strong>
+                      <span className="settings-page-value">{blockedUserIds.length}</span>
+                    </div>
+                    {blockedProfilesLoading ? <p style={{margin:0,opacity:.75}}>{language === "ar" ? "جارٍ تحميل الحسابات..." : "Loading accounts..."}</p>
+                    : blockedProfiles.length === 0 ? <p style={{margin:0,opacity:.75}}>{language === "ar" ? "لا توجد حسابات محظورة." : "You haven't blocked anyone."}</p>
+                    : blockedProfiles.map(profile => (
+                      <div key={profile.id} style={{display:"flex",alignItems:"center",gap:12,padding:"10px",borderRadius:14,background:"rgba(255,255,255,.035)"}}>
+                        <span className="chat-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span>
+                        <span style={{display:"grid",gap:3,flex:1,minWidth:0}}><strong>{profile.display_name || profile.username}</strong><small style={{opacity:.7}}>@{profile.username}</small></span>
+                        <button type="button" className="profile-secondary-action" disabled={blockActionBusy} onClick={() => void toggleBlockProfile(profile)}>{language === "ar" ? "إلغاء الحظر" : "Unblock"}</button>
+                      </div>
+                    ))}
+                  </div>
+                )}
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("saved"); }}>
                   <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "المحفوظات" : "Saved posts"}</strong><small>{language === "ar" ? "المنشورات التي حفظتها" : "Posts you saved"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
