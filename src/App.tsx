@@ -391,6 +391,7 @@ export default function App() {
   const [notice, setNotice] = useState("");
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [piLoginLoading, setPiLoginLoading] = useState(false);
+  const [accountDeleting, setAccountDeleting] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [chatSearch, setChatSearch] = useState("");
@@ -734,6 +735,46 @@ export default function App() {
     });
     return () => { active = false; };
   }, [piUser?.id]);
+
+  async function deleteMyAccount() {
+    if (!piUser || accountDeleting) return;
+    const confirmed = window.confirm(language === "ar"
+      ? "تحذير: سيتم حذف حسابك وجميع منشوراتك وقصصك ورسائلك وملفاتك نهائياً. لا يمكن التراجع عن هذه العملية. هل تريد المتابعة؟"
+      : "Warning: your account, posts, stories, messages, and uploaded files will be permanently deleted. This cannot be undone. Continue?");
+    if (!confirmed) return;
+    const typed = window.prompt(language === "ar"
+      ? "للتأكيد النهائي، اكتب DELETE بالحروف الإنجليزية:"
+      : "For final confirmation, type DELETE:");
+    if (typed !== "DELETE") {
+      if (typed !== null) showMessage(language === "ar" ? "لم يتم حذف الحساب؛ عبارة التأكيد غير مطابقة." : "Account not deleted; confirmation did not match.");
+      return;
+    }
+
+    setAccountDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("delete-account", { body: {} });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Account deletion could not be confirmed.");
+      await supabase.auth.signOut({ scope: "local" });
+      setPiUser(null);
+      setPosts([]);
+      setStories([]);
+      setNotifications([]);
+      setChatConversations([]);
+      setChatMessages([]);
+      setActiveConversation(null);
+      setActivePage("home");
+      showMessage(language === "ar" ? "تم حذف حسابك وبياناتك بنجاح." : "Your account and data have been deleted.");
+    } catch (error) {
+      console.error("LIVORA account deletion request failed:", error);
+      const message = error instanceof Error ? error.message : "";
+      showMessage(language === "ar"
+        ? (message || "تعذر حذف الحساب. حاول مرة أخرى أو تواصل مع الدعم.")
+        : (message || "Could not delete your account. Please try again or contact support."));
+    } finally {
+      setAccountDeleting(false);
+    }
+  }
 
   async function updateShowActivity(nextValue: boolean) {
     if (!piUser || privacySaving) return;
@@ -3604,6 +3645,13 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => changePage("notifications")}>
                   <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong><small>{language === "ar" ? "عرض وإدارة تنبيهاتك" : "View and manage your alerts"}</small></span>{unreadCount > 0 && <span className="settings-page-value">{unreadCount}</span>}<ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
+                {piUser && (
+                  <button type="button" className="settings-page-item" onClick={() => void deleteMyAccount()} disabled={accountDeleting} style={{ borderColor: "rgba(239, 68, 68, .28)", opacity: accountDeleting ? .65 : 1 }}>
+                    <span className="settings-page-icon" style={{ color: "#ef4444", background: "rgba(239, 68, 68, .10)" }}><Trash2 size={21}/></span>
+                    <span className="settings-page-copy"><strong style={{ color: "#ef4444" }}>{accountDeleting ? (language === "ar" ? "جارٍ حذف الحساب..." : "Deleting account...") : (language === "ar" ? "حذف الحساب نهائياً" : "Delete account permanently")}</strong><small>{language === "ar" ? "حذف حسابك وجميع بياناتك وملفاتك" : "Delete your account, data, and uploaded files"}</small></span>
+                    <ArrowRight size={18} className="settings-page-chevron"/>
+                  </button>
+                )}
               </div>
             </section>
           ) : activePage === "notifications" ? (
