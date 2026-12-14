@@ -203,7 +203,6 @@ export default function App() {
   const [showStoryCreate, setShowStoryCreate] = useState(false);
   const [showVideoEditor, setShowVideoEditor] = useState(false);
   const [reelSoundOn, setReelSoundOn] = useState(false);
-  const [showReelSearch, setShowReelSearch] = useState(false);
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [pausedReelIds, setPausedReelIds] = useState<Set<string | number>>(new Set());
