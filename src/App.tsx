@@ -275,7 +275,12 @@ export default function App() {
     feedVideos.forEach((video) => feedObserver.observe(video));
     let activeVideo: HTMLVideoElement | null = null;
     const reelObserver = new IntersectionObserver((entries) => {
-      const visible = reelVideos.map((video) => ({ video, ratio: entries.find((entry) => entry.target === video)?.intersectionRatio ?? 0 })).filter((item) => item.ratio >= 0.58).sort((a, b) => b.ratio - a.ratio);
+      const rootRect = reelList?.getBoundingClientRect();
+      const visible = reelVideos.map((video) => {
+        const rect = video.getBoundingClientRect();
+        const visibleHeight = rootRect ? Math.max(0, Math.min(rect.bottom, rootRect.bottom) - Math.max(rect.top, rootRect.top)) : 0;
+        return { video, ratio: rect.height ? visibleHeight / rect.height : 0 };
+      }).filter((item) => item.ratio >= 0.58).sort((a, b) => b.ratio - a.ratio);
       const nextActive = visible.length ? visible[0].video : null;
       reelVideos.forEach((video) => { if (video !== nextActive && !video.paused) video.pause(); });
       if (nextActive && nextActive !== activeVideo) {
