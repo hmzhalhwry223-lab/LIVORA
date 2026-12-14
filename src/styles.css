@@ -2875,11 +2875,11 @@ svg {
    right:auto!important;
    top:72px!important;
    z-index:75!important;
-   width:38px!important;
-   height:38px!important;
+   width:34px!important;
+   height:34px!important;
    display:grid!important;
-   flex:0 0 38px!important;
-   border-radius:12px!important;
+   flex:0 0 34px!important;
+   border-radius:10px!important;
    color:#9df4bd!important;
    background:rgba(8,27,16,.96)!important;
    border:1px solid rgba(91,222,143,.28)!important;
