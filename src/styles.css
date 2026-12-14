@@ -4008,3 +4008,38 @@ svg {
   height:48px!important;
   align-self:center!important;
 }
+
+
+/* LIVORA privacy policy page */
+.privacy-page{width:100%;max-width:900px;margin:0 auto;padding:26px 24px 48px}
+.privacy-document{
+  margin-top:18px;padding:clamp(18px,3vw,30px);
+  border:1px solid rgba(111,220,150,.16);border-radius:20px;
+  background:linear-gradient(155deg,rgba(13,43,26,.82),rgba(5,17,10,.94));
+  color:#d5e8db;line-height:1.9;font-size:14px;
+  box-shadow:0 16px 42px rgba(0,0,0,.16)
+}
+.privacy-document .privacy-lead{
+  margin:0 0 22px;padding:14px 16px;border-inline-start:3px solid #55d98b;
+  border-radius:10px;background:rgba(84,218,137,.07);
+  color:#effff3;font-size:15px;font-weight:650
+}
+.privacy-document h3{
+  margin:24px 0 8px;color:#9be9b5;font-size:15px;font-weight:850
+}
+.privacy-document h3:first-of-type{margin-top:0}
+.privacy-document p{margin:0 0 13px}
+.privacy-document ul{margin:0 0 14px;padding-inline-start:22px}
+.privacy-document li{margin:7px 0;padding-inline-start:3px}
+.privacy-document strong{color:#f0fff4}
+.privacy-footer-link{
+  border:0;background:transparent;color:#8fe6ad;font:inherit;
+  font-size:11px;font-weight:750;cursor:pointer;padding:3px 0
+}
+.privacy-footer-link:hover{text-decoration:underline;color:#c4f7d3}
+@media(max-width:700px){
+  .privacy-page{padding:18px 12px 34px}
+  .privacy-document{padding:17px 15px;border-radius:16px;font-size:13px}
+  .privacy-document .privacy-lead{font-size:14px}
+  .privacy-document h3{font-size:14px}
+}
