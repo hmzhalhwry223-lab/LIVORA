@@ -289,7 +289,6 @@ export default function App() {
     };
   }, [activeStory?.id, activeStory?.user_id, stories, storyPaused]);
   useEffect(() => { if (!postImage) { setPostImagePreview(null); return; } const url = URL.createObjectURL(postImage); setPostImagePreview(url); return () => URL.revokeObjectURL(url); }, [postImage]);
-  const [mobileMenu, setMobileMenu] = useState(false);
   const [notice, setNotice] = useState("");
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [piLoginLoading, setPiLoginLoading] = useState(false);
@@ -2721,9 +2720,9 @@ export default function App() {
 </style>
 
       <header className="topbar">
-        {activePage === "profile" && (
-          <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu((open) => !open)} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
-            <Settings size={21} />
+        {(activePage === "profile" || activePage === "settings") && (
+          <button className="icon-button mobile-menu-button" onClick={() => changePage(activePage === "settings" ? "profile" : "settings")} aria-label={language === "ar" ? (activePage === "settings" ? "العودة إلى الملف الشخصي" : "الإعدادات") : (activePage === "settings" ? "Back to profile" : "Settings")} title={language === "ar" ? (activePage === "settings" ? "العودة" : "الإعدادات") : (activePage === "settings" ? "Back" : "Settings")} type="button">
+            {activePage === "settings" ? <ArrowRight size={21}/> : <Settings size={21}/>}
           </button>
         )}
 
@@ -2811,24 +2810,6 @@ export default function App() {
         </div>
       </header>
 
-      {activePage === "profile" && mobileMenu && (
-        <div className="mobile-menu-panel settings-menu-panel" role="dialog" aria-label={language === "ar" ? "الإعدادات" : "Settings"}>
-          <div className="settings-menu-heading"><Settings size={19}/><strong>{language === "ar" ? "الإعدادات" : "Settings"}</strong></div>
-          <button type="button" onClick={() => { setMobileMenu(false); changePage("profile"); setProfileTab("about"); }}>
-            <UserRound size={19}/>{language === "ar" ? "الحساب والخصوصية" : "Account & privacy"}
-          </button>
-          <button type="button" onClick={() => { setMobileMenu(false); setShowLanguageMenu(true); }}>
-            <Globe size={19}/>{language === "ar" ? "لغة التطبيق" : "App language"}<span className="settings-menu-value">{languages.find((item) => item.code === language)?.name}</span>
-          </button>
-          <button type="button" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving}>
-            <ShieldCheck size={19}/>{language === "ar" ? "حالة النشاط" : "Activity status"}<span className="settings-menu-value">{showActivity ? (language === "ar" ? "مفعّلة" : "On") : (language === "ar" ? "متوقفة" : "Off")}</span>
-          </button>
-          <button type="button" onClick={() => { setMobileMenu(false); changePage("notifications"); }}>
-            <Bell size={19}/>{language === "ar" ? "الإشعارات" : "Notifications"}
-          </button>
-        </div>
-      )}
-
       <div className="layout">
         <aside className="sidebar">
           <div className="sidebar-community">
@@ -2864,7 +2845,28 @@ export default function App() {
         </aside>
 
         <main className="main-content">
-          {activePage === "notifications" ? (
+          {activePage === "settings" ? (
+            <section className="settings-page">
+              <div className="settings-page-heading">
+                <div><span className="section-kicker">LIVORA ACCOUNT</span><h2>{language === "ar" ? "الإعدادات" : "Settings"}</h2><p>{language === "ar" ? "إدارة حسابك وتفضيلاتك من مكان واحد." : "Manage your account and preferences in one place."}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => changePage("profile")}><ArrowRight size={18}/>{language === "ar" ? "الملف الشخصي" : "Profile"}</button>
+              </div>
+              <div className="settings-page-list">
+                <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("about"); }}>
+                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب والخصوصية" : "Account & privacy"}</strong><small>{language === "ar" ? "معلومات الحساب وإعدادات الخصوصية" : "Account information and privacy controls"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => setShowLanguageMenu(true)}>
+                  <span className="settings-page-icon"><Globe size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "لغة التطبيق" : "App language"}</strong><small>{language === "ar" ? "تغيير لغة واجهة LIVORA" : "Change the LIVORA interface language"}</small></span><span className="settings-page-value">{languages.find((item) => item.code === language)?.name}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-status-pill " + (showActivity ? "enabled" : "")}>{showActivity ? (language === "ar" ? "مفعّلة" : "On") : (language === "ar" ? "متوقفة" : "Off")}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => changePage("notifications")}>
+                  <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong><small>{language === "ar" ? "عرض وإدارة تنبيهاتك" : "View and manage your alerts"}</small></span>{unreadCount > 0 && <span className="settings-page-value">{unreadCount}</span>}<ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+              </div>
+            </section>
+          ) : activePage === "notifications" ? (
             <section className="notifications-page">
               <div className="notifications-heading">
                 <div>
