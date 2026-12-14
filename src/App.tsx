@@ -412,8 +412,9 @@ export default function App() {
     return () => { active = false; };
   }, [piUser?.id]);
 
-  async function openFollowList(kind: "followers" | "following" | "suggestions") {
+  async function openFollowList(kind: "followers" | "following" | "suggestions", ownerId?: string) {
     if (!piUser) return;
+    const listOwnerId = ownerId || viewedProfile?.id || piUser.id;
     setFollowModal(kind);
     setActivePage("follow");
     setFollowListLoading(true);
@@ -430,8 +431,8 @@ export default function App() {
       return;
     }
     const relation = kind === "followers"
-      ? await supabase.from("user_follows").select("follower_id").eq("following_id", piUser.id)
-      : await supabase.from("user_follows").select("following_id").eq("follower_id", piUser.id);
+      ? await supabase.from("user_follows").select("follower_id").eq("following_id", listOwnerId)
+      : await supabase.from("user_follows").select("following_id").eq("follower_id", listOwnerId);
     if (relation.error) {
       console.error("LIVORA follow list load failed:", relation.error);
       showMessage(language === "ar" ? "تعذر تحميل قائمة المتابعة." : "Could not load follow list.");
@@ -2888,8 +2889,8 @@ export default function App() {
                 <button type="button" className="settings-back-button" onClick={() => changePage("profile")}><ArrowRight size={18}/>{language === "ar" ? "الملف الشخصي" : "Profile"}</button>
               </div>
               <div className="follow-page-tabs" role="tablist" aria-label={language === "ar" ? "قوائم المتابعة" : "Follow lists"}>
-                <button type="button" role="tab" aria-selected={followModal === "followers"} className={followModal === "followers" ? "active" : ""} onClick={() => void openFollowList("followers")}>{language === "ar" ? "المتابعون" : "Followers"} <span>{followerCount}</span></button>
-                <button type="button" role="tab" aria-selected={followModal === "following"} className={followModal === "following" ? "active" : ""} onClick={() => void openFollowList("following")}>{language === "ar" ? "يتابع" : "Following"} <span>{followingCount}</span></button>
+                <button type="button" role="tab" aria-selected={followModal === "followers"} className={followModal === "followers" ? "active" : ""} onClick={() => void openFollowList("followers", viewedProfile?.id)}>{language === "ar" ? "المتابعون" : "Followers"} <span>{viewedProfile ? viewedFollowerCount : followerCount}</span></button>
+                <button type="button" role="tab" aria-selected={followModal === "following"} className={followModal === "following" ? "active" : ""} onClick={() => void openFollowList("following", viewedProfile?.id)}>{language === "ar" ? "يتابع" : "Following"} <span>{viewedProfile ? viewedFollowingCount : followingCount}</span></button>
                 <button type="button" role="tab" aria-selected={followModal === "suggestions"} className={followModal === "suggestions" ? "active" : ""} onClick={() => void openFollowList("suggestions")}>{language === "ar" ? "اقتراحات" : "Suggestions"}</button>
               </div>
               <div className="follow-page-list">
@@ -3139,8 +3140,8 @@ export default function App() {
                       </div>
                       <div className="profile-stats-row profile-stats-pro">
                         <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
-                        <button type="button" onClick={() => { if (!viewedProfile) void openFollowList("followers"); }}><strong>{(viewedProfile ? viewedFollowerCount : followerCount).toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
-                        <button type="button" onClick={() => { if (!viewedProfile) void openFollowList("following"); }}><strong>{(viewedProfile ? viewedFollowingCount : followingCount).toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
+                        <button type="button" onClick={() => void openFollowList("followers", viewedProfile?.id)}><strong>{(viewedProfile ? viewedFollowerCount : followerCount).toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
+                        <button type="button" onClick={() => void openFollowList("following", viewedProfile?.id)}><strong>{(viewedProfile ? viewedFollowingCount : followingCount).toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
                       </div>
                     </div>
                     <div className="profile-name-block profile-name-pro">
