@@ -206,6 +206,7 @@ export default function App() {
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [openReelMenuId, setOpenReelMenuId] = useState<string | number | null>(null);
+  const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
   const [reelSearchSettled, setReelSearchSettled] = useState("");
   useEffect(() => {
     const query = reelSearchQuery.trim();
@@ -937,6 +938,32 @@ export default function App() {
     return results;
   }, [posts, reelSearchSettled, reelDiscoveryTab]);
   const sortedReelDiscoveryPosts = useMemo(() => reelDiscoverySort === "popular" ? [...reelDiscoveryPosts].sort((a, b) => b.likes - a.likes) : reelDiscoveryPosts, [reelDiscoveryPosts, reelDiscoverySort]);
+
+  async function downloadReelVideo(post: Post) {
+    if (!post.mediaUrl || downloadingReelId !== null) return;
+    setDownloadingReelId(post.id);
+    try {
+      const response = await fetch(post.mediaUrl);
+      if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+      const blob = await response.blob();
+      if (!blob.type.startsWith("video/") && blob.size === 0) throw new Error("Empty video file");
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const extension = blob.type.includes("webm") ? "webm" : blob.type.includes("quicktime") ? "mov" : "mp4";
+      link.href = objectUrl;
+      link.download = `LIVORA-Reel-${post.id}.${extension}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+      showMessage(language === "ar" ? "بدأ تنزيل الفيديو. تحقق من مجلد التنزيلات." : "Video download started. Check your Downloads folder.");
+    } catch (error) {
+      console.error("LIVORA reel download failed:", error);
+      showMessage(language === "ar" ? "تعذر تنزيل الفيديو. قد يمنع الخادم التنزيل المباشر." : "Could not download this video. The media host may block direct downloads.");
+    } finally {
+      setDownloadingReelId(null);
+    }
+  }
 
   async function searchReelPeople() {
     const query = reelSearchSettled.trim();
@@ -3355,6 +3382,7 @@ export default function App() {
                               <button type="button" className="reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMenuId === post.id} onClick={() => setOpenReelMenuId((current) => current === post.id ? null : post.id)}><MoreHorizontal size={25}/><span>{language === "ar" ? "المزيد" : "More"}</span></button>
                               {openReelMenuId === post.id && <div className="reel-more-menu" role="menu">
                                 <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); void sharePost(post.text); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
+                                <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => void downloadReelVideo(post)}><Download size={18}/><span>{downloadingReelId === post.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
                                 <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { setOpenReelMenuId(null); void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
                                 {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { setOpenReelMenuId(null); void deleteOwnPost(post); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
                               </div>}
