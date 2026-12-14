@@ -422,7 +422,6 @@ export default function App() {
   const [blockedByUserIds, setBlockedByUserIds] = useState<string[]>([]);
   const [blockedProfiles, setBlockedProfiles] = useState<ChatProfile[]>([]);
   const [blockedProfilesLoading, setBlockedProfilesLoading] = useState(false);
-  const [showBlockedAccounts, setShowBlockedAccounts] = useState(false);
   const [blockActionBusy, setBlockActionBusy] = useState(false);
   const [reportTarget, setReportTarget] = useState<ChatProfile | null>(null);
   const [reportReason, setReportReason] = useState("harassment");
