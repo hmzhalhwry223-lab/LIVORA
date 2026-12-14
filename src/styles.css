@@ -3033,3 +3033,8 @@ svg {
 /* QR dialog must sit above profile tabs, app header and bottom navigation */
 .profile-qr-overlay{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:2147483600!important;isolation:isolate}
 .profile-qr-card{z-index:1}
+
+
+/* Friend profile photos in search, conversations and chat header */
+.chat-avatar img,.chat-contact-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
+.chat-avatar,.chat-contact-avatar{overflow:hidden;padding:0}
