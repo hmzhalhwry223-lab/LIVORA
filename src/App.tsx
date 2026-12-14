@@ -404,6 +404,7 @@ export default function App() {
   const [chatLoading, setChatLoading] = useState(false);
   const [chatSending, setChatSending] = useState(false);
   const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const notificationAudioContext = useRef<AudioContext | null>(null);
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
   const [showActivity, setShowActivity] = useState(true);
   const [privacySaving, setPrivacySaving] = useState(false);
@@ -1255,6 +1256,51 @@ export default function App() {
     }
   }
 
+  function playIncomingMessageSound() {
+    try {
+      if (!window.AudioContext) return;
+      const context = notificationAudioContext.current || (notificationAudioContext.current = new window.AudioContext());
+      if (context.state === "suspended") void context.resume();
+      const now = context.currentTime;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.43);
+      gain.connect(context.destination);
+      const first = context.createOscillator();
+      first.type = "sine";
+      first.frequency.setValueAtTime(880, now);
+      first.connect(gain);
+      first.start(now);
+      first.stop(now + 0.18);
+      const second = context.createOscillator();
+      second.type = "sine";
+      second.frequency.setValueAtTime(1174.66, now + 0.13);
+      second.connect(gain);
+      second.start(now + 0.13);
+      second.stop(now + 0.43);
+    } catch (error) {
+      console.debug("LIVORA message sound unavailable:", error);
+    }
+  }
+
+  useEffect(() => {
+    const unlockAudio = () => {
+      try {
+        if (!notificationAudioContext.current && window.AudioContext) notificationAudioContext.current = new window.AudioContext();
+        if (notificationAudioContext.current?.state === "suspended") void notificationAudioContext.current.resume();
+      } catch { /* Sound is optional; visual notifications remain available. */ }
+    };
+    window.addEventListener("pointerdown", unlockAudio, { passive: true });
+    window.addEventListener("touchstart", unlockAudio, { passive: true });
+    window.addEventListener("keydown", unlockAudio);
+    return () => {
+      window.removeEventListener("pointerdown", unlockAudio);
+      window.removeEventListener("touchstart", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
+    };
+  }, []);
+
   function showMessage(message: string) {
     setNotice(message);
     window.setTimeout(() => setNotice(""), 2800);
@@ -1929,8 +1975,9 @@ export default function App() {
         void refreshUnreadMessagesCount();
         const incoming = payload.new as ChatMessage;
         if (!incoming?.id || incoming.sender_id === piUser.id) return;
-        // Avoid interrupting the user with a toast while this exact chat is open.
+        // Avoid interrupting the user with a toast or sound while this exact chat is open.
         if (activePage === "messages" && activeConversation?.id === incoming.conversation_id) return;
+        playIncomingMessageSound();
         void (async () => {
           const { data: sender } = await supabase
             .from("profiles")
