@@ -4077,3 +4077,57 @@ svg {
     margin-block: auto;
   }
 }
+
+
+/* Clear, live upload progress for story media and optional audio. */
+.story-upload-progress {
+  margin: 16px 0 12px;
+  padding: 14px 15px;
+  border: 1px solid rgba(91, 226, 151, .24);
+  border-radius: 15px;
+  background: linear-gradient(135deg, rgba(18, 67, 39, .72), rgba(5, 22, 13, .9));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
+}
+.story-upload-progress-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  color: #dff9e8;
+  font-size: 12px;
+  font-weight: 750;
+}
+.story-upload-progress-heading strong {
+  color: #68e6a0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.story-upload-progress-track {
+  width: 100%;
+  height: 10px;
+  overflow: hidden;
+  border: 1px solid rgba(118, 222, 157, .16);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .42);
+}
+.story-upload-progress-track span {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #15945b, #45e99a, #9af4bd);
+  box-shadow: 0 0 14px rgba(69, 233, 154, .35);
+  transition: width .22s ease;
+}
+.story-upload-progress>small {
+  display: block;
+  margin-top: 8px;
+  color: #8cae99;
+  font-size: 10px;
+  line-height: 1.6;
+}
+@media(max-width:600px) {
+  .story-upload-progress { margin: 12px 0 9px; padding: 12px; }
+  .story-upload-progress-heading { font-size: 11px; }
+}
