@@ -3730,3 +3730,17 @@ svg {
   .comment-replies-list{padding:9px 9px;margin-top:10px}
   .comment-reply-composer{margin-top:8px}
 }
+
+
+/* Use actual profile photos in the comments post header and reply composer */
+.comments-post-avatar,
+.comments-current-user-avatar{
+  overflow:hidden!important;padding:0!important;
+  display:grid!important;place-items:center!important;flex:0 0 42px!important;
+  border-radius:50%!important
+}
+.comments-post-avatar img,
+.comments-current-user-avatar img{
+  display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit
+}
+.comments-current-user-avatar{width:42px;height:42px}
