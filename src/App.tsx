@@ -424,6 +424,7 @@ export default function App() {
   const [adminReports, setAdminReports] = useState<any[]>([]);
   const [adminReportsLoading, setAdminReportsLoading] = useState(false);
   const [adminReportBusyId, setAdminReportBusyId] = useState<string | null>(null);
+  const [expandedAdminReportId, setExpandedAdminReportId] = useState<string | null>(null);
   const [blockedProfiles, setBlockedProfiles] = useState<ChatProfile[]>([]);
   const [blockedProfilesLoading, setBlockedProfilesLoading] = useState(false);
   const [blockActionBusy, setBlockActionBusy] = useState(false);
@@ -540,13 +541,29 @@ export default function App() {
       if (!active) return;
       if (reportsError) { console.error("LIVORA reports load failed:", reportsError); setAdminReports([]); setAdminReportsLoading(false); return; }
       const ids = Array.from(new Set((reports || []).flatMap((report: any) => [report.reporter_id, report.reported_user_id]).filter(Boolean)));
-      const { data: profiles, error: profilesError } = ids.length
-        ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids)
-        : { data: [], error: null };
+      const postIds = Array.from(new Set((reports || []).map((report: any) => report.post_id).filter(Boolean)));
+      const commentIds = Array.from(new Set((reports || []).map((report: any) => report.comment_id).filter(Boolean)));
+      const [{ data: profiles, error: profilesError }, { data: comments, error: commentsError }] = await Promise.all([
+        ids.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids) : Promise.resolve({ data: [], error: null }),
+        commentIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at").in("id", commentIds) : Promise.resolve({ data: [], error: null }),
+      ]);
       if (!active) return;
       if (profilesError) console.error("LIVORA report profile lookup failed:", profilesError);
+      if (commentsError) console.error("LIVORA report comments lookup failed:", commentsError);
+      const allPostIds = Array.from(new Set([...postIds, ...(comments || []).map((comment: any) => comment.post_id).filter(Boolean)]));
+      const { data: posts, error: postsError } = allPostIds.length
+        ? await supabase.from("posts").select("id, user_id, content, media_url, created_at").in("id", allPostIds)
+        : { data: [], error: null };
+      if (!active) return;
+      if (postsError) console.error("LIVORA report posts lookup failed:", postsError);
       const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
-      setAdminReports((reports || []).map((report: any) => ({ ...report, reporterProfile: profileMap.get(report.reporter_id) || null, reportedProfile: profileMap.get(report.reported_user_id) || null })));
+      const postMap = new Map((posts || []).map((post: any) => [post.id, post]));
+      const commentMap = new Map((comments || []).map((comment: any) => [comment.id, comment]));
+      setAdminReports((reports || []).map((report: any) => {
+        const linkedComment = report.comment_id ? commentMap.get(report.comment_id) || null : null;
+        const linkedPostId = report.post_id || linkedComment?.post_id || null;
+        return { ...report, reporterProfile: profileMap.get(report.reporter_id) || null, reportedProfile: profileMap.get(report.reported_user_id) || null, linkedComment, linkedPost: linkedPostId ? postMap.get(linkedPostId) || null : null };
+      }));
       setAdminReportsLoading(false);
     };
     void loadAdminAccessAndReports();
@@ -3779,9 +3796,20 @@ export default function App() {
                         <small style={{opacity:.58}}>{new Date(report.created_at).toLocaleString(language==="ar"?"ar-JO":"en-US")}</small>
                       </div>
                       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                        <button type="button" className="profile-secondary-action" onClick={() => setExpandedAdminReportId(current => current === report.id ? null : report.id)}>
+                          {expandedAdminReportId === report.id ? (language === "ar" ? "إخفاء التفاصيل" : "Hide details") : (language === "ar" ? "عرض تفاصيل المحتوى" : "View content details")}
+                        </button>
                         {report.status==="pending" && <button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"reviewing")}>{language==="ar"?"بدء المراجعة":"Start review"}</button>}
                         {(report.status==="pending"||report.status==="reviewing") && <><button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"resolved")}>{language==="ar"?"تمت المعالجة":"Resolve"}</button><button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"dismissed")}>{language==="ar"?"رفض البلاغ":"Dismiss"}</button></>}
                       </div>
+                      {expandedAdminReportId === report.id && (
+                        <div style={{padding:14,borderRadius:16,border:"1px solid rgba(72,220,145,.2)",background:"rgba(0,0,0,.2)",display:"grid",gap:12}}>
+                          <strong style={{color:"#a8f0c5"}}>{language === "ar" ? "المحتوى المرتبط بالبلاغ" : "Content linked to this report"}</strong>
+                          {report.linkedComment && <div style={{padding:12,borderRadius:12,background:"rgba(255,255,255,.04)",display:"grid",gap:6}}><small style={{opacity:.7}}>{language === "ar" ? "التعليق المُبلّغ عنه" : "Reported comment"}</small><p style={{margin:0,lineHeight:1.8,whiteSpace:"pre-wrap"}}>{report.linkedComment.content}</p><small style={{opacity:.55}}>{new Date(report.linkedComment.created_at).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</small></div>}
+                          {report.linkedPost && <div style={{padding:12,borderRadius:12,background:"rgba(255,255,255,.04)",display:"grid",gap:8}}><small style={{opacity:.7}}>{language === "ar" ? "المنشور المرتبط" : "Linked post"}</small>{report.linkedPost.content && <p style={{margin:0,lineHeight:1.8,whiteSpace:"pre-wrap"}}>{report.linkedPost.content}</p>}{report.linkedPost.media_url && (report.linkedPost.media_url.match(/\.(mp4|webm|mov)(\?|$)/i) ? <video src={report.linkedPost.media_url} controls playsInline style={{width:"100%",maxHeight:320,borderRadius:12,background:"#000"}}/> : <img src={report.linkedPost.media_url} alt="" style={{width:"100%",maxHeight:320,objectFit:"contain",borderRadius:12,background:"#000"}}/>)}<small style={{opacity:.55}}>{new Date(report.linkedPost.created_at).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</small></div>}
+                          {!report.linkedPost && !report.linkedComment && <p style={{margin:0,lineHeight:1.8,opacity:.72}}>{language === "ar" ? "هذا البلاغ متعلق بالحساب نفسه، ولم يُرفق به منشور أو تعليق." : "This report concerns the account itself; no post or comment was attached."}</p>}
+                        </div>
+                      )}
                     </article>
                   ))}
                 </div>}
