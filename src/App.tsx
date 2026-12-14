@@ -8,7 +8,7 @@ import VideoEditor from "./VideoEditor";
 import {
   ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
-  CheckCheck, Trash2, Check, MoreHorizontal, Crop, SlidersHorizontal, Type, Music2, Layers, Download,
+  CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download,
 } from "lucide-react";
 
 
@@ -66,6 +66,7 @@ type PostComment = {
   userId?: string;
   avatarUrl?: string | null;
   authorUsername?: string;
+  isPinned?: boolean;
 };
 
 type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null };
@@ -898,6 +899,8 @@ export default function App() {
 
   const t = translations[language];
   const rtl = language === "ar";
+  const activeCommentPostOwnerId = posts.find((post) => post.id === activeCommentPost)?.ownerId;
+  const isActivePostOwner = !!piUser && !!activeCommentPostOwnerId && activeCommentPostOwnerId === piUser.id;
   const unreadCount = notifications.filter((item) => !item.read).length;
 
 
@@ -1043,7 +1046,7 @@ export default function App() {
         piUser && postIds.length
           ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds)
           : Promise.resolve({ data: [] as any[] }),
-        postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at, pinned_at").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as any[] }),
       ]);
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
@@ -1080,6 +1083,7 @@ export default function App() {
           userId: comment.user_id,
           avatarUrl: authorProfile?.avatar_url || null,
           authorUsername: authorProfile?.username || null,
+          isPinned: !!comment.pinned_at,
         });
       }
       if (active) setCommentsByPost(groupedComments);
@@ -1618,7 +1622,7 @@ export default function App() {
 
     const { data: rows, error } = await supabase
       .from("comments")
-      .select("id, post_id, user_id, content, created_at")
+      .select("id, post_id, user_id, content, created_at, pinned_at")
       .eq("post_id", postId)
       .order("created_at", { ascending: true });
 
@@ -1661,9 +1665,11 @@ export default function App() {
         time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
         likes: likesForComment.length,
         liked: !!piUser && likesForComment.some((like: any) => like.user_id === piUser.id),
+        isPinned: !!row.pinned_at,
       };
     });
 
+    loadedComments.sort((a, b) => Number(!!b.isPinned) - Number(!!a.isPinned));
     setCommentsByPost((current) => ({ ...current, [postId]: loadedComments }));
   }
 
@@ -1696,6 +1702,7 @@ export default function App() {
       time: language === "ar" ? "الآن" : "Now",
       likes: 0,
       liked: false,
+      isPinned: false,
     };
 
     setCommentsByPost((current) => ({
@@ -1988,10 +1995,11 @@ export default function App() {
   }
 
   async function deleteOwnComment(postId: string | number, comment: PostComment) {
-    if (!piUser || comment.userId !== piUser.id || typeof comment.id !== "string") return;
+    const isPostOwner = !!piUser && posts.some((post) => post.id === postId && post.ownerId === piUser.id);
+    if (!piUser || (comment.userId !== piUser.id && !isPostOwner) || typeof comment.id !== "string") return;
     setDeleteConfirmation({
       title: language === "ar" ? "حذف التعليق؟" : "Delete comment?",
-      description: language === "ar" ? "سيتم حذف تعليقك وإعجاباته والإشعارات المرتبطة به نهائياً." : "Your comment, its likes, and related notifications will be permanently deleted.",
+      description: language === "ar" ? "سيتم حذف التعليق وإعجاباته والإشعارات المرتبطة به نهائياً." : "The comment, its likes, and related notifications will be permanently deleted.",
       action: async () => {
         const { error } = await supabase.rpc("delete_livora_comment", { p_comment_id: comment.id as string });
         if (error) {
@@ -2010,6 +2018,27 @@ export default function App() {
         showMessage(language === "ar" ? "تم حذف التعليق بنجاح." : "Comment deleted successfully.");
       },
     });
+  }
+
+  async function toggleCommentPin(postId: string | number, comment: PostComment) {
+    if (!piUser || typeof comment.id !== "string") return;
+    const isPostOwner = posts.some((post) => post.id === postId && post.ownerId === piUser.id);
+    if (!isPostOwner) return;
+    const { data, error } = await supabase.rpc("toggle_livora_comment_pin", { p_comment_id: comment.id });
+    if (error) {
+      console.error("LIVORA comment pin failed:", error);
+      showMessage(language === "ar" ? "تعذر تثبيت التعليق. حاول مرة ثانية." : "Could not pin the comment. Please try again.");
+      return;
+    }
+    const pinned = !!data;
+    setCommentsByPost((current) => {
+      const next = (current[postId] || []).map((item) => ({ ...item, isPinned: pinned && item.id === comment.id }));
+      next.sort((a, b) => Number(!!b.isPinned) - Number(!!a.isPinned));
+      return { ...current, [postId]: next };
+    });
+    showMessage(pinned
+      ? (language === "ar" ? "تم تثبيت التعليق." : "Comment pinned.")
+      : (language === "ar" ? "تم إلغاء تثبيت التعليق." : "Comment unpinned."));
   }
 
   async function deleteOneNotification(item: NotificationItem) {
@@ -4045,6 +4074,8 @@ export default function App() {
                       <div className="comment-content" style={{ minWidth: 0, flex: 1 }}>
                         <div className="comment-meta" style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
                           <strong style={{ fontSize: "13px" }}>{comment.author}</strong>
+                          {comment.userId && comment.userId === activeCommentPostOwnerId && <span className="comment-author-badge">{language === "ar" ? "الكاتب" : "Author"}</span>}
+                          {comment.isPinned && <span className="comment-pinned-badge"><Pin size={11} />{language === "ar" ? "تعليق مثبّت" : "Pinned"}</span>}
                           <small style={{ color: "#80968a" }}>{comment.time}</small>
                         </div>
                         <p style={{
@@ -4055,53 +4086,34 @@ export default function App() {
                           fontSize: "14px",
                         }}>{comment.text}</p>
                       </div>
-                      {piUser && comment.userId === piUser.id && (
+                      <div className="comment-side-actions">
+                        {isActivePostOwner && (
+                          <button type="button" onClick={() => void toggleCommentPin(activeCommentPost, comment)} className={comment.isPinned ? "comment-pin-action active" : "comment-pin-action"} aria-label={comment.isPinned ? (language === "ar" ? "إلغاء تثبيت التعليق" : "Unpin comment") : (language === "ar" ? "تثبيت التعليق" : "Pin comment")} title={comment.isPinned ? (language === "ar" ? "إلغاء التثبيت" : "Unpin") : (language === "ar" ? "تثبيت التعليق" : "Pin")}>
+                            <Pin size={16} />
+                          </button>
+                        )}
+                        {piUser && (comment.userId === piUser.id || isActivePostOwner) && (
+                          <button
+                            type="button"
+                            onClick={() => void deleteOwnComment(activeCommentPost, comment)}
+                            className="comment-delete-action"
+                            aria-label={language === "ar" ? "حذف التعليق" : "Delete comment"}
+                            title={language === "ar" ? "حذف التعليق" : "Delete comment"}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
                         <button
                           type="button"
-                          onClick={() => void deleteOwnComment(activeCommentPost, comment)}
-                          className="comment-delete-action"
-                          aria-label={language === "ar" ? "حذف التعليق" : "Delete comment"}
-                          title={language === "ar" ? "حذف التعليق" : "Delete comment"}
-                          style={{
-                            display: "grid",
-                            placeItems: "center",
-                            flexShrink: 0,
-                            width: "32px",
-                            height: "32px",
-                            border: 0,
-                            borderRadius: "9px",
-                            background: "rgba(255,95,125,0.10)",
-                            color: "#ff7895",
-                            cursor: "pointer",
-                          }}
+                          onClick={() => toggleCommentLike(activeCommentPost, comment.id)}
+                          className="comment-like-action"
+                          aria-label={comment.liked ? "Unlike comment" : "Like comment"}
+                          aria-pressed={comment.liked}
                         >
-                          <Trash2 size={16} />
+                          <Heart size={19} fill={comment.liked ? "currentColor" : "none"} />
+                          <span style={{ fontSize: "11px" }}>{comment.likes}</span>
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() => toggleCommentLike(activeCommentPost, comment.id)}
-                        className="comment-like-action"
-                        aria-label={comment.liked ? "Unlike comment" : "Like comment"}
-                        aria-pressed={comment.liked}
-                        style={{
-                          display: "flex",
-                          flexDirection: "column",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          gap: "4px",
-                          flexShrink: 0,
-                          minWidth: "34px",
-                          padding: "4px",
-                          border: 0,
-                          background: "transparent",
-                          color: comment.liked ? "#83e6a8" : "#819b8b",
-                          cursor: "pointer",
-                        }}
-                      >
-                        <Heart size={19} fill={comment.liked ? "currentColor" : "none"} />
-                        <span style={{ fontSize: "11px" }}>{comment.likes}</span>
-                      </button>
+                      </div>
                     </div>
                   ))}
                 </div>
