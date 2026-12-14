@@ -3360,3 +3360,7 @@ svg {
 .reel-discovery-people>button>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
 .reel-discovery-people small{color:#8d9b92}
 @media(max-width:700px){.reel-discovery-reference{padding-top:18px}.reel-discovery-reference .reel-discovery-header{margin:4px 13px 20px}.reel-discovery-tabs{margin-bottom:28px}.reel-discovery-reference .reel-discovery-grid{gap:3px}}
+
+
+.reel-overlay-actions .reel-delete-button{color:#ff7777!important}
+.reel-overlay-actions .reel-delete-button:active{transform:scale(.94);opacity:.8}
