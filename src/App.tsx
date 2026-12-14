@@ -915,12 +915,24 @@ export default function App() {
     const videoPosts = posts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
     if (!query) return videoPosts;
     return videoPosts.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
-  }, [posts, reelSearchQuery]);
+  }, [posts, reelSearchSettled]);
   const reelDiscoveryPosts = useMemo(() => {
-    const query = reelSearchQuery.trim().toLowerCase().replace(/^#/, "");
+    const rawQuery = reelSearchSettled.trim().toLowerCase();
+    const query = rawQuery.replace(/^#/, "");
+    const isHashtagSearch = rawQuery.startsWith("#");
     let results = posts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
-    if (reelDiscoveryTab === "music") results = results.filter((post) => /#(موسيقى|اغاني|أغاني|music|song|songs|audio)|\b(music|song|songs|audio|soundtrack)\b/i.test(post.text));
-    if (query && reelDiscoveryTab !== "people") results = results.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
+    if (reelDiscoveryTab === "music") {
+      results = results.filter((post) => /#(موسيقى|اغاني|أغاني|music|song|songs|audio)|\b(music|song|songs|audio|soundtrack)\b/i.test(post.text));
+    }
+    if (query && reelDiscoveryTab !== "people") {
+      results = results.filter((post) => {
+        if (isHashtagSearch && reelDiscoveryTab === "tags") {
+          const tags = post.text.match(/#[\p{L}\p{N}_]+/gu) || [];
+          return tags.some((tag) => tag.toLowerCase() === `#${query}`);
+        }
+        return `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query);
+      });
+    }
     return results;
   }, [posts, reelSearchSettled, reelDiscoveryTab]);
   const sortedReelDiscoveryPosts = useMemo(() => reelDiscoverySort === "popular" ? [...reelDiscoveryPosts].sort((a, b) => b.likes - a.likes) : reelDiscoveryPosts, [reelDiscoveryPosts, reelDiscoverySort]);
