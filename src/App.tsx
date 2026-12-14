@@ -625,9 +625,7 @@ export default function App() {
       setBlockedUserIds(current => isBlocked ? current.filter(id => id !== target.id) : [...current, target.id]);
       if (!isBlocked) {
         setFollowingIds(current => current.filter(id => id !== target.id));
-        setChatConversations(current => current.filter(item => item.other.id !== target.id));
-        if (activeConversation?.other.id === target.id) { setActiveConversation(null); setChatMessages([]); }
-        showMessage(language === "ar" ? "تم حظر المستخدم. لن تتمكنوا من مراسلة بعضكما." : "User blocked. You can no longer message each other.");
+        showMessage(language === "ar" ? "تم حظر المستخدم. ستبقى المحادثة وسجل الرسائل، لكن لن تتمكنوا من إرسال رسائل جديدة." : "User blocked. The conversation and message history remain, but neither of you can send new messages.");
       } else showMessage(language === "ar" ? "تم إلغاء حظر المستخدم." : "User unblocked.");
     }
     setBlockActionBusy(false);
@@ -4005,11 +4003,18 @@ export default function App() {
                           );
                         })}
                       </div>
-                      <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void sendChatMessage(); }}>
-                        {replyingToMessage && <div className="chat-reply-preview"><div><strong>{language === "ar" ? "الرد على رسالة" : "Replying to message"}</strong><span>{replyingToMessage.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : replyingToMessage.content}</span></div><button type="button" onClick={() => setReplyingToMessage(null)} aria-label={language === "ar" ? "إلغاء الرد" : "Cancel reply"}><X size={17}/></button></div>}
-                        <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={5000} placeholder={language === "ar" ? "اكتب رسالتك..." : "Write a message..."} aria-label={language === "ar" ? "نص الرسالة" : "Message text"}/>
-                        <button type="submit" disabled={!chatDraft.trim() || chatSending}><Send size={19}/></button>
-                      </form>
+                      {(blockedUserIds.includes(activeConversation.other.id) || blockedByUserIds.includes(activeConversation.other.id)) ? (
+                        <div className="chat-composer chat-blocked-notice" role="status" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10,padding:16,textAlign:"center",color:"#a8f0c5"}}>
+                          <ShieldCheck size={20}/>
+                          <span>{language === "ar" ? "هذه المحادثة محفوظة، لكن إرسال الرسائل متوقف بسبب الحظر." : "This conversation is kept, but messaging is disabled because of a block."}</span>
+                        </div>
+                      ) : (
+                        <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void sendChatMessage(); }}>
+                          {replyingToMessage && <div className="chat-reply-preview"><div><strong>{language === "ar" ? "الرد على رسالة" : "Replying to message"}</strong><span>{replyingToMessage.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : replyingToMessage.content}</span></div><button type="button" onClick={() => setReplyingToMessage(null)} aria-label={language === "ar" ? "إلغاء الرد" : "Cancel reply"}><X size={17}/></button></div>}
+                          <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={5000} placeholder={language === "ar" ? "اكتب رسالتك..." : "Write a message..."} aria-label={language === "ar" ? "نص الرسالة" : "Message text"}/>
+                          <button type="submit" disabled={!chatDraft.trim() || chatSending}><Send size={19}/></button>
+                        </form>
+                      )}
                     </div>
                   ) : (
                     <div className="chat-layout">
