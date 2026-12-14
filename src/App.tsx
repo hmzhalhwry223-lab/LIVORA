@@ -3243,7 +3243,7 @@ export default function App() {
               {activePage === "reels" ? (
                 showReelDiscovery ? (
                   <section className="reel-discovery-page">
-                    <div className="reel-discovery-header"><button type="button" className="reel-discovery-back" onClick={() => setShowReelDiscovery(false)}><ArrowLeft size={21}/></button><h2>{language === "ar" ? "اكتشف الريلز" : "Discover Reels"}</h2></div>
+                    <div className="reel-discovery-header"><button type="button" className="reel-discovery-back" onClick={() => setShowReelDiscovery(false)}><ArrowRight size={21}/></button><h2>{language === "ar" ? "اكتشف الريلز" : "Discover Reels"}</h2></div>
                     <label className="reel-discovery-search"><Search size={20}/><input autoFocus value={reelSearchQuery} onChange={(event) => setReelSearchQuery(event.target.value)} placeholder={language === "ar" ? "ابحث عن محتوى أو هاشتاغ..." : "Search content or hashtags..."}/>{reelSearchQuery && <button type="button" onClick={() => setReelSearchQuery("")}><X size={18}/></button>}</label>
                     {!reelSearchQuery.trim() && <section className="reel-trending-tags"><h3>{language === "ar" ? "هاشتاغات من المجتمع" : "Community hashtags"}</h3><div>{Array.from(new Set(posts.flatMap((post) => post.text.match(/#[\p{L}\p{N}_]+/gu) || []))).slice(0,12).map((tag) => <button type="button" key={tag} onClick={() => setReelSearchQuery(tag)}>{tag}</button>)}</div></section>}
                     <div className="reel-discovery-results"><h3>{reelSearchQuery.trim() ? (language === "ar" ? "نتائج البحث" : "Search results") : (language === "ar" ? "ريلز قد تعجبك" : "Reels you may like")}</h3>
