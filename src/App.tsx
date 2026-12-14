@@ -2721,9 +2721,11 @@ export default function App() {
 </style>
 
       <header className="topbar">
-        <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu((open) => !open)} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
-          <Settings size={21} />
-        </button>
+        {activePage === "profile" && (
+          <button className="icon-button mobile-menu-button" onClick={() => setMobileMenu((open) => !open)} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
+            <Settings size={21} />
+          </button>
+        )}
 
         <button className="brand" onClick={() => changePage("home")} type="button" aria-label="LIVORA Home">
           <span className="brand-mark">L</span>
@@ -2809,7 +2811,7 @@ export default function App() {
         </div>
       </header>
 
-      {mobileMenu && (
+      {activePage === "profile" && mobileMenu && (
         <div className="mobile-menu-panel settings-menu-panel" role="dialog" aria-label={language === "ar" ? "الإعدادات" : "Settings"}>
           <div className="settings-menu-heading"><Settings size={19}/><strong>{language === "ar" ? "الإعدادات" : "Settings"}</strong></div>
           <button type="button" onClick={() => { setMobileMenu(false); changePage("profile"); setProfileTab("about"); }}>
