@@ -2883,7 +2883,7 @@ export default function App() {
                   return <div className="follow-page-person" key={profile.id}>
                     <span className="follow-page-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span>
                     <span className="follow-page-person-name"><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small></span>
-                    <button type="button" className={isFollowing ? "follow-page-action is-following" : "follow-page-action"} disabled={followActionBusyId === profile.id} onClick={() => void toggleFollowProfile(profile)}>{isFollowing ? (followModal === "following" ? (language === "ar" ? "إلغاء المتابعة" : "Following") : (language === "ar" ? "يتابعك أيضاً" : "Following")) : (followModal === "followers" ? (language === "ar" ? "رد المتابعة" : "Follow back") : (language === "ar" ? "متابعة" : "Follow"))}</button>
+                    <button type="button" className={isFollowing ? "follow-page-action is-following" : "follow-page-action"} disabled={followActionBusyId === profile.id} onClick={() => void toggleFollowProfile(profile)}>{isFollowing ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : (followModal === "followers" ? (language === "ar" ? "رد المتابعة" : "Follow back") : (language === "ar" ? "متابعة" : "Follow"))}</button>
                   </div>;
                 })}
               </div>
