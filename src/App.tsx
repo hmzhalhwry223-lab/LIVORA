@@ -3714,7 +3714,7 @@ export default function App() {
                                     <div className="chat-shared-video-heading"><Film size={17}/><strong>{language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA"}</strong></div>
                                     {messageText && <p className="chat-shared-video-caption">{messageText.split("\n").slice(1).join("\n").trim() || (language === "ar" ? "شاهد المقطع الذي تمت مشاركته معك" : "Watch the video shared with you")}</p>}
                                     <div className="chat-shared-video-player">
-                                      <video src={sharedVideoUrl} playsInline preload="metadata" onClick={(event) => {
+                                      <video src={sharedVideoUrl} playsInline preload="auto" onLoadedMetadata={(event) => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(0.8, video.duration * 0.05); }} onLoadedData={(event) => { event.currentTarget.classList.add("has-preview"); }} onClick={(event) => {
                                         const video = event.currentTarget;
                                         if (video.paused) void video.play();
                                         else video.pause();
