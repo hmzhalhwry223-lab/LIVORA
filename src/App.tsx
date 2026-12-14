@@ -280,11 +280,6 @@ export default function App() {
   const [storyUploading, setStoryUploading] = useState(false);
   const [storyUploadProgress, setStoryUploadProgress] = useState(0);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
-  // Opening a story takes audio focus: stop every background feed/reel video immediately.
-  useEffect(() => {
-    if (!activeStory) return;
-    document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause());
-  }, [activeStory?.id]);
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
   const [storyPaused, setStoryPaused] = useState(false);
   const [storyDeleting, setStoryDeleting] = useState(false);
@@ -3205,7 +3200,7 @@ export default function App() {
                     {groupedStories.map((group) => {
                       const story = group.stories[0];
                       return (
-                        <button className="story" key={group.userId} type="button" onClick={() => { setActiveStory(story); setStoryAudioMuted(false); if (story.audio_url) { const audio = new Audio(story.audio_url); audio.preload = "auto"; storyAudioRef.current = audio; void audio.play().catch(() => undefined); } else { storyAudioRef.current?.pause(); storyAudioRef.current = null; } }}>
+                        <button className="story" key={group.userId} type="button" onClick={() => { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause()); storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(story); setStoryAudioMuted(false); if (story.audio_url) { const audio = new Audio(story.audio_url); audio.preload = "auto"; storyAudioRef.current = audio; void audio.play().catch(() => undefined); } }}>
                           <span className="story-ring story-photo-ring"><span>{story.avatar_url ? <img src={story.avatar_url} alt=""/> : <b>{(story.username || "P").slice(0,1).toUpperCase()}</b>}</span></span>
                           <small>{group.userId === piUser?.id ? (language === "ar" ? "قصتك" : "Your story") : (story.display_name || story.username)}{group.stories.length > 1 ? <span className="story-count">{group.stories.length}</span> : null}</small>
                         </button>
