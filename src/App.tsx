@@ -203,6 +203,8 @@ export default function App() {
   const [showStoryCreate, setShowStoryCreate] = useState(false);
   const [showVideoEditor, setShowVideoEditor] = useState(false);
   const [reelSoundOn, setReelSoundOn] = useState(false);
+  const [showReelSearch, setShowReelSearch] = useState(false);
+  const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [pausedReelIds, setPausedReelIds] = useState<Set<string | number>>(new Set());
   const [doubleTapHeartIds, setDoubleTapHeartIds] = useState<Set<string | number>>(new Set());
   const reelClickTimerRef = useRef<number | null>(null);
@@ -869,6 +871,13 @@ export default function App() {
       `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query)
     );
   }, [posts, search]);
+
+  const filteredReelPosts = useMemo(() => {
+    const query = reelSearchQuery.trim().toLowerCase().replace(/^#/, "");
+    const videoPosts = posts.filter((post) => !!post.mediaUrl && /\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
+    if (!query) return videoPosts;
+    return videoPosts.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
+  }, [posts, reelSearchQuery]);
 
   const selectedCommentPost = posts.find((post) => post.id === activeCommentPost);
 
@@ -3233,12 +3242,14 @@ export default function App() {
               {activePage === "reels" ? (
                 <section className="reels-page">
                   <div className="reels-topline">
-                    <strong>{language === "ar" ? "ريلز" : "Reels"}</strong>
-                    <button type="button" onClick={() => setShowVideoEditor(true)} aria-label={language === "ar" ? "إنشاء ريلز" : "Create a reel"}><Plus size={23}/></button>
-                    
+                    {showReelSearch ? <input className="reel-search-input" autoFocus value={reelSearchQuery} onChange={(event) => setReelSearchQuery(event.target.value)} placeholder={language === "ar" ? "ابحث عن ريلز أو وسم..." : "Search reels or hashtags..."} aria-label={language === "ar" ? "البحث في الريلز" : "Search reels"}/> : <strong>{language === "ar" ? "ريلز" : "Reels"}</strong>}
+                    <div className="reels-topline-actions">
+                      <button type="button" onClick={() => { setShowReelSearch((value) => !value); if (showReelSearch) setReelSearchQuery(""); }} aria-label={showReelSearch ? (language === "ar" ? "إغلاق البحث" : "Close search") : (language === "ar" ? "بحث في الريلز" : "Search reels")}><Search size={20}/></button>
+                      <button type="button" onClick={() => setShowVideoEditor(true)} aria-label={language === "ar" ? "إنشاء ريلز" : "Create a reel"}><Plus size={23}/></button>
+                    </div>
                   </div>
                   <div className="reels-list">
-                    {filteredPosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")).map((post) => (
+                    {filteredReelPosts.map((post) => (
                       <article className="reel-card" key={post.id}>
                         <div className="reel-media-stage">
                           <video className="reel-video" src={post.mediaUrl || undefined} autoPlay muted={!reelSoundOn} playsInline loop preload="auto" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) void video.play(); else video.pause(); reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
