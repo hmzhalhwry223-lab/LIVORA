@@ -3364,3 +3364,13 @@ svg {
 
 .reel-overlay-actions .reel-delete-button{color:#ff7777!important}
 .reel-overlay-actions .reel-delete-button:active{transform:scale(.94);opacity:.8}
+
+
+.reel-more-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+.reel-overlay-actions .reel-more-trigger{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;color:inherit;padding:4px 2px;font:inherit}
+.reel-more-trigger>span{font-size:11px;line-height:1.2}
+.reel-more-menu{position:absolute;right:calc(100% + 10px);bottom:0;z-index:80;min-width:176px;padding:6px;border:1px solid rgba(255,255,255,.13);border-radius:14px;background:rgba(17,22,20,.97);box-shadow:0 12px 34px rgba(0,0,0,.42);backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:2px}
+.reel-more-menu button{width:100%;display:flex;align-items:center;gap:10px;padding:11px 10px;border:0;border-radius:9px;background:transparent;color:#eef7f0;text-align:right;font:inherit;font-size:13px;white-space:nowrap}
+.reel-more-menu button:active{background:rgba(255,255,255,.08)}
+.reel-more-menu button.saved{color:#8ce5b0}
+.reel-more-menu .reel-delete-menu-item{color:#ff7777}
