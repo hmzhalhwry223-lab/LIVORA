@@ -3207,3 +3207,39 @@ svg {
 @media(min-width:701px){
   .reels-topline{display:none}
 }
+
+
+/* Reels finishing pass: balanced controls, desktop heading and sound control */
+.reels-topline{
+  display:flex;align-items:center;justify-content:space-between;
+  min-height:52px;margin:0 0 16px;color:var(--text,#effaf2)
+}
+.reels-topline strong{font-size:24px;font-weight:900}
+.reels-topline button{
+  width:42px;height:42px;display:grid;place-items:center;
+  border:1px solid rgba(126,225,170,.24);border-radius:50%;
+  background:rgba(15,43,29,.8);color:#8df0b6;cursor:pointer
+}
+.reels-topline .reels-sound-toggle{margin-inline-start:8px}
+@media(max-width:700px){
+  .reels-page{top:62px}
+  .reels-topline{
+    position:absolute;z-index:6;top:0;left:0;right:0;
+    height:52px;min-height:52px;margin:0;padding:0;
+    display:block;background:linear-gradient(180deg,rgba(0,0,0,.58),transparent);
+    pointer-events:none
+  }
+  .reels-topline strong{
+    position:absolute;top:13px;right:18px;left:auto;
+    font-size:19px;line-height:26px;color:#fff
+  }
+  .reels-topline button{
+    position:absolute;top:7px;left:17px;width:39px;height:39px;
+    border-color:rgba(255,255,255,.5);background:rgba(0,0,0,.28);
+    color:#fff;pointer-events:auto
+  }
+  .reels-topline .reels-sound-toggle{left:65px;margin:0}
+  .reel-overlay-author{bottom:20px;right:17px;left:16px}
+  .reel-overlay-caption{bottom:77px}
+  .reel-overlay-actions{bottom:150px}
+}
