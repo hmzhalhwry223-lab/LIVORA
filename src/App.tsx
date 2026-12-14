@@ -53,6 +53,7 @@ type Post = {
   mediaUrl?: string | null;
   reposted?: boolean;
   reposts?: number;
+  shares?: number;
 };
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
@@ -1052,7 +1053,7 @@ export default function App() {
 
       const postIds = data.map((row) => row.id);
       const userIds = [...new Set(data.map((row) => row.user_id))];
-      const [profileResult, likesResult, bookmarksResult, commentsResult, repostCountsResult, myRepostsResult] = await Promise.all([
+      const [profileResult, likesResult, bookmarksResult, commentsResult, repostCountsResult, myRepostsResult, shareCountsResult] = await Promise.all([
         userIds.length
           ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds)
           : Promise.resolve({ data: [] as any[] }),
@@ -1063,6 +1064,7 @@ export default function App() {
         postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
+        postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
       ]);
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
@@ -1072,6 +1074,8 @@ export default function App() {
       if (myRepostsResult.error) console.error("Could not load current user's reposts:", myRepostsResult.error.message);
       const repostCountMap = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
       const myRepostedIds = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
+      if (shareCountsResult.error) console.error("Could not load post share counts:", shareCountsResult.error.message);
+      const shareCountMap = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
       if (active) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
       const commentIds = commentRows.map((comment: any) => comment.id);
       const commentLikesResult = commentIds.length
@@ -1143,6 +1147,7 @@ export default function App() {
           saved: bookmarkedIds.has(row.id),
           reposted: myRepostedIds.has(String(row.id)),
           reposts: repostCountMap.get(String(row.id)) || 0,
+          shares: shareCountMap.get(String(row.id)) || 0,
         };
       });
 
@@ -1165,6 +1170,12 @@ export default function App() {
         void loadCommunityPosts();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "post_reposts" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_shares" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_share_counts" }, () => {
         void loadCommunityPosts();
       })
       .subscribe((status) => {
@@ -2213,6 +2224,21 @@ export default function App() {
     }
   }
 
+  async function recordPostShare(post: Post) {
+    if (!piUser) return;
+    const { error } = await supabase.from("post_shares").upsert(
+      { post_id: String(post.id), user_id: piUser.id },
+      { onConflict: "post_id,user_id", ignoreDuplicates: true }
+    );
+    if (error) {
+      console.error("LIVORA post share tracking failed:", error);
+      return;
+    }
+    setPosts((current) => current.map((item) => item.id === post.id
+      ? { ...item, shares: Math.max(item.shares || 0, (post.shares || 0) + 1) }
+      : item));
+  }
+
   async function shareReelWithFriend(conversation: ChatConversation) {
     if (!piUser || !shareReelPost || sharingReelTo) return;
     setSharingReelTo(conversation.id);
@@ -2230,6 +2256,7 @@ export default function App() {
       showMessage(language === "ar" ? "تعذرت مشاركة المقطع. حاول مرة ثانية." : "Could not share this video. Try again.");
     } else {
       await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
+      await recordPostShare(shareReelPost);
       showMessage(language === "ar" ? "تم إرسال المقطع لصديقك 💚" : "Video sent to your friend 💚");
       setShareReelPost(null);
       setActivePage("messages");
@@ -2238,12 +2265,15 @@ export default function App() {
     setSharingReelTo(null);
   }
 
-  async function sharePost(text: string) {
+  async function sharePost(post: Post) {
+    const text = [post.text, post.mediaUrl || ""].filter(Boolean).join("\n");
     try {
       if (navigator.share) {
         await navigator.share({ text });
+        await recordPostShare(post);
       } else if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(text);
+        await recordPostShare(post);
         showMessage(language === "ar" ? "تم نسخ المنشور" : "Post copied");
       } else {
         showMessage(language === "ar" ? "المشاركة غير متاحة في هذا المتصفح" : "Sharing is unavailable");
@@ -3552,7 +3582,7 @@ export default function App() {
                             <button className={`reel-action-button reel-like-action ${post.liked ? "liked" : ""}`} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><span className="reel-action-icon"><Heart size={21} fill={post.liked ? "currentColor" : "none"}/></span><span className="reel-action-label">{post.likes.toLocaleString()}</span></button>
                             <button className="reel-action-button reel-comment-action" type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><span className="reel-action-icon"><MessageCircle size={21}/></span><span className="reel-action-label">{post.comments.toLocaleString()}</span></button>
                             <button className={`reel-action-button reel-repost-action ${post.reposted ? "reposted" : ""}`} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><span className="reel-action-icon"><Repeat2 size={21}/></span><span className="reel-action-label">{language === "ar" ? "إعادة" : "Repost"}</span><span className="reel-repost-count">{(post.reposts || 0).toLocaleString()}</span></button>
-                            <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{language === "ar" ? "للأصدقاء" : "Friends"}</span></button>
+                            <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{language === "ar" ? "للأصدقاء" : "Friends"}</span><span className="reel-repost-count reel-share-count">{(post.shares || 0).toLocaleString()}</span></button>
                             <div className="reel-more-wrap">
                               <button type="button" className="reel-action-button reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMenuId === post.id} onClick={(event) => {
                                 event.preventDefault();
@@ -3630,7 +3660,7 @@ export default function App() {
                             <MessageCircle size={19} />
                             <span>{t[10]}</span>
                           </button>
-                          <button onClick={() => void sharePost(post.text)} type="button">
+                          <button onClick={() => void sharePost(post)} type="button">
                             <Send size={19} />
                             <span>{t[11]}</span>
                           </button>
