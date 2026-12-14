@@ -3051,14 +3051,14 @@ svg {
 .profile-image-preview-photo-wrap{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 .profile-image-preview-photo-wrap:active{cursor:grabbing}
 
-/* Post photos: larger, centered, and fully visible without cropping */
+/* Post photos: 450px maximum, centered, and fully visible without cropping */
 .post-media-image,
 .profile-post-media:not(video){
   display:block!important;
-  width:min(100%,600px)!important;
+  width:min(100%,450px)!important;
   height:auto!important;
-  max-width:600px!important;
-  max-height:600px!important;
+  max-width:450px!important;
+  max-height:450px!important;
   object-fit:contain!important;
   margin:14px auto 8px!important;
   border-radius:15px!important;
@@ -3066,9 +3066,9 @@ svg {
 @media(max-width:700px){
   .post-media-image,
   .profile-post-media:not(video){
-    width:min(100%,500px)!important;
-    max-width:500px!important;
-    max-height:500px!important;
+    width:min(100%,450px)!important;
+    max-width:450px!important;
+    max-height:450px!important;
     margin:12px auto 8px!important;
     border-radius:13px!important;
   }
