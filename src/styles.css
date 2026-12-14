@@ -2717,3 +2717,5 @@ svg {
   .profile-posts-list{padding:12px}
   .profile-about-panel{padding:15px}
 }
+
+.story-audio-toggle .story-audio-icon{position:relative;display:inline-flex;align-items:center;justify-content:center}.story-audio-toggle .story-audio-icon i{position:absolute;width:25px;height:2.5px;border-radius:3px;background:#ff7777;transform:rotate(-45deg);box-shadow:0 0 0 1px #06100a}.story-audio-toggle.is-muted{color:#ff9b9b!important;background:rgba(255,95,95,.13)!important}
