@@ -3704,7 +3704,7 @@ export default function App() {
                       <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => setActiveConversation(null)} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></div></div>
                       <div className="chat-message-list">
                         {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
-                          const sharedVideoUrl = message.content.match(/https?:\\/\\/[^\\s]+\\.(?:mp4|webm|mov)(?:\\?[^\\s]*)?/i)?.[0]?.replace(/[),]+$/, "");
+                          const sharedVideoUrl = message.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i)?.[0]?.replace(/[),]+$/, "");
                           const messageText = sharedVideoUrl ? message.content.replace(sharedVideoUrl, "").trim() : message.content;
                           return (
                             <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`}>
@@ -3712,7 +3712,7 @@ export default function App() {
                                 {sharedVideoUrl ? (
                                   <div className="chat-shared-video">
                                     <div className="chat-shared-video-heading"><Film size={17}/><strong>{language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA"}</strong></div>
-                                    {messageText && <p className="chat-shared-video-caption">{messageText.split("\\n").slice(1).join("\\n").trim() || (language === "ar" ? "شاهد المقطع الذي تمت مشاركته معك" : "Watch the video shared with you")}</p>}
+                                    {messageText && <p className="chat-shared-video-caption">{messageText.split("\n").slice(1).join("\n").trim() || (language === "ar" ? "شاهد المقطع الذي تمت مشاركته معك" : "Watch the video shared with you")}</p>}
                                     <video src={sharedVideoUrl} controls playsInline preload="metadata" />
                                   </div>
                                 ) : <p>{message.content}</p>}
