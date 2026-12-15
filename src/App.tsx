@@ -1,5 +1,5 @@
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { supabase, supabasePublishableKey } from "./lib/supabase";
@@ -537,6 +537,21 @@ export default function App() {
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const chatScrollPositions = useRef<Record<string, number>>({});
   const chatListRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (activePage !== "messages" || !activeConversation) return;
+    const key = "livora-chat-scroll-" + activeConversation.id;
+    const stored = Number(sessionStorage.getItem(key) || 0);
+    const target = chatScrollPositions.current[activeConversation.id] ?? stored;
+    let frame1 = 0;
+    let frame2 = 0;
+    frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        const list = chatListRef.current;
+        if (list) { list.scrollTop = target; chatScrollPositions.current[activeConversation.id] = target; }
+      });
+    });
+    return () => { cancelAnimationFrame(frame1); cancelAnimationFrame(frame2); };
+  }, [activePage, activeConversation?.id, chatMessages.length]);
   const [chatDraft, setChatDraft] = useState("");
   const [replyingToMessage, setReplyingToMessage] = useState<ChatMessage | null>(null);
   const chatSwipeStart = useRef<{ x: number; y: number; row: HTMLDivElement | null; dragging: boolean } | null>(null);
@@ -4587,13 +4602,14 @@ export default function App() {
                       <div className="chat-message-list" ref={(node) => {
                         chatListRef.current = node;
                         if (node && activeConversation) {
-                          const savedTop = chatScrollPositions.current[activeConversation.id] || 0;
-                          requestAnimationFrame(() => {
+                          const key = "livora-chat-scroll-" + activeConversation.id;
+                          const savedTop = chatScrollPositions.current[activeConversation.id] ?? Number(sessionStorage.getItem(key) || 0);
+                          requestAnimationFrame(() => requestAnimationFrame(() => {
                             if (chatListRef.current === node) node.scrollTop = savedTop;
-                          });
+                          }));
                         }
                       }} onScroll={(event) => {
-                        if (activeConversation) chatScrollPositions.current[activeConversation.id] = event.currentTarget.scrollTop;
+                        if (activeConversation) { const top = event.currentTarget.scrollTop; chatScrollPositions.current[activeConversation.id] = top; sessionStorage.setItem("livora-chat-scroll-" + activeConversation.id, String(top)); }
                       }}>
                         {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
                           const isStructuredReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
