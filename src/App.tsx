@@ -82,9 +82,10 @@ function getLivoraMediaPath(value: string | null | undefined): string | null {
   if (!value.startsWith("http://") && !value.startsWith("https://")) return value.startsWith("/") ? value.slice(1) : value;
   try {
     const pathname = new URL(value).pathname;
-    const marker = "/object/public/livora-post-media/";
+    const markers = ["/object/public/livora-post-media/", "/object/sign/livora-post-media/"];
+    const marker = markers.find((candidate) => pathname.includes(candidate));
+    if (!marker) return null;
     const index = pathname.indexOf(marker);
-    if (index < 0) return null;
     return decodeURIComponent(pathname.slice(index + marker.length));
   } catch {
     return null;
@@ -1857,7 +1858,7 @@ export default function App() {
       const insertTimeout = window.setTimeout(() => insertController.abort(), 25000);
       let insertError: Error | null = null;
       try {
-        const result = await supabase.from("stories").insert({ user_id: userId, media_url: mediaUrl, audio_url: audioUrl, mute_original_audio: storyMuteOriginalAudio, media_type: mediaType, caption: storyCaption.trim(), expires_at: expires.toISOString() }).abortSignal(insertController.signal);
+        const result = await supabase.from("stories").insert({ user_id: userId, media_url: path, audio_url: storyAudioFile && mediaType === "video" ? uploadedStoryPaths[1] || null : null, mute_original_audio: storyMuteOriginalAudio, media_type: mediaType, caption: storyCaption.trim(), expires_at: expires.toISOString() }).abortSignal(insertController.signal);
         if (result.error) insertError = new Error(result.error.message + (result.error.details ? " — " + result.error.details : ""));
       } catch (error) {
         insertError = error instanceof Error ? error : new Error("Story record request failed");
