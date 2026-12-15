@@ -5679,3 +5679,72 @@ svg {
   .reels-topline-tabs .reels-search-button{order:0!important}
   .reels-topline-tabs .reels-create-button{order:1!important}
 }
+
+
+/* Immersive Reels full-screen mode */
+.reel-fullscreen-toggle{
+  position:absolute!important;
+  top:calc(env(safe-area-inset-top, 0px) + 16px)!important;
+  right:16px!important;
+  z-index:100000!important;
+  display:grid!important;
+  place-items:center!important;
+  width:44px!important;
+  height:44px!important;
+  padding:0!important;
+  border:1px solid rgba(255,255,255,.28)!important;
+  border-radius:50%!important;
+  color:#fff!important;
+  background:rgba(5,15,10,.72)!important;
+  box-shadow:0 4px 18px rgba(0,0,0,.35)!important;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+.reel-fullscreen-toggle:active{transform:scale(.92)}
+.reel-card.reel-fullscreen-active{
+  position:fixed!important;
+  inset:0!important;
+  z-index:99990!important;
+  width:100vw!important;
+  height:100dvh!important;
+  min-height:100dvh!important;
+  margin:0!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  overflow:hidden!important;
+  background:#000!important;
+}
+.reel-fullscreen-active .reel-media-stage{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  min-height:100%!important;
+  border-radius:0!important;
+  background:#000!important;
+}
+.reel-fullscreen-active .reel-video{
+  position:absolute!important;
+  inset:0!important;
+  width:100%!important;
+  height:100%!important;
+  object-fit:contain!important;
+  border-radius:0!important;
+}
+.reel-fullscreen-active .reel-overlay-shade,
+.reel-fullscreen-active .reel-overlay-actions,
+.reel-fullscreen-active .reel-overlay-author,
+.reel-fullscreen-active .reel-center-controls,
+.reel-fullscreen-active .reel-double-tap-heart{display:none!important}
+.reel-fullscreen-active .reel-fullscreen-toggle{
+  display:grid!important;
+  opacity:.9;
+}
+body:has(.reel-card.reel-fullscreen-active) .mobile-nav,
+body:has(.reel-card.reel-fullscreen-active) .reels-topline-tabs{
+  display:none!important;
+}
+body:has(.reel-card.reel-fullscreen-active){
+  overflow:hidden!important;
+}
