@@ -3388,19 +3388,16 @@ svg {
 .reel-more-menu .reel-delete-menu-item{color:#ff7777}
 
 
-/* Reels options rendered in document.body to escape video stacking contexts */
-.reel-menu-portal-backdrop{position:fixed;inset:0;z-index:20000;background:transparent;pointer-events:auto;touch-action:manipulation}
-.reel-menu-portal{position:fixed;z-index:20001;min-width:190px;max-width:calc(100vw - 24px);padding:7px;border:1px solid rgba(255,255,255,.16);border-radius:15px;background:rgba(12,19,15,.98);box-shadow:0 14px 40px rgba(0,0,0,.62);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);display:flex;flex-direction:column;gap:3px;pointer-events:auto;direction:rtl}
-.reel-menu-portal button{width:100%;min-height:46px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#f2fff6;text-align:right;font-family:inherit;font-size:14px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
-.reel-menu-portal button:active{background:rgba(255,255,255,.1)}
-.reel-menu-portal button.saved{color:#8ce5b0}
-.reel-menu-portal .reel-delete-menu-item{color:#ff7777}
-
-/* Mobile Reels More menu: keep it fully visible above the app navigation */
+/* Reels More menu is rendered inside its own action rail (no portal/backdrop).
+   This avoids touch interception and stacking-context issues in mobile Pi Browser. */
+.reel-more-wrap{position:relative!important;z-index:60!important;overflow:visible!important}
+.reel-more-menu{position:absolute;left:calc(100% + 10px);right:auto;bottom:0;z-index:10000;min-width:190px;max-width:calc(100vw - 90px);max-height:55vh;overflow-y:auto;padding:8px;border:1px solid rgba(255,255,255,.16);border-radius:15px;background:rgba(9,18,13,.99);box-shadow:0 14px 40px rgba(0,0,0,.72);display:flex;flex-direction:column;gap:3px;pointer-events:auto;direction:rtl;overscroll-behavior:contain}
+.reel-more-menu button{width:100%;min-height:48px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#f2fff6;text-align:right;font-family:inherit;font-size:14px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
+.reel-more-menu button:active{background:rgba(255,255,255,.1)}
+.reel-more-menu button.saved{color:#8ce5b0}
+.reel-more-menu .reel-delete-menu-item{color:#ff7777}
 @media(max-width:700px){
-  .reel-menu-portal-backdrop{display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(max(72px,env(safe-area-inset-bottom)) + 14px);box-sizing:border-box}
-  .reel-menu-portal{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;width:100%;min-width:0;max-width:440px;max-height:60dvh;overflow-y:auto;border-radius:18px;padding:9px;background:rgba(9,18,13,.99);box-shadow:0 16px 48px rgba(0,0,0,.72);overscroll-behavior:contain}
-  .reel-menu-portal button{min-height:52px;font-size:15px}
+  .reel-more-menu{left:calc(100% + 8px);right:auto;bottom:0;min-width:190px;max-width:calc(100vw - 82px);max-height:48vh}
 }
 
 
