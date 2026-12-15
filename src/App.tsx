@@ -539,7 +539,8 @@ export default function App() {
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
-  const [chatListFilter, setChatListFilter] = useState<"all" | "unread" | "archived">("all");
+  const [chatListFilter, setChatListFilter] = useState<"all" | "unread" | "requests" | "archived">("all");
+  const [chatRequestConversationIds, setChatRequestConversationIds] = useState<string[]>([]);
   const [chatSettings, setChatSettings] = useState<Record<string, ChatConversationSettings>>({});
   const [chatLastMessages, setChatLastMessages] = useState<Record<string, ChatMessage>>({});
   const [chatUnreadByConversation, setChatUnreadByConversation] = useState<Record<string, number>>({});
@@ -2638,9 +2639,14 @@ export default function App() {
       settingsMap[item.conversation_id] = { is_pinned: !!item.is_pinned, is_muted: !!item.is_muted, is_archived: !!item.is_archived };
     });
     const latestMap: Record<string, ChatMessage> = {};
+    const conversationsWithIncoming = new Set<string>();
+    const conversationsWithOutgoing = new Set<string>();
     ((messagesResult.data || []) as ChatMessage[]).forEach((message) => {
       if (!latestMap[message.conversation_id]) latestMap[message.conversation_id] = message;
+      if (message.sender_id === piUser.id) conversationsWithOutgoing.add(message.conversation_id);
+      else conversationsWithIncoming.add(message.conversation_id);
     });
+    setChatRequestConversationIds([...conversationsWithIncoming].filter((id) => !conversationsWithOutgoing.has(id)));
     const unreadMap: Record<string, number> = {};
     ((unreadResult.data || []) as any[]).forEach((message: any) => {
       unreadMap[message.conversation_id] = (unreadMap[message.conversation_id] || 0) + 1;
@@ -4872,6 +4878,7 @@ export default function App() {
                       <div className="chat-list-tabs" role="tablist" aria-label={language === "ar" ? "تصفية المحادثات" : "Filter conversations"}>
                         <button type="button" className={chatListFilter === "all" ? "active" : ""} onClick={() => setChatListFilter("all")}>{language === "ar" ? "الكل" : "All"}</button>
                         <button type="button" className={chatListFilter === "unread" ? "active" : ""} onClick={() => setChatListFilter("unread")}>{language === "ar" ? "غير المقروءة" : "Unread"}</button>
+                        <button type="button" className={chatListFilter === "requests" ? "active" : ""} onClick={() => setChatListFilter("requests")}>{language === "ar" ? "الطلبات" : "Requests"}{chatRequestConversationIds.length > 0 && <i>{chatRequestConversationIds.length}</i>}</button>
                         <button type="button" className={chatListFilter === "archived" ? "active" : ""} onClick={() => setChatListFilter("archived")}>{language === "ar" ? "الأرشيف" : "Archived"}</button>
                       </div>
                       {chatLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل المحادثات..." : "Loading conversations..."}</div> : (() => {
@@ -4881,6 +4888,8 @@ export default function App() {
                             if (chatListFilter === "archived") return !!settings?.is_archived;
                             if (settings?.is_archived) return false;
                             if (chatListFilter === "unread") return (chatUnreadByConversation[conversation.id] || 0) > 0;
+                            if (chatListFilter === "requests") return chatRequestConversationIds.includes(conversation.id);
+                            if (chatListFilter === "all" && chatRequestConversationIds.includes(conversation.id)) return false;
                             return true;
                           })
                           .sort((a, b) => {
@@ -4910,7 +4919,7 @@ export default function App() {
                               <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_archived: !settings.is_archived })}><Archive size={15}/>{settings.is_archived ? (language === "ar" ? "إلغاء الأرشفة" : "Unarchive") : (language === "ar" ? "أرشفة" : "Archive")}</button>
                             </div>}
                           </div>;
-                        })}</div> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>;
+                        })}</div> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>;
                       })()}
                     </div>
                   )}
