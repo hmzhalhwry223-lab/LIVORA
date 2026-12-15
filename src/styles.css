@@ -5488,3 +5488,24 @@ svg {
   white-space:pre-wrap!important;
   overflow-wrap:anywhere!important;
 }
+
+
+/* LIVORA Reels top navigation: transparent over the video, no header frame */
+.reels-topline-tabs{direction:inherit;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.reels-topline-tabs .reels-top-tab{position:relative;inset:auto;width:auto;min-width:0;height:48px;flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;border:0!important;border-radius:0!important;background:transparent!important;color:#fff!important;font:inherit;box-shadow:none}
+.reels-topline-tabs .reels-top-tab svg{width:22px;height:22px;stroke-width:2.2}
+.reels-topline-tabs .reels-top-tab span{font-size:13px;font-weight:850;line-height:1.2;text-shadow:0 1px 8px #000}
+.reels-topline-tabs .reels-current-tab{color:#63e6a0!important}
+.reels-topline-tabs .reels-current-tab:after{content:"";position:absolute;bottom:0;left:18%;right:18%;height:3px;border-radius:4px;background:#4ce39a;box-shadow:0 0 10px #42df94}
+.reels-topline-tabs .reels-create-button{position:relative;inset:auto;flex:0 0 40px;width:40px;min-width:40px;height:40px;margin:0;border:1px solid rgba(255,255,255,.7)!important;border-radius:50%!important;background:transparent!important;color:#fff!important;box-shadow:none}
+.reels-topline-tabs .reels-create-button svg{width:24px;height:24px}
+.reels-topline-tabs .reels-top-tab:active,.reels-topline-tabs .reels-create-button:active{transform:scale(.94)}
+@media(max-width:700px){
+  .reels-topline-tabs{height:58px;min-height:58px;padding:0 13px;display:flex!important;align-items:center;justify-content:space-between;gap:7px;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none}
+  .reels-topline-tabs .reels-top-tab{height:54px;pointer-events:auto}
+  .reels-topline-tabs .reels-create-button{pointer-events:auto}
+  .reels-topline-tabs .reels-top-tab span{font-size:12px}
+}
+@media(min-width:701px){
+  .reels-topline-tabs{display:none!important}
+}
