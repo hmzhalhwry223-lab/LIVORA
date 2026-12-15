@@ -80,19 +80,34 @@ type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_arch
 type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: string; name: string; mime: string; size: number };
 
 async function downloadChatMediaFile(url: string, filename: string) {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Download failed: ${response.status}`);
-  const blob = await response.blob();
-  if (!blob.size) throw new Error("Downloaded media is empty");
-  const objectUrl = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = objectUrl;
-  link.download = filename || "LIVORA-video";
-  link.style.display = "none";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+  const safeName = (filename || "LIVORA-video").replace(/[\\\\/:*?"<>|]+/g, "_");
+  try {
+    const response = await fetch(url, { mode: "cors", credentials: "omit" });
+    if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+    const blob = await response.blob();
+    if (!blob.size) throw new Error("Downloaded media is empty");
+    const objectUrl = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = safeName;
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
+  } catch (error) {
+    console.warn("LIVORA direct chat video download fallback:", error);
+    // Pi Browser and some mobile browsers block cross-origin blob downloads.
+    // Open the signed storage URL directly so the browser's native media/download controls can handle it.
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
 }
 
 function formatVoiceTime(seconds: number) {
