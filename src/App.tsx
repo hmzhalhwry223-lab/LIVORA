@@ -1568,6 +1568,7 @@ export default function App() {
   const [editingCommentDraft, setEditingCommentDraft] = useState("");
   const commentLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const commentLongPressTriggeredRef = useRef(false);
+  const commentLongPressStartRef = useRef<{ x: number; y: number } | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -5849,14 +5850,23 @@ export default function App() {
                         if (event.pointerType === "mouse" && event.button !== 0) return;
                         if ((event.target as HTMLElement).closest("button,a,input,textarea,select,[role='menu']")) return;
                         commentLongPressTriggeredRef.current = false;
+                        commentLongPressStartRef.current = { x: event.clientX, y: event.clientY };
                         if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current);
                         commentLongPressTimerRef.current = setTimeout(() => {
                           commentLongPressTriggeredRef.current = true;
                           setOpenCommentMenuId(comment.id);
                         }, 550);
                       }}
-                      onPointerUp={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
-                      onPointerMove={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
+                      onPointerUp={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; commentLongPressStartRef.current = null; }}
+                      onPointerMove={(event) => {
+                        const start = commentLongPressStartRef.current;
+                        if (!start) return;
+                        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) {
+                          if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current);
+                          commentLongPressTimerRef.current = null;
+                          commentLongPressStartRef.current = null;
+                        }
+                      }}
                       onPointerLeave={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
                       onPointerCancel={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
                       onContextMenu={(event) => { event.preventDefault(); setOpenCommentMenuId(comment.id); }}>
