@@ -5473,3 +5473,18 @@ svg {
     z-index:90!important;
   }
 }
+
+
+/* Full Reel caption inside comments: highlight hashtags in LIVORA green. */
+.comments-post-preview .comments-post-preview-copy p .comments-post-hashtag{
+  color:#79e6ad!important;
+  font-weight:800!important;
+  text-decoration:underline!important;
+  text-decoration-color:rgba(121,230,173,.75)!important;
+  text-underline-offset:3px!important;
+  overflow-wrap:anywhere!important;
+}
+.comments-post-preview .comments-post-preview-copy p{
+  white-space:pre-wrap!important;
+  overflow-wrap:anywhere!important;
+}
