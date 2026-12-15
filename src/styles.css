@@ -5404,3 +5404,72 @@ svg {
     backdrop-filter:none!important;
   }
 }
+
+
+/* Expanded plain Reel descriptions: give the full text its own scrollable area above the bottom nav. */
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-caption.is-expanded{
+    position:fixed!important;
+    top:auto!important;
+    right:16px!important;
+    left:78px!important;
+    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px + 12px)!important;
+    width:auto!important;
+    min-width:0!important;
+    max-width:none!important;
+    max-height:44dvh!important;
+    margin:0!important;
+    padding:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    z-index:80!important;
+    direction:rtl!important;
+    text-align:right!important;
+    background:transparent!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+  .app:has(.reels-page) .reel-overlay-caption.is-expanded p{
+    display:block!important;
+    width:100%!important;
+    max-height:none!important;
+    height:auto!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+    white-space:normal!important;
+    -webkit-line-clamp:unset!important;
+    line-clamp:unset!important;
+    overflow-wrap:anywhere!important;
+    word-break:normal!important;
+    direction:rtl!important;
+    text-align:right!important;
+    line-height:1.7!important;
+    font-size:13px!important;
+  }
+  .app:has(.reels-page) .reel-overlay-caption.is-expanded p>span:first-child{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    white-space:normal!important;
+    overflow:visible!important;
+  }
+  .app:has(.reels-page) .reel-overlay-caption.is-expanded .reel-caption-less-inline{
+    display:inline-flex!important;
+    position:static!important;
+    margin:8px 0 2px!important;
+    padding:2px 0!important;
+    color:#fff!important;
+    font-size:12px!important;
+    font-weight:900!important;
+    line-height:1.8!important;
+    text-decoration:underline!important;
+    white-space:nowrap!important;
+    z-index:90!important;
+  }
+}
