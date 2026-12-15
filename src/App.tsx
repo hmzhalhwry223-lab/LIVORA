@@ -1368,7 +1368,6 @@ export default function App() {
   const selectedCommentPost = posts.find((post) => post.id === activeCommentPost);
 
   useEffect(() => {
-    let cancelled = false;
     const previousAudio = storyAudioRef.current;
     if (previousAudio) {
       previousAudio.pause();
@@ -1387,7 +1386,6 @@ export default function App() {
       });
     }
     return () => {
-      cancelled = true;
       const audio = storyAudioRef.current;
       if (audio) {
         audio.pause();
