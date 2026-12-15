@@ -4168,10 +4168,11 @@ svg {
 }
 
 
-/* Reels viewport: reserve only the mobile navigation height (avoid a second 65px gap). */
+/* Reels viewport: let the feed extend behind the fixed bottom navigation.
+   The navigation itself overlays the feed, so reserving its height here creates a black gap. */
 @media(max-width:700px){
   .reels-page{
-    bottom:max(72px,env(safe-area-inset-bottom))!important;
+    bottom:0!important;
     box-sizing:border-box!important;
   }
   .reels-list{
