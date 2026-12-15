@@ -2895,6 +2895,7 @@ export default function App() {
       message: reelShareMessage.trim(),
       caption: shareReelPost.text.trim(),
       videoUrl: reelUrl,
+      postId: shareReelPost.id,
       title: language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA",
     });
     const recipients = chatConversations.filter((conversation) => selectedReelRecipients.includes(conversation.id));
@@ -2924,6 +2925,22 @@ export default function App() {
     } else {
       showMessage(language === "ar" ? "تعذر إرسال المقطع. حاول مرة ثانية." : "Could not send the video. Try again.");
     }
+  }
+
+  function openSharedReelInFeed(postId: string | number) {
+    document.querySelectorAll(".chat-shared-video-player video").forEach((video) => (video as HTMLVideoElement).pause());
+    setShowReelDiscovery(false);
+    setFullscreenReelId(null);
+    setReelZoom({ scale: 1, x: 0, y: 0 });
+    setActivePage("reels");
+    window.setTimeout(() => {
+      const card = document.querySelector('[data-reel-post-id="' + String(postId) + '"]');
+      if (card instanceof HTMLElement) {
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+        const video = card.querySelector("video");
+        if (video instanceof HTMLVideoElement) { video.muted = !reelSoundOn; void video.play().catch(() => undefined); }
+      } else { showMessage(language === "ar" ? "لم يتم العثور على هذا الريلز في القائمة حالياً." : "This Reel is not currently available in the feed."); }
+    }, 220);
   }
 
   async function copyReelLink(post: Post) {
@@ -4438,7 +4455,7 @@ export default function App() {
                   <section className="reels-page"><nav className="reels-topline reels-topline-tabs" aria-label={language === "ar" ? "التنقل بين الريلز والبث والأصدقاء" : "Reels, live and friends navigation"}><button className="reels-create-button" type="button" onClick={() => setShowVideoEditor(true)} aria-label={language === "ar" ? "إنشاء ريلز" : "Create Reel"}><Plus size={22}/></button><button className="reels-search-button" type="button" onClick={() => setShowReelDiscovery(true)} aria-label={language === "ar" ? "البحث في الريلز" : "Search Reels"}><Search size={19}/></button><button className="reels-top-tab reels-live-tab" type="button" onClick={() => showMessage(language === "ar" ? "ميزة البث المباشر قيد التجهيز." : "Live streaming is coming soon.")}><RadioTower size={22}/><span>{language === "ar" ? "بث مباشر" : "Live"}</span></button><button className="reels-top-tab reels-current-tab" type="button" aria-current="page"><Film size={22}/><span>{language === "ar" ? "ريلز" : "Reels"}</span></button><button className="reels-top-tab reels-friends-tab" type="button" onClick={() => changePage("follow")}><Users size={22}/><span>{language === "ar" ? "الأصدقاء" : "Friends"}</span></button></nav>
                   <div className="reels-list">
                     {filteredReelPosts.map((post) => (
-                      <article className={`reel-card ${fullscreenReelId === post.id ? "reel-fullscreen-active" : ""}`} key={post.id}>
+                      <article data-reel-post-id={String(post.id)} className={`reel-card ${fullscreenReelId === post.id ? "reel-fullscreen-active" : ""}`} key={post.id}>
                         <div className="reel-media-stage">
                           <video className="reel-video" style={fullscreenReelId === post.id ? { transform: `translate3d(${reelZoom.x}px, ${reelZoom.y}px, 0) scale(${reelZoom.scale})`, transformOrigin: "center center" } : undefined} onTouchStart={(event) => { if (fullscreenReelId !== post.id) return; if (event.touches.length >= 2) { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; reelGestureRef.current = { mode: "pinch", startDistance: Math.hypot(dx, dy), startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: (a.clientX + b.clientX) / 2, startMidY: (a.clientY + b.clientY) / 2 }; } else if (reelZoom.scale > 1) { const t = event.touches[0]; reelGestureRef.current = { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t.clientX, startMidY: t.clientY }; } else { const t = event.touches[0]; reelGestureRef.current = { mode: "swipe", startDistance: 0, startScale: 1, startX: 0, startY: 0, startMidX: t.clientX, startMidY: t.clientY }; } }} onTouchMove={(event) => { if (fullscreenReelId !== post.id || !reelGestureRef.current) return; const g = reelGestureRef.current; if (event.touches.length >= 2 && g.mode === "pinch") { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; const distance = Math.hypot(dx, dy); const scale = Math.max(1, Math.min(4, g.startScale * distance / Math.max(1, g.startDistance))); const midX = (a.clientX + b.clientX) / 2, midY = (a.clientY + b.clientY) / 2; setReelZoom({ scale, x: g.startX + (midX - g.startMidX), y: g.startY + (midY - g.startMidY) }); } else if (event.touches.length === 1 && g.mode === "pan" && g.startScale > 1) { event.preventDefault(); const t = event.touches[0]; setReelZoom({ scale: g.startScale, x: g.startX + (t.clientX - g.startMidX), y: g.startY + (t.clientY - g.startMidY) }); } }} onTouchEnd={(event) => { if (event.touches.length < 2 && reelGestureRef.current?.mode === "pinch") { const t = event.changedTouches[0]; reelGestureRef.current = event.touches.length === 1 && reelZoom.scale > 1 ? { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t?.clientX ?? 0, startMidY: t?.clientY ?? 0 } : null; } else if (event.touches.length === 0) { const gesture = reelGestureRef.current; reelGestureRef.current = null; if (gesture?.mode === "swipe" && fullscreenReelId === post.id) { const touch = event.changedTouches[0]; const deltaY = touch ? touch.clientY - gesture.startMidY : 0; if (Math.abs(deltaY) > 65) { const card = event.currentTarget.closest(".reel-card"); const targetCard = deltaY < 0 ? card?.nextElementSibling : card?.previousElementSibling; if (targetCard instanceof HTMLElement && targetCard.classList.contains("reel-card")) { event.currentTarget.pause(); setFullscreenReelId(null); setReelZoom({ scale: 1, x: 0, y: 0 }); window.setTimeout(() => targetCard.scrollIntoView({ behavior: "smooth", block: "start" }), 40); } } } } if (reelZoom.scale <= 1.02) setReelZoom({ scale: 1, x: 0, y: 0 }); }} src={post.mediaUrl || undefined} muted={!reelSoundOn} playsInline loop preload="none" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) void video.play(); else video.pause(); reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
                           <div className="reel-overlay-shade"/>
@@ -4568,7 +4585,7 @@ export default function App() {
                       <div className="chat-message-list">
                         {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
                           const isStructuredReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
-                          let reelShareData: { message?: string; caption?: string; videoUrl?: string; title?: string } | null = null;
+                          let reelShareData: { message?: string; caption?: string; videoUrl?: string; postId?: string | number; title?: string } | null = null;
                           if (isStructuredReelShare) {
                             try { reelShareData = JSON.parse(message.content.slice("LIVORA_REEL_SHARE::".length)); } catch { reelShareData = null; }
                           }
@@ -4585,7 +4602,7 @@ export default function App() {
                                     <div className="chat-shared-video-heading"><Film size={17}/><strong>{reelShareData?.title || (language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA")}</strong><span>{language === "ar" ? "ريلز" : "REEL"}</span></div>
                                     {sharedPersonalMessage && <div className="chat-shared-personal-message"><small>{language === "ar" ? "رسالة من صديقك" : "A message for you"}</small><p>{sharedPersonalMessage}</p></div>}
                                     {sharedVideoCaption && <p className="chat-shared-video-caption">{sharedVideoCaption}</p>}
-                                    <div className="chat-shared-video-player">
+                                    <div className="chat-shared-video-player" role="button" tabIndex={0} aria-label={language === "ar" ? "افتح الريلز" : "Open Reel"} onClick={() => { if (reelShareData?.postId) openSharedReelInFeed(reelShareData.postId); }} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && reelShareData?.postId) { event.preventDefault(); openSharedReelInFeed(reelShareData.postId); } }}>
                                       <video src={sharedVideoUrl} playsInline preload="auto" onPlay={(event) => { const activeVideo = event.currentTarget; document.querySelectorAll(".chat-shared-video-player video").forEach((video) => { if (video !== activeVideo) (video as HTMLVideoElement).pause(); }); }} onLoadedMetadata={(event) => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(0.8, video.duration * 0.05); }} onLoadedData={(event) => { event.currentTarget.classList.add("has-preview"); }} onClick={(event) => {
                                         const video = event.currentTarget;
                                         if (video.paused) void video.play();
