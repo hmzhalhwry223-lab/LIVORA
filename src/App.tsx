@@ -2802,39 +2802,62 @@ export default function App() {
 
   async function uploadChatAttachment(file: File, kind: "image" | "file" | "audio" = "file") {
     if (!piUser || !activeConversation || chatAttachmentUploading) return;
-    const allowed = file.size <= 25 * 1024 * 1024;
-    if (!allowed) {
+    if (file.size > 25 * 1024 * 1024) {
       showMessage(language === "ar" ? "الحد الأقصى لحجم الملف 25 ميغابايت." : "Maximum file size is 25 MB.");
       return;
     }
+
+    const conversationId = activeConversation.id;
+    const senderId = piUser.id;
     setChatAttachmentUploading(true);
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || (kind === "audio" ? "voice-note.webm" : "attachment");
-    const path = `${piUser.id}/${activeConversation.id}/${Date.now()}-${safeName}`;
-    const { error: uploadError } = await supabase.storage.from("livora-chat-media").upload(path, file, { upsert: false, contentType: file.type || "application/octet-stream" });
-    if (uploadError) {
-      console.error("LIVORA chat media upload failed:", uploadError);
-      showMessage(language === "ar" ? "تعذر رفع الملف. حاول مرة أخرى." : "Could not upload attachment.");
-      setChatAttachmentUploading(false);
-      return;
-    }
-    const payload: ChatMediaPayload = { kind, path, name: file.name || safeName, mime: file.type || "application/octet-stream", size: file.size };
-    const { data, error } = await supabase.from("messages").insert({
-      conversation_id: activeConversation.id, sender_id: piUser.id,
-      content: "LIVORA_CHAT_MEDIA::" + JSON.stringify(payload),
-      reply_to_message_id: replyingToMessage?.id || null
-    }).select("id,conversation_id,sender_id,content,created_at,read_at,reply_to_message_id").single();
-    if (error) {
-      console.error("LIVORA chat attachment message failed:", error);
-      await supabase.storage.from("livora-chat-media").remove([path]);
-      showMessage(language === "ar" ? "تعذر إرسال الملف." : "Could not send attachment.");
-    } else {
+    let uploadedPath: string | null = null;
+    let messageSent = false;
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || (kind === "audio" ? "voice-note.webm" : "attachment");
+      const path = `${senderId}/${conversationId}/${Date.now()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from("livora-chat-media")
+        .upload(path, file, { upsert: false, contentType: file.type || "application/octet-stream" });
+      if (uploadError) throw uploadError;
+      uploadedPath = path;
+
+      const payload: ChatMediaPayload = {
+        kind, path, name: file.name || safeName,
+        mime: file.type || "application/octet-stream", size: file.size
+      };
+      const { data, error } = await supabase.from("messages").insert({
+        conversation_id: conversationId,
+        sender_id: senderId,
+        content: "LIVORA_CHAT_MEDIA::" + JSON.stringify(payload),
+        reply_to_message_id: replyingToMessage?.id || null
+      }).select("id,conversation_id,sender_id,content,created_at,read_at,reply_to_message_id").single();
+      if (error) throw error;
+
+      messageSent = true;
       setChatMessages((items) => items.some((item) => item.id === data.id) ? items : [...items, data as ChatMessage]);
+      setChatLastMessages((items) => ({ ...items, [conversationId]: data as ChatMessage }));
       setReplyingToMessage(null);
-      await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", activeConversation.id);
-      await loadChatConversations();
+      setChatAttachment(null);
+      showMessage(language === "ar" ? "تم إرسال المرفق." : "Attachment sent.");
+
+      // Do not keep the send button spinning while non-critical inbox refreshes run.
+      void supabase.from("conversations")
+        .update({ updated_at: new Date().toISOString() })
+        .eq("id", conversationId)
+        .then(({ error: updateError }) => {
+          if (updateError) console.warn("LIVORA conversation timestamp update failed:", updateError);
+        });
+      void loadChatConversations();
+    } catch (error) {
+      console.error("LIVORA chat media send failed:", error);
+      if (uploadedPath && !messageSent) {
+        const { error: cleanupError } = await supabase.storage.from("livora-chat-media").remove([uploadedPath]);
+        if (cleanupError) console.warn("LIVORA failed upload cleanup:", cleanupError);
+      }
+      showMessage(language === "ar" ? "تعذر إرسال المرفق. بقي الملف محدداً؛ حاول مرة أخرى." : "Could not send attachment. Your file is still selected; please try again.");
+    } finally {
+      setChatAttachmentUploading(false);
     }
-    setChatAttachmentUploading(false);
-    setChatAttachment(null);
   }
 
   async function toggleChatRecording() {
