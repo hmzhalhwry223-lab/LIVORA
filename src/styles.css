@@ -4131,3 +4131,10 @@ svg {
   .story-upload-progress { margin: 12px 0 9px; padding: 12px; }
   .story-upload-progress-heading { font-size: 11px; }
 }
+
+/* Story media loading state */
+.story-viewer{position:relative}
+.story-media-loading{position:absolute;z-index:3;inset:52px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,rgba(2,7,4,.58),rgba(2,7,4,.82));color:#eaffef;pointer-events:none}
+.story-media-loading small{font-size:12px;color:#b9d8c3}
+.story-media-spinner{width:30px;height:30px;border:3px solid rgba(255,255,255,.22);border-top-color:#7ae6a3;border-radius:50%;animation:story-media-spin .75s linear infinite}
+@keyframes story-media-spin{to{transform:rotate(360deg)}}
