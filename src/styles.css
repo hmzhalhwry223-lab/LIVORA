@@ -5825,3 +5825,35 @@ body:has(.reel-card.reel-fullscreen-active){
   .reel-friends-share-backdrop{padding:12px!important}
   .reel-friends-share-modal{max-height:84dvh!important;border-radius:21px!important}
 }
+
+
+/* Distinct personal note above a shared Reel card */
+.chat-shared-video-heading{
+  display:flex;align-items:center;gap:8px;
+  padding:2px 0 10px;
+  border-bottom:1px solid rgba(128,231,169,.13);
+}
+.chat-shared-video-heading>span{
+  margin-inline-start:auto;padding:4px 8px;border-radius:999px;
+  color:#8cebb0;background:rgba(94,215,139,.12);
+  font-size:9px;font-weight:900;letter-spacing:.08em;
+}
+.chat-shared-personal-message{
+  margin:2px 0 3px;padding:11px 13px;
+  border:1px solid rgba(125,230,158,.2);
+  border-inline-start:3px solid #67d995;
+  border-radius:12px;
+  background:linear-gradient(120deg,rgba(39,115,68,.2),rgba(10,30,18,.55));
+}
+.chat-shared-personal-message>small{
+  display:block;margin-bottom:5px;color:#8de7ad;
+  font-size:10px;font-weight:850;
+}
+.chat-shared-personal-message>p{
+  margin:0;color:#f0fff4;font-size:13px;line-height:1.65;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.chat-shared-video-caption{
+  padding:0 2px;color:#b9cfc0!important;
+  font-size:12px!important;line-height:1.55!important;
+}
