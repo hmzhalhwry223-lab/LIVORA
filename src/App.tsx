@@ -2851,24 +2851,14 @@ export default function App() {
   }
 
   async function recordPostShare(post: Post) {
-    if (!piUser) return;
-    const { data: existingShare, error: lookupError } = await supabase
-      .from("post_shares")
-      .select("post_id")
-      .eq("post_id", String(post.id))
-      .eq("user_id", piUser.id)
-      .maybeSingle();
-    if (lookupError) {
-      console.error("LIVORA post share lookup failed:", lookupError);
-      return;
-    }
-    if (existingShare) return;
+    if (!piUser || typeof post.id !== "string") return;
     const { error } = await supabase.from("post_shares").insert({
-      post_id: String(post.id),
+      post_id: post.id,
       user_id: piUser.id,
     });
     if (error) {
       console.error("LIVORA post share tracking failed:", error);
+      showMessage(language === "ar" ? "تم الإرسال لكن تعذر تحديث عداد المشاركات." : "Sent, but the share count could not be updated.");
       return;
     }
     setPosts((current) => current.map((item) => item.id === post.id
