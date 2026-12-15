@@ -706,6 +706,10 @@ export default function App() {
     return () => { cancelAnimationFrame(frame1); cancelAnimationFrame(frame2); };
   }, [activePage, activeConversation?.id, chatMessages.length, piUser?.id]);
   const [chatDraft, setChatDraft] = useState("");
+  const [otherUserTyping, setOtherUserTyping] = useState(false);
+  const chatTypingChannelRef = useRef<any>(null);
+  const chatTypingExpiryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingBroadcastAtRef = useRef(0);
   const [replyingToMessage, setReplyingToMessage] = useState<ChatMessage | null>(null);
   const chatSwipeStart = useRef<{ x: number; y: number; row: HTMLDivElement | null; dragging: boolean } | null>(null);
   const [chatLoading, setChatLoading] = useState(false);
@@ -3028,6 +3032,33 @@ export default function App() {
     }
   }
 
+  function handleChatDraftChange(value: string) {
+    setChatDraft(value);
+    const channel = chatTypingChannelRef.current;
+    if (!channel || !piUser || !activeConversation) return;
+    const now = Date.now();
+    const isTyping = value.trim().length > 0;
+    if (!isTyping || now - lastTypingBroadcastAtRef.current >= 900) {
+      lastTypingBroadcastAtRef.current = now;
+      void channel.send({
+        type: "broadcast",
+        event: "typing",
+        payload: { user_id: piUser.id, is_typing: isTyping }
+      });
+    }
+  }
+
+  function stopChatTypingBroadcast() {
+    const channel = chatTypingChannelRef.current;
+    if (channel && piUser) {
+      void channel.send({
+        type: "broadcast",
+        event: "typing",
+        payload: { user_id: piUser.id, is_typing: false }
+      });
+    }
+  }
+
   async function sendChatMessage() {
     if (!piUser || !activeConversation || !chatDraft.trim() || chatSending) return;
     setChatSending(true);
@@ -3044,6 +3075,7 @@ export default function App() {
       setChatMessages((current) => current.some((item) => item.id === data.id) ? current : [...current, data as ChatMessage]);
       setChatLastMessages((current) => ({ ...current, [activeConversation.id]: data as ChatMessage }));
       setChatDraft("");
+      stopChatTypingBroadcast();
       setReplyingToMessage(null);
       await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", activeConversation.id);
       await loadChatConversations();
@@ -3093,7 +3125,15 @@ export default function App() {
   useEffect(() => {
     if (!activeConversation || !piUser) return;
     const channel = supabase
-      .channel(`livora-chat-${activeConversation.id}`)
+      .channel(`livora-chat-${activeConversation.id}`, { config: { broadcast: { self: false } } })
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (payload?.user_id === piUser.id) return;
+        setOtherUserTyping(Boolean(payload?.is_typing));
+        if (chatTypingExpiryRef.current) clearTimeout(chatTypingExpiryRef.current);
+        if (payload?.is_typing) {
+          chatTypingExpiryRef.current = setTimeout(() => setOtherUserTyping(false), 2600);
+        }
+      })
       .on("postgres_changes", {
         event: "INSERT",
         schema: "public",
@@ -3125,8 +3165,17 @@ export default function App() {
           setChatMediaUrls((current) => { const next = { ...current }; delete next[deletedId]; return next; });
         }
       })
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") chatTypingChannelRef.current = channel;
+      });
+    chatTypingChannelRef.current = channel;
+    setOtherUserTyping(false);
+    return () => {
+      chatTypingChannelRef.current = null;
+      if (chatTypingExpiryRef.current) clearTimeout(chatTypingExpiryRef.current);
+      setOtherUserTyping(false);
+      void supabase.removeChannel(channel);
+    };
   }, [activeConversation?.id, piUser?.id]);
 
   async function deleteOwnPost(post: Post) {
@@ -4993,7 +5042,7 @@ export default function App() {
                     <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "سجّل الدخول أولاً" : "Sign in first"}</h3><p>{language === "ar" ? "سجّل الدخول بحساب Pi لبدء المحادثات." : "Sign in with Pi to start messaging."}</p></div>
                   ) : activeConversation ? (
                     <div className="chat-window">
-                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => setActiveConversation(null)} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></div></div>
+                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => setActiveConversation(null)} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={otherUserTyping ? "chat-typing-status" : (isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline")}>{otherUserTyping ? <><span>{language === "ar" ? "يكتب الآن" : "Typing"}</span><span className="chat-typing-dots" aria-hidden="true"><i/><i/><i/></span></> : <><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</>}</small></div></div>
                       <div className="chat-message-list" ref={(node) => {
                         chatListRef.current = node;
                         if (node && activeConversation) {
@@ -5077,7 +5126,7 @@ export default function App() {
                             <button type="button" className="chat-tool-button" onClick={() => chatFileInputRef.current?.click()} disabled={chatAttachmentUploading || chatSending} aria-label={language === "ar" ? "إرفاق صورة أو ملف" : "Attach image or file"}><Paperclip size={18}/></button>
                             <button type="button" className={chatRecording ? "chat-tool-button recording" : "chat-tool-button"} onClick={() => void toggleChatRecording()} disabled={chatAttachmentUploading || chatSending} aria-label={chatRecording ? (language === "ar" ? "إيقاف التسجيل" : "Stop recording") : (language === "ar" ? "تسجيل رسالة صوتية" : "Record voice message")}><Mic size={18}/></button>
                           </div>
-                          <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={5000} placeholder={chatRecording ? (language === "ar" ? "جارٍ تسجيل رسالة صوتية..." : "Recording voice message...") : (language === "ar" ? "اكتب رسالتك..." : "Write a message...")} aria-label={language === "ar" ? "نص الرسالة" : "Message text"} disabled={chatRecording || chatAttachmentUploading}/>
+                          <input value={chatDraft} onChange={(event) => handleChatDraftChange(event.target.value)} onBlur={stopChatTypingBroadcast} maxLength={5000} placeholder={chatRecording ? (language === "ar" ? "جارٍ تسجيل رسالة صوتية..." : "Recording voice message...") : (language === "ar" ? "اكتب رسالتك..." : "Write a message...")} aria-label={language === "ar" ? "نص الرسالة" : "Message text"} disabled={chatRecording || chatAttachmentUploading}/>
                           {chatAttachment ? <button type="button" disabled={chatAttachmentUploading} onClick={() => void uploadChatAttachment(chatAttachment, chatAttachment.type.startsWith("image/") ? "image" : chatAttachment.type.startsWith("audio/") ? "audio" : chatAttachment.type.startsWith("video/") || /\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatAttachment.name) ? "video" : "file")}>{chatAttachmentUploading ? <RotateCw size={18}/> : <Send size={19}/>}</button> : <button type="submit" disabled={!chatDraft.trim() || chatSending || chatAttachmentUploading}><Send size={19}/></button>}
                         </form>
                       )}
