@@ -6,7 +6,7 @@ import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
-  ArrowRight, Bell, Bookmark, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users,
+  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download,
 } from "lucide-react";
@@ -4434,7 +4434,7 @@ export default function App() {
                                 <span className="reel-action-label">{language === "ar" ? "المزيد" : "More"}</span>
                               </summary>
                               <div className="reel-more-menu" role="menu" onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button")) { const details = event.currentTarget.closest("details"); if (details instanceof HTMLDetailsElement) details.open = false; } }}>
-                                <button type="button" role="menuitem" onClick={() => { void copyReelLink(post); }}><Link2 size={18}/><span>{language === "ar" ? "نسخ الرابط" : "Copy link"}</span></button>
+                                <button type="button" role="menuitem" onClick={() => { void copyReelLink(post); }}><Copy size={18}/><span>{language === "ar" ? "نسخ الرابط" : "Copy link"}</span></button>
                                 {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><Flag size={18}/><span>{language === "ar" ? "الإبلاغ عن الريلز" : "Report reel"}</span></button>}
                                 <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => { void downloadReelVideo(post); }}><Download size={18}/><span>{downloadingReelId === post.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
                                 <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
