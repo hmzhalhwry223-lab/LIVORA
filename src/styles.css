@@ -5513,3 +5513,37 @@ svg {
 @media(min-width:701px){
   .reels-topline-tabs{display:none!important}
 }
+
+
+/* Native browser disclosure for Reels More: no React click-state dependency */
+.reel-overlay-actions .reel-more-native{
+  position:relative!important;z-index:100!important;display:flex;flex-direction:column;
+  align-items:center;overflow:visible!important;pointer-events:auto!important;
+}
+.reel-overlay-actions .reel-more-native>summary{
+  display:flex!important;flex-direction:column;align-items:center;justify-content:center;
+  gap:5px;width:58px;min-width:58px;min-height:58px;padding:0;
+  border:0;background:transparent;color:#a4efbd;cursor:pointer;
+  list-style:none;pointer-events:auto!important;touch-action:manipulation;
+}
+.reel-overlay-actions .reel-more-native>summary::-webkit-details-marker{display:none}
+.reel-overlay-actions .reel-more-native>summary::marker{content:""}
+.reel-overlay-actions .reel-more-native[open]>summary{color:#8ff0b4}
+.reel-overlay-actions .reel-more-native>.reel-more-menu{
+  display:none!important;position:absolute!important;left:calc(100% + 8px)!important;
+  right:auto!important;bottom:0!important;top:auto!important;z-index:10000!important;
+  width:max-content;min-width:190px;max-width:calc(100vw - 88px);
+  max-height:48vh;overflow-y:auto;padding:8px;border:1px solid rgba(255,255,255,.16);
+  border-radius:15px;background:rgba(9,18,13,.99);box-shadow:0 14px 40px rgba(0,0,0,.72);
+  flex-direction:column;gap:3px;pointer-events:auto;direction:rtl;overscroll-behavior:contain;
+}
+.reel-overlay-actions .reel-more-native[open]>.reel-more-menu{display:flex!important}
+.reel-overlay-actions .reel-more-native>.reel-more-menu button{
+  width:100%;min-width:0;min-height:48px;display:flex;flex-direction:row;
+  align-items:center;justify-content:flex-start;gap:12px;padding:10px 12px;
+  border:0;border-radius:10px;background:transparent;color:#f2fff6;
+  text-align:right;font-family:inherit;font-size:14px;white-space:nowrap;
+  pointer-events:auto!important;touch-action:manipulation;filter:none;
+}
+.reel-overlay-actions .reel-more-native>.reel-more-menu button.saved{color:#8ce5b0}
+.reel-overlay-actions .reel-more-native>.reel-more-menu .reel-delete-menu-item{color:#ff7777}
