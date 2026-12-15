@@ -893,14 +893,28 @@ export default function App() {
     }
     const { data } = supabase.storage.from("livora-profile-media").getPublicUrl(path);
     const url = data.publicUrl;
+    const previousUrl = kind === "avatar" ? profileAvatarUrl : profileCoverUrl;
     const update = kind === "avatar" ? { avatar_url: url } : { cover_url: url };
     const { error } = await supabase.from("profiles").update(update).eq("id", piUser.id);
     if (error) {
       console.error("LIVORA profile image save failed:", error);
-      showMessage(language === "ar" ? "تم رفع الصورة لكن تعذر حفظ رابطها." : "Uploaded image but could not save its URL.");
+      const { error: cleanupError } = await supabase.storage.from("livora-profile-media").remove([path]);
+      if (cleanupError) console.warn("New profile image could not be cleaned up after profile save failed:", cleanupError);
+      showMessage(language === "ar" ? "تعذر حفظ الصورة. حاول مرة أخرى." : "Could not save the image. Please try again.");
       return;
     }
     if (kind === "avatar") setProfileAvatarUrl(url); else setProfileCoverUrl(url);
+    if (previousUrl && previousUrl !== url) {
+      try {
+        const previousPath = previousUrl.split("/livora-profile-media/")[1]?.split("?")[0];
+        if (previousPath) {
+          const { error: cleanupError } = await supabase.storage.from("livora-profile-media").remove([decodeURIComponent(previousPath)]);
+          if (cleanupError) console.warn("Profile image updated, but the previous image could not be removed:", cleanupError);
+        }
+      } catch (cleanupError) {
+        console.warn("Profile image updated, but the previous image path could not be cleaned up:", cleanupError);
+      }
+    }
     showMessage(language === "ar" ? "تم تحديث الصورة." : "Image updated.");
   }
 
