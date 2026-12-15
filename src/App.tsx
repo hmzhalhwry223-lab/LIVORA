@@ -2899,6 +2899,29 @@ export default function App() {
     setSharingReelTo(null);
   }
 
+  async function copyReelLink(post: Post) {
+    const url = post.mediaUrl || window.location.href;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = url;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard copy failed");
+      }
+      showMessage(language === "ar" ? "تم نسخ رابط الفيديو" : "Video link copied");
+    } catch (error) {
+      console.error("LIVORA reel link copy failed:", error);
+      showMessage(language === "ar" ? "تعذر نسخ الرابط. حاول مرة ثانية." : "Could not copy the link. Try again.");
+    }
+  }
+
   async function sharePost(post: Post) {
     const text = [post.text, post.mediaUrl || ""].filter(Boolean).join("\n");
     try {
@@ -4411,7 +4434,7 @@ export default function App() {
                                 <span className="reel-action-label">{language === "ar" ? "المزيد" : "More"}</span>
                               </summary>
                               <div className="reel-more-menu" role="menu" onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button")) { const details = event.currentTarget.closest("details"); if (details instanceof HTMLDetailsElement) details.open = false; } }}>
-                                <button type="button" role="menuitem" onClick={() => { void sharePost(post); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
+                                <button type="button" role="menuitem" onClick={() => { void copyReelLink(post); }}><Link2 size={18}/><span>{language === "ar" ? "نسخ الرابط" : "Copy link"}</span></button>
                                 {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><Flag size={18}/><span>{language === "ar" ? "الإبلاغ عن الريلز" : "Report reel"}</span></button>}
                                 <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => { void downloadReelVideo(post); }}><Download size={18}/><span>{downloadingReelId === post.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
                                 <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
