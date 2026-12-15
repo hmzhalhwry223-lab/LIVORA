@@ -304,12 +304,23 @@ export default function App() {
     let activeVideo: HTMLVideoElement | null = null;
     const reelObserver = new IntersectionObserver(() => {
       const rootRect = reelList?.getBoundingClientRect();
-      const visible = reelVideos.map((video) => {
+      const visibility = reelVideos.map((video, index) => {
         const rect = video.getBoundingClientRect();
         const visibleHeight = rootRect ? Math.max(0, Math.min(rect.bottom, rootRect.bottom) - Math.max(rect.top, rootRect.top)) : 0;
-        return { video, ratio: rect.height ? visibleHeight / rect.height : 0 };
-      }).filter((item) => item.ratio >= 0.58).sort((a, b) => b.ratio - a.ratio);
-      const nextActive = visible.length ? visible[0].video : null;
+        return { video, index, ratio: rect.height ? visibleHeight / rect.height : 0 };
+      });
+      const visible = visibility.filter((item) => item.ratio >= 0.58).sort((a, b) => b.ratio - a.ratio);
+      const activeItem = visible[0] || null;
+      const nextActive = activeItem?.video || null;
+
+      // Buffer only the current Reel and its immediate neighbors.
+      visibility.forEach(({ video, index }) => {
+        const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
+        const desiredPreload = distance === 0 ? "auto" : distance === 1 ? "metadata" : "none";
+        if (video.preload !== desiredPreload) video.preload = desiredPreload;
+        if (distance <= 1 && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
+      });
+
       reelVideos.forEach((video) => { if (video !== nextActive && !video.paused) video.pause(); });
       if (nextActive && nextActive !== activeVideo) {
         activeVideo = nextActive;
