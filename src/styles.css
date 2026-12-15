@@ -5391,3 +5391,16 @@ svg {
     cursor:pointer!important;
   }
 }
+
+
+/* Remove only the rounded translucent box behind the Reels creator footer. */
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author{
+    border:0!important;
+    border-radius:0!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    -webkit-backdrop-filter:none!important;
+    backdrop-filter:none!important;
+  }
+}
