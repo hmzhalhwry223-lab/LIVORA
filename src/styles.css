@@ -4898,3 +4898,32 @@ svg {
     text-align:right!important;
   }
 }
+
+
+/* Keep the Reel caption and hashtags on one horizontal line under the avatar. */
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
+    flex:0 0 230px!important;
+    width:230px!important;
+    min-width:230px!important;
+    max-width:min(62vw,230px)!important;
+    align-items:flex-start!important;
+    justify-content:flex-start!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
+    width:100%!important;
+    max-width:100%!important;
+    overflow:visible!important;
+    text-align:right!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    white-space:nowrap!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    overflow-wrap:normal!important;
+    text-align:right!important;
+  }
+}
