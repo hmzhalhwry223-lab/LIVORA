@@ -4256,3 +4256,45 @@ svg {
     pointer-events:auto!important;
   }
 }
+
+/* Stack each Reel's hashtags immediately below the creator avatar. */
+.reel-avatar-stack{
+  display:flex;
+  flex:0 0 auto;
+  flex-direction:column;
+  align-items:center;
+  gap:7px;
+  min-width:0;
+  max-width:min(58vw,280px);
+}
+.reel-avatar-stack .reel-overlay-caption{
+  position:static!important;
+  inset:auto!important;
+  width:100%;
+  max-width:100%!important;
+  margin:0!important;
+  text-align:center;
+  overflow:visible!important;
+  z-index:12!important;
+}
+.reel-avatar-stack .reel-overlay-caption p{
+  display:block!important;
+  max-height:66px!important;
+  overflow:hidden!important;
+  font-size:11px!important;
+  line-height:1.4!important;
+  text-align:center;
+  overflow-wrap:anywhere;
+}
+.reel-author-details{min-width:0;flex:1}
+.reel-author-details strong,.reel-author-details small{
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.reel-author-details strong{font-size:14px;font-weight:850}
+.reel-author-details small{margin-top:3px;color:rgba(255,255,255,.75);font-size:11px}
+@media(max-width:700px){
+  .reel-overlay-author{align-items:flex-end!important;gap:9px!important}
+  .reel-avatar-stack{max-width:min(54vw,240px);gap:6px}
+  .reel-avatar-stack .reel-overlay-caption p{font-size:10px!important;max-height:54px!important}
+  .reel-author-details{padding-bottom:3px}
+}
