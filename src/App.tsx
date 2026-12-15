@@ -240,6 +240,7 @@ export default function App() {
   const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [openReelMenuId, setOpenReelMenuId] = useState<string | number | null>(null);
   const [reelMenuPosition, setReelMenuPosition] = useState<{ top: number; left: number } | null>(null);
+  const [reelMenuPost, setReelMenuPost] = useState<Post | null>(null);
   const [shareReelPost, setShareReelPost] = useState<Post | null>(null);
   const [sharingReelTo, setSharingReelTo] = useState<string | null>(null);
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
@@ -4402,7 +4403,7 @@ export default function App() {
                               <button type="button" className="reel-action-button reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMenuId === post.id} onClick={(event) => {
                                 event.preventDefault();
                                 event.stopPropagation();
-                                if (openReelMenuId === post.id) { setOpenReelMenuId(null); setReelMenuPosition(null); return; }
+                                if (String(openReelMenuId) === String(post.id)) { setOpenReelMenuId(null); setReelMenuPosition(null); setReelMenuPost(null); setReelMenuPost(null); return; }
                                 const rect = event.currentTarget.getBoundingClientRect();
                                 const isMobileMenu = window.matchMedia("(max-width: 700px)").matches;
                                 setReelMenuPosition(isMobileMenu
@@ -4411,6 +4412,7 @@ export default function App() {
                                       top: Math.max(12, Math.min(rect.top - 12, window.innerHeight - 230)),
                                       left: Math.max(12, Math.min(rect.left - 170, window.innerWidth - 210))
                                     });
+                                setReelMenuPost(post);
                                 setOpenReelMenuId(post.id);
                               }}><span className="reel-action-icon"><MoreHorizontal size={21}/></span><span className="reel-action-label">{language === "ar" ? "المزيد" : "More"}</span></button>
                             </div>
@@ -5337,9 +5339,8 @@ export default function App() {
         </div>
       )}
 
-      {openReelMenuId !== null && reelMenuPosition && (() => {
-        const menuPost = [...posts, ...visiblePosts].find((item) => String(item.id) === String(openReelMenuId));
-        if (!menuPost) return null;
+      {reelMenuPost && reelMenuPosition && (() => {
+        const menuPost = reelMenuPost;
         return createPortal(
           <div className="reel-menu-portal-backdrop" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); }}>
             <div className="reel-menu-portal" role="menu" style={{ top: reelMenuPosition.top, left: reelMenuPosition.left }} onClick={(event) => event.stopPropagation()}>
