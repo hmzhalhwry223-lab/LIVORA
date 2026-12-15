@@ -3076,8 +3076,10 @@ export default function App() {
         event: "DELETE",
         schema: "public",
         table: "messages",
-        filter: `conversation_id=eq.${activeConversation.id}`,
       }, (payload) => {
+        // Supabase DELETE payloads expose the old primary key only by default.
+        // A conversation_id filter cannot match that payload, so listen to
+        // deletes globally and remove only IDs present in this open chat.
         const deletedId = (payload.old as { id?: string }).id;
         if (deletedId) {
           setChatMessages((current) => current.filter((item) => item.id !== deletedId));
