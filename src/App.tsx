@@ -76,6 +76,8 @@ type PostComment = {
 type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null; is_private?: boolean };
 type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; reply_to_message_id?: string | null };
+type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_archived: boolean };
+type ChatMediaPayload = { kind: "image" | "file" | "audio"; path: string; name: string; mime: string; size: number };
 
 function getLivoraMediaPath(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -537,6 +539,17 @@ export default function App() {
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
+  const [chatListFilter, setChatListFilter] = useState<"all" | "unread" | "archived">("all");
+  const [chatSettings, setChatSettings] = useState<Record<string, ChatConversationSettings>>({});
+  const [chatLastMessages, setChatLastMessages] = useState<Record<string, ChatMessage>>({});
+  const [chatUnreadByConversation, setChatUnreadByConversation] = useState<Record<string, number>>({});
+  const [chatActionMenu, setChatActionMenu] = useState<string | null>(null);
+  const [chatAttachment, setChatAttachment] = useState<File | null>(null);
+  const [chatAttachmentUploading, setChatAttachmentUploading] = useState(false);
+  const [chatRecording, setChatRecording] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const chatFileInputRef = useRef<HTMLInputElement | null>(null);
   const chatScrollPositions = useRef<Record<string, number>>({});
   const chatListRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
@@ -2597,18 +2610,132 @@ export default function App() {
       return;
     }
     const rows = data || [];
+    const conversationIds = rows.map((row: any) => row.id);
     const otherIds = rows.map((row: any) => row.participant_1 === piUser.id ? row.participant_2 : row.participant_1);
-    const { data: profiles, error: profileError } = otherIds.length
-      ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", otherIds)
-      : { data: [], error: null };
-    if (profileError) console.error("LIVORA chat profiles load failed:", profileError);
-    const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
+    const [profilesResult, settingsResult, messagesResult, unreadResult] = await Promise.all([
+      otherIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", otherIds) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? supabase.from("chat_conversation_settings").select("conversation_id,is_pinned,is_muted,is_archived").eq("user_id", piUser.id).in("conversation_id", conversationIds) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? supabase.from("messages").select("id,conversation_id,sender_id,content,created_at,read_at,reply_to_message_id").in("conversation_id", conversationIds).order("created_at", { ascending: false }).limit(500) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? supabase.from("messages").select("id,conversation_id").in("conversation_id", conversationIds).neq("sender_id", piUser.id).is("read_at", null) : Promise.resolve({ data: [], error: null })
+    ]);
+    if (profilesResult.error) console.error("LIVORA chat profiles load failed:", profilesResult.error);
+    if (settingsResult.error) console.error("LIVORA chat settings load failed:", settingsResult.error);
+    if (messagesResult.error) console.error("LIVORA chat previews load failed:", messagesResult.error);
+    if (unreadResult.error) console.error("LIVORA chat unread counts load failed:", unreadResult.error);
+    const profileMap = new Map(((profilesResult.data || []) as any[]).map((profile: any) => [profile.id, profile]));
+    const settingsMap: Record<string, ChatConversationSettings> = {};
+    ((settingsResult.data || []) as any[]).forEach((item: any) => {
+      settingsMap[item.conversation_id] = { is_pinned: !!item.is_pinned, is_muted: !!item.is_muted, is_archived: !!item.is_archived };
+    });
+    const latestMap: Record<string, ChatMessage> = {};
+    ((messagesResult.data || []) as ChatMessage[]).forEach((message) => {
+      if (!latestMap[message.conversation_id]) latestMap[message.conversation_id] = message;
+    });
+    const unreadMap: Record<string, number> = {};
+    ((unreadResult.data || []) as any[]).forEach((message: any) => {
+      unreadMap[message.conversation_id] = (unreadMap[message.conversation_id] || 0) + 1;
+    });
+    setChatSettings(settingsMap);
+    setChatLastMessages(latestMap);
+    setChatUnreadByConversation(unreadMap);
     setChatConversations(rows.flatMap((row: any) => {
       const otherId = row.participant_1 === piUser.id ? row.participant_2 : row.participant_1;
       const other = profileMap.get(otherId) as ChatProfile | undefined;
       return other ? [{ ...row, other }] : [];
     }));
     setChatLoading(false);
+  }
+
+  async function updateChatSetting(conversationId: string, patch: Partial<ChatConversationSettings>) {
+    if (!piUser) return;
+    const current = chatSettings[conversationId] || { is_pinned: false, is_muted: false, is_archived: false };
+    const next = { ...current, ...patch };
+    setChatSettings((items) => ({ ...items, [conversationId]: next }));
+    const { error } = await supabase.from("chat_conversation_settings").upsert({
+      user_id: piUser.id, conversation_id: conversationId, ...next, updated_at: new Date().toISOString()
+    }, { onConflict: "user_id,conversation_id" });
+    if (error) {
+      console.error("LIVORA chat setting update failed:", error);
+      setChatSettings((items) => ({ ...items, [conversationId]: current }));
+      showMessage(language === "ar" ? "تعذر حفظ إعداد المحادثة." : "Could not save chat setting.");
+      return;
+    }
+    setChatActionMenu(null);
+  }
+
+  function formatChatListTime(value?: string) {
+    if (!value) return "";
+    const date = new Date(value);
+    const now = new Date();
+    if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleDateString(language === "ar" ? "ar" : language, { month: "short", day: "numeric" });
+  }
+
+  async function uploadChatAttachment(file: File, kind: "image" | "file" | "audio" = "file") {
+    if (!piUser || !activeConversation || chatAttachmentUploading) return;
+    const allowed = file.size <= 25 * 1024 * 1024;
+    if (!allowed) {
+      showMessage(language === "ar" ? "الحد الأقصى لحجم الملف 25 ميغابايت." : "Maximum file size is 25 MB.");
+      return;
+    }
+    setChatAttachmentUploading(true);
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || (kind === "audio" ? "voice-note.webm" : "attachment");
+    const path = `${piUser.id}/${activeConversation.id}/${Date.now()}-${safeName}`;
+    const { error: uploadError } = await supabase.storage.from("livora-chat-media").upload(path, file, { upsert: false, contentType: file.type || "application/octet-stream" });
+    if (uploadError) {
+      console.error("LIVORA chat media upload failed:", uploadError);
+      showMessage(language === "ar" ? "تعذر رفع الملف. حاول مرة أخرى." : "Could not upload attachment.");
+      setChatAttachmentUploading(false);
+      return;
+    }
+    const payload: ChatMediaPayload = { kind, path, name: file.name || safeName, mime: file.type || "application/octet-stream", size: file.size };
+    const { data, error } = await supabase.from("messages").insert({
+      conversation_id: activeConversation.id, sender_id: piUser.id,
+      content: "LIVORA_CHAT_MEDIA::" + JSON.stringify(payload),
+      reply_to_message_id: replyingToMessage?.id || null
+    }).select("id,conversation_id,sender_id,content,created_at,read_at,reply_to_message_id").single();
+    if (error) {
+      console.error("LIVORA chat attachment message failed:", error);
+      await supabase.storage.from("livora-chat-media").remove([path]);
+      showMessage(language === "ar" ? "تعذر إرسال الملف." : "Could not send attachment.");
+    } else {
+      setChatMessages((items) => items.some((item) => item.id === data.id) ? items : [...items, data as ChatMessage]);
+      setReplyingToMessage(null);
+      await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", activeConversation.id);
+      await loadChatConversations();
+    }
+    setChatAttachmentUploading(false);
+    setChatAttachment(null);
+  }
+
+  async function toggleChatRecording() {
+    if (!activeConversation || !piUser || chatAttachmentUploading) return;
+    if (chatRecording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setChatRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      showMessage(language === "ar" ? "تسجيل الصوت غير مدعوم في هذا المتصفح." : "Audio recording is not supported in this browser.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      recordingChunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) recordingChunksRef.current.push(event.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size) void uploadChatAttachment(new File([blob], `livora-voice-${Date.now()}.webm`, { type: blob.type }), "audio");
+      };
+      recorder.start();
+      setChatRecording(true);
+    } catch (error) {
+      console.error("LIVORA microphone permission failed:", error);
+      showMessage(language === "ar" ? "اسمح باستخدام الميكروفون لتسجيل رسالة صوتية." : "Allow microphone access to record a voice message.");
+    }
   }
 
   async function searchChatUsers(value: string) {
@@ -2714,6 +2841,7 @@ export default function App() {
       showMessage(language === "ar" ? "تعذر إرسال الرسالة." : "Could not send message.");
     } else {
       setChatMessages((current) => current.some((item) => item.id === data.id) ? current : [...current, data as ChatMessage]);
+      setChatLastMessages((current) => ({ ...current, [activeConversation.id]: data as ChatMessage }));
       setChatDraft("");
       setReplyingToMessage(null);
       await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", activeConversation.id);
@@ -2738,6 +2866,7 @@ export default function App() {
       }, (payload) => {
         const message = payload.new as ChatMessage;
         setChatMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
+        setChatLastMessages((current) => ({ ...current, [message.conversation_id]: message }));
         if (message.sender_id !== piUser.id) {
           void supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", message.id)
             .then(() => void refreshUnreadMessagesCount());
