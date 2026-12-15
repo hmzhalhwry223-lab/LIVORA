@@ -4298,3 +4298,45 @@ svg {
   .reel-avatar-stack .reel-overlay-caption p{font-size:10px!important;max-height:54px!important}
   .reel-author-details{padding-bottom:3px}
 }
+
+/* Keep the hashtag stack the same width as the creator avatar, not the author row. */
+.reel-overlay-author>.reel-avatar-stack{
+  display:flex!important;
+  flex:0 0 76px!important;
+  width:76px!important;
+  min-width:76px!important;
+  max-width:76px!important;
+  align-self:flex-end!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:6px!important;
+}
+.reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
+  display:block!important;
+  position:static!important;
+  flex:0 0 auto!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  margin:0!important;
+  text-align:center!important;
+}
+.reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
+  width:100%!important;
+  margin:0!important;
+  text-align:center!important;
+  overflow-wrap:anywhere!important;
+}
+.reel-overlay-author>.reel-avatar-stack .reel-avatar{
+  flex:0 0 42px!important;
+  width:42px!important;
+  height:42px!important;
+}
+@media(max-width:700px){
+  .reel-overlay-author>.reel-avatar-stack{
+    flex:0 0 76px!important;
+    width:76px!important;
+    min-width:76px!important;
+    max-width:76px!important;
+  }
+}
