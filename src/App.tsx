@@ -77,7 +77,7 @@ type ChatProfile = { id: string; username: string; display_name: string | null; 
 type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; reply_to_message_id?: string | null };
 type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_archived: boolean };
-type ChatMediaPayload = { kind: "image" | "file" | "audio"; path: string; name: string; mime: string; size: number };
+type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: string; name: string; mime: string; size: number };
 
 function formatVoiceTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
@@ -5036,7 +5036,8 @@ export default function App() {
                                   <div className="chat-media-message">
                                     {chatMedia.kind === "image" && chatMediaUrl ? <a href={chatMediaUrl} target="_blank" rel="noreferrer"><img src={chatMediaUrl} alt={chatMedia.name}/></a> : null}
                                     {chatMedia.kind === "audio" && chatMediaUrl ? <ChatVoicePlayer src={chatMediaUrl} isArabic={language === "ar"}/> : null}
-                                    {chatMedia.kind === "file" && chatMediaUrl ? <a className="chat-file-download" href={chatMediaUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/><span>{chatMedia.name}</span><small>{(chatMedia.size / 1024 / 1024).toFixed(2)} MB</small></a> : null}
+                                    {(chatMedia.kind === "video" || chatMedia.mime?.startsWith("video/") || /\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name)) && chatMediaUrl ? <video className="chat-video-attachment" src={chatMediaUrl} controls playsInline preload="metadata" aria-label={chatMedia.name}/> : null}
+                                    {chatMedia.kind === "file" && !chatMedia.mime?.startsWith("video/") && !/\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name) && chatMediaUrl ? <a className="chat-file-download" href={chatMediaUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/><span>{chatMedia.name}</span><small>{(chatMedia.size / 1024 / 1024).toFixed(2)} MB</small></a> : null}
                                     {!chatMediaUrl && <span className="chat-media-pending">{language === "ar" ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</span>}
                                   </div>
                                 ) : <p>{message.content}</p>}
@@ -5061,7 +5062,7 @@ export default function App() {
                             <button type="button" className={chatRecording ? "chat-tool-button recording" : "chat-tool-button"} onClick={() => void toggleChatRecording()} disabled={chatAttachmentUploading || chatSending} aria-label={chatRecording ? (language === "ar" ? "إيقاف التسجيل" : "Stop recording") : (language === "ar" ? "تسجيل رسالة صوتية" : "Record voice message")}><Mic size={18}/></button>
                           </div>
                           <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={5000} placeholder={chatRecording ? (language === "ar" ? "جارٍ تسجيل رسالة صوتية..." : "Recording voice message...") : (language === "ar" ? "اكتب رسالتك..." : "Write a message...")} aria-label={language === "ar" ? "نص الرسالة" : "Message text"} disabled={chatRecording || chatAttachmentUploading}/>
-                          {chatAttachment ? <button type="button" disabled={chatAttachmentUploading} onClick={() => void uploadChatAttachment(chatAttachment, chatAttachment.type.startsWith("image/") ? "image" : chatAttachment.type.startsWith("audio/") ? "audio" : "file")}>{chatAttachmentUploading ? <RotateCw size={18}/> : <Send size={19}/>}</button> : <button type="submit" disabled={!chatDraft.trim() || chatSending || chatAttachmentUploading}><Send size={19}/></button>}
+                          {chatAttachment ? <button type="button" disabled={chatAttachmentUploading} onClick={() => void uploadChatAttachment(chatAttachment, chatAttachment.type.startsWith("image/") ? "image" : chatAttachment.type.startsWith("audio/") ? "audio" : chatAttachment.type.startsWith("video/") || /\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatAttachment.name) ? "video" : "file")}>{chatAttachmentUploading ? <RotateCw size={18}/> : <Send size={19}/>}</button> : <button type="submit" disabled={!chatDraft.trim() || chatSending || chatAttachmentUploading}><Send size={19}/></button>}
                         </form>
                       )}
                     </div>
