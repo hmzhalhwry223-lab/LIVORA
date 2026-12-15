@@ -5531,6 +5531,7 @@ svg {
 }
 .reel-overlay-actions .reel-more-native>summary::before{content:none!important}
 .reel-overlay-actions .reel-more-native>summary>*{pointer-events:none;}
+.reel-overlay-actions .reel-more-native>summary>.reel-more-label{position:relative;z-index:5;pointer-events:auto!important;cursor:pointer;padding:8px 12px;margin:-4px -8px;}
 .reel-overlay-actions .reel-more-native>summary::-webkit-details-marker{display:none}
 .reel-overlay-actions .reel-more-native>summary::marker{content:""}
 .reel-overlay-actions .reel-more-native[open]>summary{color:#8ff0b4}
