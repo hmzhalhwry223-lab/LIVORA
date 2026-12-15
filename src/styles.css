@@ -5987,3 +5987,17 @@ body:has(.reel-card.reel-fullscreen-active){
 /* Full-screen one-to-one chat: hide global header and bottom navigation. */
 .topbar.chat-mode-hidden,
 .mobile-nav.chat-mode-hidden{display:none!important}
+
+/* In an open chat, slide the global bars fully beyond the viewport edges. */
+.topbar.chat-mode-hidden{
+  transform:translateY(-110%)!important;
+  margin-top:calc(-1 * var(--topbar-height, 72px))!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
+.mobile-nav.chat-mode-hidden{
+  transform:translateY(110%)!important;
+  margin-bottom:calc(-1 * var(--mobile-nav-height, 76px))!important;
+  opacity:0!important;
+  pointer-events:none!important;
+}
