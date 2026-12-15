@@ -79,7 +79,7 @@ type ChatMessage = { id: string; conversation_id: string; sender_id: string; con
 
 function getLivoraMediaPath(value: string | null | undefined): string | null {
   if (!value) return null;
-  if (!value.startsWith("http://") && !value.startsWith("https://")) return value.replace(/^\\/+/, "");
+  if (!value.startsWith("http://") && !value.startsWith("https://")) return value.startsWith("/") ? value.slice(1) : value;
   try {
     const pathname = new URL(value).pathname;
     const marker = "/object/public/livora-post-media/";
