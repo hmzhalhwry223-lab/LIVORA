@@ -47,7 +47,15 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   const [background, setBackground] = useState("blur");
   const [audioUrl, setAudioUrl] = useState("");
   const [audioTrackTitle, setAudioTrackTitle] = useState("");
-  const [musicTracks, setMusicTracks] = useState<Array<{id:string;title:string;artist:string;audio_url:string;duration_seconds:number|null;user_id:string}>>([]);
+  const [musicTracks, setMusicTracks] = useState<Array<{id:string;title:string;artist:string;audio_url:string;duration_seconds:number|null;user_id:string;genre:string|null;language_code:string;license_name:string|null;license_url:string|null;attribution:string|null;source_name:string|null;source_url:string|null;is_curated:boolean}>>([]);
+  const [musicLanguage, setMusicLanguage] = useState("all");
+  const [musicGenre, setMusicGenre] = useState("all");
+  const [musicUploadLanguage, setMusicUploadLanguage] = useState("ar");
+  const [musicUploadGenre, setMusicUploadGenre] = useState("other");
+  const [musicUploadLicense, setMusicUploadLicense] = useState("CC0");
+  const [musicUploadLicenseUrl, setMusicUploadLicenseUrl] = useState("");
+  const [musicUploadAttribution, setMusicUploadAttribution] = useState("");
+  const [musicUploadSource, setMusicUploadSource] = useState("");
   const [musicSearch, setMusicSearch] = useState("");
   const [musicLibraryLoading, setMusicLibraryLoading] = useState(false);
   const [musicUploading, setMusicUploading] = useState(false);
@@ -97,7 +105,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   const loadMusicLibrary=async()=>{
     setMusicLibraryLoading(true);
     try{
-      const {data,error}=await supabase.from("livora_music_tracks").select("id,title,artist,audio_url,duration_seconds,user_id").order("created_at",{ascending:false}).limit(200);
+      const {data,error}=await supabase.from("livora_music_tracks").select("id,title,artist,audio_url,duration_seconds,user_id,genre,language_code,license_name,license_url,attribution,source_name,source_url,is_curated").order("created_at",{ascending:false}).limit(200);
       if(error)throw error;
       setMusicTracks((data||[]) as typeof musicTracks);
     }catch(error){console.error("Music library load failed:",error);notify("تعذر تحميل مكتبة الموسيقى حالياً.");}
@@ -107,6 +115,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   const uploadMusicTrack=async()=>{
     if(!musicUploadFile||!musicUploadTitle.trim()||!musicUploadArtist.trim()){notify("أدخل اسم الأغنية والفنان واختر الملف.");return;}
     if(!musicRightsConfirmed){notify("أكد أنك تملك حقوق الأغنية أو إذن استخدامها.");return;}
+    if(!musicUploadLicense.trim()){notify("أدخل نوع ترخيص الأغنية.");return;}
     if(!musicUploadFile.type.startsWith("audio/")||musicUploadFile.size>100*1024*1024){notify("اختر ملفاً صوتياً لا يتجاوز 100MB.");return;}
     setMusicUploading(true);
     try{
@@ -120,11 +129,11 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
       const metadata=new Audio(URL.createObjectURL(musicUploadFile));
       const duration=await new Promise<number>(resolve=>{metadata.onloadedmetadata=()=>resolve(Number.isFinite(metadata.duration)?Math.round(metadata.duration):0);metadata.onerror=()=>resolve(0);});
       URL.revokeObjectURL(metadata.src);
-      const {data:insertedTrack,error:insertError}=await supabase.from("livora_music_tracks").insert({user_id:session.user.id,title:musicUploadTitle.trim(),artist:musicUploadArtist.trim(),audio_path:path,audio_url:publicUrl,duration_seconds:duration||null}).select("id,title,artist,audio_url,duration_seconds,user_id").single();
+      const {data:insertedTrack,error:insertError}=await supabase.from("livora_music_tracks").insert({user_id:session.user.id,title:musicUploadTitle.trim(),artist:musicUploadArtist.trim(),audio_path:path,audio_url:publicUrl,duration_seconds:duration||null,genre:musicUploadGenre,language_code:musicUploadLanguage,license_name:musicUploadLicense.trim(),license_url:musicUploadLicenseUrl.trim()||null,attribution:musicUploadAttribution.trim()||null,source_name:musicUploadSource.trim()||"User upload",is_curated:false}).select("id,title,artist,audio_url,duration_seconds,user_id,genre,language_code,license_name,license_url,attribution,source_name,source_url,is_curated").single();
       if(insertError)throw insertError;
       if(!insertedTrack)throw new Error("لم يتم حفظ بيانات الأغنية.");
       setMusicTracks(current=>[insertedTrack as typeof musicTracks[number],...current]);
-      setMusicUploadTitle("");setMusicUploadArtist("");setMusicUploadFile(null);setMusicRightsConfirmed(false);
+      setMusicUploadTitle("");setMusicUploadArtist("");setMusicUploadFile(null);setMusicRightsConfirmed(false);setMusicUploadLicenseUrl("");setMusicUploadAttribution("");setMusicUploadSource("");
       notify("تمت إضافة الأغنية إلى مكتبة LIVORA.");
     }catch(error){console.error("Music upload failed:",error);notify(error instanceof Error?error.message:"تعذر رفع الأغنية.");}
     finally{setMusicUploading(false);}
@@ -327,15 +336,27 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
           <section className="ve-music-library">
             <div className="ve-music-library-head"><div><span className="ve-music-library-icon"><Music2 size={20}/></span><div><b>مكتبة LIVORA Music</b><small>استمع واختر موسيقى أضافها الفنانون والمستخدمون أصحاب الحقوق</small></div></div><button type="button" onClick={()=>void loadMusicLibrary()} aria-label="تحديث المكتبة">↻</button></div>
             <input className="ve-music-search" value={musicSearch} onChange={e=>setMusicSearch(e.target.value)} placeholder="ابحث باسم الأغنية أو الفنان..." aria-label="البحث في الموسيقى"/>
+            <div className="ve-music-filters">
+              <select aria-label="لغة الموسيقى" value={musicLanguage} onChange={e=>setMusicLanguage(e.target.value)}><option value="all">كل اللغات</option><option value="ar">عربي</option><option value="en">إنجليزي</option><option value="es">إسباني</option><option value="fr">فرنسي</option><option value="zh">صيني</option><option value="ja">ياباني</option><option value="pt">برتغالي</option><option value="ko">كوري</option><option value="tr">تركي</option><option value="und">غير محدد</option></select>
+              <select aria-label="تصنيف الموسيقى" value={musicGenre} onChange={e=>setMusicGenre(e.target.value)}><option value="all">كل التصنيفات</option><option value="pop">بوب</option><option value="rock">روك</option><option value="classical">كلاسيكي</option><option value="electronic">إلكتروني</option><option value="hip-hop">هيب هوب</option><option value="traditional">تراثي</option><option value="instrumental">موسيقى آلية</option><option value="other">متنوع</option></select>
+            </div>
             <div className="ve-music-track-list">
-              {musicLibraryLoading?<p className="ve-music-empty">جارٍ تحميل المكتبة...</p>:musicTracks.filter(track=>`${track.title} ${track.artist}`.toLowerCase().includes(musicSearch.trim().toLowerCase())).map(track=><div className="ve-music-track" key={track.id}><span className="ve-music-track-art"><Music2 size={18}/></span><span className="ve-music-track-info"><b>{track.title}</b><small>{track.artist}</small></span><button type="button" onClick={()=>chooseLibraryTrack(track)}>اختيار</button></div>)}
-              {!musicLibraryLoading&&musicTracks.filter(track=>`${track.title} ${track.artist}`.toLowerCase().includes(musicSearch.trim().toLowerCase())).length===0&&<p className="ve-music-empty">{musicTracks.length?"لا توجد نتائج مطابقة.":"المكتبة فارغة حالياً — أضف أول أغنية تملك حقوق استخدامها."}</p>}
+              {musicLibraryLoading?<p className="ve-music-empty">جارٍ تحميل المكتبة...</p>:musicTracks.filter(track=>(musicLanguage==="all"||track.language_code===musicLanguage)&&(musicGenre==="all"||track.genre===musicGenre)&&`${track.title} ${track.artist}`.toLowerCase().includes(musicSearch.trim().toLowerCase())).map(track=><div className="ve-music-track" key={track.id}><span className="ve-music-track-art"><Music2 size={18}/></span><span className="ve-music-track-info"><b>{track.title}</b><small>{track.artist} · {({ar:"عربي",en:"إنجليزي",es:"إسباني",fr:"فرنسي",zh:"صيني",ja:"ياباني",pt:"برتغالي",ko:"كوري",tr:"تركي",und:"غير محدد"} as Record<string,string>)[track.language_code]||"غير محدد"}{track.license_name?` · ${track.license_name}`:""}</small></span><button type="button" onClick={()=>chooseLibraryTrack(track)}>اختيار</button></div>)}
+              {!musicLibraryLoading&&musicTracks.filter(track=>(musicLanguage==="all"||track.language_code===musicLanguage)&&(musicGenre==="all"||track.genre===musicGenre)&&`${track.title} ${track.artist}`.toLowerCase().includes(musicSearch.trim().toLowerCase())).length===0&&<p className="ve-music-empty">{musicTracks.length?"لا توجد نتائج مطابقة.":"المكتبة فارغة حالياً — أضف أول أغنية تملك حقوق استخدامها."}</p>}
             </div>
             <details className="ve-music-upload">
               <summary><Plus size={17}/> أضف أغنية إلى المكتبة</summary>
               <div className="ve-music-upload-fields">
                 <input value={musicUploadTitle} onChange={e=>setMusicUploadTitle(e.target.value)} maxLength={120} placeholder="اسم الأغنية"/>
                 <input value={musicUploadArtist} onChange={e=>setMusicUploadArtist(e.target.value)} maxLength={120} placeholder="اسم الفنان"/>
+                <div className="ve-music-upload-row">
+                  <select value={musicUploadLanguage} onChange={e=>setMusicUploadLanguage(e.target.value)} aria-label="لغة الأغنية"><option value="ar">عربي</option><option value="en">إنجليزي</option><option value="es">إسباني</option><option value="fr">فرنسي</option><option value="zh">صيني</option><option value="ja">ياباني</option><option value="pt">برتغالي</option><option value="ko">كوري</option><option value="tr">تركي</option><option value="und">غير محدد</option></select>
+                  <select value={musicUploadGenre} onChange={e=>setMusicUploadGenre(e.target.value)} aria-label="تصنيف الأغنية"><option value="pop">بوب</option><option value="rock">روك</option><option value="classical">كلاسيكي</option><option value="electronic">إلكتروني</option><option value="hip-hop">هيب هوب</option><option value="traditional">تراثي</option><option value="instrumental">موسيقى آلية</option><option value="other">متنوع</option></select>
+                </div>
+                <input value={musicUploadLicense} onChange={e=>setMusicUploadLicense(e.target.value)} maxLength={100} placeholder="اسم الترخيص (مثلاً CC0 أو CC BY 4.0)"/>
+                <input value={musicUploadLicenseUrl} onChange={e=>setMusicUploadLicenseUrl(e.target.value)} placeholder="رابط نص الترخيص"/>
+                <input value={musicUploadAttribution} onChange={e=>setMusicUploadAttribution(e.target.value)} maxLength={500} placeholder="نص نسب العمل لصاحبه (إن لزم)"/>
+                <input value={musicUploadSource} onChange={e=>setMusicUploadSource(e.target.value)} maxLength={160} placeholder="مصدر الملف أو اسم المكتبة"/>
                 <label className="ve-music-file"><Music2 size={17}/><span>{musicUploadFile?.name||"اختر ملف MP3 أو WAV أو AAC"}</span><input type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/webm" onChange={e=>setMusicUploadFile(e.target.files?.[0]||null)}/></label>
                 <label className="ve-music-rights"><input type="checkbox" checked={musicRightsConfirmed} onChange={e=>setMusicRightsConfirmed(e.target.checked)}/> أؤكد أنني أملك حقوق هذا التسجيل أو إذناً واضحاً بنشره وتشغيله داخل LIVORA.</label>
                 <button type="button" disabled={musicUploading} onClick={()=>void uploadMusicTrack()}>{musicUploading?"جارٍ الرفع...":"رفع الأغنية ونشرها بالمكتبة"}</button>
