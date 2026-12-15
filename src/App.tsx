@@ -4382,7 +4382,7 @@ export default function App() {
       `}
 </style>
 
-      <header className="topbar">
+      <header className={`topbar ${activeCommentPost !== null ? "comments-mode-hidden" : ""}`}>
         {activePage === "profile" && (
           <button className="icon-button mobile-menu-button" onClick={() => changePage("settings")} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
             <Settings size={17}/>
@@ -5261,7 +5261,7 @@ export default function App() {
         </aside>
       </div>
 
-      <nav className="mobile-nav">
+      <nav className={`mobile-nav ${activeCommentPost !== null ? "comments-mode-hidden" : ""}`}>
         {navigation.map((item) => {
           const Icon = item.icon;
           return (
