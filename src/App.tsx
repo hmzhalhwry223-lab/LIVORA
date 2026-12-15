@@ -77,6 +77,31 @@ type ChatProfile = { id: string; username: string; display_name: string | null; 
 type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; reply_to_message_id?: string | null };
 
+function getLivoraMediaPath(value: string | null | undefined): string | null {
+  if (!value) return null;
+  if (!/^https?:\\/\\//i.test(value)) return value.replace(/^\\/+/, "");
+  try {
+    const pathname = new URL(value).pathname;
+    const marker = "/object/public/livora-post-media/";
+    const index = pathname.indexOf(marker);
+    if (index < 0) return null;
+    return decodeURIComponent(pathname.slice(index + marker.length));
+  } catch {
+    return null;
+  }
+}
+
+async function createLivoraMediaUrl(value: string | null | undefined): Promise<string | null> {
+  const path = getLivoraMediaPath(value);
+  if (!path) return null;
+  const { data, error } = await supabase.storage.from("livora-post-media").createSignedUrl(path, 900);
+  if (error || !data?.signedUrl) {
+    console.error("Could not create authorized LIVORA media URL:", error);
+    return null;
+  }
+  return data.signedUrl;
+}
+
 type NotificationItem = {
   id: string | number;
   type: "like" | "comment" | "commentLike" | "message";
@@ -1348,7 +1373,15 @@ export default function App() {
       const ids = [...new Set(data.map((item) => item.user_id))];
       const { data: profiles } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
       const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
-      if (active) setStories(data.map((item: any) => { const p: any = profileMap.get(item.user_id); return { ...item, username: p?.username || "Pi Pioneer", display_name: p?.display_name || null, avatar_url: p?.avatar_url || null }; }));
+      const securedStories = await Promise.all(data.map(async (item: any) => {
+        const p: any = profileMap.get(item.user_id);
+        const [mediaUrl, audioUrl] = await Promise.all([
+          createLivoraMediaUrl(item.media_url),
+          createLivoraMediaUrl(item.audio_url),
+        ]);
+        return { ...item, media_url: mediaUrl || "", audio_url: audioUrl, username: p?.username || "Pi Pioneer", display_name: p?.display_name || null, avatar_url: p?.avatar_url || null };
+      }));
+      if (active) setStories(securedStories.filter((item) => !!item.media_url));
     }
     void loadStories();
     const channel = supabase
@@ -1461,7 +1494,7 @@ export default function App() {
       Object.values(groupedComments).forEach((items) => items.sort((left, right) => Number(!!right.isPinned) - Number(!!left.isPinned)));
       if (active) setCommentsByPost(groupedComments);
 
-      const savedPosts: Post[] = data.map((row) => {
+      const savedPosts: Post[] = await Promise.all(data.map(async (row) => {
         const profile: any = profileMap.get(row.user_id);
         const username = profile?.username || profile?.display_name || "Pi Pioneer";
         const postLikes = likeRows.filter((like: any) => like.post_id === row.id);
@@ -1474,7 +1507,7 @@ export default function App() {
           avatarUrl: profile?.avatar_url || null,
           time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
           text: row.content,
-          mediaUrl: row.media_url || null,
+          mediaUrl: await createLivoraMediaUrl(row.media_url),
           likes: postLikes.length,
           comments: commentRows.filter((comment: any) => comment.post_id === row.id && !comment.parent_comment_id).length,
           liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
@@ -1483,7 +1516,7 @@ export default function App() {
           reposts: repostCountMap.get(String(row.id)) || 0,
           shares: shareCountMap.get(String(row.id)) || 0,
         };
-      });
+      }));
 
       setPosts(savedPosts);
     }
@@ -1791,7 +1824,8 @@ export default function App() {
       });
       setStoryUploadProgress(85);
       uploadedStoryPaths.push(path);
-      const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(path).data.publicUrl;
+      const mediaUrl = await createLivoraMediaUrl(path);
+      if (!mediaUrl) throw new Error("Could not create an authorized story media URL.");
       let audioUrl: string | null = null;
       if (storyAudioFile && mediaType === "video") {
         const audioExt = storyAudioFile.name.split(".").pop()?.toLowerCase() || "mp3";
@@ -1812,7 +1846,8 @@ export default function App() {
         });
         uploadedStoryPaths.push(audioPath);
         setStoryUploadProgress(95);
-        audioUrl = supabase.storage.from("livora-post-media").getPublicUrl(audioPath).data.publicUrl;
+        audioUrl = await createLivoraMediaUrl(audioPath);
+        if (!audioUrl) throw new Error("Could not create an authorized story audio URL.");
       }
       setStoryUploadProgress(97);
       const now = new Date();
@@ -1938,7 +1973,8 @@ export default function App() {
         }).catch(reject);
       });
       uploadedReelPath = mediaPath;
-      const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(mediaPath).data.publicUrl;
+      const mediaUrl = await createLivoraMediaUrl(mediaPath);
+      if (!mediaUrl) throw new Error("Could not create an authorized reel media URL.");
       setReelUploadProgress(97);
       const content = reelCaption.trim() || " ";
       const { data, error } = await supabase.from("posts").insert({
@@ -2024,7 +2060,8 @@ export default function App() {
         const { error: mediaError } = await supabase.storage.from("livora-post-media").upload(mediaPath, postImage, { upsert: false, contentType: postImage.type });
         if (mediaError) { console.error("LIVORA post image upload failed:", mediaError); showMessage((language === "ar" ? "تعذر رفع الصورة: " : "Could not upload image: ") + mediaError.message); return; }
         uploadedPostPath = mediaPath;
-        mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(mediaPath).data.publicUrl;
+        mediaUrl = await createLivoraMediaUrl(mediaPath);
+        if (!mediaUrl) throw new Error("Could not create an authorized post media URL.");
       }
       const { data, error } = await supabase.from("posts").insert({ user_id: session.user.id, content: content || " ", media_url: mediaUrl }).select("id, user_id, content, media_url, created_at").single();
 
