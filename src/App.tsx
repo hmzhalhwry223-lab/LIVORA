@@ -535,6 +535,8 @@ export default function App() {
   const [chatConversations, setChatConversations] = useState<ChatConversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const chatScrollPositions = useRef<Record<string, number>>({});
+  const chatListRef = useRef<HTMLDivElement | null>(null);
   const [chatDraft, setChatDraft] = useState("");
   const [replyingToMessage, setReplyingToMessage] = useState<ChatMessage | null>(null);
   const chatSwipeStart = useRef<{ x: number; y: number; row: HTMLDivElement | null; dragging: boolean } | null>(null);
@@ -4582,7 +4584,17 @@ export default function App() {
                   ) : activeConversation ? (
                     <div className="chat-window">
                       <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => setActiveConversation(null)} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></div></div>
-                      <div className="chat-message-list">
+                      <div className="chat-message-list" ref={(node) => {
+                        chatListRef.current = node;
+                        if (node && activeConversation) {
+                          const savedTop = chatScrollPositions.current[activeConversation.id] || 0;
+                          requestAnimationFrame(() => {
+                            if (chatListRef.current === node) node.scrollTop = savedTop;
+                          });
+                        }
+                      }} onScroll={(event) => {
+                        if (activeConversation) chatScrollPositions.current[activeConversation.id] = event.currentTarget.scrollTop;
+                      }}>
                         {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
                           const isStructuredReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
                           let reelShareData: { message?: string; caption?: string; videoUrl?: string; postId?: string | number; title?: string } | null = null;
