@@ -6,7 +6,7 @@ import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
-  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users,
+  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users, Paperclip, Mic, Archive, VolumeX,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download, Maximize,
 } from "lucide-react";
@@ -545,6 +545,7 @@ export default function App() {
   const [chatUnreadByConversation, setChatUnreadByConversation] = useState<Record<string, number>>({});
   const [chatActionMenu, setChatActionMenu] = useState<string | null>(null);
   const [chatAttachment, setChatAttachment] = useState<File | null>(null);
+  const [chatMediaUrls, setChatMediaUrls] = useState<Record<string, string>>({});
   const [chatAttachmentUploading, setChatAttachmentUploading] = useState(false);
   const [chatRecording, setChatRecording] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -2855,6 +2856,29 @@ export default function App() {
   }, [activePage, piUser?.id]);
 
   useEffect(() => {
+    let cancelled = false;
+    const mediaMessages = chatMessages.filter((message) => message.content.startsWith("LIVORA_CHAT_MEDIA::"));
+    if (!mediaMessages.length) return;
+    void Promise.all(mediaMessages.map(async (message) => {
+      try {
+        const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
+        if (!payload.path || chatMediaUrls[message.id]) return null;
+        const { data, error } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 3600);
+        if (error) throw error;
+        return data?.signedUrl ? [message.id, data.signedUrl] as const : null;
+      } catch (error) {
+        console.error("LIVORA chat attachment URL failed:", error);
+        return null;
+      }
+    })).then((entries) => {
+      if (cancelled) return;
+      const resolved = Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => !!entry));
+      if (Object.keys(resolved).length) setChatMediaUrls((current) => ({ ...current, ...resolved }));
+    });
+    return () => { cancelled = true; };
+  }, [chatMessages, activeConversation?.id]);
+
+  useEffect(() => {
     if (!activeConversation || !piUser) return;
     const channel = supabase
       .channel(`livora-chat-${activeConversation.id}`)
@@ -4766,6 +4790,10 @@ export default function App() {
                         }
                       }}>
                         {chatMessagesLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل الرسائل..." : "Loading messages..."}</div> : chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
+                          const isChatMedia = message.content.startsWith("LIVORA_CHAT_MEDIA::");
+                          let chatMedia: ChatMediaPayload | null = null;
+                          if (isChatMedia) { try { chatMedia = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)); } catch { chatMedia = null; } }
+                          const chatMediaUrl = chatMediaUrls[message.id];
                           const isStructuredReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
                           let reelShareData: { message?: string; caption?: string; videoUrl?: string; postId?: string | number; title?: string } | null = null;
                           if (isStructuredReelShare) {
@@ -4790,6 +4818,13 @@ export default function App() {
                                       <span className="chat-shared-video-hint">{language === "ar" ? "اضغط لمشاهدة المقطع" : "Tap to watch"}</span>
                                     </div>
                                   </div>
+                                ) : isChatMedia && chatMedia ? (
+                                  <div className="chat-media-message">
+                                    {chatMedia.kind === "image" && chatMediaUrl ? <a href={chatMediaUrl} target="_blank" rel="noreferrer"><img src={chatMediaUrl} alt={chatMedia.name}/></a> : null}
+                                    {chatMedia.kind === "audio" && chatMediaUrl ? <audio controls preload="metadata" src={chatMediaUrl}/> : null}
+                                    {chatMedia.kind === "file" && chatMediaUrl ? <a className="chat-file-download" href={chatMediaUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/><span>{chatMedia.name}</span><small>{(chatMedia.size / 1024 / 1024).toFixed(2)} MB</small></a> : null}
+                                    {!chatMediaUrl && <span className="chat-media-pending">{language === "ar" ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</span>}
+                                  </div>
                                 ) : <p>{message.content}</p>}
                                 <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}</small>
                               </div>
@@ -4804,9 +4839,15 @@ export default function App() {
                         </div>
                       ) : (
                         <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void sendChatMessage(); }}>
-                          {replyingToMessage && <div className="chat-reply-preview"><div><strong>{language === "ar" ? "الرد على رسالة" : "Replying to message"}</strong><span>{replyingToMessage.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : replyingToMessage.content}</span></div><button type="button" onClick={() => setReplyingToMessage(null)} aria-label={language === "ar" ? "إلغاء الرد" : "Cancel reply"}><X size={17}/></button></div>}
-                          <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={5000} placeholder={language === "ar" ? "اكتب رسالتك..." : "Write a message..."} aria-label={language === "ar" ? "نص الرسالة" : "Message text"}/>
-                          <button type="submit" disabled={!chatDraft.trim() || chatSending}><Send size={19}/></button>
+                          {replyingToMessage && <div className="chat-reply-preview"><div><strong>{language === "ar" ? "الرد على رسالة" : "Replying to message"}</strong><span>{replyingToMessage.content.startsWith("LIVORA_CHAT_MEDIA::") ? (language === "ar" ? "📎 مرفق" : "📎 Attachment") : replyingToMessage.content.startsWith("LIVORA_REEL_SHARE::") ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : replyingToMessage.content}</span></div><button type="button" onClick={() => setReplyingToMessage(null)} aria-label={language === "ar" ? "إلغاء الرد" : "Cancel reply"}><X size={17}/></button></div>}
+                          {chatAttachment && <div className="chat-reply-preview chat-attachment-preview"><div><strong>{language === "ar" ? "المرفق جاهز للإرسال" : "Attachment ready"}</strong><span>{chatAttachment.name}</span></div><button type="button" onClick={() => setChatAttachment(null)} aria-label={language === "ar" ? "إزالة المرفق" : "Remove attachment"}><X size={17}/></button></div>}
+                          <div className="chat-composer-tools">
+                            <input ref={chatFileInputRef} type="file" accept="image/*,audio/*,video/mp4,video/webm,application/pdf,text/plain" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) setChatAttachment(file); event.currentTarget.value = ""; }}/>
+                            <button type="button" className="chat-tool-button" onClick={() => chatFileInputRef.current?.click()} disabled={chatAttachmentUploading || chatSending} aria-label={language === "ar" ? "إرفاق صورة أو ملف" : "Attach image or file"}><Paperclip size={18}/></button>
+                            <button type="button" className={chatRecording ? "chat-tool-button recording" : "chat-tool-button"} onClick={() => void toggleChatRecording()} disabled={chatAttachmentUploading || chatSending} aria-label={chatRecording ? (language === "ar" ? "إيقاف التسجيل" : "Stop recording") : (language === "ar" ? "تسجيل رسالة صوتية" : "Record voice message")}><Mic size={18}/></button>
+                          </div>
+                          <input value={chatDraft} onChange={(event) => setChatDraft(event.target.value)} maxLength={5000} placeholder={chatRecording ? (language === "ar" ? "جارٍ تسجيل رسالة صوتية..." : "Recording voice message...") : (language === "ar" ? "اكتب رسالتك..." : "Write a message...")} aria-label={language === "ar" ? "نص الرسالة" : "Message text"} disabled={chatRecording || chatAttachmentUploading}/>
+                          {chatAttachment ? <button type="button" disabled={chatAttachmentUploading} onClick={() => void uploadChatAttachment(chatAttachment, chatAttachment.type.startsWith("image/") ? "image" : chatAttachment.type.startsWith("audio/") ? "audio" : "file")}>{chatAttachmentUploading ? <RotateCw size={18}/> : <Send size={19}/>}</button> : <button type="submit" disabled={!chatDraft.trim() || chatSending || chatAttachmentUploading}><Send size={19}/></button>}
                         </form>
                       )}
                     </div>
