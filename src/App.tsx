@@ -1033,12 +1033,13 @@ export default function App() {
       setOutgoingFollowRequestIds([]);
       return;
     }
+    const currentUserId = piUser.id;
     let active = true;
     async function loadPrivacyAndRequests() {
       const [profileResult, incomingResult, outgoingResult] = await Promise.all([
-        supabase.from("profiles").select("is_private").eq("id", piUser.id).maybeSingle(),
-        supabase.from("follow_requests").select("id,requester_id,created_at").eq("target_id", piUser.id).eq("status", "pending").order("created_at", { ascending: false }),
-        supabase.from("follow_requests").select("target_id").eq("requester_id", piUser.id).eq("status", "pending")
+        supabase.from("profiles").select("is_private").eq("id", currentUserId).maybeSingle(),
+        supabase.from("follow_requests").select("id,requester_id,created_at").eq("target_id", currentUserId).eq("status", "pending").order("created_at", { ascending: false }),
+        supabase.from("follow_requests").select("target_id").eq("requester_id", currentUserId).eq("status", "pending")
       ]);
       if (!active) return;
       if (profileResult.error) console.error("Private account setting load failed:", profileResult.error);
