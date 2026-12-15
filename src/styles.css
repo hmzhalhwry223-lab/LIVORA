@@ -4340,3 +4340,187 @@ svg {
     max-width:76px!important;
   }
 }
+
+
+/* Reels mobile layout — edge-to-edge reference treatment */
+@media (max-width:700px){
+  .app:has(.reels-page){
+    min-height:100dvh;
+    padding-bottom:0;
+    overflow:hidden;
+  }
+  .app:has(.reels-page)>.topbar{display:none!important}
+  .app:has(.reels-page)>.layout{
+    display:block;
+    width:100%;
+    max-width:none;
+    margin:0;
+    padding:0;
+  }
+  .app:has(.reels-page) .main-content{
+    width:100%;
+    min-width:0;
+    margin:0;
+    padding:0;
+  }
+  .app:has(.reels-page) .reels-page{
+    position:fixed;
+    z-index:45;
+    top:0;
+    right:0;
+    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px);
+    left:0;
+    width:100%;
+    max-width:none;
+    height:auto;
+    margin:0;
+    padding:0;
+    overflow:hidden;
+    background:#050709;
+  }
+  .app:has(.reels-page) .reels-topline{
+    position:absolute;
+    z-index:8;
+    top:0;
+    left:0;
+    right:0;
+    height:68px;
+    min-height:68px;
+    margin:0;
+    padding:env(safe-area-inset-top) 18px 0;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    color:#fff;
+    background:linear-gradient(180deg,rgba(0,0,0,.52),rgba(0,0,0,.12) 72%,transparent);
+    pointer-events:none;
+    border:0;
+  }
+  .app:has(.reels-page) .reels-topline-community{
+    display:flex;
+    align-items:center;
+    justify-content:flex-start;
+    gap:14px;
+    min-width:0;
+    margin-inline-start:auto;
+    pointer-events:auto;
+  }
+  .app:has(.reels-page) .reels-topline-community>strong{
+    position:static;
+    inset:auto;
+    font-size:23px;
+    line-height:1;
+    font-weight:900;
+    color:#fff;
+    text-shadow:0 1px 8px #000;
+  }
+  .app:has(.reels-page) .reels-friends-button{
+    position:static;
+    width:auto;
+    height:42px;
+    min-width:0;
+    padding:0;
+    display:flex;
+    align-items:center;
+    gap:7px;
+    border:0;
+    border-radius:0;
+    background:transparent;
+    color:#fff;
+    font:inherit;
+    font-size:15px;
+    font-weight:800;
+    pointer-events:auto;
+  }
+  .app:has(.reels-page) .reels-friends-avatars{
+    display:flex;
+    align-items:center;
+    padding-inline-start:5px;
+  }
+  .app:has(.reels-page) .reels-friends-avatars>span{
+    width:25px;
+    height:25px;
+    margin-inline-start:-6px;
+    display:grid;
+    place-items:center;
+    overflow:hidden;
+    border:1.5px solid #fff;
+    border-radius:50%;
+    background:#16764d;
+    color:#fff;
+    font-size:10px;
+    font-weight:800;
+  }
+  .app:has(.reels-page) .reels-friends-avatars img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+  }
+  .app:has(.reels-page) .reels-topline .reels-create-button,
+  .app:has(.reels-page) .reels-topline .reels-search-button{
+    position:static;
+    flex:0 0 43px;
+    width:43px;
+    height:43px;
+    display:grid;
+    place-items:center;
+    border:0;
+    border-radius:50%;
+    background:transparent;
+    color:#fff;
+    pointer-events:auto;
+  }
+  .app:has(.reels-page) .reels-topline .reels-create-button{
+    border:1.5px solid rgba(255,255,255,.78);
+    background:rgba(0,0,0,.12);
+  }
+  .app:has(.reels-page) .reels-topline .reels-search-button{
+    display:none;
+  }
+  .app:has(.reels-page) .reels-list{
+    height:100%;
+    min-height:0;
+  }
+  .app:has(.reels-page) .reel-overlay-actions{
+    left:13px;
+    right:auto;
+    bottom:112px;
+    gap:17px;
+  }
+  .app:has(.reels-page) .reel-overlay-actions button{
+    min-width:42px;
+    padding:2px;
+    color:#fff;
+    text-shadow:0 1px 6px #000;
+  }
+  .app:has(.reels-page) .reel-overlay-actions .reel-action-icon svg{
+    width:25px;
+    height:25px;
+    stroke-width:1.9;
+  }
+  .app:has(.reels-page) .reel-overlay-actions .reel-action-label,
+  .app:has(.reels-page) .reel-overlay-actions .reel-repost-count{
+    color:#fff;
+    font-size:10px;
+    font-weight:750;
+  }
+  .app:has(.reels-page) .reel-overlay-author{
+    right:17px;
+    left:17px;
+    bottom:18px;
+  }
+  .app:has(.reels-page) .reel-overlay-caption{
+    left:17px;
+    right:18px;
+    bottom:75px;
+    max-width:calc(100% - 35px);
+  }
+  .app:has(.reels-page) .mobile-nav{
+    z-index:110;
+    bottom:max(48px,env(safe-area-inset-bottom));
+    min-height:65px;
+    background:rgba(5,10,12,.97);
+    border-top:1px solid rgba(255,255,255,.08);
+  }
+}
