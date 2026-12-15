@@ -237,7 +237,6 @@ export default function App() {
   const [showVideoEditor, setShowVideoEditor] = useState(false);
   const [reelSoundOn, setReelSoundOn] = useState(true);
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
-  const [expandedReelCaptionIds, setExpandedReelCaptionIds] = useState<Set<string | number>>(new Set());
   const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [openReelMenuId, setOpenReelMenuId] = useState<string | number | null>(null);
   const [reelMenuPosition, setReelMenuPosition] = useState<{ top: number; left: number } | null>(null);
