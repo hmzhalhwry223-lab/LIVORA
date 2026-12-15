@@ -85,7 +85,7 @@ async function downloadChatMediaFile(path: string, filename: string) {
   // then trigger a browser download without opening or navigating to a page.
   const { data, error } = await supabase.storage
     .from("livora-chat-media")
-    .download(path, { download: safeName });
+    .download(path);
   if (error) throw error;
   if (!data || !data.size) throw new Error("Downloaded media is empty");
   const objectUrl = URL.createObjectURL(data);
