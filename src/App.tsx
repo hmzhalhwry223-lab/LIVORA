@@ -289,48 +289,99 @@ export default function App() {
   const [reelPreviewUrl, setReelPreviewUrl] = useState<string | null>(null);
   const [reelPublishing, setReelPublishing] = useState(false);
   const [reelUploadProgress, setReelUploadProgress] = useState(0);
-  // Keep only the most visible Reel playing to prevent skipped/double playback.
+  // Keep the Reel playback controller mounted while the Reels page is open.
+  // Post updates (likes/comments) must not restart every video or reset playback.
   useEffect(() => {
+    if (activePage !== "reels") return;
     const reelList = document.querySelector<HTMLElement>(".reels-list");
-    const reelVideos = Array.from(document.querySelectorAll<HTMLVideoElement>(".reel-video"));
+    if (!reelList) return;
+
+    let reelVideos: HTMLVideoElement[] = [];
+    let activeVideo: HTMLVideoElement | null = null;
+    let frame = 0;
+
+    const syncPlayback = () => {
+      frame = 0;
+      const rootRect = reelList.getBoundingClientRect();
+      const visibility = reelVideos.map((video, index) => {
+        const rect = video.getBoundingClientRect();
+        const visibleHeight = Math.max(0, Math.min(rect.bottom, rootRect.bottom) - Math.max(rect.top, rootRect.top));
+        return { video, index, ratio: rect.height ? visibleHeight / rect.height : 0 };
+      });
+      const activeItem = visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null;
+      const nextActive = activeItem?.video || null;
+
+      visibility.forEach(({ video, index }) => {
+        const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
+        const preload = distance === 0 ? "auto" : distance === 1 ? "auto" : "none";
+        if (video.preload !== preload) video.preload = preload;
+        if (distance <= 1 && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
+      });
+
+      reelVideos.forEach((video) => {
+        if (video !== nextActive && !video.paused) video.pause();
+      });
+      if (nextActive && nextActive !== activeVideo) {
+        activeVideo = nextActive;
+        void nextActive.play().catch(() => {});
+      } else if (!nextActive) {
+        activeVideo = null;
+      }
+    };
+
+    const scheduleSync = () => {
+      if (!frame) frame = window.requestAnimationFrame(syncPlayback);
+    };
+
+    const refreshVideoNodes = () => {
+      const nextVideos = Array.from(reelList.querySelectorAll<HTMLVideoElement>(".reel-video"));
+      const nextSet = new Set(nextVideos);
+      reelVideos.forEach((video) => {
+        if (!nextSet.has(video)) {
+          video.pause();
+          video.removeAttribute("preload");
+        }
+      });
+      reelVideos = nextVideos;
+      reelVideos.forEach((video) => { video.preload = "none"; });
+      scheduleSync();
+    };
+
+    const intersectionObserver = new IntersectionObserver(scheduleSync, {
+      root: reelList,
+      threshold: [0, 0.25, 0.45, 0.55, 0.75, 0.9, 1]
+    });
+    const mutationObserver = new MutationObserver(() => {
+      intersectionObserver.disconnect();
+      refreshVideoNodes();
+      reelVideos.forEach((video) => intersectionObserver.observe(video));
+    });
+
+    refreshVideoNodes();
+    reelVideos.forEach((video) => intersectionObserver.observe(video));
+    mutationObserver.observe(reelList, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+    reelList.addEventListener("scroll", scheduleSync, { passive: true });
+    window.addEventListener("resize", scheduleSync);
+
     const feedVideos = Array.from(document.querySelectorAll<HTMLVideoElement>(".post-media-image"));
-    if (!reelVideos.length && !feedVideos.length) return;
     const feedObserver = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (!entry.isIntersecting || entry.intersectionRatio < 0.3) (entry.target as HTMLVideoElement).pause();
       });
     }, { threshold: [0, 0.3, 0.6] });
     feedVideos.forEach((video) => feedObserver.observe(video));
-    let activeVideo: HTMLVideoElement | null = null;
-    const reelObserver = new IntersectionObserver(() => {
-      const rootRect = reelList?.getBoundingClientRect();
-      const visibility = reelVideos.map((video, index) => {
-        const rect = video.getBoundingClientRect();
-        const visibleHeight = rootRect ? Math.max(0, Math.min(rect.bottom, rootRect.bottom) - Math.max(rect.top, rootRect.top)) : 0;
-        return { video, index, ratio: rect.height ? visibleHeight / rect.height : 0 };
-      });
-      const visible = visibility.filter((item) => item.ratio >= 0.58).sort((a, b) => b.ratio - a.ratio);
-      const activeItem = visible[0] || null;
-      const nextActive = activeItem?.video || null;
 
-      // Buffer only the current Reel and its immediate neighbors.
-      visibility.forEach(({ video, index }) => {
-        const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
-        const desiredPreload = distance === 0 ? "auto" : distance === 1 ? "metadata" : "none";
-        if (video.preload !== desiredPreload) video.preload = desiredPreload;
-        if (distance <= 1 && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
-      });
-
-      reelVideos.forEach((video) => { if (video !== nextActive && !video.paused) video.pause(); });
-      if (nextActive && nextActive !== activeVideo) {
-        activeVideo = nextActive;
-        const playPromise = nextActive.play();
-        if (playPromise && typeof playPromise.catch === "function") void playPromise.catch(() => {});
-      } else if (!nextActive) activeVideo = null;
-    }, { root: reelList || null, threshold: [0, 0.25, 0.45, 0.58, 0.75, 0.9] });
-    reelVideos.forEach((video) => { video.pause(); reelObserver.observe(video); });
-    return () => { feedObserver.disconnect(); reelObserver.disconnect(); reelVideos.forEach((video) => video.pause()); };
-  }, [posts, activePage]);
+    scheduleSync();
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      reelList.removeEventListener("scroll", scheduleSync);
+      window.removeEventListener("resize", scheduleSync);
+      mutationObserver.disconnect();
+      intersectionObserver.disconnect();
+      feedObserver.disconnect();
+      reelVideos.forEach((video) => video.pause());
+    };
+  }, [activePage]);
   // Stop the browser's pull-to-refresh/rubber-band gesture only when the Reels
   // scroller is already at its first item and the user drags downward.
   useEffect(() => {
