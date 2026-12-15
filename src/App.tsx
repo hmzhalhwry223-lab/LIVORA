@@ -538,20 +538,26 @@ export default function App() {
   const chatScrollPositions = useRef<Record<string, number>>({});
   const chatListRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
-    if (activePage !== "messages" || !activeConversation) return;
-    const key = "livora-chat-scroll-" + activeConversation.id;
-    const stored = Number(sessionStorage.getItem(key) || 0);
+    if (activePage !== "messages" || !activeConversation || !piUser?.id) return;
+    const key = "livora-chat-scroll-v2-" + piUser.id + "-" + activeConversation.id;
+    let stored = 0;
+    try {
+      stored = Number(localStorage.getItem(key) || sessionStorage.getItem("livora-chat-scroll-" + activeConversation.id) || 0);
+    } catch { stored = Number(sessionStorage.getItem("livora-chat-scroll-" + activeConversation.id) || 0); }
     const target = chatScrollPositions.current[activeConversation.id] ?? stored;
     let frame1 = 0;
     let frame2 = 0;
     frame1 = requestAnimationFrame(() => {
       frame2 = requestAnimationFrame(() => {
         const list = chatListRef.current;
-        if (list) { list.scrollTop = target; chatScrollPositions.current[activeConversation.id] = target; }
+        if (list) {
+          list.scrollTop = target;
+          chatScrollPositions.current[activeConversation.id] = target;
+        }
       });
     });
     return () => { cancelAnimationFrame(frame1); cancelAnimationFrame(frame2); };
-  }, [activePage, activeConversation?.id, chatMessages.length]);
+  }, [activePage, activeConversation?.id, chatMessages.length, piUser?.id]);
   const [chatDraft, setChatDraft] = useState("");
   const [replyingToMessage, setReplyingToMessage] = useState<ChatMessage | null>(null);
   const chatSwipeStart = useRef<{ x: number; y: number; row: HTMLDivElement | null; dragging: boolean } | null>(null);
@@ -4602,14 +4608,26 @@ export default function App() {
                       <div className="chat-message-list" ref={(node) => {
                         chatListRef.current = node;
                         if (node && activeConversation) {
-                          const key = "livora-chat-scroll-" + activeConversation.id;
-                          const savedTop = chatScrollPositions.current[activeConversation.id] ?? Number(sessionStorage.getItem(key) || 0);
+                          const key = "livora-chat-scroll-v2-" + piUser?.id + "-" + activeConversation.id;
+                          let storedTop = 0;
+                          try {
+                            storedTop = Number(localStorage.getItem(key) || sessionStorage.getItem("livora-chat-scroll-" + activeConversation.id) || 0);
+                          } catch {
+                            storedTop = Number(sessionStorage.getItem("livora-chat-scroll-" + activeConversation.id) || 0);
+                          }
+                          const savedTop = chatScrollPositions.current[activeConversation.id] ?? storedTop;
                           requestAnimationFrame(() => requestAnimationFrame(() => {
                             if (chatListRef.current === node) node.scrollTop = savedTop;
                           }));
                         }
                       }} onScroll={(event) => {
-                        if (activeConversation) { const top = event.currentTarget.scrollTop; chatScrollPositions.current[activeConversation.id] = top; sessionStorage.setItem("livora-chat-scroll-" + activeConversation.id, String(top)); }
+                        if (activeConversation) {
+                          const top = event.currentTarget.scrollTop;
+                          chatScrollPositions.current[activeConversation.id] = top;
+                          const key = "livora-chat-scroll-v2-" + piUser?.id + "-" + activeConversation.id;
+                          try { localStorage.setItem(key, String(top)); } catch (error) { console.warn("Could not persist chat scroll position:", error); }
+                          try { sessionStorage.setItem("livora-chat-scroll-" + activeConversation.id, String(top)); } catch { /* localStorage is the persistent source */ }
+                        }
                       }}>
                         {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
                           const isStructuredReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
