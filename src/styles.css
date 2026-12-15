@@ -1893,6 +1893,33 @@ svg {
   background: #142019;
 }
 .chat-bubble p { margin: 0 0 5px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+
+.chat-message-actions { display: flex; align-items: center; gap: 5px; }
+.chat-message-edit,.chat-message-delete {
+  width: 27px; height: 27px; padding: 0; display: inline-grid; place-items: center;
+  border: 0; border-radius: 8px; background: rgba(255,255,255,.07);
+  color: #a8cbb6; cursor: pointer;
+}
+.chat-message-edit:hover { color: #8cf0b6; background: rgba(75,218,145,.14); }
+.chat-message-delete:hover { color: #ff9a9a; background: rgba(255,90,90,.12); }
+.chat-message-edit-form { display: grid; gap: 8px; min-width: min(64vw, 280px); }
+.chat-message-edit-form textarea {
+  width: 100%; min-height: 76px; resize: vertical; box-sizing: border-box;
+  padding: 9px 11px; border: 1px solid rgba(101,230,160,.3); border-radius: 10px;
+  outline: none; background: rgba(3,11,7,.72); color: #edfff4;
+  font: inherit; font-size: 14px; line-height: 1.6;
+}
+.chat-message-edit-form > div { display: flex; justify-content: flex-end; gap: 7px; }
+.chat-message-edit-form button {
+  min-width: 54px; padding: 6px 11px; border: 1px solid rgba(255,255,255,.1);
+  border-radius: 8px; background: rgba(255,255,255,.07); color: #d9eee1; cursor: pointer;
+}
+.chat-message-edit-form button[type="submit"] {
+  border-color: transparent; background: #42d38b; color: #052416; font-weight: 800;
+}
+.chat-message-edit-form button:disabled { opacity: .5; cursor: wait; }
+.chat-message-edited { color: #8fbaa0; font-size: 10px; }
+
 .chat-bubble small { display: block; color: #91b9a0; font-size: 10px; text-align: end; }
 .chat-composer {
   min-height: 70px;
