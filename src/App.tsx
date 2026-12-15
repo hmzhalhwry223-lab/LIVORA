@@ -241,14 +241,14 @@ export default function App() {
   const [shareReelPost, setShareReelPost] = useState<Post | null>(null);
   const [sharingReelTo, setSharingReelTo] = useState<string | null>(null);
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
+  const [openReelMoreId, setOpenReelMoreId] = useState<string | number | null>(null);
   useEffect(() => {
-    const closeReelMenus = (event: PointerEvent) => {
+    const closeReelMenuOutside = (event: PointerEvent) => {
       const target = event.target;
-      if (!(target instanceof Element) || target.closest(".reel-more-native")) return;
-      document.querySelectorAll<HTMLDetailsElement>(".reel-more-native[open]").forEach((menu) => { menu.open = false; });
+      if (!(target instanceof Element) || !target.closest(".reel-more-native")) setOpenReelMoreId(null);
     };
-    document.addEventListener("pointerdown", closeReelMenus, true);
-    return () => document.removeEventListener("pointerdown", closeReelMenus, true);
+    document.addEventListener("pointerdown", closeReelMenuOutside, true);
+    return () => document.removeEventListener("pointerdown", closeReelMenuOutside, true);
   }, []);
   const [reelSearchSettled, setReelSearchSettled] = useState("");
   useEffect(() => {
@@ -4428,19 +4428,19 @@ export default function App() {
                             <button className="reel-action-button reel-comment-action" type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><span className="reel-action-icon"><MessageCircle size={21}/></span><span className="reel-action-label">{post.comments.toLocaleString()}</span></button>
                             <button className={`reel-action-button reel-repost-action ${post.reposted ? "reposted" : ""}`} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><span className="reel-action-icon"><Repeat2 size={21}/></span><span className="reel-action-label">{language === "ar" ? "إعادة" : "Repost"}</span><span className="reel-repost-count">{(post.reposts || 0).toLocaleString()}</span></button>
                             <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{language === "ar" ? "للأصدقاء" : "Friends"}</span><span className="reel-repost-count reel-share-count">{(post.shares || 0).toLocaleString()}</span></button>
-                            <details className="reel-more-native">
-                              <summary className="reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"}>
+                            <div className={`reel-more-native ${openReelMoreId === post.id ? "is-open" : ""}`}>
+                              <button type="button" className="reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMoreId === post.id} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setOpenReelMoreId((current) => current === post.id ? null : post.id); }}>
                                 <span className="reel-action-icon"><MoreHorizontal size={21}/></span>
-                                <span className="reel-action-label reel-more-label">{language === "ar" ? "المزيد" : "More"}</span>
-                              </summary>
-                              <div className="reel-more-menu" role="menu" onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button")) { const details = event.currentTarget.closest("details"); if (details instanceof HTMLDetailsElement) details.open = false; } }}>
+                                <span className="reel-action-label">{language === "ar" ? "المزيد" : "More"}</span>
+                              </button>
+                              {openReelMoreId === post.id && <div className="reel-more-menu" role="menu" onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button")) setOpenReelMoreId(null); }}>
                                 <button type="button" role="menuitem" onClick={() => { void copyReelLink(post); }}><Copy size={18}/><span>{language === "ar" ? "نسخ الرابط" : "Copy link"}</span></button>
                                 {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><Flag size={18}/><span>{language === "ar" ? "الإبلاغ عن الريلز" : "Report reel"}</span></button>}
                                 <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => { void downloadReelVideo(post); }}><Download size={18}/><span>{downloadingReelId === post.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
                                 <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
                                 {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { void deleteOwnPost(post); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
-                              </div>
-                            </details>
+                              </div>}
+                            </div>
                           </div>
                         </div>
                       </article>
