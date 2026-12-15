@@ -4814,3 +4814,34 @@ svg {
     align-self:center!important;
   }
 }
+
+
+/* Keep the creator name directly beside the avatar at the far-right edge */
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author{
+    direction:rtl!important;
+    justify-content:flex-start!important;
+    gap:10px!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
+    order:1!important;
+    margin:0!important;
+    flex:0 0 112px!important;
+    width:112px!important;
+    min-width:112px!important;
+    max-width:112px!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-author-details{
+    order:2!important;
+    flex:0 1 auto!important;
+    width:max-content!important;
+    max-width:38vw!important;
+    min-width:0!important;
+    margin:0!important;
+    text-align:right!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-follow{
+    order:3!important;
+    margin-inline-start:auto!important;
+  }
+}
