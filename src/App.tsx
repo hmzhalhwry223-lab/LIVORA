@@ -3072,6 +3072,18 @@ export default function App() {
             .then(() => void refreshUnreadMessagesCount());
         }
       })
+      .on("postgres_changes", {
+        event: "DELETE",
+        schema: "public",
+        table: "messages",
+        filter: `conversation_id=eq.${activeConversation.id}`,
+      }, (payload) => {
+        const deletedId = (payload.old as { id?: string }).id;
+        if (deletedId) {
+          setChatMessages((current) => current.filter((item) => item.id !== deletedId));
+          setChatMediaUrls((current) => { const next = { ...current }; delete next[deletedId]; return next; });
+        }
+      })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [activeConversation?.id, piUser?.id]);
@@ -5814,9 +5826,9 @@ export default function App() {
             <h3>{language === "ar" ? "حذف الرسالة" : "Delete message"}</h3>
             <p>{language === "ar" ? "اختر إذا بدك تحذف الرسالة من عندك فقط أو من المحادثة عند الطرفين." : "Choose whether to remove this message only for you or for everyone in the conversation."}</p>
             <div className="chat-delete-options">
-              <button type="button" className="chat-delete-everyone" disabled={chatDeleting || chatDeleteTarget.sender_id !== piUser?.id} onClick={() => void deleteChatMessage(chatDeleteTarget, "everyone")}>
+              {chatDeleteTarget.sender_id === piUser?.id && <button type="button" className="chat-delete-everyone" disabled={chatDeleting} onClick={() => void deleteChatMessage(chatDeleteTarget, "everyone")}>
                 {chatDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : (language === "ar" ? "الحذف لدى الجميع" : "Delete for everyone")}
-              </button>
+              </button>}
               <button type="button" className="chat-delete-me" disabled={chatDeleting} onClick={() => void deleteChatMessage(chatDeleteTarget, "me")}>
                 {language === "ar" ? "الحذف لديك فقط" : "Delete for me"}
               </button>
