@@ -2566,6 +2566,7 @@ export default function App() {
         void refreshUnreadMessagesCount();
         const incoming = payload.new as ChatMessage;
         if (!incoming?.id || incoming.sender_id === piUser.id) return;
+        void loadChatConversations();
         // Avoid interrupting the user with a toast or sound while this exact chat is open.
         if (activeChatContextRef.current.page === "messages" && activeChatContextRef.current.conversationId === incoming.conversation_id) return;
         void (async () => {
