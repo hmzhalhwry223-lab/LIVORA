@@ -5923,3 +5923,8 @@ body:has(.reel-card.reel-fullscreen-active){
  .chat-composer-tools{gap:4px}
  .chat-page-conversation .chat-composer .chat-tool-button{flex-basis:36px;width:36px;min-width:36px;height:40px}
 }
+
+.chat-list-tabs{overflow-x:auto;scrollbar-width:none}
+.chat-list-tabs::-webkit-scrollbar{display:none}
+.chat-list-tabs button{flex:0 0 auto;min-width:0}
+.chat-list-tabs button i{display:inline-grid;place-items:center;min-width:17px;height:17px;margin-inline-start:5px;padding:0 4px;border-radius:99px;background:#6fe4a0;color:#052414;font-size:9px;font-style:normal;font-weight:900}
