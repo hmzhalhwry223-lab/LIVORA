@@ -5827,6 +5827,27 @@ body:has(.reel-card.reel-fullscreen-active){
 }
 
 
+
+/* Friend search field in the Reels share dialog */
+.reel-friend-search{
+  display:flex;align-items:center;gap:10px;margin:4px 18px 8px;padding:0 13px;
+  min-height:46px;border:1px solid rgba(133,218,159,.22);border-radius:13px;
+  background:rgba(1,10,5,.58);color:#8fe8ae;
+}
+.reel-friend-search:focus-within{
+  border-color:rgba(123,235,160,.65);box-shadow:0 0 0 3px rgba(87,205,127,.1)
+}
+.reel-friend-search input{
+  flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;
+  color:#f2fff6;font:inherit;font-size:13px;
+}
+.reel-friend-search input::placeholder{color:#718579}
+.reel-friend-search input::-webkit-search-cancel-button{-webkit-appearance:none}
+.reel-friend-search>button{
+  width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;
+  background:rgba(255,255,255,.07);color:#c9dfd0;
+}
+
 /* Distinct personal note above a shared Reel card */
 .chat-shared-video-heading{
   display:flex;align-items:center;gap:8px;
