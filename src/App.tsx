@@ -2803,6 +2803,7 @@ export default function App() {
     }
     const selected: ChatConversation = { ...conversation, other: profile };
     setActiveConversation(selected);
+    setChatMediaUrls({});
     setChatResults([]);
     setChatSearch("");
     setChatMessages([]);
@@ -2872,7 +2873,7 @@ export default function App() {
       try {
         const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
         if (!payload.path || chatMediaUrls[message.id]) return null;
-        const { data, error } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 3600);
+        const { data, error } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 604800);
         if (error) throw error;
         return data?.signedUrl ? [message.id, data.signedUrl] as const : null;
       } catch (error) {
