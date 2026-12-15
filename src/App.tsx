@@ -2800,7 +2800,7 @@ export default function App() {
     return date.toLocaleDateString(language === "ar" ? "ar" : language, { month: "short", day: "numeric" });
   }
 
-  async function uploadChatAttachment(file: File, kind: "image" | "file" | "audio" = "file") {
+  async function uploadChatAttachment(file: File, kind: "image" | "file" | "audio" | "video" = "file") {
     if (!piUser || !activeConversation || chatAttachmentUploading) return;
     if (file.size > 25 * 1024 * 1024) {
       showMessage(language === "ar" ? "الحد الأقصى لحجم الملف 25 ميغابايت." : "Maximum file size is 25 MB.");
