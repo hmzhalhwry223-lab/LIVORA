@@ -89,20 +89,50 @@ function formatVoiceTime(seconds: number) {
 function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [bufferedSrc, setBufferedSrc] = useState<string | null>(null);
   const [duration, setDuration] = useState(0);
   const [currentTime, setCurrentTime] = useState(0);
   const progress = duration > 0 ? Math.min(1, currentTime / duration) : 0;
   const bars = [13, 21, 16, 28, 19, 33, 23, 15, 27, 18, 31, 22, 14, 26, 17, 30, 20, 12, 24, 18, 29, 15, 23, 13];
 
+  useEffect(() => () => {
+    if (bufferedSrc) URL.revokeObjectURL(bufferedSrc);
+  }, [bufferedSrc]);
+
   const togglePlayback = async () => {
     const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.paused) {
-      try { await audio.play(); setPlaying(true); }
-      catch (error) { console.error("LIVORA voice playback failed:", error); setPlaying(false); }
-    } else {
+    if (!audio || loading) return;
+    if (!audio.paused) {
       audio.pause();
       setPlaying(false);
+      return;
+    }
+    setLoadError(false);
+    setLoading(true);
+    try {
+      // Download the complete short voice note before playback so a temporary
+      // network slowdown cannot interrupt audio in the middle of the message.
+      let readySrc = bufferedSrc;
+      if (!readySrc) {
+        const response = await fetch(src, { cache: "force-cache" });
+        if (!response.ok) throw new Error(`Voice download failed: ${response.status}`);
+        const blob = await response.blob();
+        if (!blob.size) throw new Error("Voice message is empty");
+        readySrc = URL.createObjectURL(blob);
+        setBufferedSrc(readySrc);
+      }
+      audio.src = readySrc;
+      audio.load();
+      await audio.play();
+      setPlaying(true);
+    } catch (error) {
+      console.error("LIVORA voice playback failed:", error);
+      setLoadError(true);
+      setPlaying(false);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -118,8 +148,8 @@ function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) 
     <div className="chat-voice-player" dir="ltr">
       <audio
         ref={audioRef}
-        src={src}
-        preload="metadata"
+        src={bufferedSrc || undefined}
+        preload="none"
         onLoadedMetadata={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
         onDurationChange={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
         onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
@@ -128,7 +158,7 @@ function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) 
         onEnded={() => { setPlaying(false); setCurrentTime(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
         onError={() => setPlaying(false)}
       />
-      <button type="button" className="chat-voice-play" onClick={() => void togglePlayback()} aria-label={playing ? (isArabic ? "إيقاف مؤقت" : "Pause voice message") : (isArabic ? "تشغيل الرسالة الصوتية" : "Play voice message")}>
+      <button type="button" className="chat-voice-play" disabled={loading} onClick={() => void togglePlayback()} aria-label={loading ? (isArabic ? "جارٍ تجهيز الصوت" : "Preparing audio") : playing ? (isArabic ? "إيقاف مؤقت" : "Pause voice message") : (isArabic ? "تشغيل الرسالة الصوتية" : "Play voice message")}>
         {playing ? <Pause size={19} fill="currentColor"/> : <Play size={19} fill="currentColor"/>}
       </button>
       <div className="chat-voice-track">
@@ -139,7 +169,7 @@ function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) 
         </div>
         <div className="chat-voice-time">
           <span>{formatVoiceTime(currentTime)}</span>
-          <span>{formatVoiceTime(duration)}</span>
+          <span>{loading ? (isArabic ? "جارٍ تجهيز الصوت..." : "Preparing audio...") : loadError ? (isArabic ? "تعذّر تحميل الصوت" : "Could not load audio") : formatVoiceTime(duration)}</span>
         </div>
         <input
           className="chat-voice-seek"
