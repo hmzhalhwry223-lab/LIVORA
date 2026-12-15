@@ -688,26 +688,40 @@ export default function App() {
   const activeChatContextRef = useRef({ page: activePage, conversationId: activeConversation?.id || null });
   activeChatContextRef.current = { page: activePage, conversationId: activeConversation?.id || null };
   useLayoutEffect(() => {
-    if (activePage !== "messages" || !activeConversation || !piUser?.id) return;
-    const key = "livora-chat-scroll-v2-" + piUser.id + "-" + activeConversation.id;
+    if (activePage !== "messages" || !activeConversation || !piUser?.id || chatMessagesLoading) return;
+    const conversationId = activeConversation.id;
+    const userId = piUser.id;
+    const key = "livora-chat-scroll-v2-" + userId + "-" + conversationId;
     let stored = 0;
     try {
-      stored = Number(localStorage.getItem(key) || sessionStorage.getItem("livora-chat-scroll-" + activeConversation.id) || 0);
-    } catch { stored = Number(sessionStorage.getItem("livora-chat-scroll-" + activeConversation.id) || 0); }
-    const target = chatScrollPositions.current[activeConversation.id] ?? stored;
+      stored = Number(localStorage.getItem(key) || sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0);
+    } catch { stored = Number(sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0); }
+    const target = chatScrollPositions.current[conversationId] ?? stored;
     let frame1 = 0;
     let frame2 = 0;
     frame1 = requestAnimationFrame(() => {
       frame2 = requestAnimationFrame(() => {
         const list = chatListRef.current;
         if (list) {
-          list.scrollTop = target;
-          chatScrollPositions.current[activeConversation.id] = target;
+          const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
+          const restoredTop = Math.min(target, maxTop);
+          list.scrollTop = restoredTop;
+          chatScrollPositions.current[conversationId] = restoredTop;
         }
       });
     });
-    return () => { cancelAnimationFrame(frame1); cancelAnimationFrame(frame2); };
-  }, [activePage, activeConversation?.id, piUser?.id]);
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+      const list = chatListRef.current;
+      if (list && activeChatContextRef.current.conversationId === conversationId) {
+        const top = list.scrollTop;
+        chatScrollPositions.current[conversationId] = top;
+        try { localStorage.setItem(key, String(top)); } catch { /* in-memory position remains available */ }
+        try { sessionStorage.setItem("livora-chat-scroll-" + conversationId, String(top)); } catch { /* localStorage is preferred */ }
+      }
+    };
+  }, [activePage, activeConversation?.id, piUser?.id, chatMessagesLoading]);
   const [chatDraft, setChatDraft] = useState("");
   const [otherUserTyping, setOtherUserTyping] = useState(false);
   const chatTypingChannelRef = useRef<any>(null);
