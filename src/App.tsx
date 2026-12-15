@@ -3827,7 +3827,7 @@ export default function App() {
                 <div>
                   <span className="section-kicker">LIVORA · PRIVACY</span>
                   <h2>{language === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}</h2>
-                  <p>{language === "ar" ? "آخر تحديث: 14 ديسمبر 2026" : "Last updated: December 14, 2026"}</p>
+                  <p>{language === "ar" ? "آخر تحديث: 15 ديسمبر 2026" : "Last updated: December 15, 2026"}</p>
                 </div>
                 <button type="button" className="settings-back-button" onClick={() => changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
               </div>
@@ -3851,7 +3851,7 @@ export default function App() {
                   <h3>5. التخزين والأمان</h3>
                   <p>نستخدم ضوابط وصول وصلاحيات قاعدة البيانات لحماية الحسابات والمحادثات والملفات. تُخزّن جلسة تسجيل الدخول وتفضيل اللغة على جهازك. لا توجد وسيلة نقل أو تخزين إلكتروني آمنة بصورة مطلقة، لذلك لا يمكن ضمان الأمان المطلق.</p>
                   <h3>6. الاحتفاظ بالمعلومات والتحكم بها</h3>
-                  <p>نحتفظ بالبيانات ما دامت لازمة لتشغيل الحساب والميزات أو للامتثال للمتطلبات القانونية وحل النزاعات. يمكنك تعديل معلومات ملفك، وحذف منشوراتك وتعليقاتك وقصصك من الأدوات المتاحة داخل التطبيق. تنتهي صلاحية ظهور القصة بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلها من أنظمة التخزين فوراً. يمكنك طلب حذف حسابك وجميع بياناته من الإعدادات عبر خيار «حذف الحساب نهائياً». بعد تأكيد الطلب، يُعلّق الحساب لمدة 30 يوماً ولا يمكن استخدامه خلال هذه المهلة. يمكنك تسجيل الدخول وإلغاء طلب الحذف لاستعادة الحساب. عند انتهاء المهلة، نحذف حساب المصادقة والملف الشخصي والمحتوى والرسائل والملفات المرتبطة به، باستثناء ما يلزم الاحتفاظ به بموجب القانون.</p>
+                  <p>نحتفظ بالبيانات ما دامت لازمة لتشغيل الحساب والميزات أو للامتثال للمتطلبات القانونية وحل النزاعات. يمكنك تعديل معلومات ملفك، وحذف منشوراتك وتعليقاتك وقصصك من الأدوات المتاحة داخل التطبيق. تنتهي صلاحية ظهور القصة بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلها من أنظمة التخزين فوراً. يمكنك تقديم طلب حذف الحساب من الإعدادات عبر خيار «طلب حذف الحساب». بعد تأكيد الطلب، يُعلّق الحساب لمدة 30 يوماً ولا يمكن استخدامه خلال هذه المهلة. يمكنك تسجيل الدخول مجدداً عبر Pi وإلغاء طلب الحذف خلال المهلة لاستعادة الحساب. عند انتهاء المهلة، تبدأ عملية حذف حساب المصادقة والملف الشخصي والمحتوى والرسائل والملفات المرفوعة المرتبطة بالحساب. قد تظل المنشورات والوسائط العامة وروابط الملفات العامة متاحة خلال مهلة الانتظار إلى أن تكتمل عملية الحذف. قد نحتفظ ببعض المعلومات إذا كان ذلك مطلوباً بموجب القانون أو ضرورياً لحل النزاعات أو حماية الخدمة.</p>
                   <h3>7. خياراتك</h3>
                   <p>يمكنك التحكم في ظهور حالة نشاطك من الإعدادات، وتغيير اللغة، وإدارة المحتوى الذي تنشره من الأدوات المتاحة. يمكنك أيضاً إيقاف استخدام التطبيق في أي وقت. حذف التطبيق من جهازك لا يحذف تلقائياً البيانات المخزنة على الخوادم.</p>
                   <h3>8. خصوصية الأطفال</h3>
@@ -3879,7 +3879,7 @@ export default function App() {
                   <h3>5. Storage and security</h3>
                   <p>We use database access controls and permissions to protect accounts, conversations, and files. Your sign-in session and language preference are stored on your device. No electronic transmission or storage method is completely secure, so absolute security cannot be guaranteed.</p>
                   <h3>6. Retention and control</h3>
-                  <p>We retain information while it is needed to operate accounts and features, comply with legal requirements, or resolve disputes. You can edit profile information and delete posts, comments, and stories using the available in-app controls. Stories stop appearing after 24 hours; this does not necessarily mean their stored records are immediately erased. You can request deletion of your account and associated data from Settings using the “Delete account permanently” option. After confirmation, the account is suspended for 30 days and cannot be used during this period. You may sign in and cancel the deletion request to restore the account. When the waiting period ends, we delete the authentication account, profile, content, messages, and associated uploaded files, except where retention is required by law.</p>
+                  <p>We retain information while it is needed to operate accounts and features, comply with legal requirements, or resolve disputes. You can edit profile information and delete posts, comments, and stories using the available in-app controls. Stories stop appearing after 24 hours; this does not necessarily mean their stored records are immediately erased. You can submit an account-deletion request from Settings using the “Request account deletion” option. After you confirm, the account is suspended for 30 days and cannot be used during this period. You may sign in again through Pi and cancel the request during the waiting period to restore the account. When the waiting period ends, the authentication account, profile, content, messages, and associated uploaded files are scheduled for deletion. Public posts, media, and public file links may remain accessible during the waiting period until deletion is completed. We may retain certain information where required by law or necessary to resolve disputes or protect the service.</p>
                   <h3>7. Your choices</h3>
                   <p>You can control activity visibility in Settings, change the app language, and manage content using the available controls. You can stop using the app at any time. Removing the app from your device does not automatically delete data stored on our servers.</p>
                   <h3>8. Children's privacy</h3>
@@ -4021,7 +4021,7 @@ export default function App() {
                 {piUser && (
                   <button type="button" className="settings-page-item" onClick={() => void deleteMyAccount()} disabled={accountDeleting} style={{ borderColor: "rgba(239, 68, 68, .28)", opacity: accountDeleting ? .65 : 1 }}>
                     <span className="settings-page-icon" style={{ color: "#ef4444", background: "rgba(239, 68, 68, .10)" }}><Trash2 size={21}/></span>
-                    <span className="settings-page-copy"><strong style={{ color: "#ef4444" }}>{accountDeleting ? (language === "ar" ? "جارٍ حذف الحساب..." : "Deleting account...") : (language === "ar" ? "طلب حذف الحساب" : "Request account deletion")}</strong><small>{language === "ar" ? "حذف حسابك وجميع بياناتك وملفاتك" : "Delete your account, data, and uploaded files"}</small></span>
+                    <span className="settings-page-copy"><strong style={{ color: "#ef4444" }}>{accountDeleting ? (language === "ar" ? "جارٍ حذف الحساب..." : "Deleting account...") : (language === "ar" ? "طلب حذف الحساب" : "Request account deletion")}</strong><small>{language === "ar" ? "تعليق الحساب 30 يوماً قبل الحذف النهائي" : "30-day suspension before permanent deletion"}</small></span>
                     <ArrowRight size={18} className="settings-page-chevron"/>
                   </button>
                 )}
