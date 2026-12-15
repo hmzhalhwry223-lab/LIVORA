@@ -392,6 +392,7 @@ export default function App() {
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [piLoginLoading, setPiLoginLoading] = useState(false);
   const [accountDeleting, setAccountDeleting] = useState(false);
+  const [accountDeletionRequest, setAccountDeletionRequest] = useState<{ requested_at: string; scheduled_for: string } | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [chatSearch, setChatSearch] = useState("");
@@ -457,46 +458,55 @@ export default function App() {
 
   useEffect(() => {
     let mounted = true;
+    const resolveSessionUser = async (user: any) => {
+      const { data: deletionStatus, error: deletionStatusError } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "status" } });
+      if (!mounted) return;
+      if (deletionStatusError) {
+        console.error("LIVORA account deletion status check failed:", deletionStatusError);
+        setPiUser(null);
+        setAuthReady(true);
+        return;
+      }
+      if (deletionStatus?.pending && deletionStatus.request) {
+        setAccountDeletionRequest(deletionStatus.request);
+        setPiUser(null);
+        setAuthReady(true);
+        return;
+      }
+      setAccountDeletionRequest(null);
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("username, display_name, bio, avatar_url, location, website, cover_url")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!mounted) return;
+      setProfileAvatarUrl(profile?.avatar_url || null);
+      setProfileDisplayName(profile?.display_name || profile?.username || "");
+      setProfileBio(profile?.bio || "");
+      setProfileLocation(profile?.location || "");
+      setProfileWebsite(profile?.website || "");
+      setProfileCoverUrl(profile?.cover_url || null);
+      setPiUser({
+        id: user.id,
+        uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
+        username: profile?.username || String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
+      });
+      setAuthReady(true);
+    };
     supabase.auth.getSession().then(async ({ data }) => {
       if (!mounted) return;
-      const user = data.session?.user;
-      if (user) {
-        const { data: profile } = await supabase
-          .from("profiles")
-          .select("username, display_name, bio, avatar_url, location, website, cover_url")
-          .eq("id", user.id)
-          .maybeSingle();
-        if (mounted) {
-          setProfileAvatarUrl(profile?.avatar_url || null);
-          setProfileDisplayName(profile?.display_name || profile?.username || "");
-          setProfileBio(profile?.bio || "");
-          setProfileLocation(profile?.location || "");
-          setProfileWebsite(profile?.website || "");
-          setProfileCoverUrl(profile?.cover_url || null);
-          setPiUser({
-            id: user.id,
-            uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
-            username: profile?.username || String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
-          });
-        }
-      }
-      if (mounted) setAuthReady(true);
+      if (data.session?.user) await resolveSessionUser(data.session.user);
+      else setAuthReady(true);
     });
-
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       if (!mounted) return;
       if (!session?.user) {
         setPiUser(null);
+        setAccountDeletionRequest(null);
         return;
       }
-      const user = session.user;
-      setPiUser({
-        id: user.id,
-        uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
-        username: String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
-      });
+      void resolveSessionUser(session.user);
     });
-
     return () => {
       mounted = false;
       listener.subscription.unsubscribe();
@@ -932,38 +942,48 @@ export default function App() {
   async function deleteMyAccount() {
     if (!piUser || accountDeleting) return;
     const confirmed = window.confirm(language === "ar"
-      ? "تحذير: سيتم حذف حسابك وجميع منشوراتك وقصصك ورسائلك وملفاتك نهائياً. لا يمكن التراجع عن هذه العملية. هل تريد المتابعة؟"
-      : "Warning: your account, posts, stories, messages, and uploaded files will be permanently deleted. This cannot be undone. Continue?");
+      ? "سيتم تعليق حسابك لمدة 30 يوماً قبل الحذف النهائي. يمكنك تسجيل الدخول خلال هذه المهلة وإلغاء طلب الحذف لاستعادة حسابك. هل تريد المتابعة؟"
+      : "Your account will be scheduled for permanent deletion after 30 days. You can sign in during this period and cancel the request to restore your account. Continue?");
     if (!confirmed) return;
-    const typed = window.prompt(language === "ar"
-      ? "للتأكيد النهائي، اكتب DELETE بالحروف الإنجليزية:"
-      : "For final confirmation, type DELETE:");
-    if (typed !== "DELETE") {
-      if (typed !== null) showMessage(language === "ar" ? "لم يتم حذف الحساب؛ عبارة التأكيد غير مطابقة." : "Account not deleted; confirmation did not match.");
-      return;
-    }
-
     setAccountDeleting(true);
     try {
-      const { data, error } = await supabase.functions.invoke("delete-account", { body: {} });
+      const { data, error } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "request" } });
       if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Account deletion could not be confirmed.");
-      await supabase.auth.signOut({ scope: "local" });
+      if (!data?.success || !data?.request?.scheduled_for) throw new Error(data?.error || "Could not schedule account deletion.");
+      setAccountDeletionRequest(data.request);
       setPiUser(null);
-      setPosts([]);
-      setStories([]);
-      setNotifications([]);
-      setChatConversations([]);
-      setChatMessages([]);
-      setActiveConversation(null);
       setActivePage("home");
-      showMessage(language === "ar" ? "تم حذف حسابك وبياناتك بنجاح." : "Your account and data have been deleted.");
+      showMessage(language === "ar" ? "تم استلام طلب الحذف. حسابك معلّق لمدة 30 يوماً ويمكنك استعادته خلال المهلة." : "Deletion request received. Your account is pending for 30 days and can be restored during that period.");
     } catch (error) {
       console.error("LIVORA account deletion request failed:", error);
       const message = error instanceof Error ? error.message : "";
-      showMessage(language === "ar"
-        ? (message || "تعذر حذف الحساب. حاول مرة أخرى أو تواصل مع الدعم.")
-        : (message || "Could not delete your account. Please try again or contact support."));
+      showMessage(language === "ar" ? (message || "تعذر إرسال طلب حذف الحساب. حاول مرة أخرى.") : (message || "Could not submit the deletion request. Please try again."));
+    } finally {
+      setAccountDeleting(false);
+    }
+  }
+
+  async function cancelAccountDeletion() {
+    if (accountDeleting) return;
+    setAccountDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "cancel" } });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Could not cancel deletion.");
+      setAccountDeletionRequest(null);
+      const { data: userData } = await supabase.auth.getUser();
+      if (userData.user) {
+        const user = userData.user;
+        setPiUser({
+          id: user.id,
+          uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
+          username: String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
+        });
+      }
+      showMessage(language === "ar" ? "تم إلغاء طلب الحذف واستعادة حسابك." : "Deletion canceled. Your account has been restored.");
+    } catch (error) {
+      console.error("LIVORA deletion cancellation failed:", error);
+      showMessage(language === "ar" ? "تعذر إلغاء طلب الحذف. حاول مرة أخرى." : "Could not cancel the deletion request. Please try again.");
     } finally {
       setAccountDeleting(false);
     }
@@ -1463,6 +1483,15 @@ export default function App() {
         throw sessionError || new Error("Could not establish a LIVORA session.");
       }
 
+      const { data: deletionStatus, error: deletionStatusError } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "status" } });
+      if (deletionStatusError) throw deletionStatusError;
+      if (deletionStatus?.pending && deletionStatus.request) {
+        setAccountDeletionRequest(deletionStatus.request);
+        setPiUser(null);
+        showMessage(language === "ar" ? "هذا الحساب لديه طلب حذف معلّق. يمكنك إلغاء الطلب لاستعادته." : "This account has a pending deletion request. Cancel it to restore access.");
+        return;
+      }
+      setAccountDeletionRequest(null);
       setPiUser({
         id: sessionData.user.id,
         uid: data.user.uid,
@@ -3822,7 +3851,7 @@ export default function App() {
                   <h3>5. التخزين والأمان</h3>
                   <p>نستخدم ضوابط وصول وصلاحيات قاعدة البيانات لحماية الحسابات والمحادثات والملفات. تُخزّن جلسة تسجيل الدخول وتفضيل اللغة على جهازك. لا توجد وسيلة نقل أو تخزين إلكتروني آمنة بصورة مطلقة، لذلك لا يمكن ضمان الأمان المطلق.</p>
                   <h3>6. الاحتفاظ بالمعلومات والتحكم بها</h3>
-                  <p>نحتفظ بالبيانات ما دامت لازمة لتشغيل الحساب والميزات أو للامتثال للمتطلبات القانونية وحل النزاعات. يمكنك تعديل معلومات ملفك، وحذف منشوراتك وتعليقاتك وقصصك من الأدوات المتاحة داخل التطبيق. تنتهي صلاحية ظهور القصة بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلها من أنظمة التخزين فوراً. يمكنك طلب حذف حسابك وجميع بياناته من الإعدادات عبر خيار «حذف الحساب نهائياً». بعد تأكيد الطلب، نحذف حساب المصادقة والملف الشخصي والمحتوى والرسائل والملفات المرتبطة به، باستثناء ما يلزم الاحتفاظ به بموجب القانون.</p>
+                  <p>نحتفظ بالبيانات ما دامت لازمة لتشغيل الحساب والميزات أو للامتثال للمتطلبات القانونية وحل النزاعات. يمكنك تعديل معلومات ملفك، وحذف منشوراتك وتعليقاتك وقصصك من الأدوات المتاحة داخل التطبيق. تنتهي صلاحية ظهور القصة بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلها من أنظمة التخزين فوراً. يمكنك طلب حذف حسابك وجميع بياناته من الإعدادات عبر خيار «حذف الحساب نهائياً». بعد تأكيد الطلب، يُعلّق الحساب لمدة 30 يوماً ولا يمكن استخدامه خلال هذه المهلة. يمكنك تسجيل الدخول وإلغاء طلب الحذف لاستعادة الحساب. عند انتهاء المهلة، نحذف حساب المصادقة والملف الشخصي والمحتوى والرسائل والملفات المرتبطة به، باستثناء ما يلزم الاحتفاظ به بموجب القانون.</p>
                   <h3>7. خياراتك</h3>
                   <p>يمكنك التحكم في ظهور حالة نشاطك من الإعدادات، وتغيير اللغة، وإدارة المحتوى الذي تنشره من الأدوات المتاحة. يمكنك أيضاً إيقاف استخدام التطبيق في أي وقت. حذف التطبيق من جهازك لا يحذف تلقائياً البيانات المخزنة على الخوادم.</p>
                   <h3>8. خصوصية الأطفال</h3>
@@ -4445,6 +4474,19 @@ export default function App() {
           );
         })}
       </nav>
+
+      {accountDeletionRequest && (
+        <div className="modal-backdrop" style={{ zIndex: 5000 }}>
+          <section className="create-modal" role="alertdialog" aria-modal="true" dir={rtl ? "rtl" : "ltr"} style={{ width: "min(92vw, 480px)", padding: "28px", textAlign: "center" }}>
+            <div style={{ width: 62, height: 62, margin: "0 auto 16px", borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(239,68,68,.12)", color: "#ef4444" }}><Trash2 size={28}/></div>
+            <h2 style={{ margin: "0 0 10px", color: "#f3fff7" }}>{language === "ar" ? "حسابك بانتظار الحذف" : "Your account is pending deletion"}</h2>
+            <p style={{ color: "#b7c9be", lineHeight: 1.8 }}>{language === "ar" ? "حسابك غير متاح حالياً. سيتم حذفه نهائياً بعد انتهاء مهلة 30 يوماً، ويمكنك إلغاء الطلب الآن لاستعادة حسابك." : "Your account is currently unavailable. It will be permanently deleted after the 30-day waiting period. You can cancel the request now to restore your account."}</p>
+            <p style={{ color: "#79e5aa", fontWeight: 700 }}>{language === "ar" ? "موعد الحذف النهائي المتوقع:" : "Scheduled deletion date:"}<br/>{new Date(accountDeletionRequest.scheduled_for).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</p>
+            <button type="button" disabled={accountDeleting} onClick={() => void cancelAccountDeletion()} style={{ width: "100%", minHeight: 48, border: 0, borderRadius: 14, background: "#35d995", color: "#052216", fontWeight: 800, marginTop: 14, cursor: "pointer" }}>{accountDeleting ? (language === "ar" ? "جارٍ الاستعادة..." : "Restoring...") : (language === "ar" ? "إلغاء طلب الحذف واستعادة حسابي" : "Cancel deletion and restore my account")}</button>
+            <button type="button" onClick={() => void supabase.auth.signOut()} style={{ marginTop: 12, border: 0, background: "transparent", color: "#a9bdb1", padding: 10, cursor: "pointer" }}>{language === "ar" ? "تسجيل الخروج" : "Sign out"}</button>
+          </section>
+        </div>
+      )}
 
       {reportTarget && (
         <div className="modal-backdrop" style={{ zIndex: 2000 }} onClick={() => { if (!reportSubmitting) setReportTarget(null); }}>
