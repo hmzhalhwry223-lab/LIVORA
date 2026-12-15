@@ -4166,3 +4166,19 @@ svg {
     touch-action:pan-y!important;
   }
 }
+
+
+/* Reels viewport: reserve only the mobile navigation height (avoid a second 65px gap). */
+@media(max-width:700px){
+  .reels-page{
+    bottom:max(72px,env(safe-area-inset-bottom))!important;
+    box-sizing:border-box!important;
+  }
+  .reels-list{
+    height:100%!important;
+    min-height:0!important;
+  }
+  .reels-list>.reel-card{
+    box-sizing:border-box!important;
+  }
+}
