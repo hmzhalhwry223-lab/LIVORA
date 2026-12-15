@@ -4170,18 +4170,42 @@ svg {
 }
 
 
-/* Reels viewport: let the feed extend behind the fixed bottom navigation.
-   The navigation itself overlays the feed, so reserving its height here creates a black gap. */
+/* Isolate the Reels scroller so each full-screen card snaps independently. */
 @media(max-width:700px){
   .reels-page{
     bottom:0!important;
     box-sizing:border-box!important;
   }
-  .reels-list{
-    height:100%!important;
+  .reels-page>.reels-list{
+    position:absolute!important;
+    inset:0!important;
+    display:flex!important;
+    flex-direction:column!important;
+    width:100%!important;
+    height:auto!important;
     min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    gap:0!important;
+    overflow-x:hidden!important;
+    overflow-y:scroll!important;
+    scroll-snap-type:y mandatory!important;
+    scroll-snap-stop:always!important;
+    overscroll-behavior-y:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    touch-action:pan-y!important;
   }
-  .reels-list>.reel-card{
+  .reels-page>.reels-list>.reel-card{
+    position:relative!important;
+    flex:0 0 100%!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:100%!important;
+    max-height:100%!important;
+    margin:0!important;
     box-sizing:border-box!important;
+    scroll-snap-align:start!important;
+    scroll-snap-stop:always!important;
   }
 }
