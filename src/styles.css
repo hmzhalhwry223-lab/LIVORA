@@ -5999,6 +5999,38 @@ body:has(.reel-card.reel-fullscreen-active){
   min-height:0!important;
 }
 @media(max-width:700px){
+  /* Compact, balanced conversation header aligned to the top edge. */
+  .chat-page-conversation .chat-contact{
+    box-sizing:border-box!important;
+    min-height:76px!important;
+    height:76px!important;
+    flex:0 0 76px!important;
+    padding:7px 14px!important;
+    gap:10px!important;
+    align-items:center!important;
+  }
+  .chat-page-conversation .chat-contact-back{
+    width:40px!important;
+    height:40px!important;
+    flex:0 0 40px!important;
+  }
+  .chat-page-conversation .chat-contact-avatar{
+    width:42px!important;
+    height:42px!important;
+    flex:0 0 42px!important;
+  }
+  .chat-page-conversation .chat-contact-identity{
+    gap:2px!important;
+    justify-content:center!important;
+  }
+  .chat-page-conversation .chat-contact-identity strong{
+    line-height:1.25!important;
+  }
+  .chat-page-conversation .chat-contact-identity>small{
+    line-height:1.2!important;
+  }
+}
+@media(max-width:700px){
   .chat-page-conversation{
     top:0!important;
     bottom:0!important;
