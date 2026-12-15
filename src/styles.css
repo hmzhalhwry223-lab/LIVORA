@@ -4927,3 +4927,55 @@ svg {
     text-align:right!important;
   }
 }
+
+
+/* Reels: keep avatar at the far right, with hashtags in a separate one-line strip below it.
+   The caption is absolutely positioned so it does not push the creator name or timestamp. */
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
+    position:relative!important;
+    flex:0 0 42px!important;
+    width:42px!important;
+    min-width:42px!important;
+    max-width:42px!important;
+    align-items:center!important;
+    overflow:visible!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar{
+    width:42px!important;
+    height:42px!important;
+    flex:0 0 42px!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
+    position:absolute!important;
+    top:calc(100% + 5px)!important;
+    right:0!important;
+    left:auto!important;
+    bottom:auto!important;
+    width:min(220px,62vw)!important;
+    min-width:0!important;
+    max-width:min(220px,62vw)!important;
+    margin:0!important;
+    overflow:visible!important;
+    text-align:right!important;
+    z-index:20!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
+    display:block!important;
+    width:100%!important;
+    max-width:100%!important;
+    max-height:1.5em!important;
+    margin:0!important;
+    overflow:hidden!important;
+    white-space:nowrap!important;
+    text-overflow:ellipsis!important;
+    overflow-wrap:normal!important;
+    text-align:right!important;
+    font-size:10px!important;
+    line-height:1.5!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption .reel-caption-more{
+    display:inline-block!important;
+    margin-top:3px!important;
+  }
+}
