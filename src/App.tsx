@@ -4603,20 +4603,8 @@ export default function App() {
                                     {sharedPersonalMessage && <div className="chat-shared-personal-message"><small>{language === "ar" ? "رسالة من صديقك" : "A message for you"}</small><p>{sharedPersonalMessage}</p></div>}
                                     {sharedVideoCaption && <p className="chat-shared-video-caption">{sharedVideoCaption}</p>}
                                     <div className="chat-shared-video-player" role="button" tabIndex={0} aria-label={language === "ar" ? "افتح الريلز" : "Open Reel"} onClick={() => { if (reelShareData?.postId) openSharedReelInFeed(reelShareData.postId); }} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && reelShareData?.postId) { event.preventDefault(); openSharedReelInFeed(reelShareData.postId); } }}>
-                                      <video src={sharedVideoUrl} playsInline preload="auto" onPlay={(event) => { const activeVideo = event.currentTarget; document.querySelectorAll(".chat-shared-video-player video").forEach((video) => { if (video !== activeVideo) (video as HTMLVideoElement).pause(); }); }} onLoadedMetadata={(event) => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(0.8, video.duration * 0.05); }} onLoadedData={(event) => { event.currentTarget.classList.add("has-preview"); }} onClick={(event) => {
-                                        const video = event.currentTarget;
-                                        if (video.paused) void video.play();
-                                        else video.pause();
-                                      }} />
-                                      <button type="button" className="chat-shared-video-play" aria-label={language === "ar" ? "تشغيل المقطع" : "Play video"} onClick={(event) => {
-                                        const player = event.currentTarget.parentElement;
-                                        const video = player?.querySelector("video");
-                                        if (video) {
-                                          video.controls = true;
-                                          void video.play();
-                                        }
-                                        player?.classList.add("is-playing");
-                                      }}><Play size={28} fill="currentColor"/></button>
+                                      <video src={sharedVideoUrl} playsInline preload="auto" onPlay={(event) => { const activeVideo = event.currentTarget; document.querySelectorAll(".chat-shared-video-player video").forEach((video) => { if (video !== activeVideo) (video as HTMLVideoElement).pause(); }); }} onLoadedMetadata={(event) => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(0.8, video.duration * 0.05); }} onLoadedData={(event) => { event.currentTarget.classList.add("has-preview"); }} />
+                                      <button type="button" className="chat-shared-video-play" aria-label={language === "ar" ? "تشغيل المقطع" : "Play video"} onClick={(event) => { event.stopPropagation(); if (reelShareData?.postId) openSharedReelInFeed(reelShareData.postId); }}}><Play size={28} fill="currentColor"/></button>
                                       <span className="chat-shared-video-hint">{language === "ar" ? "اضغط لمشاهدة المقطع" : "Tap to watch"}</span>
                                     </div>
                                   </div>
