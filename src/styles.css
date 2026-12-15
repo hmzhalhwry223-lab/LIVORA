@@ -4524,3 +4524,121 @@ svg {
     border-top:1px solid rgba(255,255,255,.08);
   }
 }
+
+
+/* FINAL MOBILE REELS OVERRIDES — win against legacy !important viewport rules */
+@media(max-width:700px){
+  .app:has(.reels-page) .reels-page{
+    position:fixed!important;
+    top:0!important;
+    right:0!important;
+    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px)!important;
+    left:0!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+  .app:has(.reels-page) .reels-list{
+    position:relative!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:100%!important;
+    margin:0!important;
+    padding:0!important;
+    gap:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+  }
+  .app:has(.reels-page) .reels-list>.reel-card{
+    flex:0 0 100%!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:100%!important;
+    max-height:100%!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author{
+    position:absolute!important;
+    right:16px!important;
+    left:16px!important;
+    bottom:18px!important;
+    z-index:14!important;
+  }
+  .app:has(.reels-page) .reel-overlay-caption{
+    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px + 54px)!important;
+  }
+  .app:has(.reels-page) .reel-overlay-actions{
+    position:absolute!important;
+    left:12px!important;
+    right:auto!important;
+    bottom:112px!important;
+    gap:13px!important;
+    z-index:15!important;
+  }
+  /* Reference-style white line icons: remove the oversized green discs and pills. */
+  .app:has(.reels-page) .reel-overlay-actions .reel-action-button{
+    width:46px!important;
+    min-width:46px!important;
+    min-height:42px!important;
+    padding:0!important;
+    gap:3px!important;
+    color:#fff!important;
+    background:transparent!important;
+    border:0!important;
+    text-shadow:0 1px 5px #000!important;
+    filter:drop-shadow(0 1px 3px rgba(0,0,0,.65))!important;
+  }
+  .app:has(.reels-page) .reel-overlay-actions .reel-action-icon{
+    width:32px!important;
+    height:32px!important;
+    min-width:32px!important;
+    flex:0 0 32px!important;
+    border:0!important;
+    border-radius:0!important;
+    color:#fff!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+  }
+  .app:has(.reels-page) .reel-overlay-actions .reel-action-icon svg{
+    width:26px!important;
+    height:26px!important;
+    stroke-width:1.9!important;
+  }
+  .app:has(.reels-page) .reel-overlay-actions .reel-action-label,
+  .app:has(.reels-page) .reel-overlay-actions .reel-repost-count{
+    min-width:0!important;
+    max-width:60px!important;
+    padding:0!important;
+    border:0!important;
+    border-radius:0!important;
+    color:#fff!important;
+    background:transparent!important;
+    box-shadow:none!important;
+    font-size:10px!important;
+    font-weight:750!important;
+    line-height:1.15!important;
+    text-shadow:0 1px 5px #000!important;
+    backdrop-filter:none!important;
+  }
+  .app:has(.reels-page) .reel-overlay-actions .reel-like-action.liked .reel-action-icon{
+    color:#ff6685!important;
+  }
+  .app:has(.reels-page) .reel-overlay-actions .reel-repost-action.reposted .reel-action-icon{
+    color:#8df0b6!important;
+  }
+  .app:has(.reels-page) .reel-overlay-actions .reel-share-friends-action .reel-share-icon{
+    color:#fff!important;
+    background:transparent!important;
+    border:0!important;
+  }
+  .app:has(.reels-page) .mobile-nav{
+    z-index:110!important;
+    bottom:max(48px,env(safe-area-inset-bottom))!important;
+  }
+}
