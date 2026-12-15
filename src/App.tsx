@@ -241,6 +241,15 @@ export default function App() {
   const [shareReelPost, setShareReelPost] = useState<Post | null>(null);
   const [sharingReelTo, setSharingReelTo] = useState<string | null>(null);
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
+  useEffect(() => {
+    const closeReelMenus = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element) || target.closest(".reel-more-native")) return;
+      document.querySelectorAll<HTMLDetailsElement>(".reel-more-native[open]").forEach((menu) => { menu.open = false; });
+    };
+    document.addEventListener("pointerdown", closeReelMenus, true);
+    return () => document.removeEventListener("pointerdown", closeReelMenus, true);
+  }, []);
   const [reelSearchSettled, setReelSearchSettled] = useState("");
   useEffect(() => {
     const query = reelSearchQuery.trim();
