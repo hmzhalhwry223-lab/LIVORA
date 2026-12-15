@@ -79,35 +79,24 @@ type ChatMessage = { id: string; conversation_id: string; sender_id: string; con
 type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_archived: boolean };
 type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: string; name: string; mime: string; size: number };
 
-async function downloadChatMediaFile(url: string, filename: string) {
+async function downloadChatMediaFile(path: string, filename: string) {
   const safeName = (filename || "LIVORA-video").replace(/[\\\\/:*?"<>|]+/g, "_");
-  try {
-    const response = await fetch(url, { mode: "cors", credentials: "omit" });
-    if (!response.ok) throw new Error(`Download failed: ${response.status}`);
-    const blob = await response.blob();
-    if (!blob.size) throw new Error("Downloaded media is empty");
-    const objectUrl = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = objectUrl;
-    link.download = safeName;
-    link.style.display = "none";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-  } catch (error) {
-    console.warn("LIVORA direct chat video download fallback:", error);
-    // Pi Browser and some mobile browsers block cross-origin blob downloads.
-    // Open the signed storage URL directly so the browser's native media/download controls can handle it.
-    const link = document.createElement("a");
-    link.href = url;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.style.display = "none";
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-  }
+  // Use Supabase Storage's authenticated download endpoint instead of fetching
+  // the signed playback URL; this returns the file as a Blob for mobile browsers.
+  const { data, error } = await supabase.storage.from("livora-chat-media").download(path);
+  if (error) throw error;
+  if (!data || !data.size) throw new Error("Downloaded media is empty");
+  const objectUrl = URL.createObjectURL(data);
+  const link = document.createElement("a");
+  link.href = objectUrl;
+  link.download = safeName;
+  link.setAttribute("type", data.type || "application/octet-stream");
+  link.style.position = "fixed";
+  link.style.left = "-10000px";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
 }
 
 function formatVoiceTime(seconds: number) {
@@ -5238,7 +5227,7 @@ export default function App() {
                                   <div className="chat-media-message">
                                     {chatMedia.kind === "image" && chatMediaUrl ? <a href={chatMediaUrl} target="_blank" rel="noreferrer"><img src={chatMediaUrl} alt={chatMedia.name}/></a> : null}
                                     {chatMedia.kind === "audio" && chatMediaUrl ? <ChatVoicePlayer src={chatMediaUrl} isArabic={language === "ar"}/> : null}
-                                    {(chatMedia.kind === "video" || chatMedia.mime?.startsWith("video/") || /\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name)) && chatMediaUrl ? <div className="chat-video-attachment-wrap"><video className="chat-video-attachment" src={chatMediaUrl} controls playsInline preload="metadata" aria-label={chatMedia.name}/><button type="button" className="chat-video-download" onClick={async () => { try { await downloadChatMediaFile(chatMediaUrl, chatMedia.name); } catch (error) { console.error("LIVORA video download failed:", error); showMessage(language === "ar" ? "تعذر حفظ الفيديو. حاول مرة أخرى." : "Could not save video. Please try again."); } }}><Download size={16}/><span>{language === "ar" ? "حفظ الفيديو" : "Save video"}</span></button></div> : null}
+                                    {(chatMedia.kind === "video" || chatMedia.mime?.startsWith("video/") || /\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name)) && chatMediaUrl ? <div className="chat-video-attachment-wrap"><video className="chat-video-attachment" src={chatMediaUrl} controls playsInline preload="metadata" aria-label={chatMedia.name}/><button type="button" className="chat-video-download" onClick={async () => { try { await downloadChatMediaFile(chatMedia.path, chatMedia.name); } catch (error) { console.error("LIVORA video download failed:", error); showMessage(language === "ar" ? "تعذر حفظ الفيديو. حاول مرة أخرى." : "Could not save video. Please try again."); } }}><Download size={16}/><span>{language === "ar" ? "حفظ الفيديو" : "Save video"}</span></button></div> : null}
                                     {chatMedia.kind === "file" && !chatMedia.mime?.startsWith("video/") && !/\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name) && chatMediaUrl ? <a className="chat-file-download" href={chatMediaUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/><span>{chatMedia.name}</span><small>{(chatMedia.size / 1024 / 1024).toFixed(2)} MB</small></a> : null}
                                     {!chatMediaUrl && <span className="chat-media-pending">{language === "ar" ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</span>}
                                   </div>
