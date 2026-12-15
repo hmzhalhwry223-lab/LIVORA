@@ -1001,6 +1001,70 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    if (!piUser) {
+      setIsPrivateAccount(false);
+      setIncomingFollowRequests([]);
+      setOutgoingFollowRequestIds([]);
+      return;
+    }
+    let active = true;
+    async function loadPrivacyAndRequests() {
+      const [profileResult, incomingResult, outgoingResult] = await Promise.all([
+        supabase.from("profiles").select("is_private").eq("id", piUser.id).maybeSingle(),
+        supabase.from("follow_requests").select("id,requester_id,created_at").eq("target_id", piUser.id).eq("status", "pending").order("created_at", { ascending: false }),
+        supabase.from("follow_requests").select("target_id").eq("requester_id", piUser.id).eq("status", "pending")
+      ]);
+      if (!active) return;
+      if (profileResult.error) console.error("Private account setting load failed:", profileResult.error);
+      else setIsPrivateAccount(!!profileResult.data?.is_private);
+      if (outgoingResult.error) console.error("Outgoing follow requests load failed:", outgoingResult.error);
+      else setOutgoingFollowRequestIds((outgoingResult.data || []).map((row: any) => row.target_id));
+      if (incomingResult.error) {
+        console.error("Incoming follow requests load failed:", incomingResult.error);
+        setIncomingFollowRequests([]);
+      } else {
+        const requests = incomingResult.data || [];
+        const requesterIds = requests.map((row: any) => row.requester_id);
+        const profilesResult = requesterIds.length
+          ? await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", requesterIds)
+          : { data: [] as any[] };
+        const profileMap = new Map((profilesResult.data || []).map((profile: any) => [profile.id, profile]));
+        if (active) setIncomingFollowRequests(requests.map((request: any) => ({ ...request, profile: profileMap.get(request.requester_id) })));
+      }
+    }
+    void loadPrivacyAndRequests();
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  async function updatePrivateAccount(nextValue: boolean) {
+    if (!piUser || privateAccountSaving) return;
+    setPrivateAccountSaving(true);
+    const { error } = await supabase.from("profiles").update({ is_private: nextValue, updated_at: new Date().toISOString() }).eq("id", piUser.id);
+    if (error) {
+      console.error("Private account update failed:", error);
+      showMessage(language === "ar" ? "تعذر تحديث خصوصية الحساب." : "Could not update account privacy.");
+    } else {
+      setIsPrivateAccount(nextValue);
+      showMessage(nextValue ? (language === "ar" ? "أصبح حسابك خاصاً. المتابعون الحاليون احتُفظ بهم." : "Your account is now private. Existing followers were kept.") : (language === "ar" ? "أصبح حسابك عاماً." : "Your account is now public."));
+    }
+    setPrivateAccountSaving(false);
+  }
+
+  async function respondToFollowRequest(requestId: string, accept: boolean) {
+    const { data, error } = await supabase.from("follow_requests").update({ status: accept ? "accepted" : "rejected", updated_at: new Date().toISOString() }).eq("id", requestId).eq("status", "pending").select("id").maybeSingle();
+    if (error || !data) {
+      console.error("Follow request response failed:", error);
+      showMessage(language === "ar" ? "تعذر تحديث طلب المتابعة." : "Could not update follow request.");
+      return;
+    }
+    setIncomingFollowRequests((current) => current.filter((item) => item.id !== requestId));
+    if (accept) {
+      setFollowerCount((count) => count + 1);
+      showMessage(language === "ar" ? "تم قبول طلب المتابعة." : "Follow request accepted.");
+    } else showMessage(language === "ar" ? "تم رفض طلب المتابعة." : "Follow request declined.");
+  }
+
   async function updateShowActivity(nextValue: boolean) {
     if (!piUser || privacySaving) return;
     setPrivacySaving(true);
@@ -4021,6 +4085,16 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("saved"); }}>
                   <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "المحفوظات" : "Saved posts"}</strong><small>{language === "ar" ? "المنشورات التي حفظتها" : "Posts you saved"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
+                <button type="button" className="settings-page-item" onClick={() => void updatePrivateAccount(!isPrivateAccount)} disabled={!piUser || privateAccountSaving}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب الخاص" : "Private account"}</strong><small>{language === "ar" ? "المتابعون المقبولون فقط يمكنهم رؤية منشوراتك وقصصك" : "Only approved followers can see your posts and stories"}</small></span><span className={"settings-status-pill " + (isPrivateAccount ? "enabled" : "")}>{isPrivateAccount ? (language === "ar" ? "مفعّل" : "On") : (language === "ar" ? "متوقف" : "Off")}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                {incomingFollowRequests.length > 0 && <div className="settings-page-item" style={{display:"block",cursor:"default"}}>
+                  <strong>{language === "ar" ? "طلبات المتابعة" : "Follow requests"} ({incomingFollowRequests.length})</strong>
+                  {incomingFollowRequests.map((request) => <div key={request.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"10px 0"}}>
+                    <span>{request.profile?.display_name || request.profile?.username || (language === "ar" ? "مستخدم" : "User")}</span>
+                    <span style={{display:"flex",gap:8}}><button type="button" onClick={() => void respondToFollowRequest(request.id,true)}>{language === "ar" ? "قبول" : "Accept"}</button><button type="button" onClick={() => void respondToFollowRequest(request.id,false)}>{language === "ar" ? "رفض" : "Decline"}</button></span>
+                  </div>)}
+                </div>}
                 <button type="button" className="settings-page-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-status-pill " + (showActivity ? "enabled" : "")}>{showActivity ? (language === "ar" ? "مفعّلة" : "On") : (language === "ar" ? "متوقفة" : "Off")}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
@@ -4382,7 +4456,7 @@ export default function App() {
                     <p className="profile-bio profile-bio-pro">{viewedProfile ? (viewedProfile.bio || (language === "ar" ? "لا توجد نبذة تعريفية." : "No bio yet.")) : (profileBio || (language === "ar" ? "أضف نبذة تعريفية عن نفسك 💚" : "Add a bio about yourself 💚"))}</p>
                     {((viewedProfile?.location || profileLocation) || (viewedProfile?.website || profileWebsite)) && <div className="profile-extra-info profile-extra-pro">{(viewedProfile?.location || profileLocation) && <span><MapPin size={15}/>{viewedProfile?.location || profileLocation}</span>}{(viewedProfile?.website || profileWebsite) && <a href={String(viewedProfile?.website || profileWebsite).startsWith("http") ? String(viewedProfile?.website || profileWebsite) : "https://" + (viewedProfile?.website || profileWebsite)} target="_blank" rel="noreferrer"><Link2 size={15}/>{viewedProfile?.website || profileWebsite}</a>}</div>}
                     <div className="profile-action-buttons profile-actions-pro">
-                      {viewedProfile ? <button className="profile-primary-action" type="button" onClick={() => void toggleFollowProfile(viewedProfile)}>{followingIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : (language === "ar" ? "متابعة" : "Follow")}</button> : <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>}
+                      {viewedProfile ? <button className="profile-primary-action" type="button" onClick={() => void toggleFollowProfile(viewedProfile)}>{followingIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : viewedProfile.is_private && outgoingFollowRequestIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء طلب المتابعة" : "Cancel request") : viewedProfile.is_private ? (language === "ar" ? "طلب متابعة" : "Request to follow") : (language === "ar" ? "متابعة" : "Follow")}</button> : <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>}
                       <button className="profile-secondary-action" type="button" onClick={() => { const url = getProfileShareUrl(viewedProfile?.username || piUser?.username); if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><Send size={17}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
                       {viewedProfile && piUser && <button className="profile-secondary-action" type="button" disabled={blockActionBusy} onClick={() => void toggleBlockProfile(viewedProfile)}><ShieldCheck size={17}/>{blockedUserIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء الحظر" : "Unblock") : (language === "ar" ? "حظر" : "Block")}</button>}
                       {viewedProfile && piUser && <button className="profile-secondary-action" type="button" onClick={() => setReportTarget(viewedProfile)}><ShieldCheck size={17}/>{language === "ar" ? "إبلاغ" : "Report"}</button>}
