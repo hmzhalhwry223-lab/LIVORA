@@ -6,7 +6,7 @@ import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
-  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users, Paperclip, Mic, Archive, VolumeX,
+  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users, Paperclip, Mic, Archive,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download, Maximize,
 } from "lucide-react";
