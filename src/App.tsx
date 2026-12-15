@@ -714,6 +714,7 @@ export default function App() {
   const chatTypingExpiryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingBroadcastAtRef = useRef(0);
   const [replyingToMessage, setReplyingToMessage] = useState<ChatMessage | null>(null);
+  const [highlightedChatMessageId, setHighlightedChatMessageId] = useState<string | null>(null);
   const chatSwipeStart = useRef<{ x: number; y: number; row: HTMLDivElement | null; dragging: boolean } | null>(null);
   const [chatLoading, setChatLoading] = useState(false);
   const [chatSending, setChatSending] = useState(false);
@@ -3088,6 +3089,39 @@ export default function App() {
     }
   }
 
+  function getChatReplyPreviewText(content: string) {
+    if (content.startsWith("LIVORA_CHAT_MEDIA::")) {
+      try {
+        const payload = JSON.parse(content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
+        return payload.kind === "image" ? (language === "ar" ? "🖼️ صورة" : "🖼️ Image")
+          : payload.kind === "video" ? (language === "ar" ? "🎬 فيديو" : "🎬 Video")
+          : payload.kind === "audio" ? (language === "ar" ? "🎙️ رسالة صوتية" : "🎙️ Voice message")
+          : (language === "ar" ? "📎 مرفق" : "📎 Attachment");
+      } catch { return language === "ar" ? "📎 مرفق" : "📎 Attachment"; }
+    }
+    if (content.startsWith("LIVORA_REEL_SHARE::")) {
+      try {
+        const data = JSON.parse(content.slice("LIVORA_REEL_SHARE::".length));
+        return data.caption || data.message || data.title || (language === "ar" ? "🎬 مقطع من LIVORA" : "🎬 Video from LIVORA");
+      } catch { return language === "ar" ? "🎬 مقطع من LIVORA" : "🎬 Video from LIVORA"; }
+    }
+    if (/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i.test(content)) return language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video";
+    return content;
+  }
+
+  function jumpToQuotedChatMessage(messageId: string) {
+    const target = document.getElementById("chat-message-" + messageId);
+    if (!target) {
+      showMessage(language === "ar" ? "الرسالة الأصلية لم تعد متاحة." : "The original message is no longer available.");
+      return;
+    }
+    setHighlightedChatMessageId(messageId);
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => {
+      setHighlightedChatMessageId((current) => current === messageId ? null : current);
+    }, 1900);
+  }
+
   async function sendChatMessage() {
     if (!piUser || !activeConversation || !chatDraft.trim() || chatSending) return;
     setChatSending(true);
@@ -5131,10 +5165,10 @@ export default function App() {
                           const sharedPersonalMessage = reelShareData?.message || "";
                           const sharedVideoCaption = reelShareData?.caption || (isStructuredReelShare ? "" : messageText.split("\n").slice(1).join("\n").trim());
                           return (
-                            <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`} onTouchStart={(event) => { const touch = event.touches[0]; chatSwipeStart.current = { x: touch.clientX, y: touch.clientY, row: event.currentTarget, dragging: false }; }} onTouchMove={(event) => { const start = chatSwipeStart.current; if (!start?.row) return; const touch = event.touches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; if (deltaX < -8 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) { start.dragging = true; const bubble = start.row.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "none"; bubble.style.transform = "translateX(" + Math.max(-88, deltaX) + "px)"; } } }} onTouchEnd={(event) => { const start = chatSwipeStart.current; chatSwipeStart.current = null; if (!start) return; const touch = event.changedTouches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; const bubble = start.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } if (deltaX < -65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) setReplyingToMessage(message); }} onTouchCancel={() => { const start = chatSwipeStart.current; const bubble = start?.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } chatSwipeStart.current = null; }}>
+                            <div id={`chat-message-${message.id}`} key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"} ${highlightedChatMessageId === message.id ? "chat-message-jump-highlight" : ""}`} onTouchStart={(event) => { const touch = event.touches[0]; chatSwipeStart.current = { x: touch.clientX, y: touch.clientY, row: event.currentTarget, dragging: false }; }} onTouchMove={(event) => { const start = chatSwipeStart.current; if (!start?.row) return; const touch = event.touches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; if (deltaX < -8 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) { start.dragging = true; const bubble = start.row.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "none"; bubble.style.transform = "translateX(" + Math.max(-88, deltaX) + "px)"; } } }} onTouchEnd={(event) => { const start = chatSwipeStart.current; chatSwipeStart.current = null; if (!start) return; const touch = event.changedTouches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; const bubble = start.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } if (deltaX < -65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) setReplyingToMessage(message); }} onTouchCancel={() => { const start = chatSwipeStart.current; const bubble = start?.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } chatSwipeStart.current = null; }}>
                               <div className={`chat-bubble ${sharedVideoUrl ? "chat-video-share-bubble" : ""}`}>
                                 <div className="chat-message-actions">{message.sender_id === piUser.id && !isChatMedia && !isStructuredReelShare && <button type="button" className="chat-message-edit" aria-label={language === "ar" ? "تعديل الرسالة" : "Edit message"} title={language === "ar" ? "تعديل الرسالة" : "Edit message"} onClick={(event) => { event.stopPropagation(); setEditingChatMessageId(message.id); setEditingChatMessageDraft(message.content); }}><Pencil size={14}/></button>}<button type="button" className="chat-message-delete" aria-label={language === "ar" ? "حذف الرسالة" : "Delete message"} title={language === "ar" ? "حذف الرسالة" : "Delete message"} onClick={(event) => { event.stopPropagation(); setChatDeleteTarget(message); }}><Trash2 size={14}/></button></div>
-                                {message.reply_to_message_id && (() => { const quoted = chatMessages.find((item) => item.id === message.reply_to_message_id); return quoted ? <div className="chat-quoted-message"><strong>{quoted.sender_id === piUser.id ? (language === "ar" ? "أنت" : "You") : (language === "ar" ? activeConversation.other.display_name || activeConversation.other.username : activeConversation.other.display_name || activeConversation.other.username)}</strong><span>{quoted.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : quoted.content}</span></div> : <div className="chat-quoted-message"><strong>{language === "ar" ? "رسالة" : "Message"}</strong><span>{language === "ar" ? "تم الرد على رسالة سابقة" : "Reply to an earlier message"}</span></div>; })()}
+                                {message.reply_to_message_id && (() => { const quoted = chatMessages.find((item) => item.id === message.reply_to_message_id); return quoted ? <button type="button" className="chat-quoted-message" onClick={() => jumpToQuotedChatMessage(quoted.id)} aria-label={language === "ar" ? "الانتقال إلى الرسالة الأصلية" : "Jump to original message"}><strong>{quoted.sender_id === piUser.id ? (language === "ar" ? "أنت" : "You") : (activeConversation.other.display_name || activeConversation.other.username)}</strong><span>{getChatReplyPreviewText(quoted.content)}</span><small>{language === "ar" ? "اضغط للانتقال إلى الرسالة" : "Tap to view original message"}</small></button> : <div className="chat-quoted-message"><strong>{language === "ar" ? "رسالة" : "Message"}</strong><span>{language === "ar" ? "تم الرد على رسالة سابقة" : "Reply to an earlier message"}</span></div>; })()}
                                 {sharedVideoUrl ? (
                                   <div className="chat-shared-video">
                                     <div className="chat-shared-video-heading"><Film size={17}/><strong>{reelShareData?.title || (language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA")}</strong><span>{language === "ar" ? "ريلز" : "REEL"}</span></div>
@@ -5173,7 +5207,7 @@ export default function App() {
                         </div>
                       ) : (
                         <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void sendChatMessage(); }}>
-                          {replyingToMessage && <div className="chat-reply-preview"><div><strong>{language === "ar" ? "الرد على رسالة" : "Replying to message"}</strong><span>{replyingToMessage.content.startsWith("LIVORA_CHAT_MEDIA::") ? (language === "ar" ? "📎 مرفق" : "📎 Attachment") : replyingToMessage.content.startsWith("LIVORA_REEL_SHARE::") ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : replyingToMessage.content}</span></div><button type="button" onClick={() => setReplyingToMessage(null)} aria-label={language === "ar" ? "إلغاء الرد" : "Cancel reply"}><X size={17}/></button></div>}
+                          {replyingToMessage && <div className="chat-reply-preview"><div><strong>{language === "ar" ? \`الرد على \${replyingToMessage.sender_id === piUser.id ? "رسالتك" : (activeConversation.other.display_name || activeConversation.other.username)}\` : \`Replying to \${replyingToMessage.sender_id === piUser.id ? "yourself" : (activeConversation.other.display_name || activeConversation.other.username)}\`}</strong><span>{getChatReplyPreviewText(replyingToMessage.content)}</span></div><button type="button" onClick={() => setReplyingToMessage(null)} aria-label={language === "ar" ? "إلغاء الرد" : "Cancel reply"}><X size={17}/></button></div>}
                           {chatAttachment && <div className="chat-reply-preview chat-attachment-preview"><div><strong>{language === "ar" ? "المرفق جاهز للإرسال" : "Attachment ready"}</strong><span>{chatAttachment.name}</span></div><button type="button" onClick={() => setChatAttachment(null)} aria-label={language === "ar" ? "إزالة المرفق" : "Remove attachment"}><X size={17}/></button></div>}
                           <div className="chat-composer-tools">
                             <input ref={chatFileInputRef} type="file" accept="image/*,audio/*,video/mp4,video/webm,application/pdf,text/plain" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) setChatAttachment(file); event.currentTarget.value = ""; }}/>
