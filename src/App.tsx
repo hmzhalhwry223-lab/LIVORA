@@ -2565,8 +2565,15 @@ export default function App() {
         if (!incoming?.id || incoming.sender_id === piUser.id) return;
         // Avoid interrupting the user with a toast or sound while this exact chat is open.
         if (activePage === "messages" && activeConversation?.id === incoming.conversation_id) return;
-        playIncomingMessageSound();
         void (async () => {
+          const { data: settings } = await supabase
+            .from("chat_conversation_settings")
+            .select("is_muted")
+            .eq("user_id", piUser.id)
+            .eq("conversation_id", incoming.conversation_id)
+            .maybeSingle();
+          if (settings?.is_muted) return;
+          playIncomingMessageSound();
           const { data: sender } = await supabase
             .from("profiles")
             .select("username, display_name")
