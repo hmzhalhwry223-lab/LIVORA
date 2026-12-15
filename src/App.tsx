@@ -2949,15 +2949,8 @@ export default function App() {
       setShareReelPost(null);
       setSelectedReelRecipients([]);
       setReelShareMessage("");
-      setActivePage("messages");
-      // Open the first recipient's conversation immediately after a successful share.
-      // When multiple friends are selected, the reel is sent to all of them,
-      // and the first selected conversation becomes the destination.
-      if (recipients[0]?.other) {
-        await startChatWith(recipients[0].other);
-      } else {
-        await loadChatConversations();
-      }
+      // Keep the user on the current page after sharing; only refresh the conversation list.
+      void loadChatConversations();
     } else {
       showMessage(language === "ar" ? "تعذر إرسال المقطع. حاول مرة ثانية." : "Could not send the video. Try again.");
     }
