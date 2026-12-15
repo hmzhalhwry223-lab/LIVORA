@@ -81,22 +81,25 @@ type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: stri
 
 async function downloadChatMediaFile(path: string, filename: string) {
   const safeName = (filename || "LIVORA-video").replace(/[\\\\/:*?"<>|]+/g, "_");
-  // Use Supabase Storage's authenticated download endpoint instead of fetching
-  // the signed playback URL; this returns the file as a Blob for mobile browsers.
-  const { data, error } = await supabase.storage.from("livora-chat-media").download(path);
-  if (error) throw error;
-  if (!data || !data.size) throw new Error("Downloaded media is empty");
-  const objectUrl = URL.createObjectURL(data);
-  const link = document.createElement("a");
-  link.href = objectUrl;
-  link.download = safeName;
-  link.setAttribute("type", data.type || "application/octet-stream");
-  link.style.position = "fixed";
-  link.style.left = "-10000px";
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
+  // Open a browsing context synchronously during the user's tap; Pi Browser
+  // may block a new tab if it is opened only after the async URL request.
+  const downloadTab = window.open("about:blank", "_blank");
+  try {
+    const { data, error } = await supabase.storage
+      .from("livora-chat-media")
+      .createSignedUrl(path, 300, { download: safeName });
+    if (error || !data?.signedUrl) throw error || new Error("Could not create download URL");
+    if (downloadTab && !downloadTab.closed) {
+      downloadTab.location.href = data.signedUrl;
+    } else {
+      // Same-tab fallback for embedded browsers that block popups.
+      window.location.href = data.signedUrl;
+    }
+  } catch (error) {
+    if (downloadTab && !downloadTab.closed) downloadTab.close();
+    console.error("LIVORA chat media signed download failed:", error);
+    throw error;
+  }
 }
 
 function formatVoiceTime(seconds: number) {
