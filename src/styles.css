@@ -3241,7 +3241,8 @@ svg {
     color:#fff;pointer-events:auto
   }
   .reels-topline .reels-sound-toggle{left:65px;margin:0}
-  .reel-overlay-author{bottom:20px;right:17px;left:16px}
+  /* Keep creator identity above the fixed bottom navigation while the video fills behind it. */
+  .reel-overlay-author{bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px + 16px);right:17px;left:16px}
   .reel-overlay-caption{bottom:77px}
   .reel-overlay-actions{bottom:100px;left:7px}
 }
