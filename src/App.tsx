@@ -2899,6 +2899,9 @@ export default function App() {
         setChatMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
         setChatLastMessages((current) => ({ ...current, [message.conversation_id]: message }));
         if (message.sender_id !== piUser.id) {
+          if (!(activePage === "messages" && activeConversation?.id === message.conversation_id)) {
+            setChatUnreadByConversation((current) => ({ ...current, [message.conversation_id]: (current[message.conversation_id] || 0) + 1 }));
+          }
           void supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", message.id)
             .then(() => void refreshUnreadMessagesCount());
         }
