@@ -5748,3 +5748,17 @@ body:has(.reel-card.reel-fullscreen-active) .reels-topline-tabs{
 body:has(.reel-card.reel-fullscreen-active){
   overflow:hidden!important;
 }
+
+
+/* Pinch-to-zoom controls for immersive Reels; keep the exit button above video */
+.reel-fullscreen-active .reel-video{
+  touch-action:none!important;
+  will-change:transform;
+  transition:none!important;
+  transform-origin:center center;
+}
+.reel-fullscreen-active .reel-media-stage{touch-action:none!important}
+.reel-fullscreen-active .reel-fullscreen-toggle{
+  z-index:100010!important;
+  pointer-events:auto!important;
+}
