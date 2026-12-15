@@ -6128,3 +6128,15 @@ body:has(.reel-card.reel-fullscreen-active){
   0%,100%{box-shadow:0 0 0 0 rgba(91,235,153,0)}
   22%,65%{box-shadow:0 0 0 3px rgba(91,235,153,.78),0 0 22px rgba(91,235,153,.25)}
 }
+
+.chat-return-to-reply{
+  position:sticky;top:8px;z-index:8;align-self:center;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:36px;margin:0 auto 10px;padding:7px 14px;
+  border:1px solid rgba(105,231,157,.38);border-radius:999px;
+  background:rgba(8,35,21,.96);color:#baf5ce;
+  box-shadow:0 5px 18px rgba(0,0,0,.28);
+  font:inherit;font-size:12px;font-weight:800;cursor:pointer;
+}
+.chat-return-to-reply span{font-size:17px;line-height:1}
+.chat-return-to-reply:active{transform:scale(.97);background:#17452d}
