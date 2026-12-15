@@ -81,22 +81,22 @@ type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: stri
 
 async function downloadChatMediaFile(path: string, filename: string) {
   const safeName = (filename || "LIVORA-video").replace(/[\\\\/:*?"<>|]+/g, "_");
-  // Keep the user inside the chat: fetch the private object as a Blob,
-  // then trigger a browser download without opening or navigating to a page.
+  // Ask Supabase to return the private object with Content-Disposition: attachment.
+  // This lets the mobile browser use its native download manager instead of a Blob URL.
   const { data, error } = await supabase.storage
     .from("livora-chat-media")
-    .download(path);
-  if (error) throw error;
-  if (!data || !data.size) throw new Error("Downloaded media is empty");
-  const objectUrl = URL.createObjectURL(data);
+    .createSignedUrl(path, 300, { download: safeName });
+  if (error || !data?.signedUrl) throw error || new Error("Could not create a download URL");
+
   const link = document.createElement("a");
-  link.href = objectUrl;
+  link.href = data.signedUrl;
   link.download = safeName;
+  link.rel = "noopener";
   link.style.display = "none";
   document.body.appendChild(link);
   link.click();
   link.remove();
-  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 120000);
+
 }
 
 function formatVoiceTime(seconds: number) {
