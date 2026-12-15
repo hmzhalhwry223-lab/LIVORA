@@ -5988,6 +5988,31 @@ body:has(.reel-card.reel-fullscreen-active){
 .topbar.chat-mode-hidden,
 .mobile-nav.chat-mode-hidden{display:none!important}
 
+/* Expand the open conversation into the space released by the hidden app bars. */
+.chat-page-conversation{
+  top:0!important;
+  bottom:0!important;
+  height:auto!important;
+}
+.chat-page-conversation .chat-window{
+  height:100%!important;
+  min-height:0!important;
+}
+@media(max-width:700px){
+  .chat-page-conversation{
+    top:0!important;
+    bottom:0!important;
+    padding-top:env(safe-area-inset-top,0px)!important;
+    padding-bottom:env(safe-area-inset-bottom,0px)!important;
+  }
+  .chat-page-conversation .chat-contact{
+    padding-top:max(12px,env(safe-area-inset-top,0px))!important;
+  }
+  .chat-page-conversation .chat-composer{
+    padding-bottom:max(13px,env(safe-area-inset-bottom,0px))!important;
+  }
+}
+
 /* In an open chat, slide the global bars fully beyond the viewport edges. */
 .topbar.chat-mode-hidden{
   transform:translateY(-110%)!important;
