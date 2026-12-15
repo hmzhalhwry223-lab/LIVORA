@@ -3488,7 +3488,8 @@ svg {
 .reel-overlay-actions .reel-more-trigger{min-width:58px;min-height:58px;gap:5px;padding:0}
 .reel-overlay-actions .reel-more-trigger .reel-action-icon{color:#a4efbd}
 @media(max-width:700px){
-  .reel-overlay-actions{left:10px;right:auto;bottom:112px;gap:10px!important}
+  /* Lift the complete action rail clear of the creator row and Follow button. */
+  .reel-overlay-actions{left:10px;right:auto;bottom:205px!important;gap:10px!important}
 }
 @media(min-width:701px){
   .reel-overlay-actions{gap:12px!important}
