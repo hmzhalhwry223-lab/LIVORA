@@ -5547,3 +5547,14 @@ svg {
 }
 .reel-overlay-actions .reel-more-native>.reel-more-menu button.saved{color:#8ce5b0}
 .reel-overlay-actions .reel-more-native>.reel-more-menu .reel-delete-menu-item{color:#ff7777}
+
+/* Make the Reels More menu appear immediately on mobile */
+.reel-overlay-actions .reel-more-native>.reel-more-menu{
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  animation:none!important;
+  transition:none!important;
+  contain:layout paint;
+  background:#09120d!important;
+  box-shadow:0 8px 20px rgba(0,0,0,.45)!important;
+}
