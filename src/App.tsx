@@ -1603,6 +1603,7 @@ export default function App() {
     if (!storyFile || storyUploading) return;
     setStoryUploading(true);
     setStoryUploadProgress(0);
+    const uploadedStoryPaths: string[] = [];
     try {
       const { data: sessionData } = await supabase.auth.getSession();
       const userId = sessionData.session?.user?.id;
@@ -1684,6 +1685,7 @@ export default function App() {
         void upload.findPreviousUploads().then(previous => { if (previous.length) upload.resumeFromPreviousUpload(previous[0]); upload.start(); }).catch(reject);
       });
       setStoryUploadProgress(85);
+      uploadedStoryPaths.push(path);
       const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(path).data.publicUrl;
       let audioUrl: string | null = null;
       if (storyAudioFile && mediaType === "video") {
@@ -1703,6 +1705,7 @@ export default function App() {
           });
           void upload.findPreviousUploads().then(previous => { if (previous.length) upload.resumeFromPreviousUpload(previous[0]); upload.start(); }).catch(reject);
         });
+        uploadedStoryPaths.push(audioPath);
         setStoryUploadProgress(95);
         audioUrl = supabase.storage.from("livora-post-media").getPublicUrl(audioPath).data.publicUrl;
       }
@@ -1725,8 +1728,15 @@ export default function App() {
       setStoryFile(null); setStoryAudioFile(null); setStoryMuteOriginalAudio(false); setStoryCaption(""); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setShowStoryCreate(false);
       showMessage(language === "ar" ? "تم نشر قصتك لمدة 24 ساعة." : "Your story is live for 24 hours.");
       setActivePage("home");
-    } catch (error) { console.error("Story publish failed:", error); const detail = error instanceof Error ? error.message : ""; showMessage(language === "ar" ? (detail ? `تعذر نشر القصة: ${detail}` : "تعذر نشر القصة. تحقق من الإنترنت وحاول مرة أخرى.") : (detail ? `Could not publish story: ${detail}` : "Could not publish story. Check your connection and try again.")); }
-    finally { setStoryUploading(false); setStoryUploadProgress(0); }
+    } catch (error) {
+      if (uploadedStoryPaths.length) {
+        const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove(uploadedStoryPaths);
+        if (cleanupError) console.warn("Failed story publishing left uploaded media behind:", cleanupError);
+      }
+      console.error("Story publish failed:", error);
+      const detail = error instanceof Error ? error.message : "";
+      showMessage(language === "ar" ? (detail ? `تعذر نشر القصة: ${detail}` : "تعذر نشر القصة. تحقق من الإنترنت وحاول مرة أخرى.") : (detail ? `Could not publish story: ${detail}` : "Could not publish story. Check your connection and try again."));
+    } finally { setStoryUploading(false); setStoryUploadProgress(0); }
   }
 
   function requestDeleteActiveStory() {
@@ -1795,6 +1805,7 @@ export default function App() {
     }
     setReelPublishing(true);
     setReelUploadProgress(0);
+    let uploadedReelPath: string | null = null;
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const session = sessionData.session;
@@ -1821,6 +1832,7 @@ export default function App() {
           upload.start();
         }).catch(reject);
       });
+      uploadedReelPath = mediaPath;
       const mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(mediaPath).data.publicUrl;
       setReelUploadProgress(97);
       const content = reelCaption.trim() || " ";
@@ -1856,6 +1868,10 @@ export default function App() {
       setActivePage("reels");
       showMessage(language === "ar" ? "تم نشر الريلز بنجاح! 💚" : "Your reel is now live! 💚");
     } catch (error) {
+      if (uploadedReelPath) {
+        const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove([uploadedReelPath]);
+        if (cleanupError) console.warn("Failed reel publishing left uploaded media behind:", cleanupError);
+      }
       console.error("LIVORA reel publishing failed:", error);
       const detail = error instanceof Error ? error.message : "";
       showMessage(language === "ar" ? (detail ? `تعذر نشر الريلز: ${detail}` : "تعذر نشر الريلز. حاول مرة أخرى.") : (detail ? `Could not publish reel: ${detail}` : "Could not publish reel. Please try again."));
@@ -1870,6 +1886,7 @@ export default function App() {
     if ((!content && !postImage) || publishing) return;
 
     setPublishing(true);
+    let uploadedPostPath: string | null = null;
     try {
       // Always use the current persisted Supabase session, not only React state.
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -1901,11 +1918,17 @@ export default function App() {
         const mediaPath = session.user.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + extension;
         const { error: mediaError } = await supabase.storage.from("livora-post-media").upload(mediaPath, postImage, { upsert: false, contentType: postImage.type });
         if (mediaError) { console.error("LIVORA post image upload failed:", mediaError); showMessage((language === "ar" ? "تعذر رفع الصورة: " : "Could not upload image: ") + mediaError.message); return; }
+        uploadedPostPath = mediaPath;
         mediaUrl = supabase.storage.from("livora-post-media").getPublicUrl(mediaPath).data.publicUrl;
       }
       const { data, error } = await supabase.from("posts").insert({ user_id: session.user.id, content: content || " ", media_url: mediaUrl }).select("id, user_id, content, media_url, created_at").single();
 
       if (error || !data) {
+        if (uploadedPostPath) {
+          const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove([uploadedPostPath]);
+          if (cleanupError) console.warn("Failed post publishing left uploaded media behind:", cleanupError);
+          uploadedPostPath = null;
+        }
         console.error("LIVORA database insert failed:", {
           message: error?.message,
           code: error?.code,
@@ -1943,6 +1966,10 @@ export default function App() {
         ? "تم حفظ منشورك في قاعدة البيانات بنجاح 💚"
         : "Your post was saved to the database 💚");
     } catch (error) {
+      if (uploadedPostPath) {
+        const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove([uploadedPostPath]);
+        if (cleanupError) console.warn("Unexpected post publishing failure left uploaded media behind:", cleanupError);
+      }
       console.error("Unexpected LIVORA publish error:", error);
       showMessage(language === "ar"
         ? "حدث خطأ أثناء حفظ المنشور. افتح وحدة التحكم لمعرفة التفاصيل."
