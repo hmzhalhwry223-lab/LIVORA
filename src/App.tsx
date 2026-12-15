@@ -535,6 +535,7 @@ export default function App() {
   const [chatConversations, setChatConversations] = useState<ChatConversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
   const chatScrollPositions = useRef<Record<string, number>>({});
   const chatListRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
@@ -2667,30 +2668,35 @@ export default function App() {
     setChatResults([]);
     setChatSearch("");
     setChatMessages([]);
+    setChatMessagesLoading(true);
     setReplyingToMessage(null);
-    const { data: messages, error: messagesError } = await supabase
-      .from("messages")
-       .select("id, conversation_id, sender_id, content, created_at, read_at, reply_to_message_id")
-      .eq("conversation_id", selected.id)
-      .order("created_at", { ascending: true });
-    if (messagesError) {
-      console.error("LIVORA chat messages load failed:", messagesError);
-      showMessage(language === "ar" ? "تعذر تحميل الرسائل." : "Could not load messages.");
-    } else {
-      setChatMessages((messages || []) as ChatMessage[]);
-      const unreadIds = (messages || [])
-        .filter((message: any) => message.sender_id !== piUser.id && !message.read_at)
-        .map((message: any) => message.id);
-      if (unreadIds.length) {
-        const { error: readError } = await supabase
-          .from("messages")
-          .update({ read_at: new Date().toISOString() })
-          .in("id", unreadIds);
-        if (readError) console.error("LIVORA mark conversation messages read failed:", readError);
-        else void refreshUnreadMessagesCount();
+    try {
+      const { data: messages, error: messagesError } = await supabase
+        .from("messages")
+        .select("id, conversation_id, sender_id, content, created_at, read_at, reply_to_message_id")
+        .eq("conversation_id", selected.id)
+        .order("created_at", { ascending: true });
+      if (messagesError) {
+        console.error("LIVORA chat messages load failed:", messagesError);
+        showMessage(language === "ar" ? "تعذر تحميل الرسائل." : "Could not load messages.");
+      } else {
+        setChatMessages((messages || []) as ChatMessage[]);
+        const unreadIds = (messages || [])
+          .filter((message: any) => message.sender_id !== piUser.id && !message.read_at)
+          .map((message: any) => message.id);
+        if (unreadIds.length) {
+          const { error: readError } = await supabase
+            .from("messages")
+            .update({ read_at: new Date().toISOString() })
+            .in("id", unreadIds);
+          if (readError) console.error("LIVORA mark conversation messages read failed:", readError);
+          else void refreshUnreadMessagesCount();
+        }
       }
+      await loadChatConversations();
+    } finally {
+      setChatMessagesLoading(false);
     }
-    await loadChatConversations();
   }
 
   async function sendChatMessage() {
@@ -4629,7 +4635,7 @@ export default function App() {
                           try { sessionStorage.setItem("livora-chat-scroll-" + activeConversation.id, String(top)); } catch { /* localStorage is the persistent source */ }
                         }
                       }}>
-                        {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
+                        {chatMessagesLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل الرسائل..." : "Loading messages..."}</div> : chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
                           const isStructuredReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
                           let reelShareData: { message?: string; caption?: string; videoUrl?: string; postId?: string | number; title?: string } | null = null;
                           if (isStructuredReelShare) {
