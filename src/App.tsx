@@ -1564,6 +1564,10 @@ export default function App() {
 
   const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
   const [openCommentMenuId, setOpenCommentMenuId] = useState<string | number | null>(null);
+  const [editingCommentId, setEditingCommentId] = useState<string | number | null>(null);
+  const [editingCommentDraft, setEditingCommentDraft] = useState("");
+  const commentLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commentLongPressTriggeredRef = useRef(false);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
@@ -3324,6 +3328,24 @@ export default function App() {
         showMessage(language === "ar" ? "تم حذف المنشور بنجاح." : "Post deleted successfully.");
       },
     });
+  }
+
+  async function saveEditedComment(postId: string | number, comment: PostComment) {
+    const content = editingCommentDraft.trim();
+    if (!content || !piUser || comment.userId !== piUser.id || typeof comment.id !== "string") return;
+    const { error } = await supabase.from("comments").update({ content }).eq("id", comment.id).eq("user_id", piUser.id);
+    if (error) {
+      console.error("LIVORA comment edit failed:", error);
+      showMessage(language === "ar" ? "تعذر تعديل التعليق." : "Could not edit the comment.");
+      return;
+    }
+    const updateThread = (items: PostComment[]): PostComment[] => items.map((item) =>
+      item.id === comment.id ? { ...item, text: content } : { ...item, replies: updateThread(item.replies || []) }
+    );
+    setCommentsByPost((current) => ({ ...current, [postId]: updateThread(current[postId] || []) }));
+    setEditingCommentId(null);
+    setEditingCommentDraft("");
+    showMessage(language === "ar" ? "تم تعديل التعليق." : "Comment updated.");
   }
 
   async function deleteOwnComment(postId: string | number, comment: PostComment) {
@@ -5822,7 +5844,11 @@ export default function App() {
               ) : (
                 <div className="comments-items">
                   {(commentsByPost[activeCommentPost] || []).map((comment) => (
-                    <div className="comment-item" key={comment.id}>
+                    <div className="comment-item" key={comment.id}
+                      onTouchStart={() => { commentLongPressTriggeredRef.current = false; if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = setTimeout(() => { commentLongPressTriggeredRef.current = true; setOpenCommentMenuId(comment.id); }, 500); }}
+                      onTouchEnd={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
+                      onTouchMove={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
+                      onContextMenu={(event) => { event.preventDefault(); setOpenCommentMenuId(comment.id); }}>
                       <button type="button" className="post-avatar comment-author-avatar" style={{ flexShrink: 0, padding: 0, overflow: "hidden", cursor: comment.userId ? "pointer" : "default" }} onClick={() => { if (comment.userId) void openMemberProfile({ id: comment.userId, username: comment.authorUsername || comment.author, display_name: comment.author, avatar_url: comment.avatarUrl || null }); }} aria-label={language === "ar" ? `فتح الملف الشخصي لـ ${comment.author}` : `Open ${comment.author} profile`}>{comment.avatarUrl ? <img src={comment.avatarUrl} alt={comment.author} /> : <span>{(comment.author || "L").trim().slice(0, 1).toUpperCase()}</span>}</button>
                       <div className="comment-content" style={{ minWidth: 0, flex: 1 }}>
                         <div className="comment-meta" style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
@@ -5831,13 +5857,21 @@ export default function App() {
                           {comment.isPinned && <span className="comment-pinned-badge"><Pin size={11} />{language === "ar" ? "تعليق مثبّت" : "Pinned"}</span>}
                           <small style={{ color: "#80968a" }}>{comment.time}</small>
                         </div>
-                        <p style={{
+                        {editingCommentId === comment.id ? (
+                          <div className="comment-edit-inline">
+                            <textarea value={editingCommentDraft} onChange={(event) => setEditingCommentDraft(event.target.value)} maxLength={2000} rows={3} />
+                            <div>
+                              <button type="button" onClick={() => { setEditingCommentId(null); setEditingCommentDraft(""); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+                              <button type="button" disabled={!editingCommentDraft.trim()} onClick={() => void saveEditedComment(activeCommentPost, comment)}>{language === "ar" ? "حفظ" : "Save"}</button>
+                            </div>
+                          </div>
+                        ) : <p style={{
                           margin: "5px 0 0",
                           lineHeight: 1.65,
                           color: "#e0ebe4",
                           overflowWrap: "anywhere",
                           fontSize: "14px",
-                        }}>{comment.text}</p>
+                        }}>{comment.text}</p>}
                         <button
                           type="button"
                           className="comment-reply-trigger"
@@ -5917,6 +5951,8 @@ export default function App() {
                           )}
                           {openCommentMenuId === comment.id && piUser && (
                             <div className="comment-options-menu" role="menu">
+                              <button type="button" role="menuitem" onClick={() => { setOpenCommentMenuId(null); void navigator.clipboard?.writeText(comment.text).then(() => showMessage(language === "ar" ? "تم نسخ التعليق." : "Comment copied." )).catch(() => showMessage(language === "ar" ? "تعذر نسخ التعليق." : "Could not copy comment.")); }}><Copy size={16}/><span>{language === "ar" ? "نسخ التعليق" : "Copy comment"}</span></button>
+                              {comment.userId === piUser.id && <button type="button" role="menuitem" onClick={() => { setOpenCommentMenuId(null); setEditingCommentId(comment.id); setEditingCommentDraft(comment.text); }}><Pencil size={16}/><span>{language === "ar" ? "تعديل التعليق" : "Edit comment"}</span></button>}
                               {comment.userId && comment.userId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setOpenCommentMenuId(null); setReportTarget({ id: comment.userId!, username: comment.authorUsername || comment.author, display_name: comment.author, avatar_url: comment.avatarUrl || null, postId: activeCommentPost, commentId: comment.id, contentLabel: language === "ar" ? `تعليق من @${comment.authorUsername || comment.author}` : `Comment by @${comment.authorUsername || comment.author}` }); setReportReason("harassment"); setReportDetails(""); }}><Flag size={16}/><span>{language === "ar" ? "الإبلاغ عن التعليق" : "Report comment"}</span></button>}
                               {isActivePostOwner && (
                                 <button type="button" role="menuitem" className="comment-menu-pin" onClick={() => { setOpenCommentMenuId(null); void toggleCommentPin(activeCommentPost, comment); }}>
