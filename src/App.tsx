@@ -8,7 +8,7 @@ import VideoEditor from "./VideoEditor";
 import {
   ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users, Paperclip, Mic, Archive,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
-  CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download, Maximize,
+  CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download, Maximize, Pause,
 } from "lucide-react";
 
 
@@ -78,6 +78,85 @@ type ChatConversation = { id: string; participant_1: string; participant_2: stri
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; reply_to_message_id?: string | null };
 type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_archived: boolean };
 type ChatMediaPayload = { kind: "image" | "file" | "audio"; path: string; name: string; mime: string; size: number };
+
+function formatVoiceTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const progress = duration > 0 ? Math.min(1, currentTime / duration) : 0;
+  const bars = [13, 21, 16, 28, 19, 33, 23, 15, 27, 18, 31, 22, 14, 26, 17, 30, 20, 12, 24, 18, 29, 15, 23, 13];
+
+  const togglePlayback = async () => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) {
+      try { await audio.play(); setPlaying(true); }
+      catch (error) { console.error("LIVORA voice playback failed:", error); setPlaying(false); }
+    } else {
+      audio.pause();
+      setPlaying(false);
+    }
+  };
+
+  const seekTo = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const next = Number(event.target.value);
+    if (audioRef.current && Number.isFinite(next)) {
+      audioRef.current.currentTime = next;
+      setCurrentTime(next);
+    }
+  };
+
+  return (
+    <div className="chat-voice-player" dir="ltr">
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onLoadedMetadata={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+        onDurationChange={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => { setPlaying(false); setCurrentTime(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
+        onError={() => setPlaying(false)}
+      />
+      <button type="button" className="chat-voice-play" onClick={() => void togglePlayback()} aria-label={playing ? (isArabic ? "إيقاف مؤقت" : "Pause voice message") : (isArabic ? "تشغيل الرسالة الصوتية" : "Play voice message")}>
+        {playing ? <Pause size={19} fill="currentColor"/> : <Play size={19} fill="currentColor"/>}
+      </button>
+      <div className="chat-voice-track">
+        <div className="chat-voice-wave" aria-hidden="true">
+          {bars.map((height, index) => (
+            <span key={index} style={{ height: `${height}px`, opacity: index / bars.length <= progress ? 1 : .42 }} />
+          ))}
+        </div>
+        <div className="chat-voice-time">
+          <span>{formatVoiceTime(currentTime)}</span>
+          <span>{formatVoiceTime(duration)}</span>
+        </div>
+        <input
+          className="chat-voice-seek"
+          type="range"
+          min="0"
+          max={duration || 0}
+          step="0.1"
+          value={Math.min(currentTime, duration || 0)}
+          onChange={seekTo}
+          aria-label={isArabic ? "تقدم الرسالة الصوتية" : "Voice message progress"}
+          disabled={!duration}
+        />
+      </div>
+    </div>
+  );
+}
+
 
 function getLivoraMediaPath(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -4841,7 +4920,7 @@ export default function App() {
                                 ) : isChatMedia && chatMedia ? (
                                   <div className="chat-media-message">
                                     {chatMedia.kind === "image" && chatMediaUrl ? <a href={chatMediaUrl} target="_blank" rel="noreferrer"><img src={chatMediaUrl} alt={chatMedia.name}/></a> : null}
-                                    {chatMedia.kind === "audio" && chatMediaUrl ? <audio controls preload="metadata" src={chatMediaUrl}/> : null}
+                                    {chatMedia.kind === "audio" && chatMediaUrl ? <ChatVoicePlayer src={chatMediaUrl} isArabic={language === "ar"}/> : null}
                                     {chatMedia.kind === "file" && chatMediaUrl ? <a className="chat-file-download" href={chatMediaUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/><span>{chatMedia.name}</span><small>{(chatMedia.size / 1024 / 1024).toFixed(2)} MB</small></a> : null}
                                     {!chatMediaUrl && <span className="chat-media-pending">{language === "ar" ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</span>}
                                   </div>
