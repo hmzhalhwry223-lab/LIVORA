@@ -5546,3 +5546,53 @@ svg {
   background:#09120d!important;
   box-shadow:0 8px 20px rgba(0,0,0,.45)!important;
 }
+
+
+/* LIVORA Reels menu: instant DOM toggle, polished compact surface */
+.reel-overlay-actions .reel-more-native>.reel-more-menu{
+  display:none!important;
+  position:absolute!important;
+  left:calc(100% + 12px)!important;
+  right:auto!important;
+  bottom:0!important;
+  z-index:10000!important;
+  width:max-content!important;
+  min-width:184px!important;
+  max-width:calc(100vw - 92px)!important;
+  max-height:52vh!important;
+  overflow-y:auto!important;
+  padding:8px!important;
+  gap:4px!important;
+  border:1px solid rgba(129,238,174,.22)!important;
+  border-radius:19px!important;
+  background:linear-gradient(155deg,rgba(9,25,17,.99),rgba(4,12,9,.99))!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.58),0 0 0 1px rgba(255,255,255,.025) inset!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  animation:none!important;
+  transition:none!important;
+  contain:layout paint;
+}
+.reel-overlay-actions .reel-more-native.is-open>.reel-more-menu{display:flex!important}
+.reel-overlay-actions .reel-more-native>.reel-more-menu button{
+  min-height:48px!important;
+  padding:10px 12px!important;
+  gap:12px!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  color:#f2fff6!important;
+  font-size:13px!important;
+  font-weight:700!important;
+  text-align:right!important;
+  background:transparent!important;
+}
+.reel-overlay-actions .reel-more-native>.reel-more-menu button:active{
+  background:rgba(94,220,145,.14)!important;
+  border-color:rgba(129,238,174,.2)!important;
+}
+.reel-overlay-actions .reel-more-native>.reel-more-menu button svg{
+  flex:0 0 19px!important;
+  color:#8ee8b0!important;
+}
+.reel-overlay-actions .reel-more-native>.reel-more-menu .reel-delete-menu-item,
+.reel-overlay-actions .reel-more-native>.reel-more-menu .reel-delete-menu-item svg{color:#ff8585!important}
