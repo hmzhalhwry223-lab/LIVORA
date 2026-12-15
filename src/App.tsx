@@ -320,6 +320,31 @@ export default function App() {
     reelVideos.forEach((video) => { video.pause(); reelObserver.observe(video); });
     return () => { feedObserver.disconnect(); reelObserver.disconnect(); reelVideos.forEach((video) => video.pause()); };
   }, [posts, activePage]);
+  // Stop the browser's pull-to-refresh/rubber-band gesture only when the Reels
+  // scroller is already at its first item and the user drags downward.
+  useEffect(() => {
+    if (activePage !== "reels") return;
+    const list = document.querySelector<HTMLElement>(".reels-list");
+    if (!list) return;
+    let touchStartY = 0;
+    const handleTouchStart = (event: TouchEvent) => {
+      if (event.touches.length === 1) touchStartY = event.touches[0].clientY;
+    };
+    const handleTouchMove = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      const currentY = event.touches[0].clientY;
+      const draggingDown = currentY > touchStartY;
+      if (draggingDown && list.scrollTop <= 0) {
+        event.preventDefault();
+      }
+    };
+    list.addEventListener("touchstart", handleTouchStart, { passive: true });
+    list.addEventListener("touchmove", handleTouchMove, { passive: false });
+    return () => {
+      list.removeEventListener("touchstart", handleTouchStart);
+      list.removeEventListener("touchmove", handleTouchMove);
+    };
+  }, [activePage]);
   useEffect(() => {
     if (!reelFile) { setReelPreviewUrl(null); return; }
     const url = URL.createObjectURL(reelFile);
