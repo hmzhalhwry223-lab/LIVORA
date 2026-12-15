@@ -5527,7 +5527,8 @@ svg {
   list-style:none;pointer-events:auto!important;touch-action:manipulation;user-select:none;-webkit-tap-highlight-color:transparent;
 }
 .reel-overlay-actions .reel-more-native>summary::before{
-  content:"";position:absolute;inset:-8px;border-radius:22px;pointer-events:auto;
+  content:"";position:absolute;top:-8px;left:-8px;right:-8px;bottom:-52px;
+  border-radius:22px;pointer-events:auto;
 }
 .reel-overlay-actions .reel-more-native>summary>*{position:relative;pointer-events:none;}
 .reel-overlay-actions .reel-more-native>summary::-webkit-details-marker{display:none}
