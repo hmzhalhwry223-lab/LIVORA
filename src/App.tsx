@@ -2405,6 +2405,19 @@ export default function App() {
           showMessage(language === "ar" ? "تعذر حذف المنشور. حاول مرة ثانية." : "Could not delete the post. Please try again.");
           return;
         }
+        // The database RPC removes the post and its related rows; remove its uploaded media separately.
+        if (post.mediaUrl) {
+          try {
+            const mediaPath = post.mediaUrl.split("/livora-post-media/")[1]?.split("?")[0];
+            if (mediaPath) {
+              const decodedMediaPath = decodeURIComponent(mediaPath);
+              const { error: storageError } = await supabase.storage.from("livora-post-media").remove([decodedMediaPath]);
+              if (storageError) console.warn("Post row deleted, but media cleanup failed:", storageError);
+            }
+          } catch (storageCleanupError) {
+            console.warn("Post row deleted, but media path could not be cleaned up:", storageCleanupError);
+          }
+        }
         setPosts((current) => current.filter((item) => item.id !== post.id));
         setCommentsByPost((current) => {
           const next = { ...current };
