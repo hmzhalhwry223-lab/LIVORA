@@ -2891,12 +2891,12 @@ export default function App() {
     if (!piUser || !shareReelPost || !selectedReelRecipients.length || sharingReelTo) return;
     setSharingReelTo("sending");
     const reelUrl = shareReelPost.mediaUrl || "";
-    const messageContent = [
-      language === "ar" ? "🎬 شارك معك مقطعاً من LIVORA" : "🎬 Shared a video with you on LIVORA",
-      reelShareMessage.trim(),
-      shareReelPost.text.trim(),
-      reelUrl,
-    ].filter(Boolean).join("\n");
+    const messageContent = "LIVORA_REEL_SHARE::" + JSON.stringify({
+      message: reelShareMessage.trim(),
+      caption: shareReelPost.text.trim(),
+      videoUrl: reelUrl,
+      title: language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA",
+    });
     const recipients = chatConversations.filter((conversation) => selectedReelRecipients.includes(conversation.id));
     let sent = 0;
     for (const conversation of recipients) {
@@ -4567,16 +4567,24 @@ export default function App() {
                       <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => setActiveConversation(null)} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></div></div>
                       <div className="chat-message-list">
                         {chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
-                          const sharedVideoUrl = message.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i)?.[0]?.replace(/[),]+$/, "");
+                          const isStructuredReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
+                          let reelShareData: { message?: string; caption?: string; videoUrl?: string; title?: string } | null = null;
+                          if (isStructuredReelShare) {
+                            try { reelShareData = JSON.parse(message.content.slice("LIVORA_REEL_SHARE::".length)); } catch { reelShareData = null; }
+                          }
+                          const sharedVideoUrl = reelShareData?.videoUrl || message.content.match(/https?:\\/\\/[^\\s]+\\.(?:mp4|webm|mov)(?:\\?[^\\s]*)?/i)?.[0]?.replace(/[),]+$/, "");
                           const messageText = sharedVideoUrl ? message.content.replace(sharedVideoUrl, "").trim() : message.content;
+                          const sharedPersonalMessage = reelShareData?.message || "";
+                          const sharedVideoCaption = reelShareData?.caption || (isStructuredReelShare ? "" : messageText.split("\\n").slice(1).join("\\n").trim());
                           return (
                             <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`} onTouchStart={(event) => { const touch = event.touches[0]; chatSwipeStart.current = { x: touch.clientX, y: touch.clientY, row: event.currentTarget, dragging: false }; }} onTouchMove={(event) => { const start = chatSwipeStart.current; if (!start?.row) return; const touch = event.touches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; if (deltaX < -8 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) { start.dragging = true; const bubble = start.row.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "none"; bubble.style.transform = "translateX(" + Math.max(-88, deltaX) + "px)"; } } }} onTouchEnd={(event) => { const start = chatSwipeStart.current; chatSwipeStart.current = null; if (!start) return; const touch = event.changedTouches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; const bubble = start.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } if (deltaX < -65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) setReplyingToMessage(message); }} onTouchCancel={() => { const start = chatSwipeStart.current; const bubble = start?.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } chatSwipeStart.current = null; }}>
                               <div className={`chat-bubble ${sharedVideoUrl ? "chat-video-share-bubble" : ""}`}>
                                 {message.reply_to_message_id && (() => { const quoted = chatMessages.find((item) => item.id === message.reply_to_message_id); return quoted ? <div className="chat-quoted-message"><strong>{quoted.sender_id === piUser.id ? (language === "ar" ? "أنت" : "You") : (language === "ar" ? activeConversation.other.display_name || activeConversation.other.username : activeConversation.other.display_name || activeConversation.other.username)}</strong><span>{quoted.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : quoted.content}</span></div> : <div className="chat-quoted-message"><strong>{language === "ar" ? "رسالة" : "Message"}</strong><span>{language === "ar" ? "تم الرد على رسالة سابقة" : "Reply to an earlier message"}</span></div>; })()}
                                 {sharedVideoUrl ? (
                                   <div className="chat-shared-video">
-                                    <div className="chat-shared-video-heading"><Film size={17}/><strong>{language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA"}</strong></div>
-                                    {messageText && <p className="chat-shared-video-caption">{messageText.split("\n").slice(1).join("\n").trim() || (language === "ar" ? "شاهد المقطع الذي تمت مشاركته معك" : "Watch the video shared with you")}</p>}
+                                    <div className="chat-shared-video-heading"><Film size={17}/><strong>{reelShareData?.title || (language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA")}</strong><span>{language === "ar" ? "ريلز" : "REEL"}</span></div>
+                                    {sharedPersonalMessage && <div className="chat-shared-personal-message"><small>{language === "ar" ? "رسالة من صديقك" : "A message for you"}</small><p>{sharedPersonalMessage}</p></div>}
+                                    {sharedVideoCaption && <p className="chat-shared-video-caption">{sharedVideoCaption}</p>}
                                     <div className="chat-shared-video-player">
                                       <video src={sharedVideoUrl} playsInline preload="auto" onPlay={(event) => { const activeVideo = event.currentTarget; document.querySelectorAll(".chat-shared-video-player video").forEach((video) => { if (video !== activeVideo) (video as HTMLVideoElement).pause(); }); }} onLoadedMetadata={(event) => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(0.8, video.duration * 0.05); }} onLoadedData={(event) => { event.currentTarget.classList.add("has-preview"); }} onClick={(event) => {
                                         const video = event.currentTarget;
