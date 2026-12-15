@@ -4021,7 +4021,7 @@ export default function App() {
                 {piUser && (
                   <button type="button" className="settings-page-item" onClick={() => void deleteMyAccount()} disabled={accountDeleting} style={{ borderColor: "rgba(239, 68, 68, .28)", opacity: accountDeleting ? .65 : 1 }}>
                     <span className="settings-page-icon" style={{ color: "#ef4444", background: "rgba(239, 68, 68, .10)" }}><Trash2 size={21}/></span>
-                    <span className="settings-page-copy"><strong style={{ color: "#ef4444" }}>{accountDeleting ? (language === "ar" ? "جارٍ حذف الحساب..." : "Deleting account...") : (language === "ar" ? "حذف الحساب نهائياً" : "Delete account permanently")}</strong><small>{language === "ar" ? "حذف حسابك وجميع بياناتك وملفاتك" : "Delete your account, data, and uploaded files"}</small></span>
+                    <span className="settings-page-copy"><strong style={{ color: "#ef4444" }}>{accountDeleting ? (language === "ar" ? "جارٍ حذف الحساب..." : "Deleting account...") : (language === "ar" ? "طلب حذف الحساب" : "Request account deletion")}</strong><small>{language === "ar" ? "حذف حسابك وجميع بياناتك وملفاتك" : "Delete your account, data, and uploaded files"}</small></span>
                     <ArrowRight size={18} className="settings-page-chevron"/>
                   </button>
                 )}
