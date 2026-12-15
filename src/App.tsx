@@ -648,6 +648,9 @@ export default function App() {
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
+  const [hiddenChatMessageIds, setHiddenChatMessageIds] = useState<string[]>([]);
+  const [chatDeleteTarget, setChatDeleteTarget] = useState<ChatMessage | null>(null);
+  const [chatDeleting, setChatDeleting] = useState(false);
   const [chatListFilter, setChatListFilter] = useState<"all" | "unread" | "requests" | "archived">("all");
   const [chatRequestConversationIds, setChatRequestConversationIds] = useState<string[]>([]);
   const [chatSettings, setChatSettings] = useState<Record<string, ChatConversationSettings>>({});
@@ -2864,6 +2867,38 @@ export default function App() {
     }
   }
 
+  async function deleteChatMessage(message: ChatMessage, mode: "me" | "everyone") {
+    if (!piUser || !activeConversation || chatDeleting) return;
+    if (mode === "everyone" && message.sender_id !== piUser.id) return;
+    setChatDeleting(true);
+    try {
+      if (mode === "me") {
+        const { error } = await supabase.from("chat_message_hidden").upsert({
+          message_id: message.id, conversation_id: message.conversation_id, user_id: piUser.id
+        }, { onConflict: "message_id,user_id", ignoreDuplicates: true });
+        if (error) throw error;
+        setHiddenChatMessageIds((current) => current.includes(message.id) ? current : [...current, message.id]);
+      } else {
+        const { error } = await supabase.from("messages").delete().eq("id", message.id).eq("sender_id", piUser.id);
+        if (error) throw error;
+        if (message.content.startsWith("LIVORA_CHAT_MEDIA::")) {
+          try {
+            const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
+            if (payload.path) await supabase.storage.from("livora-chat-media").remove([payload.path]);
+          } catch (storageError) { console.warn("LIVORA deleted message media cleanup failed:", storageError); }
+        }
+        setChatMessages((current) => current.filter((item) => item.id !== message.id));
+        setChatMediaUrls((current) => { const next = { ...current }; delete next[message.id]; return next; });
+        void loadChatConversations();
+      }
+      setChatDeleteTarget(null);
+      showMessage(language === "ar" ? (mode === "everyone" ? "تم حذف الرسالة لدى الجميع." : "تم حذف الرسالة من محادثتك.") : (mode === "everyone" ? "Message deleted for everyone." : "Message deleted from your chat."));
+    } catch (error) {
+      console.error("LIVORA chat message deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف الرسالة. حاول مرة أخرى." : "Could not delete the message. Please try again.");
+    } finally { setChatDeleting(false); }
+  }
+
   async function searchChatUsers(value: string) {
     setChatSearch(value);
     if (!piUser || value.trim().length < 2) {
@@ -2980,6 +3015,18 @@ export default function App() {
   useEffect(() => {
     if (activePage === "messages" && piUser) void loadChatConversations();
   }, [activePage, piUser?.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setHiddenChatMessageIds([]);
+    if (!activeConversation || !piUser) return () => { cancelled = true; };
+    void supabase.from("chat_message_hidden").select("message_id").eq("conversation_id", activeConversation.id).eq("user_id", piUser.id)
+      .then(({ data, error }) => {
+        if (error) { console.error("LIVORA hidden chat messages load failed:", error); return; }
+        if (!cancelled) setHiddenChatMessageIds((data || []).map((item: { message_id: string }) => item.message_id));
+      });
+    return () => { cancelled = true; };
+  }, [activeConversation?.id, piUser?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -4918,7 +4965,7 @@ export default function App() {
                           try { sessionStorage.setItem("livora-chat-scroll-" + activeConversation.id, String(top)); } catch { /* localStorage is the persistent source */ }
                         }
                       }}>
-                        {chatMessagesLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل الرسائل..." : "Loading messages..."}</div> : chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.map((message) => {
+                        {chatMessagesLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل الرسائل..." : "Loading messages..."}</div> : chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.filter((message) => !hiddenChatMessageIds.includes(message.id)).map((message) => {
                           const isChatMedia = message.content.startsWith("LIVORA_CHAT_MEDIA::");
                           let chatMedia: ChatMediaPayload | null = null;
                           if (isChatMedia) { try { chatMedia = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)); } catch { chatMedia = null; } }
@@ -4935,6 +4982,7 @@ export default function App() {
                           return (
                             <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`} onTouchStart={(event) => { const touch = event.touches[0]; chatSwipeStart.current = { x: touch.clientX, y: touch.clientY, row: event.currentTarget, dragging: false }; }} onTouchMove={(event) => { const start = chatSwipeStart.current; if (!start?.row) return; const touch = event.touches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; if (deltaX < -8 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) { start.dragging = true; const bubble = start.row.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "none"; bubble.style.transform = "translateX(" + Math.max(-88, deltaX) + "px)"; } } }} onTouchEnd={(event) => { const start = chatSwipeStart.current; chatSwipeStart.current = null; if (!start) return; const touch = event.changedTouches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; const bubble = start.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } if (deltaX < -65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) setReplyingToMessage(message); }} onTouchCancel={() => { const start = chatSwipeStart.current; const bubble = start?.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } chatSwipeStart.current = null; }}>
                               <div className={`chat-bubble ${sharedVideoUrl ? "chat-video-share-bubble" : ""}`}>
+                                <div className="chat-message-actions"><button type="button" className="chat-message-delete" aria-label={language === "ar" ? "حذف الرسالة" : "Delete message"} title={language === "ar" ? "حذف الرسالة" : "Delete message"} onClick={(event) => { event.stopPropagation(); setChatDeleteTarget(message); }}><Trash2 size={14}/></button></div>
                                 {message.reply_to_message_id && (() => { const quoted = chatMessages.find((item) => item.id === message.reply_to_message_id); return quoted ? <div className="chat-quoted-message"><strong>{quoted.sender_id === piUser.id ? (language === "ar" ? "أنت" : "You") : (language === "ar" ? activeConversation.other.display_name || activeConversation.other.username : activeConversation.other.display_name || activeConversation.other.username)}</strong><span>{quoted.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : quoted.content}</span></div> : <div className="chat-quoted-message"><strong>{language === "ar" ? "رسالة" : "Message"}</strong><span>{language === "ar" ? "تم الرد على رسالة سابقة" : "Reply to an earlier message"}</span></div>; })()}
                                 {sharedVideoUrl ? (
                                   <div className="chat-shared-video">
@@ -5755,6 +5803,25 @@ export default function App() {
                 <Send size={18} />
               </button>
             </form>
+          </section>
+        </div>
+      )}
+
+      {chatDeleteTarget && (
+        <div className="delete-confirm-backdrop" onClick={() => !chatDeleting && setChatDeleteTarget(null)}>
+          <section className="delete-confirm-modal chat-delete-modal" role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
+            <div className="delete-confirm-icon"><Trash2 size={25}/></div>
+            <h3>{language === "ar" ? "حذف الرسالة" : "Delete message"}</h3>
+            <p>{language === "ar" ? "اختر إذا بدك تحذف الرسالة من عندك فقط أو من المحادثة عند الطرفين." : "Choose whether to remove this message only for you or for everyone in the conversation."}</p>
+            <div className="chat-delete-options">
+              <button type="button" className="chat-delete-everyone" disabled={chatDeleting || chatDeleteTarget.sender_id !== piUser?.id} onClick={() => void deleteChatMessage(chatDeleteTarget, "everyone")}>
+                {chatDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : (language === "ar" ? "الحذف لدى الجميع" : "Delete for everyone")}
+              </button>
+              <button type="button" className="chat-delete-me" disabled={chatDeleting} onClick={() => void deleteChatMessage(chatDeleteTarget, "me")}>
+                {language === "ar" ? "الحذف لديك فقط" : "Delete for me"}
+              </button>
+              <button type="button" className="delete-cancel-button" disabled={chatDeleting} onClick={() => setChatDeleteTarget(null)}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+            </div>
           </section>
         </div>
       )}
