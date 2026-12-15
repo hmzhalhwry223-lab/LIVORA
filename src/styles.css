@@ -5053,3 +5053,7 @@ svg {
     z-index:25!important;
   }
 }
+
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-group{display:contents!important}
+}
