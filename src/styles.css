@@ -3809,8 +3809,8 @@ svg {
 /* Smoother one-Reel-at-a-time mobile browsing */
 @media(max-width:700px){
   .reels-list{
-    scroll-snap-type:y mandatory!important;
-    scroll-snap-stop:always!important;
+    scroll-snap-type:y proximity!important;
+    scroll-snap-stop:normal!important;
     scroll-behavior:auto!important;
     overscroll-behavior-y:contain!important;
     touch-action:pan-y!important;
