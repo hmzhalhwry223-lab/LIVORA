@@ -5982,3 +5982,8 @@ body:has(.reel-card.reel-fullscreen-active){
 /* Keep the comments view focused by hiding the global app navigation. */
 .topbar.comments-mode-hidden,
 .mobile-nav.comments-mode-hidden{display:none!important}
+
+
+/* Full-screen one-to-one chat: hide global header and bottom navigation. */
+.topbar.chat-mode-hidden,
+.mobile-nav.chat-mode-hidden{display:none!important}
