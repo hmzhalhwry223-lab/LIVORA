@@ -238,8 +238,6 @@ export default function App() {
   const [reelSoundOn, setReelSoundOn] = useState(true);
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
-  const [openReelMenuId, setOpenReelMenuId] = useState<string | number | null>(null);
-  const [reelMenuPost, setReelMenuPost] = useState<Post | null>(null);
   const [shareReelPost, setShareReelPost] = useState<Post | null>(null);
   const [sharingReelTo, setSharingReelTo] = useState<string | null>(null);
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
@@ -4398,28 +4396,19 @@ export default function App() {
                             <button className="reel-action-button reel-comment-action" type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><span className="reel-action-icon"><MessageCircle size={21}/></span><span className="reel-action-label">{post.comments.toLocaleString()}</span></button>
                             <button className={`reel-action-button reel-repost-action ${post.reposted ? "reposted" : ""}`} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><span className="reel-action-icon"><Repeat2 size={21}/></span><span className="reel-action-label">{language === "ar" ? "إعادة" : "Repost"}</span><span className="reel-repost-count">{(post.reposts || 0).toLocaleString()}</span></button>
                             <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{language === "ar" ? "للأصدقاء" : "Friends"}</span><span className="reel-repost-count reel-share-count">{(post.shares || 0).toLocaleString()}</span></button>
-                            <div className="reel-more-wrap">
-                              <button type="button" className="reel-action-button reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded={openReelMenuId === post.id} onClick={(event) => {
-                                event.preventDefault();
-                                event.stopPropagation();
-                                if (String(openReelMenuId) === String(post.id)) {
-                                  setOpenReelMenuId(null);
-                                  setReelMenuPost(null);
-                                  return;
-                                }
-                                setReelMenuPost(post);
-                                setOpenReelMenuId(post.id);
-                              }}><span className="reel-action-icon"><MoreHorizontal size={21}/></span><span className="reel-action-label">{language === "ar" ? "المزيد" : "More"}</span></button>
-                              {reelMenuPost && String(openReelMenuId) === String(post.id) && (
-                                <div className="reel-more-menu" role="menu" onClick={(event) => event.stopPropagation()}>
-                                  <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); setReelMenuPost(null); void sharePost(post); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
-                                  {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setOpenReelMenuId(null); setReelMenuPost(null); setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><Flag size={18}/><span>{language === "ar" ? "الإبلاغ عن الريلز" : "Report reel"}</span></button>}
-                                  <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => { setOpenReelMenuId(null); setReelMenuPost(null); void downloadReelVideo(post); }}><Download size={18}/><span>{downloadingReelId === post.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
-                                  <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { setOpenReelMenuId(null); setReelMenuPost(null); void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
-                                  {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { setOpenReelMenuId(null); setReelMenuPost(null); void deleteOwnPost(post); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
-                                </div>
-                              )}
-                            </div>
+                            <details className="reel-more-native">
+                              <summary className="reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"}>
+                                <span className="reel-action-icon"><MoreHorizontal size={21}/></span>
+                                <span className="reel-action-label">{language === "ar" ? "المزيد" : "More"}</span>
+                              </summary>
+                              <div className="reel-more-menu" role="menu">
+                                <button type="button" role="menuitem" onClick={() => { void sharePost(post); }}><Send size={18}/><span>{language === "ar" ? "مشاركة الفيديو" : "Share video"}</span></button>
+                                {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><Flag size={18}/><span>{language === "ar" ? "الإبلاغ عن الريلز" : "Report reel"}</span></button>}
+                                <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => { void downloadReelVideo(post); }}><Download size={18}/><span>{downloadingReelId === post.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
+                                <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
+                                {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { void deleteOwnPost(post); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
+                              </div>
+                            </details>>
                           </div>
                         </div>
                       </article>
