@@ -6009,7 +6009,7 @@ body:has(.reel-card.reel-fullscreen-active){
     padding-top:max(12px,env(safe-area-inset-top,0px))!important;
   }
   .chat-page-conversation .chat-composer{
-    padding-bottom:max(13px,env(safe-area-inset-bottom,0px))!important;
+    padding-bottom:max(25px,calc(env(safe-area-inset-bottom,0px) + 12px))!important;
   }
 }
 
