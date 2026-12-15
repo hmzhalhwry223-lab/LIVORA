@@ -52,7 +52,8 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   const [musicGenre, setMusicGenre] = useState("all");
   const [musicUploadLanguage, setMusicUploadLanguage] = useState("ar");
   const [musicUploadGenre, setMusicUploadGenre] = useState("other");
-  const [musicUploadLicense, setMusicUploadLicense] = useState("CC0");
+  const [musicUploadLicense, setMusicUploadLicense] = useState("");
+  const [musicUploadSourceUrl, setMusicUploadSourceUrl] = useState("");
   const [musicUploadLicenseUrl, setMusicUploadLicenseUrl] = useState("");
   const [musicUploadAttribution, setMusicUploadAttribution] = useState("");
   const [musicUploadSource, setMusicUploadSource] = useState("");
@@ -129,11 +130,11 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
       const metadata=new Audio(URL.createObjectURL(musicUploadFile));
       const duration=await new Promise<number>(resolve=>{metadata.onloadedmetadata=()=>resolve(Number.isFinite(metadata.duration)?Math.round(metadata.duration):0);metadata.onerror=()=>resolve(0);});
       URL.revokeObjectURL(metadata.src);
-      const {data:insertedTrack,error:insertError}=await supabase.from("livora_music_tracks").insert({user_id:session.user.id,title:musicUploadTitle.trim(),artist:musicUploadArtist.trim(),audio_path:path,audio_url:publicUrl,duration_seconds:duration||null,genre:musicUploadGenre,language_code:musicUploadLanguage,license_name:musicUploadLicense.trim(),license_url:musicUploadLicenseUrl.trim()||null,attribution:musicUploadAttribution.trim()||null,source_name:musicUploadSource.trim()||"User upload",is_curated:false}).select("id,title,artist,audio_url,duration_seconds,user_id,genre,language_code,license_name,license_url,attribution,source_name,source_url,is_curated").single();
+      const {data:insertedTrack,error:insertError}=await supabase.from("livora_music_tracks").insert({user_id:session.user.id,title:musicUploadTitle.trim(),artist:musicUploadArtist.trim(),audio_path:path,audio_url:publicUrl,duration_seconds:duration||null,genre:musicUploadGenre,language_code:musicUploadLanguage,license_name:musicUploadLicense.trim(),license_url:musicUploadLicenseUrl.trim()||null,attribution:musicUploadAttribution.trim()||null,source_name:musicUploadSource.trim()||"User upload",source_url:musicUploadSourceUrl.trim()||null,is_curated:false}).select("id,title,artist,audio_url,duration_seconds,user_id,genre,language_code,license_name,license_url,attribution,source_name,source_url,is_curated").single();
       if(insertError)throw insertError;
       if(!insertedTrack)throw new Error("لم يتم حفظ بيانات الأغنية.");
       setMusicTracks(current=>[insertedTrack as typeof musicTracks[number],...current]);
-      setMusicUploadTitle("");setMusicUploadArtist("");setMusicUploadFile(null);setMusicRightsConfirmed(false);setMusicUploadLicenseUrl("");setMusicUploadAttribution("");setMusicUploadSource("");
+      setMusicUploadTitle("");setMusicUploadArtist("");setMusicUploadFile(null);setMusicRightsConfirmed(false);setMusicUploadLicense("");setMusicUploadLicenseUrl("");setMusicUploadAttribution("");setMusicUploadSource("");setMusicUploadSourceUrl("");
       notify("تمت إضافة الأغنية إلى مكتبة LIVORA.");
     }catch(error){console.error("Music upload failed:",error);notify(error instanceof Error?error.message:"تعذر رفع الأغنية.");}
     finally{setMusicUploading(false);}
@@ -355,6 +356,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
                 </div>
                 <input value={musicUploadLicense} onChange={e=>setMusicUploadLicense(e.target.value)} maxLength={100} placeholder="اسم الترخيص (مثلاً CC0 أو CC BY 4.0)"/>
                 <input value={musicUploadLicenseUrl} onChange={e=>setMusicUploadLicenseUrl(e.target.value)} placeholder="رابط نص الترخيص"/>
+                <input value={musicUploadSourceUrl} onChange={e=>setMusicUploadSourceUrl(e.target.value)} placeholder="رابط مصدر الأغنية (اختياري)"/>
                 <input value={musicUploadAttribution} onChange={e=>setMusicUploadAttribution(e.target.value)} maxLength={500} placeholder="نص نسب العمل لصاحبه (إن لزم)"/>
                 <input value={musicUploadSource} onChange={e=>setMusicUploadSource(e.target.value)} maxLength={160} placeholder="مصدر الملف أو اسم المكتبة"/>
                 <label className="ve-music-file"><Music2 size={17}/><span>{musicUploadFile?.name||"اختر ملف MP3 أو WAV أو AAC"}</span><input type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/webm" onChange={e=>setMusicUploadFile(e.target.files?.[0]||null)}/></label>
