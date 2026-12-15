@@ -4751,3 +4751,66 @@ svg {
     margin-inline-start:auto!important;
   }
 }
+
+
+/* Reel caption hashtags: single horizontal line with an explicit expand control */
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
+    flex:0 0 150px!important;
+    width:150px!important;
+    min-width:150px!important;
+    max-width:150px!important;
+    gap:5px!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
+    width:100%!important;
+    max-width:100%!important;
+    text-align:center!important;
+    overflow:hidden!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
+    display:block!important;
+    width:100%!important;
+    max-height:1.5em!important;
+    margin:0!important;
+    overflow:hidden!important;
+    white-space:nowrap!important;
+    text-overflow:ellipsis!important;
+    overflow-wrap:normal!important;
+    font-size:10px!important;
+    line-height:1.5!important;
+    text-align:center!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-overlay-caption .reel-hashtag{
+    display:inline!important;
+    white-space:nowrap!important;
+    font-size:10px!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-caption-more{
+    display:inline-block!important;
+    max-width:100%!important;
+    margin-top:2px!important;
+    padding:0 3px!important;
+    border:0!important;
+    background:transparent!important;
+    color:#fff!important;
+    font-size:9px!important;
+    line-height:1.3!important;
+    font-weight:800!important;
+    text-decoration:underline!important;
+    text-underline-offset:2px!important;
+    cursor:pointer!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-overlay-caption.is-expanded p{
+    max-height:4.5em!important;
+    white-space:normal!important;
+    text-overflow:clip!important;
+    overflow-wrap:anywhere!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-overlay-caption.is-expanded{
+    overflow:visible!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
+    align-self:center!important;
+  }
+}
