@@ -4139,3 +4139,30 @@ svg {
 .story-media-loading small{font-size:12px;color:#b9d8c3}
 .story-media-spinner{width:30px;height:30px;border:3px solid rgba(255,255,255,.22);border-top-color:#7ae6a3;border-radius:50%;animation:story-media-spin .75s linear infinite}
 @keyframes story-media-spin{to{transform:rotate(360deg)}}
+
+/* Prevent the document pull-to-refresh bounce while the full-screen Reels feed is active. */
+@media(max-width:700px){
+  html:has(.reels-page),
+  body:has(.reels-page){
+    height:100%;
+    overflow:hidden!important;
+    overscroll-behavior-y:none!important;
+  }
+  .app:has(.reels-page){
+    height:100dvh;
+    min-height:100dvh;
+    overflow:hidden!important;
+    overscroll-behavior:none!important;
+  }
+  .reels-page{
+    overscroll-behavior:none!important;
+    touch-action:pan-y!important;
+  }
+  .reels-list{
+    overscroll-behavior-y:none!important;
+    scroll-snap-type:y mandatory!important;
+    scroll-snap-stop:always!important;
+    scroll-behavior:auto!important;
+    touch-action:pan-y!important;
+  }
+}
