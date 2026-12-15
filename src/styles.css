@@ -5081,3 +5081,136 @@ svg {
     z-index:30!important;
   }
 }
+
+
+/* Restore the intended Reels footer: avatar pinned to the far right, hashtags below it. */
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author{
+    position:absolute!important;
+    direction:rtl!important;
+    display:flex!important;
+    align-items:flex-start!important;
+    justify-content:flex-start!important;
+    min-height:112px!important;
+    padding:10px 10px 12px!important;
+    overflow:visible!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
+    position:absolute!important;
+    top:10px!important;
+    right:10px!important;
+    left:auto!important;
+    bottom:auto!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:flex-end!important;
+    justify-content:flex-start!important;
+    flex:0 0 auto!important;
+    width:min(250px,68vw)!important;
+    min-width:0!important;
+    max-width:min(250px,68vw)!important;
+    height:auto!important;
+    margin:0!important;
+    gap:5px!important;
+    overflow:visible!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar{
+    display:inline-flex!important;
+    width:46px!important;
+    height:46px!important;
+    min-width:46px!important;
+    flex:0 0 46px!important;
+    border:2px solid #45d99a!important;
+    border-radius:50%!important;
+    overflow:hidden!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar img{
+    display:block!important;
+    width:100%!important;
+    height:100%!important;
+    object-fit:cover!important;
+    border-radius:50%!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
+    position:static!important;
+    inset:auto!important;
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+    direction:rtl!important;
+    text-align:right!important;
+    z-index:30!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
+    display:flex!important;
+    flex-direction:row!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    column-gap:5px!important;
+    row-gap:3px!important;
+    width:100%!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:visible!important;
+    white-space:normal!important;
+    direction:rtl!important;
+    text-align:right!important;
+    line-height:1.65!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-group{
+    display:contents!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author button.reel-hashtag{
+    display:inline!important;
+    flex:0 0 auto!important;
+    color:#79e6ad!important;
+    background:transparent!important;
+    border:0!important;
+    padding:0!important;
+    margin:0!important;
+    font:inherit!important;
+    font-size:11px!important;
+    font-weight:900!important;
+    text-decoration:underline!important;
+    text-decoration-color:#79e6ad!important;
+    text-underline-offset:3px!important;
+    white-space:nowrap!important;
+    text-shadow:0 1px 6px #000!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-break{
+    display:block!important;
+    flex:0 0 100%!important;
+    width:100%!important;
+    height:0!important;
+    min-height:0!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-caption-more-inline{
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    color:#fff!important;
+    background:transparent!important;
+    border:0!important;
+    padding:0!important;
+    margin:0 3px!important;
+    font-size:11px!important;
+    font-weight:900!important;
+    text-decoration:underline!important;
+    white-space:nowrap!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-author-details{
+    flex:1 1 auto!important;
+    width:auto!important;
+    max-width:calc(100% - 58px)!important;
+    min-width:0!important;
+    margin:0 58px 0 0!important;
+    padding:0!important;
+    text-align:right!important;
+    align-self:flex-start!important;
+  }
+}
