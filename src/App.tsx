@@ -1728,9 +1728,13 @@ export default function App() {
           const { data, error } = await supabase.from("stories").delete().eq("id", storyToDelete.id).eq("user_id", piUser.id).select("id").maybeSingle();
           if (error) throw error;
           if (!data) throw new Error("Story was not deleted. Check the stories delete policy.");
-          const mediaPath = storyToDelete.media_url.split("/livora-post-media/")[1]?.split("?")[0];
-          if (mediaPath) {
-            const { error: storageError } = await supabase.storage.from("livora-post-media").remove([decodeURIComponent(mediaPath)]);
+          const mediaPaths = [storyToDelete.media_url, storyToDelete.audio_url]
+            .filter((url): url is string => typeof url === "string" && url.length > 0)
+            .map((url) => url.split("/livora-post-media/")[1]?.split("?")[0])
+            .filter((path): path is string => Boolean(path))
+            .map((path) => decodeURIComponent(path));
+          if (mediaPaths.length) {
+            const { error: storageError } = await supabase.storage.from("livora-post-media").remove([...new Set(mediaPaths)]);
             if (storageError) console.warn("Story row deleted, but media cleanup failed:", storageError);
           }
           const remaining = stories.filter((story) => story.id !== storyToDelete.id);
