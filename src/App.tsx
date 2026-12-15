@@ -4408,7 +4408,7 @@ export default function App() {
                                 <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
                                 {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { void deleteOwnPost(post); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
                               </div>
-                            </details>>
+                            </details>
                           </div>
                         </div>
                       </article>
