@@ -5665,3 +5665,10 @@ svg {
   .reels-topline-tabs .reels-current-tab{order:3!important}
   .reels-topline-tabs .reels-friends-tab{order:4!important}
 }
+
+
+/* Swap Live and Friends positions in the Reels top navigation */
+@media(max-width:700px){
+  .reels-topline-tabs .reels-live-tab{order:4!important}
+  .reels-topline-tabs .reels-friends-tab{order:2!important}
+}
