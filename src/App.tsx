@@ -239,7 +239,6 @@ export default function App() {
   const [showReelDiscovery, setShowReelDiscovery] = useState(false);
   const [reelSearchQuery, setReelSearchQuery] = useState("");
   const [openReelMenuId, setOpenReelMenuId] = useState<string | number | null>(null);
-  const [reelMenuPosition, setReelMenuPosition] = useState<{ top: number; left: number } | null>(null);
   const [reelMenuPost, setReelMenuPost] = useState<Post | null>(null);
   const [shareReelPost, setShareReelPost] = useState<Post | null>(null);
   const [sharingReelTo, setSharingReelTo] = useState<string | null>(null);
