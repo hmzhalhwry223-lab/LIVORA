@@ -5845,9 +5845,20 @@ export default function App() {
                 <div className="comments-items">
                   {(commentsByPost[activeCommentPost] || []).map((comment) => (
                     <div className="comment-item" key={comment.id}
-                      onTouchStart={() => { commentLongPressTriggeredRef.current = false; if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = setTimeout(() => { commentLongPressTriggeredRef.current = true; setOpenCommentMenuId(comment.id); }, 500); }}
-                      onTouchEnd={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
-                      onTouchMove={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
+                      onPointerDown={(event) => {
+                        if (event.pointerType === "mouse" && event.button !== 0) return;
+                        if ((event.target as HTMLElement).closest("button,a,input,textarea,select,[role='menu']")) return;
+                        commentLongPressTriggeredRef.current = false;
+                        if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current);
+                        commentLongPressTimerRef.current = setTimeout(() => {
+                          commentLongPressTriggeredRef.current = true;
+                          setOpenCommentMenuId(comment.id);
+                        }, 550);
+                      }}
+                      onPointerUp={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
+                      onPointerMove={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
+                      onPointerLeave={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
+                      onPointerCancel={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
                       onContextMenu={(event) => { event.preventDefault(); setOpenCommentMenuId(comment.id); }}>
                       <button type="button" className="post-avatar comment-author-avatar" style={{ flexShrink: 0, padding: 0, overflow: "hidden", cursor: comment.userId ? "pointer" : "default" }} onClick={() => { if (comment.userId) void openMemberProfile({ id: comment.userId, username: comment.authorUsername || comment.author, display_name: comment.author, avatar_url: comment.avatarUrl || null }); }} aria-label={language === "ar" ? `فتح الملف الشخصي لـ ${comment.author}` : `Open ${comment.author} profile`}>{comment.avatarUrl ? <img src={comment.avatarUrl} alt={comment.author} /> : <span>{(comment.author || "L").trim().slice(0, 1).toUpperCase()}</span>}</button>
                       <div className="comment-content" style={{ minWidth: 0, flex: 1 }}>
