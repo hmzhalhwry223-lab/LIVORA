@@ -242,6 +242,7 @@ export default function App() {
   const [sharingReelTo, setSharingReelTo] = useState<string | null>(null);
   const [selectedReelRecipients, setSelectedReelRecipients] = useState<string[]>([]);
   const [reelShareMessage, setReelShareMessage] = useState("");
+  const [reelFriendSearch, setReelFriendSearch] = useState("");
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
   const [fullscreenReelId, setFullscreenReelId] = useState<string | number | null>(null);
   const [reelZoom, setReelZoom] = useState({ scale: 1, x: 0, y: 0 });
@@ -4500,7 +4501,7 @@ export default function App() {
                             <button className={`reel-action-button reel-like-action ${post.liked ? "liked" : ""}`} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><span className="reel-action-icon"><Heart size={21} fill={post.liked ? "currentColor" : "none"}/></span><span className="reel-action-label">{post.likes.toLocaleString()}</span></button>
                             <button className="reel-action-button reel-comment-action" type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><span className="reel-action-icon"><MessageCircle size={21}/></span><span className="reel-action-label">{post.comments.toLocaleString()}</span></button>
                             <button className={`reel-action-button reel-repost-action ${post.reposted ? "reposted" : ""}`} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><span className="reel-action-icon"><Repeat2 size={21}/></span><span className="reel-action-label">{language === "ar" ? "إعادة" : "Repost"}</span><span className="reel-repost-count">{(post.reposts || 0).toLocaleString()}</span></button>
-                            <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); setSelectedReelRecipients([]); setReelShareMessage(""); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{language === "ar" ? "للأصدقاء" : "Friends"}</span><span className="reel-repost-count reel-share-count">{(post.shares || 0).toLocaleString()}</span></button>
+                            <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); setSelectedReelRecipients([]); setReelShareMessage(""); setReelFriendSearch(""); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{language === "ar" ? "للأصدقاء" : "Friends"}</span><span className="reel-repost-count reel-share-count">{(post.shares || 0).toLocaleString()}</span></button>
                             <div className="reel-more-native">
                               <button type="button" className="reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded="false" onTouchStart={(event) => { event.stopPropagation(); const root = event.currentTarget.parentElement; document.querySelectorAll(".reel-more-native.is-open").forEach((menu) => { if (menu !== root) { menu.classList.remove("is-open"); menu.querySelector(".reel-more-trigger")?.setAttribute("aria-expanded", "false"); } }); root?.classList.add("is-open"); event.currentTarget.setAttribute("aria-expanded", "true"); }} onPointerDown={(event) => { if (event.pointerType === "mouse" && event.button !== 0) return; event.stopPropagation(); const root = event.currentTarget.parentElement; document.querySelectorAll(".reel-more-native.is-open").forEach((menu) => { if (menu !== root) { menu.classList.remove("is-open"); menu.querySelector(".reel-more-trigger")?.setAttribute("aria-expanded", "false"); } }); root?.classList.add("is-open"); event.currentTarget.setAttribute("aria-expanded", "true"); }} onClick={(event) => { event.stopPropagation(); if (event.detail === 0) { const root = event.currentTarget.parentElement; root?.classList.add("is-open"); event.currentTarget.setAttribute("aria-expanded", "true"); } }}>
                                 <span className="reel-action-icon"><MoreHorizontal size={21}/></span>
@@ -5472,15 +5473,34 @@ export default function App() {
               <textarea value={reelShareMessage} onChange={(event) => setReelShareMessage(event.target.value)} placeholder={language === "ar" ? "اكتب رسالة... (اختياري)" : "Write a message... (optional)"} rows={2} disabled={!!sharingReelTo}/>
               <div className="reel-share-selection-line"><strong>{language === "ar" ? "الأصدقاء" : "Friends"}</strong><span>{selectedReelRecipients.length} {language === "ar" ? "محدد" : "selected"}</span></div>
             </div>
+            <div className="reel-friend-search">
+              <Search size={18}/>
+              <input
+                type="search"
+                value={reelFriendSearch}
+                onChange={(event) => setReelFriendSearch(event.target.value)}
+                placeholder={language === "ar" ? "ابحث عن صديق بالاسم أو اسم المستخدم..." : "Search friends by name or username..."}
+                aria-label={language === "ar" ? "البحث عن صديق" : "Search friends"}
+                disabled={!!sharingReelTo}
+              />
+              {reelFriendSearch && <button type="button" aria-label={language === "ar" ? "مسح البحث" : "Clear search"} onClick={() => setReelFriendSearch("")}><X size={15}/></button>}
+            </div>
             <div className="reel-friends-share-list">
-              {chatLoading ? <p>{language === "ar" ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : chatConversations.length ? chatConversations.map((conversation) => {
-                const selected = selectedReelRecipients.includes(conversation.id);
-                return <button type="button" className={selected ? "selected" : ""} key={conversation.id} disabled={!!sharingReelTo} aria-pressed={selected} onClick={() => setSelectedReelRecipients((current) => selected ? current.filter((id) => id !== conversation.id) : [...current, conversation.id])}>
-                  <span className={`reel-friend-check ${selected ? "checked" : ""}`}>{selected ? <Check size={15}/> : null}</span>
-                  <span className="reel-friend-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt=""/> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span>
-                  <span className="reel-friend-name"><strong>{conversation.other.display_name || conversation.other.username}</strong><small>@{conversation.other.username}</small></span>
-                </button>;
-              }) : <p>{language === "ar" ? "ما عندك محادثات بعد. ابدأ محادثة مع صديق أولاً." : "No conversations yet. Start a chat with a friend first."}</p>}
+              {chatLoading ? <p>{language === "ar" ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : chatConversations.length ? (() => {
+                const query = reelFriendSearch.trim().toLocaleLowerCase();
+                const filteredFriends = chatConversations.filter((conversation) =>
+                  (conversation.other.display_name || "").toLocaleLowerCase().includes(query) ||
+                  (conversation.other.username || "").toLocaleLowerCase().includes(query)
+                );
+                return filteredFriends.length ? filteredFriends.map((conversation) => {
+                  const selected = selectedReelRecipients.includes(conversation.id);
+                  return <button type="button" className={selected ? "selected" : ""} key={conversation.id} disabled={!!sharingReelTo} aria-pressed={selected} onClick={() => setSelectedReelRecipients((current) => selected ? current.filter((id) => id !== conversation.id) : [...current, conversation.id])}>
+                    <span className={`reel-friend-check ${selected ? "checked" : ""}`}>{selected ? <Check size={15}/> : null}</span>
+                    <span className="reel-friend-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt=""/> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span>
+                    <span className="reel-friend-name"><strong>{conversation.other.display_name || conversation.other.username}</strong><small>@{conversation.other.username}</small></span>
+                  </button>;
+                }) : <p>{language === "ar" ? "لم يتم العثور على صديق بهذا الاسم." : "No friends found."}</p>;
+              })() : <p>{language === "ar" ? "ما عندك محادثات بعد. ابدأ محادثة مع صديق أولاً." : "No conversations yet. Start a chat with a friend first."}</p>}
             </div>
             <footer className="reel-share-footer">
               <button type="button" disabled={!selectedReelRecipients.length || !!sharingReelTo} onClick={() => void shareReelWithFriends()}><Send size={17}/>{sharingReelTo ? (language === "ar" ? "جارٍ الإرسال..." : "Sending...") : (language === "ar" ? `إرسال إلى ${selectedReelRecipients.length || ""} ${selectedReelRecipients.length ? "أصدقاء" : ""}` : `Send to ${selectedReelRecipients.length || ""} ${selectedReelRecipients.length ? "people" : ""}`)}</button>
