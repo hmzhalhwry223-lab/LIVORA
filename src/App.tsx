@@ -3152,6 +3152,26 @@ export default function App() {
         }
       })
       .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "messages",
+        filter: `conversation_id=eq.${activeConversation.id}`,
+      }, (payload) => {
+        const updatedMessage = payload.new as ChatMessage;
+        if (!updatedMessage?.id) return;
+        setChatMessages((current) => current.map((item) =>
+          item.id === updatedMessage.id
+            ? { ...item, read_at: updatedMessage.read_at ?? item.read_at }
+            : item
+        ));
+        setChatLastMessages((current) => {
+          const last = current[updatedMessage.conversation_id];
+          return last?.id === updatedMessage.id
+            ? { ...current, [updatedMessage.conversation_id]: { ...last, read_at: updatedMessage.read_at ?? last.read_at } }
+            : current;
+        });
+      })
+      .on("postgres_changes", {
         event: "DELETE",
         schema: "public",
         table: "messages",
