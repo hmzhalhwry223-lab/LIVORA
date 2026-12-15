@@ -4404,10 +4404,13 @@ export default function App() {
                                 event.stopPropagation();
                                 if (openReelMenuId === post.id) { setOpenReelMenuId(null); setReelMenuPosition(null); return; }
                                 const rect = event.currentTarget.getBoundingClientRect();
-                                setReelMenuPosition({
-                                  top: Math.max(12, Math.min(rect.top - 12, window.innerHeight - 230)),
-                                  left: Math.max(12, Math.min(rect.left - 170, window.innerWidth - 190))
-                                });
+                                const isMobileMenu = window.matchMedia("(max-width: 700px)").matches;
+                                setReelMenuPosition(isMobileMenu
+                                  ? { top: 0, left: 0 }
+                                  : {
+                                      top: Math.max(12, Math.min(rect.top - 12, window.innerHeight - 230)),
+                                      left: Math.max(12, Math.min(rect.left - 170, window.innerWidth - 210))
+                                    });
                                 setOpenReelMenuId(post.id);
                               }}><span className="reel-action-icon"><MoreHorizontal size={21}/></span><span className="reel-action-label">{language === "ar" ? "المزيد" : "More"}</span></button>
                             </div>
@@ -5335,7 +5338,7 @@ export default function App() {
       )}
 
       {openReelMenuId !== null && reelMenuPosition && (() => {
-        const menuPost = posts.find((item) => item.id === openReelMenuId);
+        const menuPost = [...posts, ...visiblePosts].find((item) => String(item.id) === String(openReelMenuId));
         if (!menuPost) return null;
         return createPortal(
           <div className="reel-menu-portal-backdrop" onClick={() => { setOpenReelMenuId(null); setReelMenuPosition(null); }}>
