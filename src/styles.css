@@ -5057,3 +5057,27 @@ svg {
 @media(max-width:700px){
   .app:has(.reels-page) .reel-overlay-author .reel-hashtag-group{display:contents!important}
 }
+
+
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author .reel-caption-more-inline{
+    display:inline-flex!important;
+    flex:0 0 auto!important;
+    align-items:center!important;
+    align-self:center!important;
+    width:auto!important;
+    min-width:max-content!important;
+    margin:0 4px!important;
+    padding:1px 0!important;
+    border:0!important;
+    background:transparent!important;
+    color:#fff!important;
+    font-size:11px!important;
+    font-weight:800!important;
+    line-height:1.5!important;
+    text-decoration:underline!important;
+    white-space:nowrap!important;
+    cursor:pointer!important;
+    z-index:30!important;
+  }
+}
