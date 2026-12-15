@@ -3396,6 +3396,13 @@ svg {
 .reel-menu-portal button.saved{color:#8ce5b0}
 .reel-menu-portal .reel-delete-menu-item{color:#ff7777}
 
+/* Mobile Reels More menu: keep it fully visible above the app navigation */
+@media(max-width:700px){
+  .reel-menu-portal-backdrop{display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(max(72px,env(safe-area-inset-bottom)) + 14px);box-sizing:border-box}
+  .reel-menu-portal{position:relative!important;inset:auto!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;width:100%;min-width:0;max-width:440px;max-height:60dvh;overflow-y:auto;border-radius:18px;padding:9px;background:rgba(9,18,13,.99);box-shadow:0 16px 48px rgba(0,0,0,.72);overscroll-behavior:contain}
+  .reel-menu-portal button{min-height:52px;font-size:15px}
+}
+
 
 /* In-app Reels sharing with friends */
 .reel-friends-share-backdrop{position:fixed;inset:0;z-index:21000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
