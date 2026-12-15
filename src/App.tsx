@@ -8,7 +8,7 @@ import VideoEditor from "./VideoEditor";
 import {
   ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
-  CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download,
+  CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download, Maximize, Minimize,
 } from "lucide-react";
 
 
@@ -241,6 +241,13 @@ export default function App() {
   const [shareReelPost, setShareReelPost] = useState<Post | null>(null);
   const [sharingReelTo, setSharingReelTo] = useState<string | null>(null);
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
+  const [fullscreenReelId, setFullscreenReelId] = useState<string | number | null>(null);
+  useEffect(() => {
+    if (fullscreenReelId === null) return;
+    const exitOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setFullscreenReelId(null); };
+    window.addEventListener("keydown", exitOnEscape);
+    return () => window.removeEventListener("keydown", exitOnEscape);
+  }, [fullscreenReelId]);
   useEffect(() => {
     const closeReelMenuOutside = (event: PointerEvent) => {
       const target = event.target;
@@ -4414,10 +4421,13 @@ export default function App() {
                   <section className="reels-page"><nav className="reels-topline reels-topline-tabs" aria-label={language === "ar" ? "التنقل بين الريلز والبث والأصدقاء" : "Reels, live and friends navigation"}><button className="reels-create-button" type="button" onClick={() => setShowVideoEditor(true)} aria-label={language === "ar" ? "إنشاء ريلز" : "Create Reel"}><Plus size={22}/></button><button className="reels-search-button" type="button" onClick={() => setShowReelDiscovery(true)} aria-label={language === "ar" ? "البحث في الريلز" : "Search Reels"}><Search size={19}/></button><button className="reels-top-tab reels-live-tab" type="button" onClick={() => showMessage(language === "ar" ? "ميزة البث المباشر قيد التجهيز." : "Live streaming is coming soon.")}><RadioTower size={22}/><span>{language === "ar" ? "بث مباشر" : "Live"}</span></button><button className="reels-top-tab reels-current-tab" type="button" aria-current="page"><Film size={22}/><span>{language === "ar" ? "ريلز" : "Reels"}</span></button><button className="reels-top-tab reels-friends-tab" type="button" onClick={() => changePage("follow")}><Users size={22}/><span>{language === "ar" ? "الأصدقاء" : "Friends"}</span></button></nav>
                   <div className="reels-list">
                     {filteredReelPosts.map((post) => (
-                      <article className="reel-card" key={post.id}>
+                      <article className={`reel-card ${fullscreenReelId === post.id ? "reel-fullscreen-active" : ""}`} key={post.id}>
                         <div className="reel-media-stage">
                           <video className="reel-video" src={post.mediaUrl || undefined} muted={!reelSoundOn} playsInline loop preload="none" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) void video.play(); else video.pause(); reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
                           <div className="reel-overlay-shade"/>
+                          <button type="button" className="reel-fullscreen-toggle" aria-label={fullscreenReelId === post.id ? (language === "ar" ? "الخروج من ملء الشاشة" : "Exit full screen") : (language === "ar" ? "ملء الشاشة" : "Full screen")} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setFullscreenReelId((current) => current === post.id ? null : post.id); }}>
+                            {fullscreenReelId === post.id ? <Minimize size={22}/> : <Maximize size={22}/>}
+                          </button>
                           {doubleTapHeartIds.has(post.id) && <div className="reel-double-tap-heart" aria-hidden="true"><Heart size={92} fill="white" stroke="white"/></div>}
                           {pausedReelIds.has(post.id) && (
                             <div className="reel-center-controls">
