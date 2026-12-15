@@ -5977,3 +5977,8 @@ body:has(.reel-card.reel-fullscreen-active){
  .chat-voice-play{flex-basis:32px;width:32px;height:32px}
  .chat-voice-wave{gap:2px}
 }
+
+
+/* Keep the comments view focused by hiding the global app navigation. */
+.topbar.comments-mode-hidden,
+.mobile-nav.comments-mode-hidden{display:none!important}
