@@ -1367,6 +1367,40 @@ export default function App() {
   const selectedCommentPost = posts.find((post) => post.id === activeCommentPost);
 
   useEffect(() => {
+    let cancelled = false;
+    const previousAudio = storyAudioRef.current;
+    if (previousAudio) {
+      previousAudio.pause();
+      previousAudio.currentTime = 0;
+      storyAudioRef.current = null;
+    }
+    async function playActiveStoryAudio() {
+      if (!activeStory?.audio_url) return;
+      // Refresh the signed URL when each story becomes active; older 15-minute links may have expired.
+      const freshAudioUrl = await createLivoraMediaUrl(activeStory.audio_url);
+      if (cancelled || !freshAudioUrl) return;
+      const audio = new Audio(freshAudioUrl);
+      audio.preload = "auto";
+      audio.loop = false;
+      storyAudioRef.current = audio;
+      try {
+        await audio.play();
+      } catch (audioError) {
+        console.warn("Story soundtrack could not start:", audioError);
+      }
+    }
+    void playActiveStoryAudio();
+    return () => {
+      cancelled = true;
+      const audio = storyAudioRef.current;
+      if (audio) {
+        audio.pause();
+        storyAudioRef.current = null;
+      }
+    };
+  }, [activeStory?.id, activeStory?.audio_url]);
+
+  useEffect(() => {
     let active = true;
     async function loadStories() {
       const { data, error } = await supabase.from("stories").select("id,user_id,media_url,audio_url,mute_original_audio,media_type,caption,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80);
@@ -4241,7 +4275,7 @@ export default function App() {
                     {groupedStories.map((group) => {
                       const story = group.stories[0];
                       return (
-                        <button className="story" key={group.userId} type="button" onPointerUp={(event) => { if (event.pointerType === "touch") event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => { try { video.pause(); } catch (pauseError) { console.warn("Could not pause background video:", pauseError); } }); } catch (videoError) { console.warn("Background video pause failed:", videoError); } try { storyAudioRef.current?.pause(); } catch (audioError) { console.warn("Could not stop previous story audio:", audioError); } storyAudioRef.current = null; if (story.audio_url) { const audio = new Audio(story.audio_url); audio.preload = "auto"; storyAudioRef.current = audio; void audio.play().catch((audioError) => console.warn("Story audio could not start:", audioError)); } }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause()); } catch (error) { console.warn("Could not pause background videos:", error); } storyAudioRef.current?.pause(); storyAudioRef.current = null; if (story.audio_url) { const audio = new Audio(story.audio_url); audio.preload = "auto"; storyAudioRef.current = audio; void audio.play().catch((error) => console.warn("Story audio could not start:", error)); } } }}>
+                        <button className="story" key={group.userId} type="button" onPointerUp={(event) => { if (event.pointerType === "touch") event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => { try { video.pause(); } catch (pauseError) { console.warn("Could not pause background video:", pauseError); } }); } catch (videoError) { console.warn("Background video pause failed:", videoError); } try { storyAudioRef.current?.pause(); } catch (audioError) { console.warn("Could not stop previous story audio:", audioError); } storyAudioRef.current = null; }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause()); } catch (error) { console.warn("Could not pause background videos:", error); } storyAudioRef.current?.pause(); storyAudioRef.current = null; } }}>
                           <span className="story-ring story-photo-ring"><span>{story.avatar_url ? <img src={story.avatar_url} alt=""/> : <b>{(story.username || "P").slice(0,1).toUpperCase()}</b>}</span></span>
                           <small>{group.userId === piUser?.id ? (language === "ar" ? "قصتك" : "Your story") : (story.display_name || story.username)}{group.stories.length > 1 ? <span className="story-count">{group.stories.length}</span> : null}</small>
                         </button>
