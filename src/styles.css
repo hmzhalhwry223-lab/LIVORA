@@ -5366,3 +5366,28 @@ svg {
     text-align:right!important;
   }
 }
+
+
+/* Reels footer finishing touches: show Less after expansion and remove the blurred follow control. */
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author>.reel-follow{
+    display:none!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-caption-less-inline{
+    display:inline-flex!important;
+    align-items:center!important;
+    flex:0 0 auto!important;
+    width:auto!important;
+    margin:0 4px!important;
+    padding:0!important;
+    border:0!important;
+    background:transparent!important;
+    color:#fff!important;
+    font-size:11px!important;
+    font-weight:900!important;
+    line-height:1.7!important;
+    text-decoration:underline!important;
+    white-space:nowrap!important;
+    cursor:pointer!important;
+  }
+}
