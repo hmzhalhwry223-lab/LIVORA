@@ -1328,23 +1328,26 @@ export default function App() {
     if (!post.mediaUrl || downloadingReelId !== null) return;
     setDownloadingReelId(post.id);
     try {
-      const response = await fetch(post.mediaUrl);
-      if (!response.ok) throw new Error(`Download failed: ${response.status}`);
-      const blob = await response.blob();
-      if (!blob.type.startsWith("video/") && blob.size === 0) throw new Error("Empty video file");
-      const objectUrl = URL.createObjectURL(blob);
+      // Reel URLs are short-lived signed links. Re-sign the underlying storage path at download time.
+      const mediaPath = getLivoraMediaPath(post.mediaUrl);
+      if (!mediaPath) throw new Error("The reel storage path could not be resolved.");
+      const extension = mediaPath.split(".").pop()?.split("?")[0]?.toLowerCase() || "mp4";
+      const fileName = `LIVORA-Reel-${post.id}.${extension}`;
+      const { data, error } = await supabase.storage
+        .from("livora-post-media")
+        .createSignedUrl(mediaPath, 3600, { download: fileName });
+      if (error || !data?.signedUrl) throw error || new Error("Could not create a download link.");
       const link = document.createElement("a");
-      const extension = blob.type.includes("webm") ? "webm" : blob.type.includes("quicktime") ? "mov" : "mp4";
-      link.href = objectUrl;
-      link.download = `LIVORA-Reel-${post.id}.${extension}`;
+      link.href = data.signedUrl;
+      link.download = fileName;
+      link.rel = "noopener";
       document.body.appendChild(link);
       link.click();
       link.remove();
-      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 60000);
-      showMessage(language === "ar" ? "بدأ تنزيل الفيديو. تحقق من مجلد التنزيلات." : "Video download started. Check your Downloads folder.");
+      showMessage(language === "ar" ? "تم تجهيز رابط التنزيل. تحقق من مجلد التنزيلات." : "Download link is ready. Check your Downloads folder.");
     } catch (error) {
       console.error("LIVORA reel download failed:", error);
-      showMessage(language === "ar" ? "تعذر تنزيل الفيديو. قد يمنع الخادم التنزيل المباشر." : "Could not download this video. The media host may block direct downloads.");
+      showMessage(language === "ar" ? "تعذر تنزيل الريلز. حاول مرة أخرى بعد تحديث الصفحة." : "Could not download this Reel. Please refresh and try again.");
     } finally {
       setDownloadingReelId(null);
     }
@@ -4295,7 +4298,7 @@ export default function App() {
                       {reelSearchHistory.length > 0 && <section className="reel-search-history"><div className="reel-search-history-heading"><h3><Clock3 size={16}/>{language === "ar" ? "عمليات البحث الأخيرة" : "Recent searches"}</h3><button type="button" onClick={clearReelSearchHistory}>{language === "ar" ? "مسح الكل" : "Clear all"}</button></div><div className="reel-search-history-list">{reelSearchHistory.map((item) => <div className="reel-search-history-item" key={item}><button type="button" className="reel-search-history-query" onClick={() => setReelSearchQuery(item)}><Clock3 size={15}/><span>{item}</span></button><button type="button" className="reel-search-history-remove" aria-label={language === "ar" ? "حذف البحث" : "Remove search"} onClick={() => removeReelSearchHistoryItem(item)}><X size={16}/></button></div>)}</div></section>}
                       <section className="reel-trending-tags"><h3>{language === "ar" ? "هاشتاغات من المجتمع" : "Community hashtags"}</h3><div>{Array.from(new Set(posts.flatMap((post) => post.text.match(/#[\p{L}\p{N}_]+/gu) || []))).slice(0,12).map((tag) => <button type="button" key={tag} onClick={() => { setReelSearchQuery(tag); saveReelSearch(tag); }}>{tag}</button>)}</div></section>
                     </>}
-                    {reelSearchQuery.trim() && reelSearchSettled !== reelSearchQuery.trim() ? <div className="reel-discovery-wait" aria-live="polite"/> : reelDiscoveryTab === "people" ? <div className="reel-discovery-people">{reelPeopleLoading ? <p>{language === "ar" ? "جاري البحث..." : "Searching..."}</p> : reelPeopleResults.length ? reelPeopleResults.map((person) => <button type="button" key={person.id} onClick={() => { setShowReelDiscovery(false); void openMemberProfile(person); }}><span className="reel-discovery-person-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : <UserRound size={22}/>}</span><span><strong>{person.display_name || person.username}</strong><small>@{person.username}</small></span><ArrowRight size={18}/></button>) : <p>{language === "ar" ? "اكتب اسم شخص أو اسم المستخدم ثم اضغط بحث." : "Enter a name or username, then search."}</p>}</div> : reelDiscoveryTab !== "more" && <div className="reel-discovery-results"><div className="reel-discovery-grid">{sortedReelDiscoveryPosts.map((post) => <button type="button" className="reel-discovery-tile" key={post.id} onClick={() => setShowReelDiscovery(false)}><video src={post.mediaUrl || undefined} muted playsInline preload="metadata"/><span>{post.text || post.name}</span></button>)}</div>{!reelDiscoveryPosts.length && <div className="reels-empty"><Search size={30}/><h3>{language === "ar" ? "ما لقينا نتائج" : "No results found"}</h3><p>{reelDiscoveryTab === "music" ? (language === "ar" ? "لا توجد مقاطع موسومة بالموسيقى حالياً." : "No music-tagged videos found yet.") : (language === "ar" ? "جرّب كلمة أو هاشتاغ ثاني." : "Try another keyword or hashtag.")}</p></div>}</div>}
+                    {reelSearchQuery.trim() && reelSearchSettled !== reelSearchQuery.trim() ? <div className="reel-discovery-wait" aria-live="polite"/> : reelDiscoveryTab === "people" ? <div className="reel-discovery-people">{reelPeopleLoading ? <p>{language === "ar" ? "جاري البحث..." : "Searching..."}</p> : reelPeopleResults.length ? reelPeopleResults.map((person) => <button type="button" key={person.id} onClick={() => { setShowReelDiscovery(false); void openMemberProfile(person); }}><span className="reel-discovery-person-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : <UserRound size={22}/>}</span><span><strong>{person.display_name || person.username}</strong><small>@{person.username}</small></span><ArrowRight size={18}/></button>) : <p>{language === "ar" ? "اكتب اسم شخص أو اسم المستخدم ثم اضغط بحث." : "Enter a name or username, then search."}</p>}</div> : reelDiscoveryTab !== "more" && <div className="reel-discovery-results"><div className="reel-discovery-grid">{sortedReelDiscoveryPosts.map((post) => <button type="button" className="reel-discovery-tile" key={post.id} onClick={() => setShowReelDiscovery(false)}><video src={post.mediaUrl || undefined} muted playsInline preload="none"/><span>{post.text || post.name}</span></button>)}</div>{!reelDiscoveryPosts.length && <div className="reels-empty"><Search size={30}/><h3>{language === "ar" ? "ما لقينا نتائج" : "No results found"}</h3><p>{reelDiscoveryTab === "music" ? (language === "ar" ? "لا توجد مقاطع موسومة بالموسيقى حالياً." : "No music-tagged videos found yet.") : (language === "ar" ? "جرّب كلمة أو هاشتاغ ثاني." : "Try another keyword or hashtag.")}</p></div>}</div>}
                   </section>
                 ) : (
                   <section className="reels-page"><div className="reels-topline"><strong>{language === "ar" ? "ريلز" : "Reels"}</strong><div className="reels-topline-actions"><button type="button" onClick={() => setShowReelDiscovery(true)}><Search size={20}/></button><button type="button" onClick={() => setShowVideoEditor(true)}><Plus size={23}/></button></div></div>
@@ -4303,7 +4306,7 @@ export default function App() {
                     {filteredReelPosts.map((post) => (
                       <article className="reel-card" key={post.id}>
                         <div className="reel-media-stage">
-                          <video className="reel-video" src={post.mediaUrl || undefined} muted={!reelSoundOn} playsInline loop preload="metadata" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) void video.play(); else video.pause(); reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
+                          <video className="reel-video" src={post.mediaUrl || undefined} muted={!reelSoundOn} playsInline loop preload="none" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) void video.play(); else video.pause(); reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
                           <div className="reel-overlay-shade"/>
                           {doubleTapHeartIds.has(post.id) && <div className="reel-double-tap-heart" aria-hidden="true"><Heart size={92} fill="white" stroke="white"/></div>}
                           {pausedReelIds.has(post.id) && (
