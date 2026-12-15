@@ -335,15 +335,15 @@ export default function App() {
 
     const refreshVideoNodes = () => {
       const nextVideos = Array.from(reelList.querySelectorAll<HTMLVideoElement>(".reel-video"));
+      const previousSet = new Set(reelVideos);
       const nextSet = new Set(nextVideos);
       reelVideos.forEach((video) => {
-        if (!nextSet.has(video)) {
-          video.pause();
-          video.removeAttribute("preload");
-        }
+        if (!nextSet.has(video)) video.pause();
+      });
+      nextVideos.forEach((video) => {
+        if (!previousSet.has(video)) video.preload = "none";
       });
       reelVideos = nextVideos;
-      reelVideos.forEach((video) => { video.preload = "none"; });
       scheduleSync();
     };
 
