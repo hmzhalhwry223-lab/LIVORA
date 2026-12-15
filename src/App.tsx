@@ -73,7 +73,7 @@ type PostComment = {
   replies?: PostComment[];
 };
 
-type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null };
+type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null; is_private?: boolean };
 type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; reply_to_message_id?: string | null };
 
@@ -410,6 +410,10 @@ export default function App() {
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
   const [showActivity, setShowActivity] = useState(true);
   const [privacySaving, setPrivacySaving] = useState(false);
+  const [isPrivateAccount, setIsPrivateAccount] = useState(false);
+  const [privateAccountSaving, setPrivateAccountSaving] = useState(false);
+  const [incomingFollowRequests, setIncomingFollowRequests] = useState<any[]>([]);
+  const [outgoingFollowRequestIds, setOutgoingFollowRequestIds] = useState<string[]>([]);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
   const [followingIds, setFollowingIds] = useState<string[]>([]);
@@ -782,7 +786,7 @@ export default function App() {
     if (target.id === piUser?.id) { setViewedProfile(null); setActivePage("profile"); setProfileTab("posts"); return; }
     setFollowListLoading(true);
     const [profileResult, followers, following] = await Promise.all([
-      supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url").eq("id", target.id).maybeSingle(),
+      supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url, is_private").eq("id", target.id).maybeSingle(),
       supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", target.id),
       supabase.from("user_follows").select("following_id").eq("follower_id", target.id),
     ]);
@@ -815,12 +819,20 @@ export default function App() {
     if (!piUser || followActionBusyId) return;
     setFollowActionBusyId(target.id);
     const isFollowing = followingIds.includes(target.id);
+    const alreadyRequested = outgoingFollowRequestIds.includes(target.id);
     const result = isFollowing
       ? await supabase.from("user_follows").delete().eq("follower_id", piUser.id).eq("following_id", target.id)
-      : await supabase.from("user_follows").insert({ follower_id: piUser.id, following_id: target.id });
+      : target.is_private
+        ? alreadyRequested
+          ? await supabase.from("follow_requests").delete().eq("requester_id", piUser.id).eq("target_id", target.id).eq("status", "pending")
+          : await supabase.from("follow_requests").insert({ requester_id: piUser.id, target_id: target.id })
+        : await supabase.from("user_follows").insert({ follower_id: piUser.id, following_id: target.id });
     if (result.error) {
       console.error("LIVORA follow action failed:", result.error);
       showMessage(language === "ar" ? "تعذر تحديث المتابعة." : "Could not update follow.");
+    } else if (target.is_private && !isFollowing) {
+      setOutgoingFollowRequestIds((current) => alreadyRequested ? current.filter((id) => id !== target.id) : [...current, target.id]);
+      showMessage(alreadyRequested ? (language === "ar" ? "تم إلغاء طلب المتابعة." : "Follow request canceled.") : (language === "ar" ? "تم إرسال طلب المتابعة." : "Follow request sent."));
     } else {
       setFollowingIds((current) => isFollowing ? current.filter((id) => id !== target.id) : [...current, target.id]);
       setFollowingCount((count) => Math.max(0, count + (isFollowing ? -1 : 1)));
