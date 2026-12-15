@@ -3110,18 +3110,28 @@ export default function App() {
 
   function jumpToQuotedChatMessage(messageId: string) {
     const target = document.getElementById("chat-message-" + messageId);
-    if (!target) {
+    const list = chatListRef.current;
+    if (!target || !list || !list.contains(target)) {
       showMessage(language === "ar" ? "الرسالة الأصلية لم تعد متاحة." : "The original message is no longer available.");
       return;
     }
 
-    // Restart the focus animation on every tap, including repeated taps on the same quote.
+    // Calculate the target position inside the actual scrollable chat list.
+    // Avoid scrollIntoView: it can scroll an outer page/container and may animate.
+    const listRect = list.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const centeredTop = list.scrollTop + targetRect.top - listRect.top - (list.clientHeight - target.offsetHeight) / 2;
+    const nextTop = Math.max(0, Math.min(centeredTop, list.scrollHeight - list.clientHeight));
+
+    // Force an immediate jump even if a global CSS rule enables smooth scrolling.
+    const previousBehavior = list.style.scrollBehavior;
+    list.style.scrollBehavior = "auto";
+    list.scrollTop = nextTop;
+    list.style.scrollBehavior = previousBehavior;
+
     target.classList.remove("chat-message-jump-highlight");
     void target.offsetWidth;
     target.classList.add("chat-message-jump-highlight");
-
-    // Jump immediately rather than animating a long scroll through the conversation.
-    target.scrollIntoView({ behavior: "instant", block: "center" });
   }
 
   async function sendChatMessage() {
