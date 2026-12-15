@@ -75,7 +75,7 @@ type PostComment = {
 
 type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null; is_private?: boolean };
 type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
-type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; reply_to_message_id?: string | null };
+type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; edited_at?: string | null; reply_to_message_id?: string | null };
 type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_archived: boolean };
 type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: string; name: string; mime: string; size: number };
 
@@ -666,6 +666,9 @@ export default function App() {
   const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
   const [hiddenChatMessageIds, setHiddenChatMessageIds] = useState<string[]>([]);
   const [chatDeleteTarget, setChatDeleteTarget] = useState<ChatMessage | null>(null);
+  const [editingChatMessageId, setEditingChatMessageId] = useState<string | null>(null);
+  const [editingChatMessageDraft, setEditingChatMessageDraft] = useState("");
+  const [chatMessageSaving, setChatMessageSaving] = useState(false);
   const [chatDeleting, setChatDeleting] = useState(false);
   const [chatListFilter, setChatListFilter] = useState<"all" | "unread" | "requests" | "archived">("all");
   const [chatRequestConversationIds, setChatRequestConversationIds] = useState<string[]>([]);
@@ -2759,7 +2762,7 @@ export default function App() {
     const [profilesResult, settingsResult, messagesResult, unreadResult] = await Promise.all([
       otherIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", otherIds) : Promise.resolve({ data: [], error: null }),
       conversationIds.length ? supabase.from("chat_conversation_settings").select("conversation_id,is_pinned,is_muted,is_archived").eq("user_id", piUser.id).in("conversation_id", conversationIds) : Promise.resolve({ data: [], error: null }),
-      conversationIds.length ? supabase.from("messages").select("id,conversation_id,sender_id,content,created_at,read_at,reply_to_message_id").in("conversation_id", conversationIds).order("created_at", { ascending: false }).limit(500) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? supabase.from("messages").select("id,conversation_id,sender_id,content,created_at,read_at,edited_at,reply_to_message_id").in("conversation_id", conversationIds).order("created_at", { ascending: false }).limit(500) : Promise.resolve({ data: [], error: null }),
       conversationIds.length ? supabase.from("messages").select("id,conversation_id").in("conversation_id", conversationIds).neq("sender_id", piUser.id).is("read_at", null) : Promise.resolve({ data: [], error: null })
     ]);
     if (profilesResult.error) console.error("LIVORA chat profiles load failed:", profilesResult.error);
@@ -2850,7 +2853,7 @@ export default function App() {
         sender_id: senderId,
         content: "LIVORA_CHAT_MEDIA::" + JSON.stringify(payload),
         reply_to_message_id: replyingToMessage?.id || null
-      }).select("id,conversation_id,sender_id,content,created_at,read_at,reply_to_message_id").single();
+      }).select("id,conversation_id,sender_id,content,created_at,read_at,edited_at,reply_to_message_id").single();
       if (error) throw error;
 
       messageSent = true;
@@ -2908,6 +2911,32 @@ export default function App() {
       console.error("LIVORA microphone permission failed:", error);
       showMessage(language === "ar" ? "اسمح باستخدام الميكروفون لتسجيل رسالة صوتية." : "Allow microphone access to record a voice message.");
     }
+  }
+
+  async function saveEditedChatMessage(message: ChatMessage) {
+    const content = editingChatMessageDraft.trim();
+    if (!piUser || message.sender_id !== piUser.id || !activeConversation || message.conversation_id !== activeConversation.id || !content || chatMessageSaving) return;
+    if (content === message.content) { setEditingChatMessageId(null); setEditingChatMessageDraft(""); return; }
+    setChatMessageSaving(true);
+    try {
+      const { data, error } = await supabase.from("messages")
+        .update({ content })
+        .eq("id", message.id)
+        .eq("conversation_id", activeConversation.id)
+        .eq("sender_id", piUser.id)
+        .select("id, conversation_id, sender_id, content, created_at, read_at, edited_at, reply_to_message_id")
+        .single();
+      if (error || !data) throw error || new Error("Edited message was not returned");
+      const updated = data as ChatMessage;
+      setChatMessages((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setChatLastMessages((current) => current[activeConversation.id]?.id === updated.id ? { ...current, [activeConversation.id]: updated } : current);
+      setEditingChatMessageId(null);
+      setEditingChatMessageDraft("");
+      showMessage(language === "ar" ? "تم تعديل الرسالة." : "Message edited.");
+    } catch (error) {
+      console.error("LIVORA chat message edit failed:", error);
+      showMessage(language === "ar" ? "تعذر تعديل الرسالة. حاول مرة أخرى." : "Could not edit the message. Please try again.");
+    } finally { setChatMessageSaving(false); }
   }
 
   async function deleteChatMessage(message: ChatMessage, mode: "me" | "everyone") {
@@ -3006,7 +3035,7 @@ export default function App() {
     try {
       const { data: messages, error: messagesError } = await supabase
         .from("messages")
-        .select("id, conversation_id, sender_id, content, created_at, read_at, reply_to_message_id")
+        .select("id, conversation_id, sender_id, content, created_at, read_at, edited_at, reply_to_message_id")
         .eq("conversation_id", selected.id)
         .order("created_at", { ascending: true });
       if (messagesError) {
@@ -3066,7 +3095,7 @@ export default function App() {
     const { data, error } = await supabase
       .from("messages")
       .insert({ conversation_id: activeConversation.id, sender_id: piUser.id, content, reply_to_message_id: replyingToMessage?.id || null })
-      .select("id, conversation_id, sender_id, content, created_at, read_at, reply_to_message_id")
+      .select("id, conversation_id, sender_id, content, created_at, read_at, edited_at, reply_to_message_id")
       .single();
     if (error) {
       console.error("LIVORA message send failed:", error);
@@ -3161,7 +3190,7 @@ export default function App() {
         if (!updatedMessage?.id) return;
         setChatMessages((current) => current.map((item) =>
           item.id === updatedMessage.id
-            ? { ...item, read_at: updatedMessage.read_at ?? item.read_at }
+            ? { ...item, ...updatedMessage, read_at: updatedMessage.read_at ?? item.read_at }
             : item
         ));
         setChatLastMessages((current) => {
@@ -5104,7 +5133,7 @@ export default function App() {
                           return (
                             <div key={message.id} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`} onTouchStart={(event) => { const touch = event.touches[0]; chatSwipeStart.current = { x: touch.clientX, y: touch.clientY, row: event.currentTarget, dragging: false }; }} onTouchMove={(event) => { const start = chatSwipeStart.current; if (!start?.row) return; const touch = event.touches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; if (deltaX < -8 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) { start.dragging = true; const bubble = start.row.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "none"; bubble.style.transform = "translateX(" + Math.max(-88, deltaX) + "px)"; } } }} onTouchEnd={(event) => { const start = chatSwipeStart.current; chatSwipeStart.current = null; if (!start) return; const touch = event.changedTouches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; const bubble = start.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } if (deltaX < -65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) setReplyingToMessage(message); }} onTouchCancel={() => { const start = chatSwipeStart.current; const bubble = start?.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } chatSwipeStart.current = null; }}>
                               <div className={`chat-bubble ${sharedVideoUrl ? "chat-video-share-bubble" : ""}`}>
-                                <div className="chat-message-actions"><button type="button" className="chat-message-delete" aria-label={language === "ar" ? "حذف الرسالة" : "Delete message"} title={language === "ar" ? "حذف الرسالة" : "Delete message"} onClick={(event) => { event.stopPropagation(); setChatDeleteTarget(message); }}><Trash2 size={14}/></button></div>
+                                <div className="chat-message-actions">{message.sender_id === piUser.id && !isChatMedia && !isStructuredReelShare && <button type="button" className="chat-message-edit" aria-label={language === "ar" ? "تعديل الرسالة" : "Edit message"} title={language === "ar" ? "تعديل الرسالة" : "Edit message"} onClick={(event) => { event.stopPropagation(); setEditingChatMessageId(message.id); setEditingChatMessageDraft(message.content); }}><Pencil size={14}/></button>}<button type="button" className="chat-message-delete" aria-label={language === "ar" ? "حذف الرسالة" : "Delete message"} title={language === "ar" ? "حذف الرسالة" : "Delete message"} onClick={(event) => { event.stopPropagation(); setChatDeleteTarget(message); }}><Trash2 size={14}/></button></div>
                                 {message.reply_to_message_id && (() => { const quoted = chatMessages.find((item) => item.id === message.reply_to_message_id); return quoted ? <div className="chat-quoted-message"><strong>{quoted.sender_id === piUser.id ? (language === "ar" ? "أنت" : "You") : (language === "ar" ? activeConversation.other.display_name || activeConversation.other.username : activeConversation.other.display_name || activeConversation.other.username)}</strong><span>{quoted.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i) ? (language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video") : quoted.content}</span></div> : <div className="chat-quoted-message"><strong>{language === "ar" ? "رسالة" : "Message"}</strong><span>{language === "ar" ? "تم الرد على رسالة سابقة" : "Reply to an earlier message"}</span></div>; })()}
                                 {sharedVideoUrl ? (
                                   <div className="chat-shared-video">
@@ -5125,8 +5154,13 @@ export default function App() {
                                     {chatMedia.kind === "file" && !chatMedia.mime?.startsWith("video/") && !/\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name) && chatMediaUrl ? <a className="chat-file-download" href={chatMediaUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/><span>{chatMedia.name}</span><small>{(chatMedia.size / 1024 / 1024).toFixed(2)} MB</small></a> : null}
                                     {!chatMediaUrl && <span className="chat-media-pending">{language === "ar" ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</span>}
                                   </div>
+                                ) : editingChatMessageId === message.id ? (
+                                  <form className="chat-message-edit-form" onSubmit={(event) => { event.preventDefault(); void saveEditedChatMessage(message); }}>
+                                    <textarea value={editingChatMessageDraft} onChange={(event) => setEditingChatMessageDraft(event.target.value)} maxLength={5000} autoFocus aria-label={language === "ar" ? "تعديل نص الرسالة" : "Edit message text"} />
+                                    <div><button type="button" disabled={chatMessageSaving} onClick={() => { setEditingChatMessageId(null); setEditingChatMessageDraft(""); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button><button type="submit" disabled={chatMessageSaving || !editingChatMessageDraft.trim()}>{chatMessageSaving ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ" : "Save")}</button></div>
+                                  </form>
                                 ) : <p>{message.content}</p>}
-                                <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}</small>
+                                <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}{message.edited_at && <span className="chat-message-edited">{language === "ar" ? " · تم التعديل" : " · edited"}</span>}</small>
                               </div>
                             </div>
                           );
