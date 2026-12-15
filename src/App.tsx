@@ -707,7 +707,7 @@ export default function App() {
       });
     });
     return () => { cancelAnimationFrame(frame1); cancelAnimationFrame(frame2); };
-  }, [activePage, activeConversation?.id, chatMessages.length, piUser?.id]);
+  }, [activePage, activeConversation?.id, piUser?.id]);
   const [chatDraft, setChatDraft] = useState("");
   const [otherUserTyping, setOtherUserTyping] = useState(false);
   const chatTypingChannelRef = useRef<any>(null);
@@ -5139,22 +5139,7 @@ export default function App() {
                   ) : activeConversation ? (
                     <div className="chat-window">
                       <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => setActiveConversation(null)} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={otherUserTyping ? "chat-typing-status" : (isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline")}>{otherUserTyping ? <><span>{language === "ar" ? "يكتب الآن" : "Typing"}</span><span className="chat-typing-dots" aria-hidden="true"><i/><i/><i/></span></> : <><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</>}</small></div></div>
-                      <div className="chat-message-list" ref={(node) => {
-                        chatListRef.current = node;
-                        if (node && activeConversation) {
-                          const key = "livora-chat-scroll-v2-" + piUser?.id + "-" + activeConversation.id;
-                          let storedTop = 0;
-                          try {
-                            storedTop = Number(localStorage.getItem(key) || sessionStorage.getItem("livora-chat-scroll-" + activeConversation.id) || 0);
-                          } catch {
-                            storedTop = Number(sessionStorage.getItem("livora-chat-scroll-" + activeConversation.id) || 0);
-                          }
-                          const savedTop = chatScrollPositions.current[activeConversation.id] ?? storedTop;
-                          requestAnimationFrame(() => requestAnimationFrame(() => {
-                            if (chatListRef.current === node) node.scrollTop = savedTop;
-                          }));
-                        }
-                      }} onScroll={(event) => {
+                      <div className="chat-message-list" ref={chatListRef} onScroll={(event) => {
                         if (activeConversation) {
                           const top = event.currentTarget.scrollTop;
                           chatScrollPositions.current[activeConversation.id] = top;
