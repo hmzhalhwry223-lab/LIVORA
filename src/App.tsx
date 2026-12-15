@@ -4856,7 +4856,49 @@ export default function App() {
                       <div className="chat-search-box"><Search size={18}/><input value={chatSearch} onChange={(event) => void searchChatUsers(event.target.value)} placeholder={language === "ar" ? "ابحث عن مستخدم بالاسم..." : "Search users by username..."}/></div>
                       {chatResults.length > 0 && <div className="chat-search-results">{chatResults.map((profile) => <button key={profile.id} type="button" onClick={() => void startChatWith(profile)}><span className="chat-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small><small className={isUserOnline(profile.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(profile.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></span><MessageCircle size={17}/></button>)}</div>}
                       <div className="chat-list-heading"><strong>{language === "ar" ? "محادثاتك" : "Your conversations"}</strong><span>{chatConversations.length}</span></div>
-                      {chatLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل المحادثات..." : "Loading conversations..."}</div> : chatConversations.length === 0 ? <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet"}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء أول محادثة." : "Search for a username above to start your first chat."}</p></div> : <div className="chat-conversation-list">{chatConversations.map((conversation) => <button key={conversation.id} type="button" onClick={() => void startChatWith(conversation.other)}><span className="chat-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt="" /> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span><span className="chat-conversation-meta"><strong>{conversation.other.display_name || conversation.other.username}</strong><small>@{conversation.other.username}</small><small className={isUserOnline(conversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(conversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></span><MessageCircle size={18}/></button>)}</div>}
+                      <div className="chat-list-tabs" role="tablist" aria-label={language === "ar" ? "تصفية المحادثات" : "Filter conversations"}>
+                        <button type="button" className={chatListFilter === "all" ? "active" : ""} onClick={() => setChatListFilter("all")}>{language === "ar" ? "الكل" : "All"}</button>
+                        <button type="button" className={chatListFilter === "unread" ? "active" : ""} onClick={() => setChatListFilter("unread")}>{language === "ar" ? "غير المقروءة" : "Unread"}</button>
+                        <button type="button" className={chatListFilter === "archived" ? "active" : ""} onClick={() => setChatListFilter("archived")}>{language === "ar" ? "الأرشيف" : "Archived"}</button>
+                      </div>
+                      {chatLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل المحادثات..." : "Loading conversations..."}</div> : (() => {
+                        const visibleConversations = chatConversations
+                          .filter((conversation) => {
+                            const settings = chatSettings[conversation.id];
+                            if (chatListFilter === "archived") return !!settings?.is_archived;
+                            if (settings?.is_archived) return false;
+                            if (chatListFilter === "unread") return (chatUnreadByConversation[conversation.id] || 0) > 0;
+                            return true;
+                          })
+                          .sort((a, b) => {
+                            const pinDiff = Number(!!chatSettings[b.id]?.is_pinned) - Number(!!chatSettings[a.id]?.is_pinned);
+                            if (pinDiff) return pinDiff;
+                            return new Date(chatLastMessages[b.id]?.created_at || b.updated_at).getTime() - new Date(chatLastMessages[a.id]?.created_at || a.updated_at).getTime();
+                          });
+                        return visibleConversations.length ? <div className="chat-conversation-list">{visibleConversations.map((conversation) => {
+                          const settings = chatSettings[conversation.id] || { is_pinned: false, is_muted: false, is_archived: false };
+                          const last = chatLastMessages[conversation.id];
+                          const unread = chatUnreadByConversation[conversation.id] || 0;
+                          const preview = last ? (last.content.startsWith("LIVORA_REEL_SHARE::") ? (language === "ar" ? "🎬 تمت مشاركة مقطع" : "🎬 Shared a reel") : last.content.startsWith("LIVORA_CHAT_MEDIA::") ? (language === "ar" ? "📎 مرفق" : "📎 Attachment") : last.content) : (language === "ar" ? "ابدأ المحادثة الآن" : "Start chatting");
+                          return <div className={`chat-conversation-item ${unread ? "has-unread" : ""} ${settings.is_pinned ? "is-pinned" : ""}`} key={conversation.id}>
+                            <button className="chat-conversation-open" type="button" onClick={() => void startChatWith(conversation.other)}>
+                              <span className="chat-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt="" /> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span>
+                              <span className="chat-conversation-meta">
+                                <strong>{conversation.other.display_name || conversation.other.username}{settings.is_pinned && <Pin size={12} fill="currentColor"/>}{settings.is_muted && <VolumeX size={12}/>}</strong>
+                                <small className="chat-last-message-preview">{last?.sender_id === piUser?.id ? (language === "ar" ? "أنت: " : "You: ") : ""}{preview}</small>
+                                <small className={isUserOnline(conversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(conversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small>
+                              </span>
+                              <span className="chat-conversation-side">{last && <time>{formatChatListTime(last.created_at)}</time>}{unread > 0 && <b>{unread > 99 ? "99+" : unread}</b>}</span>
+                            </button>
+                            <button type="button" className="chat-conversation-menu-trigger" aria-label={language === "ar" ? "خيارات المحادثة" : "Conversation options"} onClick={() => setChatActionMenu(chatActionMenu === conversation.id ? null : conversation.id)}><MoreHorizontal size={20}/></button>
+                            {chatActionMenu === conversation.id && <div className="chat-conversation-actions">
+                              <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_pinned: !settings.is_pinned })}><Pin size={15}/>{settings.is_pinned ? (language === "ar" ? "إلغاء التثبيت" : "Unpin") : (language === "ar" ? "تثبيت" : "Pin")}</button>
+                              <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_muted: !settings.is_muted })}><VolumeX size={15}/>{settings.is_muted ? (language === "ar" ? "إلغاء الكتم" : "Unmute") : (language === "ar" ? "كتم" : "Mute")}</button>
+                              <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_archived: !settings.is_archived })}><Archive size={15}/>{settings.is_archived ? (language === "ar" ? "إلغاء الأرشفة" : "Unarchive") : (language === "ar" ? "أرشفة" : "Archive")}</button>
+                            </div>}
+                          </div>;
+                        })}</div> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>;
+                      })()}
                     </div>
                   )}
                 </section>
