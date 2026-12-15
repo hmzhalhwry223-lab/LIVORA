@@ -5762,3 +5762,66 @@ body:has(.reel-card.reel-fullscreen-active){
   z-index:100010!important;
   pointer-events:auto!important;
 }
+
+
+/* Premium multi-recipient Reels share composer */
+.reel-friends-share-modal{
+  width:min(460px,100%)!important;
+  max-height:min(82dvh,700px)!important;
+  border:1px solid rgba(117,229,157,.28)!important;
+  border-radius:24px!important;
+  background:linear-gradient(155deg,#0b1b12 0%,#06100b 75%)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.66),0 0 35px rgba(53,179,105,.08)!important;
+}
+.reel-friends-share-modal .reel-share-header{
+  justify-content:flex-start!important;
+  padding:18px 18px 16px!important;
+  gap:12px!important;
+}
+.reel-share-heading-icon{
+  width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;
+  border:1px solid rgba(127,237,169,.28);border-radius:15px;
+  color:#91efb2;background:linear-gradient(145deg,rgba(37,105,62,.38),rgba(8,26,15,.85));
+}
+.reel-friends-share-modal .reel-share-header>div:nth-child(2){flex:1;min-width:0}
+.reel-friends-share-modal .reel-share-compose{padding:14px 18px 8px}
+.reel-share-compose>label{display:block;margin-bottom:8px;color:#b5c9bb;font-size:12px;font-weight:800}
+.reel-share-compose textarea{
+  width:100%;min-height:66px;resize:vertical;box-sizing:border-box;
+  padding:12px 13px;border:1px solid rgba(133,218,159,.2);border-radius:14px;
+  outline:none;background:rgba(1,10,5,.58);color:#f2fff6;
+  font:inherit;font-size:13px;line-height:1.6;
+}
+.reel-share-compose textarea:focus{border-color:rgba(123,235,160,.65);box-shadow:0 0 0 3px rgba(87,205,127,.1)}
+.reel-share-compose textarea::placeholder{color:#718579}
+.reel-share-selection-line{display:flex;align-items:center;justify-content:space-between;margin-top:15px;color:#e8f7ed;font-size:13px}
+.reel-share-selection-line span{padding:4px 9px;border-radius:20px;background:rgba(101,224,145,.12);color:#8de9ae;font-size:11px;font-weight:800}
+.reel-friends-share-list{padding:4px 12px 12px!important;min-height:70px}
+.reel-friends-share-list>button{
+  min-height:66px;padding:10px 9px!important;border:1px solid transparent!important;
+  border-radius:14px;background:transparent!important;transition:background .14s,border-color .14s;
+}
+.reel-friends-share-list>button.selected{
+  border-color:rgba(115,231,154,.3)!important;background:rgba(61,159,93,.13)!important;
+}
+.reel-friend-check{
+  width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;
+  border:1.5px solid rgba(180,205,188,.38);border-radius:7px;color:#07130b;
+}
+.reel-friend-check.checked{border-color:#83e7a7;background:#83e7a7}
+.reel-friend-avatar{width:42px!important;height:42px!important;flex-basis:42px!important}
+.reel-share-footer{
+  padding:12px 18px max(14px,env(safe-area-inset-bottom));
+  border-top:1px solid rgba(255,255,255,.08);background:rgba(2,10,5,.42);
+}
+.reel-share-footer>button{
+  width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;
+  border:1px solid rgba(140,241,174,.35);border-radius:14px;
+  background:linear-gradient(110deg,#278d50,#45bd75);color:#031108;
+  font-size:14px;font-weight:900;box-shadow:0 8px 22px rgba(29,155,78,.2);
+}
+.reel-share-footer>button:disabled{opacity:.42;box-shadow:none}
+@media(max-width:480px){
+  .reel-friends-share-backdrop{padding:12px!important}
+  .reel-friends-share-modal{max-height:84dvh!important;border-radius:21px!important}
+}
