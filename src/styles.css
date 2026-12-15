@@ -4979,3 +4979,77 @@ svg {
     margin-top:3px!important;
   }
 }
+
+
+/* Final Reels caption layout: six hashtags per row, with the full caption and More control inside the footer. */
+@media(max-width:700px){
+  .app:has(.reels-page) .reel-overlay-author{
+    min-height:116px!important;
+    align-items:flex-start!important;
+    padding:10px 10px 12px!important;
+    overflow:visible!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
+    position:relative!important;
+    flex:0 0 min(220px,62vw)!important;
+    width:min(220px,62vw)!important;
+    min-width:0!important;
+    max-width:min(220px,62vw)!important;
+    height:auto!important;
+    align-items:flex-end!important;
+    align-self:flex-start!important;
+    overflow:visible!important;
+    gap:5px!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar{
+    width:42px!important;
+    height:42px!important;
+    flex:0 0 42px!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
+    position:static!important;
+    inset:auto!important;
+    display:block!important;
+    width:100%!important;
+    min-width:0!important;
+    max-width:100%!important;
+    margin:0!important;
+    overflow:visible!important;
+    text-align:right!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
+    display:flex!important;
+    flex-wrap:wrap!important;
+    align-items:center!important;
+    justify-content:flex-start!important;
+    column-gap:5px!important;
+    row-gap:2px!important;
+    width:100%!important;
+    max-height:none!important;
+    margin:0!important;
+    overflow:visible!important;
+    white-space:normal!important;
+    text-overflow:clip!important;
+    text-align:right!important;
+    line-height:1.6!important;
+    overflow-wrap:normal!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-break{
+    display:block!important;
+    flex:0 0 100%!important;
+    width:100%!important;
+    height:0!important;
+    min-height:0!important;
+  }
+  .app:has(.reels-page) .reel-overlay-author .reel-caption-more{
+    display:inline-block!important;
+    position:static!important;
+    margin:4px 0 0!important;
+    padding:2px 0!important;
+    color:#fff!important;
+    font-size:11px!important;
+    line-height:1.5!important;
+    text-decoration:underline!important;
+    z-index:25!important;
+  }
+}
