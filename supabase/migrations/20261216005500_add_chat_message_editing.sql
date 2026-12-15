@@ -2,6 +2,31 @@
 alter table public.messages
   add column if not exists edited_at timestamptz;
 
+
+-- Give authenticated senders permission to update their own message rows.
+-- The trigger below still prevents recipients from changing message content.
+drop policy if exists "Senders edit their own messages" on public.messages;
+create policy "Senders edit their own messages"
+on public.messages for update to authenticated
+using (
+  sender_id = (select auth.uid())
+  and exists (
+    select 1 from public.conversations c
+    where c.id = conversation_id
+      and ((select auth.uid()) = c.participant_1 or (select auth.uid()) = c.participant_2)
+  )
+  and private.is_livora_account_active()
+)
+with check (
+  sender_id = (select auth.uid())
+  and exists (
+    select 1 from public.conversations c
+    where c.id = conversation_id
+      and ((select auth.uid()) = c.participant_1 or (select auth.uid()) = c.participant_2)
+  )
+  and private.is_livora_account_active()
+);
+
 create or replace function public.guard_livora_chat_message_edits()
 returns trigger
 language plpgsql
