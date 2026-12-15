@@ -4235,3 +4235,24 @@ svg {
     max-height:none!important;
   }
 }
+
+/* Keep Reel captions and hashtag links clear of the fixed bottom navigation. */
+@media(max-width:700px){
+  .reels-page .reel-overlay-caption{
+    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px + 54px)!important;
+    max-height:90px!important;
+    overflow:visible!important;
+    z-index:12!important;
+  }
+  .reels-page .reel-overlay-caption p{
+    max-height:90px!important;
+    overflow:visible!important;
+    display:block!important;
+    -webkit-line-clamp:unset!important;
+  }
+  .reels-page .reel-overlay-caption .reel-hashtag{
+    position:relative!important;
+    z-index:13!important;
+    pointer-events:auto!important;
+  }
+}
