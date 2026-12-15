@@ -553,6 +553,8 @@ export default function App() {
   const chatFileInputRef = useRef<HTMLInputElement | null>(null);
   const chatScrollPositions = useRef<Record<string, number>>({});
   const chatListRef = useRef<HTMLDivElement | null>(null);
+  const activeChatContextRef = useRef({ page: activePage, conversationId: activeConversation?.id || null });
+  activeChatContextRef.current = { page: activePage, conversationId: activeConversation?.id || null };
   useLayoutEffect(() => {
     if (activePage !== "messages" || !activeConversation || !piUser?.id) return;
     const key = "livora-chat-scroll-v2-" + piUser.id + "-" + activeConversation.id;
@@ -2564,7 +2566,7 @@ export default function App() {
         const incoming = payload.new as ChatMessage;
         if (!incoming?.id || incoming.sender_id === piUser.id) return;
         // Avoid interrupting the user with a toast or sound while this exact chat is open.
-        if (activePage === "messages" && activeConversation?.id === incoming.conversation_id) return;
+        if (activeChatContextRef.current.page === "messages" && activeChatContextRef.current.conversationId === incoming.conversation_id) return;
         void (async () => {
           const { data: settings } = await supabase
             .from("chat_conversation_settings")
@@ -2899,7 +2901,7 @@ export default function App() {
         setChatMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
         setChatLastMessages((current) => ({ ...current, [message.conversation_id]: message }));
         if (message.sender_id !== piUser.id) {
-          if (!(activePage === "messages" && activeConversation?.id === message.conversation_id)) {
+          if (!(activeChatContextRef.current.page === "messages" && activeChatContextRef.current.conversationId === message.conversation_id)) {
             setChatUnreadByConversation((current) => ({ ...current, [message.conversation_id]: (current[message.conversation_id] || 0) + 1 }));
           }
           void supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", message.id)
