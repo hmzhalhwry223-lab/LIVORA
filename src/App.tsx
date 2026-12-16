@@ -2090,7 +2090,7 @@ export default function App() {
   // Gradually analyze older Reels in small sequential batches until all eligible
   // videos have been processed. Ownership always comes from the Supabase session.
   useEffect(() => {
-    if (!authReady) return;
+    // Pi sign-in establishes the Supabase session after auth initialization.\n    // Wait for the signed-in profile, then verify the actual Supabase session below.\n    if (!authReady || !piUser?.id) return;
     let cancelled = false;
 
     const runBackfill = async () => {
@@ -2201,7 +2201,7 @@ export default function App() {
 
     void runBackfill();
     return () => { cancelled = true; };
-  }, [authReady]);
+  }, [authReady, piUser?.id]);
 
   async function signInWithPi() {
     if (piLoginLoading || piUser) return;
