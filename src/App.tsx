@@ -659,6 +659,7 @@ export default function App() {
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [piLoginLoading, setPiLoginLoading] = useState(false);
   const [accountDeleting, setAccountDeleting] = useState(false);
+  const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
   const [accountDeletionRequest, setAccountDeletionRequest] = useState<{ requested_at: string; scheduled_for: string } | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -1342,11 +1343,8 @@ export default function App() {
 
   async function deleteMyAccount() {
     if (!piUser || accountDeleting) return;
-    const confirmed = window.confirm(language === "ar"
-      ? "سيتم تعليق حسابك لمدة 30 يوماً قبل الحذف النهائي. يمكنك تسجيل الدخول خلال هذه المهلة وإلغاء طلب الحذف لاستعادة حسابك. هل تريد المتابعة؟"
-      : "Your account will be scheduled for permanent deletion after 30 days. You can sign in during this period and cancel the request to restore your account. Continue?");
-    if (!confirmed) return;
     setAccountDeleting(true);
+    setShowDeleteAccountConfirm(false);
     try {
       const { data, error } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "request" } });
       if (error) throw error;
@@ -5087,7 +5085,7 @@ export default function App() {
                   <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong><small>{language === "ar" ? "عرض وإدارة تنبيهاتك" : "View and manage your alerts"}</small></span>{unreadCount > 0 && <span className="settings-page-value">{unreadCount}</span>}<ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 {piUser && (
-                  <button type="button" className="settings-page-item" onClick={() => void deleteMyAccount()} disabled={accountDeleting} style={{ borderColor: "rgba(239, 68, 68, .28)", opacity: accountDeleting ? .65 : 1 }}>
+                  <button type="button" className="settings-page-item" onClick={() => setShowDeleteAccountConfirm(true)} disabled={accountDeleting} style={{ borderColor: "rgba(239, 68, 68, .28)", opacity: accountDeleting ? .65 : 1 }}>
                     <span className="settings-page-icon" style={{ color: "#ef4444", background: "rgba(239, 68, 68, .10)" }}><Trash2 size={21}/></span>
                     <span className="settings-page-copy"><strong style={{ color: "#ef4444" }}>{accountDeleting ? (language === "ar" ? "جارٍ حذف الحساب..." : "Deleting account...") : (language === "ar" ? "طلب حذف الحساب" : "Request account deletion")}</strong><small>{language === "ar" ? "تعليق الحساب 30 يوماً قبل الحذف النهائي" : "30-day suspension before permanent deletion"}</small></span>
                     <ArrowRight size={18} className="settings-page-chevron"/>
@@ -5633,6 +5631,22 @@ export default function App() {
           );
         })}
       </nav>
+
+      {showDeleteAccountConfirm && (
+        <div className="modal-backdrop account-delete-confirm-backdrop" onClick={() => !accountDeleting && setShowDeleteAccountConfirm(false)}>
+          <section className="create-modal account-delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="account-delete-confirm-title" dir={rtl ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}>
+            <div className="account-delete-confirm-icon"><Trash2 size={25}/></div>
+            <span className="account-delete-eyebrow">{language === "ar" ? "تنبيه أمان الحساب" : "ACCOUNT SECURITY"}</span>
+            <h2 id="account-delete-confirm-title">{language === "ar" ? "تأكيد طلب حذف الحساب" : "Confirm account deletion"}</h2>
+            <p>{language === "ar" ? "سيتم تعليق حسابك لمدة 30 يوماً قبل الحذف النهائي. خلال هذه المهلة يمكنك تسجيل الدخول وإلغاء طلب الحذف لاستعادة حسابك." : "Your account will be suspended for 30 days before permanent deletion. During this period, you can sign in and cancel the request to restore your account."}</p>
+            <div className="account-delete-notice"><ShieldCheck size={18}/><span>{language === "ar" ? "لن يتم الحذف النهائي فوراً؛ لديك 30 يوماً للتراجع." : "Your account will not be deleted immediately; you have 30 days to change your mind."}</span></div>
+            <div className="account-delete-confirm-actions">
+              <button type="button" className="account-delete-cancel" disabled={accountDeleting} onClick={() => setShowDeleteAccountConfirm(false)}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+              <button type="button" className="account-delete-submit" disabled={accountDeleting} onClick={() => void deleteMyAccount()}>{accountDeleting ? (language === "ar" ? "جارٍ إرسال الطلب..." : "Submitting...") : (language === "ar" ? "تأكيد طلب الحذف" : "Confirm deletion request")}</button>
+            </div>
+          </section>
+        </div>
+      )}
 
       {accountDeletionRequest && (
         <div className="modal-backdrop" style={{ zIndex: 5000 }}>
