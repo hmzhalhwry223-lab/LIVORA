@@ -3030,6 +3030,8 @@ export default function App() {
       .eq("participant_1", participant_1)
       .eq("participant_2", participant_2)
       .maybeSingle();
+    // Ignore an older open request if the user selected another conversation meanwhile.
+    if (requestId !== chatOpenRequestRef.current) return;
     if (findError) {
       console.error("LIVORA conversation lookup failed:", findError);
       showMessage(language === "ar" ? "تعذر فتح المحادثة." : "Could not open conversation.");
@@ -3046,6 +3048,7 @@ export default function App() {
         .insert({ participant_1, participant_2 })
         .select("id, participant_1, participant_2, updated_at")
         .single();
+      if (requestId !== chatOpenRequestRef.current) return;
       if (error) {
         console.error("LIVORA conversation create failed:", error);
         showMessage(language === "ar" ? "تعذر إنشاء المحادثة." : "Could not create conversation.");
@@ -3067,6 +3070,7 @@ export default function App() {
         .select("id, conversation_id, sender_id, content, created_at, read_at, edited_at, reply_to_message_id")
         .eq("conversation_id", selected.id)
         .order("created_at", { ascending: true });
+      if (requestId !== chatOpenRequestRef.current) return;
       if (messagesError) {
         console.error("LIVORA chat messages load failed:", messagesError);
         showMessage(language === "ar" ? "تعذر تحميل الرسائل." : "Could not load messages.");
@@ -3080,6 +3084,7 @@ export default function App() {
             .from("messages")
             .update({ read_at: new Date().toISOString() })
             .in("id", unreadIds);
+          if (requestId !== chatOpenRequestRef.current) return;
           if (readError) console.error("LIVORA mark conversation messages read failed:", readError);
           else void refreshUnreadMessagesCount();
         }
