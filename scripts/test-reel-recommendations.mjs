@@ -57,6 +57,19 @@ for (const post of longFeedRanked) {
  previousTopic = topic;
 }
 assert.equal(new Set(longFeedRanked.map(p=>p.id)).size,longFeed.length,"full-feed diversification must preserve every reel");
+const creatorConflictPosts = [
+ {id:"cars-a",ownerId:"sameCreator",text:"#cars",recommendationTopics:["cars"],likes:100},
+ {id:"cars-b",ownerId:"sameCreator",text:"#cars",recommendationTopics:["cars"],likes:100},
+ {id:"cars-c",ownerId:"otherCarCreator",text:"#cars",recommendationTopics:["cars"],likes:100},
+ {id:"game-a",ownerId:"sameCreator",text:"#gaming",recommendationTopics:["gaming"],likes:1},
+ {id:"game-b",ownerId:"gameCreator",text:"#gaming",recommendationTopics:["gaming"],likes:1},
+];
+const creatorConflictRanked = rankReelRecommendations({
+ videoPosts:creatorConflictPosts,allPosts:creatorConflictPosts,
+ events:[...Array.from({length:20},()=>event("cars-a","rewatch"))],
+ getTopics,now,
+});
+assert.notEqual(creatorConflictRanked[2].recommendationTopics[0],"cars","creator repetition must not override the two-topic streak limit when another topic is available");
 const visualPositive=runVisual([event("visual1","rewatch")]);
 assert.ok(visualPositive.findIndex(p=>p.id==="visual2") < visualPositive.findIndex(p=>p.id==="plain1"),"visual analysis topics must transfer interest to reels with no caption or hashtag");
 assert.equal(visualPositive.length,visualPosts.length,"visual-topic ranking must preserve every reel");
