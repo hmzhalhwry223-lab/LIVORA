@@ -518,7 +518,7 @@ export default function App() {
 
       visibility.forEach(({ video, index }) => {
         const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
-        const preload = distance === 0 ? "auto" : distance === 1 ? "metadata" : "none";
+        const preload = distance === 0 ? "auto" : distance === 1 ? "auto" : "none";
         if (video.preload !== preload) video.preload = preload;
         if (distance <= 1 && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
       });
