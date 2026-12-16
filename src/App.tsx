@@ -736,7 +736,10 @@ export default function App() {
       cancelAnimationFrame(frame1);
       cancelAnimationFrame(frame2);
       const list = chatListRef.current;
-      if (list && activeChatContextRef.current.conversationId === conversationId) {
+      // Save the outgoing conversation before its DOM is removed.
+      // Do not gate this on activeChatContextRef: it is already updated to null
+      // when the user leaves, which previously skipped the final save.
+      if (list) {
         const top = list.scrollTop;
         chatScrollPositions.current[conversationId] = top;
         try { localStorage.setItem(key, String(top)); } catch { /* in-memory position remains available */ }
