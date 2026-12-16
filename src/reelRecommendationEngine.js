@@ -72,12 +72,14 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
   let creatorStreak = 0;
 
   while (remaining.length) {
-    const isWithinStreakLimits = (candidate) => {
-      const topic = candidate.primaryTopic;
-      const creator = candidate.post.ownerId || null;
-      return !(topic && topic === lastTopic && topicStreak >= 2)
-        && !(creator && creator === lastCreator && creatorStreak >= 2);
-    };
+    // Topic diversity has priority over creator diversity. A creator-repeat
+    // constraint must never force the feed to break the topic-streak limit.
+    const isWithinTopicStreakLimit = (candidate) =>
+      !(candidate.primaryTopic && candidate.primaryTopic === lastTopic && topicStreak >= 2);
+    const isWithinCreatorStreakLimit = (candidate) =>
+      !(candidate.post.ownerId && candidate.post.ownerId === lastCreator && creatorStreak >= 2);
+    const isWithinStreakLimits = (candidate) =>
+      isWithinTopicStreakLimit(candidate) && isWithinCreatorStreakLimit(candidate);
     const isWithinOpeningLimits = (candidate) => {
       if (ordered.length >= 5) return true;
       const topicCount = candidate.primaryTopic ? (openingTopicCounts.get(candidate.primaryTopic) || 0) : 0;
@@ -87,7 +89,11 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     };
 
     let nextIndex = remaining.findIndex((candidate) => isWithinStreakLimits(candidate) && isWithinOpeningLimits(candidate));
-    if (nextIndex < 0) nextIndex = remaining.findIndex(isWithinStreakLimits);
+    // If creator limits conflict with topic diversity, relax creator limits first.
+    if (nextIndex < 0) nextIndex = remaining.findIndex((candidate) => isWithinTopicStreakLimit(candidate) && isWithinOpeningLimits(candidate));
+    if (nextIndex < 0) nextIndex = remaining.findIndex(isWithinTopicStreakLimit);
+    // Only repeat a topic when no other topic remains available.
+    if (nextIndex < 0) nextIndex = remaining.findIndex(isWithinCreatorStreakLimit);
     if (nextIndex < 0) nextIndex = 0;
 
     const [next] = remaining.splice(nextIndex, 1);
