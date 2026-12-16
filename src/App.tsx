@@ -38,7 +38,7 @@ type VerifiedPiUser = {
 
 type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
 
-type ReelTopic = "gaming" | "cars" | "sports" | "food" | "technology" | "travel" | "animals" | "beauty" | "fashion" | "comedy" | "education" | "music";
+type ReelTopic = "gaming" | "cars" | "sports" | "food" | "technology" | "travel" | "animals" | "beauty" | "fashion" | "comedy" | "education" | "music" | "motivation" | "nature" | "lifestyle" | "art";
 
 const REEL_TOPIC_KEYWORDS: Record<ReelTopic, RegExp> = {
   gaming: /\b(gaming|gamer|gameplay|games|video games|playstation|xbox|minecraft|fortnite|pubg|free fire|roblox|gta|resident evil)\b|العاب|ألعاب|لعبة|قيمر|قيمز|ببجي|فورتنايت|ماينكرافت|روبلوكس|بلايستيشن|اكس بوكس|إكس بوكس|قراند/i,
