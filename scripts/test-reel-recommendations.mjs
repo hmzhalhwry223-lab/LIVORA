@@ -53,7 +53,7 @@ let previousTopic = null;
 for (const post of longFeedRanked) {
  const topic = post.recommendationTopics?.[0] || getTopics(post.text)[0] || null;
  carStreak = topic === "cars" ? (previousTopic === "cars" ? carStreak + 1 : 1) : 0;
- assert.ok(carStreak <= 3,"the full feed must interleave other topics when alternatives exist");
+ assert.ok(carStreak <= 2,"the full feed must avoid more than two consecutive reels of one topic when alternatives exist");
  previousTopic = topic;
 }
 assert.equal(new Set(longFeedRanked.map(p=>p.id)).size,longFeed.length,"full-feed diversification must preserve every reel");
