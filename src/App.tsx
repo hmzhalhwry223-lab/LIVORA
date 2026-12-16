@@ -1912,10 +1912,11 @@ export default function App() {
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
-        postIds.length ? supabase.from("reel_content_analysis").select("post_id, topics").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
+        postIds.length ? supabase.from("reel_content_analysis").select("post_id, topics, summary").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
       ]);
       if (reelAnalysisResult.error) console.warn("LIVORA visual Reel analysis lookup failed:", reelAnalysisResult.error.message);
       const analyzedTopicsByPost = new Map((reelAnalysisResult.data || []).map((row: any) => [String(row.post_id), Array.isArray(row.topics) ? row.topics.filter((topic: any) => typeof topic === "string") : []]));
+      const analyzedSummaryByPost = new Map((reelAnalysisResult.data || []).map((row: any) => [String(row.post_id), typeof row.summary === "string" ? row.summary : ""]));
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
       const bookmarkedIds = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
@@ -1991,6 +1992,7 @@ export default function App() {
           time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
           text: row.content,
           recommendationTopics: analyzedTopicsByPost.get(String(row.id)) || [],
+          recommendationSummary: analyzedSummaryByPost.get(String(row.id)) || "",
           mediaUrl: await createLivoraMediaUrl(row.media_url),
           likes: postLikes.length,
           comments: commentRows.filter((comment: any) => comment.post_id === row.id && !comment.parent_comment_id).length,
