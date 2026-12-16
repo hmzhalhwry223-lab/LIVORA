@@ -13,6 +13,34 @@ const allowedTopics = [
   "motivation", "nature", "lifestyle", "art",
 ];
 
+
+function inferTopicsFromSummary(summary: string): string[] {
+  const text = summary.toLowerCase();
+  const inferred: string[] = [];
+  const rules: Array<[string, RegExp]> = [
+    ["motivation", /inspirational|motivat|self-improvement|life advice|ambition|success|inspirational quote|تحفيز|نجاح|طموح|نصيحة|اقتباس/],
+    ["nature", /tree|trees|sky|landscape|plant|river|weather|outdoor|forest|mountain|sea|طبيعة|أشجار|سماء|مناظر|نهر|غابة|بحر/],
+    ["gaming", /gameplay|video game|gaming|gamer|لعبة|ألعاب/],
+    ["cars", /car|vehicle|automobile|سيارة|سيارات/],
+    ["sports", /sport|football|soccer|basketball|رياضة|كرة قدم/],
+    ["food", /food|recipe|cooking|meal|طعام|طبخ|وصفة/],
+    ["technology", /technology|tech|software|device|تقنية|تكنولوجيا/],
+    ["travel", /travel|tourism|trip|رحلة|سفر|سياحة/],
+    ["animals", /animal|cat|dog|wildlife|حيوان|قطط|كلاب/],
+    ["beauty", /makeup|skincare|beauty|مكياج|جمال|عناية بالبشرة/],
+    ["fashion", /fashion|outfit|clothing|style|أزياء|ملابس/],
+    ["comedy", /funny|comedy|joke|humor|مضحك|كوميديا/],
+    ["education", /tutorial|lesson|explainer|educational|تعليم|شرح|درس/],
+    ["music", /music|song|singing|موسيقى|أغنية|غناء/],
+    ["art", /drawing|painting|illustration|artwork|رسم|فن|لوحة/],
+    ["lifestyle", /daily routine|daily life|personal moment|lifestyle|روتين يومي|الحياة اليومية/],
+  ];
+  for (const [topic, pattern] of rules) {
+    if (pattern.test(text)) inferred.push(topic);
+  }
+  return inferred.slice(0, 3);
+}
+
 function jsonResponse(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -117,11 +145,11 @@ Deno.serve(async (req: Request) => {
     const raw = result?.candidates?.[0]?.content?.parts?.find((part: { text?: string }) => part.text)?.text;
     if (!raw) return jsonResponse({ error: "Gemini returned no classification" }, 502);
     const parsed = JSON.parse(raw);
-    const topics = Array.isArray(parsed.topics)
+    const summary = String(parsed.summary || "").slice(0, 240);
+    const geminiTopics = Array.isArray(parsed.topics)
       ? [...new Set(parsed.topics.filter((topic: string) => allowedTopics.includes(topic)))].slice(0, 3)
       : [];
-
-    const summary = String(parsed.summary || "").slice(0, 240);
+    const topics = geminiTopics.length > 0 ? geminiTopics : inferTopicsFromSummary(summary);
     const confidence = Math.max(0, Math.min(1, Number(parsed.confidence) || 0));
 
     const { error: saveError } = await supabase
