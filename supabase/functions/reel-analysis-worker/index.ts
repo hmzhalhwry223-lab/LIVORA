@@ -36,7 +36,7 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function analyzeVideo(apiKey: string, bytes: Uint8Array | null, mimeType: string, fileUri?: string) {
+async function analyzeVideo(apiKey: string, bytes: Uint8Array | null, mimeType: string, fileUri?: string, model = "gemini-3.5-flash-lite") {
   const prompt = [
     "Analyze this short social video using both its visual content and audio when present.",
     "Classify the main subject and viewer-relevant themes. Ignore unrelated metadata.",
@@ -48,7 +48,7 @@ async function analyzeVideo(apiKey: string, bytes: Uint8Array | null, mimeType: 
   ].join(" ");
 
   const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -92,6 +92,7 @@ async function analyzeVideo(apiKey: string, bytes: Uint8Array | null, mimeType: 
     topics,
     summary: String(parsed.summary || "").slice(0, 500),
     confidence: Math.max(0, Math.min(1, Number(parsed.confidence) || 0)),
+    model,
   };
 }
 
@@ -185,23 +186,22 @@ Deno.serve(async (req: Request) => {
 
     let result;
     try {
-      // Let Gemini fetch the signed Supabase URL directly; this avoids downloading
-      // the video into the Edge Function and expanding it to Base64.
+      // Prefer the primary fast model and switch to a separate video-capable
+      // Flash-Lite capacity pool immediately when the provider is overloaded.
       result = await analyzeVideo(geminiKey, null, inferredMime, signed.signedUrl);
     } catch (directUrlError) {
       const directErrorMessage = directUrlError instanceof Error ? directUrlError.message : "Unknown direct URL error";
-      // Provider overload/rate-limit/server errors are transient. Retrying the
-      // same request is faster and avoids downloading and re-uploading the video.
       if (/returned (429|500|502|503|504)/.test(directErrorMessage)) {
-        console.warn("Gemini direct analysis hit a transient provider error; retrying without inline fallback", {
+        console.warn("Primary Gemini model is temporarily unavailable; switching model without re-uploading video", {
+          reason: directErrorMessage,
+          fallbackModel: "gemini-3.1-flash-lite",
+        });
+        result = await analyzeVideo(geminiKey, null, inferredMime, signed.signedUrl, "gemini-3.1-flash-lite");
+      } else {
+        console.warn("Gemini direct signed-URL analysis failed; falling back to inline upload", {
           reason: directErrorMessage,
         });
-        throw directUrlError;
-      }
-      console.warn("Gemini direct signed-URL analysis failed; falling back to inline upload", {
-        reason: directErrorMessage,
-      });
-      const videoResponse = await fetch(signed.signedUrl, { signal: AbortSignal.timeout(45000) });
+        const videoResponse = await fetch(signed.signedUrl, { signal: AbortSignal.timeout(45000) });
       if (!videoResponse.ok) throw new Error(`Video download failed: ${videoResponse.status}`);
       const contentLength = Number(videoResponse.headers.get("content-length") || 0);
       if (contentLength > 45 * 1024 * 1024) throw new Error("Video exceeds the 45 MB server analysis limit");
@@ -214,7 +214,18 @@ Deno.serve(async (req: Request) => {
       if (!["video/mp4", "video/webm", "video/quicktime", "video/mpeg", "video/ogg"].includes(mimeType)) {
         throw new Error("Unsupported video format for server analysis");
       }
-      result = await analyzeVideo(geminiKey, bytes, mimeType);
+        try {
+          result = await analyzeVideo(geminiKey, bytes, mimeType);
+        } catch (inlineError) {
+          const inlineMessage = inlineError instanceof Error ? inlineError.message : "Unknown Gemini error";
+          if (!/returned (429|500|502|503|504)/.test(inlineMessage)) throw inlineError;
+          console.warn("Primary Gemini model unavailable for inline video; switching to fallback model", {
+            reason: inlineMessage,
+            fallbackModel: "gemini-3.1-flash-lite",
+          });
+          result = await analyzeVideo(geminiKey, bytes, mimeType, undefined, "gemini-3.1-flash-lite");
+        }
+      }
     }
     const { error: saveError } = await admin.from("reel_content_analysis").upsert({
       post_id: job.post_id,
@@ -222,7 +233,7 @@ Deno.serve(async (req: Request) => {
       topics: result.topics,
       summary: result.summary,
       confidence: result.confidence,
-      model: "gemini-3.5-flash-lite-video",
+      model: `${result.model}-video`,
       analyzed_at: new Date().toISOString(),
     }, { onConflict: "post_id" });
     if (saveError) throw new Error("Analysis was generated but could not be saved");
