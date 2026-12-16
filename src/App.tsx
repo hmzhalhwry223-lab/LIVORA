@@ -2090,16 +2090,22 @@ export default function App() {
   // Gradually analyze older Reels directly from the authenticated user's
   // database rows. Do not depend on the community feed's signed URLs or owner mapping.
   useEffect(() => {
-    if (!authReady || !piUser?.id) return;
+    // The Supabase session is the source of truth for ownership. Do not
+    // block background Reel analysis on the separate Pi profile state.
+    if (!authReady) return;
     let cancelled = false;
 
     const runBackfill = async () => {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       if (sessionError || !sessionData.session?.user?.id) {
-        console.warn("LIVORA Reel backfill: authenticated session unavailable.");
+        console.info("LIVORA Reel backfill waiting for an authenticated Supabase session.", {
+          hasSession: !!sessionData.session,
+          error: sessionError?.message || null,
+        });
         return;
       }
       const userId = sessionData.session.user.id;
+      console.info("LIVORA Reel backfill session ready.");
       const { data: rows, error: postsError } = await supabase
         .from("posts")
         .select("id, media_url")
@@ -2181,7 +2187,7 @@ export default function App() {
 
     void runBackfill();
     return () => { cancelled = true; };
-  }, [authReady, piUser?.id]);
+  }, [authReady]);
 
   async function signInWithPi() {
     if (piLoginLoading || piUser) return;
