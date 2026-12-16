@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent }
 import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
+import { rankReelRecommendations } from "./reelRecommendationEngine.js";
 import {
   ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users, Paperclip, Mic, Archive,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
@@ -1721,73 +1722,13 @@ export default function App() {
 
     // Personalize only when the viewer has enough behavioral history; otherwise keep newest-first.
     if (!piUser || reelRecommendationEvents.length === 0) return videoPosts;
-    const creatorInterest = new Map<string, number>();
-    const postInterest = new Map<string, number>();
-    const topicInterest = new Map<ReelTopic, number>();
-    for (const event of reelRecommendationEvents) {
-      const ageDays = Math.max(0, (Date.now() - new Date(event.created_at).getTime()) / 86400000);
-      const recencyWeight = Math.max(0.25, 1 - ageDays / 90);
-      const seconds = Math.max(0, Number(event.watch_ms) || 0) / 1000;
-      const weight = event.event_type === "complete" ? 5
-        : event.event_type === "rewatch" ? 6
-        : event.event_type === "watch" ? Math.min(4, Math.max(0.5, seconds * 0.35))
-        : event.event_type === "play" ? 1
-        : event.event_type === "skip" ? -2
-        : event.event_type === "not_interested" ? -12 : 0;
-      const score = weight * recencyWeight;
-      const id = String(event.post_id);
-      postInterest.set(id, (postInterest.get(id) || 0) + score);
-      const sourcePost = posts.find((post) => String(post.id) === id);
-      if (sourcePost?.ownerId) creatorInterest.set(sourcePost.ownerId, (creatorInterest.get(sourcePost.ownerId) || 0) + score);
-      if (sourcePost) {
-        // Positive and negative feedback both shape topic preferences.
-        // Skips and "not interested" should reduce recommendations for that topic,
-        // not only for the exact post or creator.
-        for (const topic of getReelTopics(sourcePost.text)) {
-          topicInterest.set(topic, (topicInterest.get(topic) || 0) + score);
-        }
-      }
-    }
-    const rankedPosts = [...videoPosts].map((post, index) => {
-      const creator = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
-      const direct = postInterest.get(String(post.id)) || 0;
-      const topic = getReelTopics(post.text).reduce((total, key) => total + (topicInterest.get(key) || 0), 0);
-      const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
-      const liked = post.liked ? 2 : 0;
-      const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
-      return {
-        post,
-        index,
-        score: direct * 1.5 + creator * 0.65 + topic * 2.2 + followed + liked + popularity,
-        primaryTopic: getReelTopics(post.text)[0] || null,
-      };
-    }).sort((a, b) => b.score - a.score || a.index - b.index);
-
-    // Keep personalization strong while preventing one topic from filling the entire opening screen.
-    // In the first five recommendations, show at most three reels from the same detected topic
-    // whenever other topics are available. The remaining feed keeps its relevance ranking.
-    const openingSelection: typeof rankedPosts = [];
-    const deferredOpeningPosts: typeof rankedPosts = [];
-    const openingTopicCounts = new Map<ReelTopic, number>();
-    const openingCreatorCounts = new Map<string, number>();
-    for (const candidate of rankedPosts) {
-      const topicCount = candidate.primaryTopic ? (openingTopicCounts.get(candidate.primaryTopic) || 0) : 0;
-      const creatorCount = candidate.post.ownerId ? (openingCreatorCounts.get(candidate.post.ownerId) || 0) : 0;
-      const topicLimitReached = !!candidate.primaryTopic && topicCount >= 3;
-      const creatorLimitReached = !!candidate.post.ownerId && creatorCount >= 2;
-      if (openingSelection.length < 5 && (topicLimitReached || creatorLimitReached)) {
-        deferredOpeningPosts.push(candidate);
-        continue;
-      }
-      if (openingSelection.length < 5) {
-        openingSelection.push(candidate);
-        if (candidate.primaryTopic) openingTopicCounts.set(candidate.primaryTopic, topicCount + 1);
-        if (candidate.post.ownerId) openingCreatorCounts.set(candidate.post.ownerId, creatorCount + 1);
-      } else {
-        deferredOpeningPosts.push(candidate);
-      }
-    }
-    return [...openingSelection, ...deferredOpeningPosts].map((item) => item.post);
+    return rankReelRecommendations({
+      videoPosts,
+      allPosts: posts,
+      events: reelRecommendationEvents,
+      followingIds,
+      getTopics: getReelTopics,
+    });
   }, [visiblePosts, reelSearchSettled, piUser?.id, reelRecommendationEvents, posts, followingIds]);
   const reelDiscoveryPosts = useMemo(() => {
     const rawQuery = reelSearchSettled.trim().toLowerCase();
