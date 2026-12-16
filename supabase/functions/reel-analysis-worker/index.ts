@@ -36,7 +36,7 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-async function analyzeVideo(apiKey: string, bytes: Uint8Array, mimeType: string) {
+async function analyzeVideo(apiKey: string, bytes: Uint8Array | null, mimeType: string, fileUri?: string) {
   const prompt = [
     "Analyze this short social video using both its visual content and audio when present.",
     "Classify the main subject and viewer-relevant themes. Ignore unrelated metadata.",
@@ -56,7 +56,9 @@ async function analyzeVideo(apiKey: string, bytes: Uint8Array, mimeType: string)
         contents: [{
           parts: [
             { text: prompt },
-            { inline_data: { mime_type: mimeType, data: toBase64(bytes) } },
+            ...(fileUri
+              ? [{ file_data: { mime_type: mimeType, file_uri: fileUri } }]
+              : [{ inline_data: { mime_type: mimeType, data: toBase64(bytes!) } }]),
           ],
         }],
         generationConfig: {
@@ -175,26 +177,45 @@ Deno.serve(async (req: Request) => {
       .createSignedUrl(path, 600);
     if (signedError || !signed?.signedUrl) throw new Error("Could not authorize stored video download");
 
-    const videoResponse = await fetch(signed.signedUrl, { signal: AbortSignal.timeout(45000) });
-    if (!videoResponse.ok) throw new Error(`Video download failed: ${videoResponse.status}`);
-    const contentLength = Number(videoResponse.headers.get("content-length") || 0);
-    if (contentLength > 45 * 1024 * 1024) throw new Error("Video exceeds the 45 MB server analysis limit");
-
-    const bytes = new Uint8Array(await videoResponse.arrayBuffer());
-    if (!bytes.length || bytes.length > 45 * 1024 * 1024) {
-      throw new Error("Video is empty or exceeds the 45 MB server analysis limit");
-    }
-
-    let mimeType = (videoResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-    if (!mimeType.startsWith("video/")) {
-      const ext = path.split(".").pop()?.toLowerCase();
-      mimeType = ext === "webm" ? "video/webm" : ext === "mov" ? "video/quicktime" : "video/mp4";
-    }
-    if (!["video/mp4", "video/webm", "video/quicktime", "video/mpeg", "video/ogg"].includes(mimeType)) {
+    const ext = path.split(".").pop()?.toLowerCase();
+    const inferredMime = ext === "webm" ? "video/webm" : ext === "mov" ? "video/quicktime" : "video/mp4";
+    if (!["video/mp4", "video/webm", "video/quicktime", "video/mpeg", "video/ogg"].includes(inferredMime)) {
       throw new Error("Unsupported video format for server analysis");
     }
 
-    const result = await analyzeVideo(geminiKey, bytes, mimeType);
+    let result;
+    try {
+      // Let Gemini fetch the signed Supabase URL directly; this avoids downloading
+      // the video into the Edge Function and expanding it to Base64.
+      result = await analyzeVideo(geminiKey, null, inferredMime, signed.signedUrl);
+    } catch (directUrlError) {
+      const directErrorMessage = directUrlError instanceof Error ? directUrlError.message : "Unknown direct URL error";
+      // Provider overload/rate-limit/server errors are transient. Retrying the
+      // same request is faster and avoids downloading and re-uploading the video.
+      if (/returned (429|500|502|503|504)/.test(directErrorMessage)) {
+        console.warn("Gemini direct analysis hit a transient provider error; retrying without inline fallback", {
+          reason: directErrorMessage,
+        });
+        throw directUrlError;
+      }
+      console.warn("Gemini direct signed-URL analysis failed; falling back to inline upload", {
+        reason: directErrorMessage,
+      });
+      const videoResponse = await fetch(signed.signedUrl, { signal: AbortSignal.timeout(45000) });
+      if (!videoResponse.ok) throw new Error(`Video download failed: ${videoResponse.status}`);
+      const contentLength = Number(videoResponse.headers.get("content-length") || 0);
+      if (contentLength > 45 * 1024 * 1024) throw new Error("Video exceeds the 45 MB server analysis limit");
+      const bytes = new Uint8Array(await videoResponse.arrayBuffer());
+      if (!bytes.length || bytes.length > 45 * 1024 * 1024) {
+        throw new Error("Video is empty or exceeds the 45 MB server analysis limit");
+      }
+      let mimeType = (videoResponse.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
+      if (!mimeType.startsWith("video/")) mimeType = inferredMime;
+      if (!["video/mp4", "video/webm", "video/quicktime", "video/mpeg", "video/ogg"].includes(mimeType)) {
+        throw new Error("Unsupported video format for server analysis");
+      }
+      result = await analyzeVideo(geminiKey, bytes, mimeType);
+    }
     const { error: saveError } = await admin.from("reel_content_analysis").upsert({
       post_id: job.post_id,
       user_id: job.user_id,
