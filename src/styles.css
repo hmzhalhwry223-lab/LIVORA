@@ -6147,6 +6147,12 @@ body:has(.reel-card.reel-fullscreen-active){
 .chat-page:not(.chat-page-conversation) .chat-conversation-actions{top:auto;bottom:48px}
 
 
+/* Temporary unread boundary shown only while opening the conversation. */
+.chat-unread-divider{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:18px 0 22px;padding:0 12px;pointer-events:none}
+.chat-unread-divider::before,.chat-unread-divider::after{content:"";height:1px;flex:1;min-width:18px;background:linear-gradient(90deg,transparent,rgba(151,169,159,.62))}
+.chat-unread-divider::after{background:linear-gradient(90deg,rgba(151,169,159,.62),transparent)}
+.chat-unread-divider span{flex:0 0 auto;padding:5px 13px;border:1px solid rgba(151,169,159,.18);border-radius:999px;background:rgba(35,39,37,.82);color:#d5ddd8;font-size:13px;font-weight:600;line-height:1.4;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.16)}
+
 /* Chat image viewer with an always-visible close control. */
 .chat-image-preview-trigger{display:block;padding:0;border:0;background:transparent;cursor:zoom-in;max-width:100%}
 .chat-image-preview-trigger img{display:block;max-width:100%;height:auto;border-radius:12px}
