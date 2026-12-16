@@ -665,6 +665,7 @@ export default function App() {
   const [chatSearch, setChatSearch] = useState("");
   const [chatResults, setChatResults] = useState<ChatProfile[]>([]);
   const [chatConversations, setChatConversations] = useState<ChatConversation[]>([]);
+  const [hiddenChatConversationIds, setHiddenChatConversationIds] = useState<string[]>([]);
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
@@ -2840,16 +2841,20 @@ export default function App() {
     const rows = data || [];
     const conversationIds = rows.map((row: any) => row.id);
     const otherIds = rows.map((row: any) => row.participant_1 === piUser.id ? row.participant_2 : row.participant_1);
-    const [profilesResult, settingsResult, messagesResult, unreadResult] = await Promise.all([
+    const [profilesResult, settingsResult, messagesResult, unreadResult, hiddenConversationsResult] = await Promise.all([
       otherIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", otherIds) : Promise.resolve({ data: [], error: null }),
       conversationIds.length ? supabase.from("chat_conversation_settings").select("conversation_id,is_pinned,is_muted,is_archived").eq("user_id", piUser.id).in("conversation_id", conversationIds) : Promise.resolve({ data: [], error: null }),
       conversationIds.length ? supabase.from("messages").select("id,conversation_id,sender_id,content,created_at,read_at,edited_at,reply_to_message_id").in("conversation_id", conversationIds).order("created_at", { ascending: false }).limit(500) : Promise.resolve({ data: [], error: null }),
-      conversationIds.length ? supabase.from("messages").select("id,conversation_id").in("conversation_id", conversationIds).neq("sender_id", piUser.id).is("read_at", null) : Promise.resolve({ data: [], error: null })
+      conversationIds.length ? supabase.from("messages").select("id,conversation_id").in("conversation_id", conversationIds).neq("sender_id", piUser.id).is("read_at", null) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? supabase.from("chat_conversation_hidden").select("conversation_id").eq("user_id", piUser.id).in("conversation_id", conversationIds) : Promise.resolve({ data: [], error: null })
     ]);
     if (profilesResult.error) console.error("LIVORA chat profiles load failed:", profilesResult.error);
     if (settingsResult.error) console.error("LIVORA chat settings load failed:", settingsResult.error);
     if (messagesResult.error) console.error("LIVORA chat previews load failed:", messagesResult.error);
     if (unreadResult.error) console.error("LIVORA chat unread counts load failed:", unreadResult.error);
+    if (hiddenConversationsResult.error) console.error("LIVORA hidden conversations load failed:", hiddenConversationsResult.error);
+    const hiddenIds = ((hiddenConversationsResult.data || []) as any[]).map((item: any) => item.conversation_id as string);
+    setHiddenChatConversationIds(hiddenIds);
     const profileMap = new Map(((profilesResult.data || []) as any[]).map((profile: any) => [profile.id, profile]));
     const settingsMap: Record<string, ChatConversationSettings> = {};
     ((settingsResult.data || []) as any[]).forEach((item: any) => {
@@ -2872,6 +2877,7 @@ export default function App() {
     setChatLastMessages(latestMap);
     setChatUnreadByConversation(unreadMap);
     setChatConversations(rows.flatMap((row: any) => {
+      if (hiddenIds.includes(row.id)) return [];
       const otherId = row.participant_1 === piUser.id ? row.participant_2 : row.participant_1;
       const other = profileMap.get(otherId) as ChatProfile | undefined;
       return other ? [{ ...row, other }] : [];
@@ -2894,6 +2900,44 @@ export default function App() {
       return;
     }
     setChatActionMenu(null);
+  }
+
+  async function deleteChatConversation(conversationId: string, mode: "me" | "everyone") {
+    if (!piUser || chatDeleting) return;
+    const confirmed = window.confirm(language === "ar"
+      ? (mode === "me" ? "سيتم إخفاء المحادثة ورسائلها من قائمتك فقط، ولن تتأثر عند الطرف الآخر. هل تريد المتابعة؟" : "سيتم حذف المحادثة ورسائلها نهائياً لدى الطرفين. لا يمكن التراجع. هل أنت متأكد؟")
+      : (mode === "me" ? "This conversation and its messages will be hidden from your list only. The other person will not be affected. Continue?" : "This conversation and its messages will be permanently deleted for both participants. This cannot be undone. Continue?"));
+    if (!confirmed) return;
+    setChatDeleting(true);
+    try {
+      if (mode === "me") {
+        const { error } = await supabase.from("chat_conversation_hidden").upsert({ conversation_id: conversationId, user_id: piUser.id }, { onConflict: "conversation_id,user_id", ignoreDuplicates: true });
+        if (error) throw error;
+        setHiddenChatConversationIds((current) => current.includes(conversationId) ? current : [...current, conversationId]);
+      } else {
+        const { data: messagesToRemove, error: messagesError } = await supabase.from("messages").select("content").eq("conversation_id", conversationId);
+        if (messagesError) throw messagesError;
+        const { error } = await supabase.rpc("delete_chat_conversation_for_everyone", { p_conversation_id: conversationId });
+        if (error) throw error;
+        const mediaPaths = (messagesToRemove || []).flatMap((message: any) => {
+          if (typeof message.content !== "string" || !message.content.startsWith("LIVORA_CHAT_MEDIA::")) return [];
+          try { const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload; return payload.path ? [payload.path] : []; } catch { return []; }
+        });
+        if (mediaPaths.length) {
+          const { error: storageError } = await supabase.storage.from("livora-chat-media").remove(mediaPaths);
+          if (storageError) console.warn("LIVORA conversation media cleanup failed:", storageError);
+        }
+        setChatSettings((current) => { const next = { ...current }; delete next[conversationId]; return next; });
+        setChatLastMessages((current) => { const next = { ...current }; delete next[conversationId]; return next; });
+        setChatUnreadByConversation((current) => { const next = { ...current }; delete next[conversationId]; return next; });
+      }
+      setChatConversations((current) => current.filter((item) => item.id !== conversationId));
+      setChatActionMenu(null);
+      showMessage(language === "ar" ? (mode === "me" ? "تم حذف المحادثة من قائمتك فقط." : "تم حذف المحادثة لدى الطرفين.") : (mode === "me" ? "Conversation deleted from your list only." : "Conversation deleted for both participants."));
+    } catch (error) {
+      console.error("LIVORA conversation deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف المحادثة. حاول مرة أخرى." : "Could not delete the conversation. Please try again.");
+    } finally { setChatDeleting(false); }
   }
 
   function formatChatListTime(value?: string) {
@@ -5444,6 +5488,11 @@ export default function App() {
                               <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_pinned: !settings.is_pinned })}><Pin size={15}/>{settings.is_pinned ? (language === "ar" ? "إلغاء التثبيت" : "Unpin") : (language === "ar" ? "تثبيت" : "Pin")}</button>
                               <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_muted: !settings.is_muted })}><VolumeX size={15}/>{settings.is_muted ? (language === "ar" ? "إلغاء الكتم" : "Unmute") : (language === "ar" ? "كتم" : "Mute")}</button>
                               <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_archived: !settings.is_archived })}><Archive size={15}/>{settings.is_archived ? (language === "ar" ? "إلغاء الأرشفة" : "Unarchive") : (language === "ar" ? "أرشفة" : "Archive")}</button>
+                              <div className="chat-conversation-delete-options">
+                                <span>{language === "ar" ? "حذف المحادثة" : "Delete conversation"}</span>
+                                <button type="button" disabled={chatDeleting} onClick={() => void deleteChatConversation(conversation.id, "me")}><Trash2 size={15}/>{language === "ar" ? "لدي فقط" : "For me only"}</button>
+                                <button type="button" disabled={chatDeleting} onClick={() => void deleteChatConversation(conversation.id, "everyone")}><Trash2 size={15}/>{language === "ar" ? "لدى الجميع" : "For everyone"}</button>
+                              </div>
                             </div>}
                           </div>;
                         })}</div> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>;
