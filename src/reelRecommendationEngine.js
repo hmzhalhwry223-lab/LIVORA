@@ -2,6 +2,13 @@
  * Shared Reel ranking engine. Kept independent of React so production rules
  * can be exercised with deterministic Node tests.
  */
+const SUMMARY_STOP_WORDS = new Set(["the","and","for","with","from","this","that","are","was","were","you","your","his","her","their","about","into","onto","then","than","when","what","where","who","how","has","have","had","its","not","but","all","one","two","في","من","على","الى","إلى","عن","هذا","هذه","ذلك","التي","الذي","مع","كان","كانت","هو","هي","هم","هن","ثم","كما","بعد","قبل","بين","عند","هناك","هنا","كل","بعض","تم","يتم","لدى","انه","إنه","أن","او","أو"]);
+
+function summaryTerms(summary) {
+  return [...new Set(String(summary || "").toLowerCase().match(/[\\p{L}\\p{N}]{3,}/gu) || [])]
+    .filter((term) => !SUMMARY_STOP_WORDS.has(term));
+}
+
 export function rankReelRecommendations({ videoPosts, allPosts, events, followingIds = [], getTopics, now = Date.now() }) {
   const topicsForPost = (post) => [...new Set([
     ...getTopics(String(post?.text || "")),
@@ -10,6 +17,7 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
   const creatorInterest = new Map();
   const postInterest = new Map();
   const topicInterest = new Map();
+  const summaryInterest = new Map();
   const postById = new Map(allPosts.map((post) => [String(post.id), post]));
   for (const event of events) {
     const ageDays = Math.max(0, (now - new Date(event.created_at).getTime()) / 86400000);
@@ -29,6 +37,11 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     if (sourcePost) for (const topic of topicsForPost(sourcePost)) {
       topicInterest.set(topic, (topicInterest.get(topic) || 0) + score);
     }
+    if (sourcePost?.recommendationSummary) {
+      for (const term of summaryTerms(sourcePost.recommendationSummary)) {
+        summaryInterest.set(term, (summaryInterest.get(term) || 0) + score);
+      }
+    }
   }
   const rankedPosts = [...videoPosts].map((post, index) => {
     const creatorRaw = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
@@ -37,10 +50,14 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     const direct = postInterest.get(String(post.id)) || 0;
     const topics = topicsForPost(post);
     const topic = topics.reduce((total, key) => total + (topicInterest.get(key) || 0), 0);
+    const summaryTokens = summaryTerms(post.recommendationSummary);
+    const summaryMatch = summaryTokens.length
+      ? summaryTokens.reduce((total, term) => total + (summaryInterest.get(term) || 0), 0) / Math.sqrt(summaryTokens.length)
+      : 0;
     const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
     const liked = post.liked ? 2 : 0;
     const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
-    return { post, index, score: direct * 1.5 + creator * 0.25 + topic * 2.2 + followed + liked + popularity, primaryTopic: topics[0] || null };
+    return { post, index, score: direct * 1.5 + creator * 0.25 + topic * 2.2 + summaryMatch * 0.35 + followed + liked + popularity, primaryTopic: topics[0] || null };
   }).sort((a, b) => b.score - a.score || a.index - b.index);
 
   const openingSelection = [];
