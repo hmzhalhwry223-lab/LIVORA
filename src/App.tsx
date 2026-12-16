@@ -767,6 +767,7 @@ export default function App() {
       cancelled = true;
       cancelAnimationFrame(frame);
     };
+  }, [activePage, activeConversation?.id, piUser?.id, chatMessagesLoading, chatMessages.length]);
   useLayoutEffect(() => {
     if (!chatSelectionMode) return;
     let frame1 = 0;
