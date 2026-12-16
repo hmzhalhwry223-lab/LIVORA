@@ -706,6 +706,17 @@ export default function App() {
   const chatScrollPositions = useRef<Record<string, number>>({});
   const chatListRef = useRef<HTMLDivElement | null>(null);
   const chatSelectionScrollTopRef = useRef(0);
+  const persistActiveChatScroll = () => {
+    const conversationId = activeConversation?.id;
+    const userId = piUser?.id;
+    const list = chatListRef.current;
+    if (!conversationId || !userId || !list) return;
+    const top = list.scrollTop;
+    chatScrollPositions.current[conversationId] = top;
+    const key = "livora-chat-scroll-v2-" + userId + "-" + conversationId;
+    try { localStorage.setItem(key, String(top)); } catch { /* session fallback below */ }
+    try { sessionStorage.setItem("livora-chat-scroll-" + conversationId, String(top)); } catch { /* in-memory position remains available */ }
+  };
   const chatOpenRequestRef = useRef(0);
   const activeChatContextRef = useRef({ page: activePage, conversationId: activeConversation?.id || null });
   activeChatContextRef.current = { page: activePage, conversationId: activeConversation?.id || null };
@@ -5281,7 +5292,7 @@ export default function App() {
                     <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "سجّل الدخول أولاً" : "Sign in first"}</h3><p>{language === "ar" ? "سجّل الدخول بحساب Pi لبدء المحادثات." : "Sign in with Pi to start messaging."}</p></div>
                   ) : activeConversation ? (
                     <div className="chat-window">
-                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => { setChatUnreadDivider(null); setChatSelectionMode(false); setSelectedChatMessageIds([]); setActiveConversation(null); }} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={otherUserTyping ? "chat-typing-status" : (isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline")}>{otherUserTyping ? <><span>{language === "ar" ? "يكتب الآن" : "Typing"}</span><span className="chat-typing-dots" aria-hidden="true"><i/><i/><i/></span></> : <><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</>}</small></div></div>
+                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => { persistActiveChatScroll(); setChatUnreadDivider(null); setChatSelectionMode(false); setSelectedChatMessageIds([]); setActiveConversation(null); }} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={otherUserTyping ? "chat-typing-status" : (isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline")}>{otherUserTyping ? <><span>{language === "ar" ? "يكتب الآن" : "Typing"}</span><span className="chat-typing-dots" aria-hidden="true"><i/><i/><i/></span></> : <><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</>}</small></div></div>
                       {chatSelectionMode && <div className="chat-selection-toolbar">
                         <button type="button" className="chat-selection-cancel" onClick={() => { setChatSelectionMode(false); setSelectedChatMessageIds([]); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
                         <strong>{language === "ar" ? `تم تحديد ${selectedChatMessageIds.length}` : `${selectedChatMessageIds.length} selected`}</strong>
