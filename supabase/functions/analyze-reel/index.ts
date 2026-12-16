@@ -10,6 +10,7 @@ const corsHeaders = {
 const allowedTopics = [
   "gaming", "cars", "sports", "food", "technology", "travel",
   "animals", "beauty", "fashion", "comedy", "education", "music",
+  "motivation", "nature", "lifestyle", "art",
 ];
 
 function jsonResponse(body: unknown, status = 200) {
@@ -77,8 +78,11 @@ Deno.serve(async (req: Request) => {
       "Classify the main visible subject of this short social video using only the supplied sampled frames.",
       "Return JSON only with keys: topics (array), summary (short string), confidence (number from 0 to 1).",
       "topics must contain only these labels: " + allowedTopics.join(", ") + ".",
-      "Return at most 3 topics. If the frames are unclear, return an empty topics array and low confidence.",
-      "Do not infer a topic from text overlays alone when the visual subject contradicts it.",
+      "Return 1 to 3 topics whenever any reliable visual or text-overlay signal exists; use an empty array only when the frames are genuinely uninterpretable.",
+      "Use motivation for inspirational quotes, life advice, ambition, success, or self-improvement text shown in the video.",
+      "Use nature for trees, sky, landscapes, plants, rivers, weather, and outdoor scenery when these are a meaningful part of the clip.",
+      "Use lifestyle for daily routines, personal moments, and general social-life clips; use art for drawing, painting, design, and creative works.",
+      "Text overlays may be used as evidence when they clearly express the video's subject and do not contradict the visuals. Combine visual and text evidence.",
     ].join(" ");
 
     const geminiResponse = await fetch(
