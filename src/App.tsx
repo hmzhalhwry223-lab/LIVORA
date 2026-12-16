@@ -272,11 +272,29 @@ async function extractReelAnalysisFrames(file: File): Promise<Array<{ mimeType: 
     const frames: Array<{ mimeType: "image/jpeg"; data: string }> = [];
 
     for (const time of [...new Set(sampleTimes)]) {
-      await new Promise<void>((resolve, reject) => {
-        const timeout = window.setTimeout(() => reject(new Error("Video frame seek timed out")), 10000);
-        video.onseeked = () => { window.clearTimeout(timeout); resolve(); };
-        video.currentTime = time;
-      });
+      if (Math.abs(video.currentTime - time) > 0.04 || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
+        await new Promise<void>((resolve, reject) => {
+          let settled = false;
+          const finish = (error?: Error) => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timeout);
+            video.removeEventListener("seeked", onSeeked);
+            video.removeEventListener("error", onError);
+            if (error) reject(error);
+            else resolve();
+          };
+          const onSeeked = () => {
+            if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) finish();
+          };
+          const onError = () => finish(new Error("Could not seek to a video frame"));
+          const timeout = window.setTimeout(() => finish(new Error("Video frame seek timed out")), 20000);
+          video.addEventListener("seeked", onSeeked);
+          video.addEventListener("error", onError);
+          video.currentTime = time;
+          if (!video.seeking && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) finish();
+        });
+      }
       context.drawImage(video, 0, 0, canvas.width, canvas.height);
       const encoded = canvas.toDataURL("image/jpeg", 0.62).split(",")[1];
       if (!encoded || encoded.length > 1_400_000) {
