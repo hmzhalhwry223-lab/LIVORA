@@ -1,7 +1,7 @@
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
 import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
@@ -687,6 +687,14 @@ export default function App() {
   const [chatMediaUrls, setChatMediaUrls] = useState<Record<string, string>>({});
   const [chatImagePreview, setChatImagePreview] = useState<{ url: string; path: string; name: string } | null>(null);
   const [chatImageDownloading, setChatImageDownloading] = useState(false);
+  const [chatImageZoom, setChatImageZoom] = useState({ scale: 1, x: 0, y: 0 });
+  const chatImageGestureRef = useRef<{ mode: "pinch" | "pan" | null; startDistance: number; startScale: number; startX: number; startY: number; lastX: number; lastY: number } | null>(null);
+  useEffect(() => {
+    if (!chatImagePreview) {
+      setChatImageZoom({ scale: 1, x: 0, y: 0 });
+      chatImageGestureRef.current = null;
+    }
+  }, [chatImagePreview]);
   const [chatAttachmentUploading, setChatAttachmentUploading] = useState(false);
   const [chatRecording, setChatRecording] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -6206,7 +6214,56 @@ export default function App() {
       {chatImagePreview && (
         <div className="chat-image-lightbox" role="dialog" aria-modal="true" aria-label={language === "ar" ? "عرض الصورة" : "Image preview"} onClick={() => setChatImagePreview(null)}>
           <button type="button" className="chat-image-lightbox-close" onClick={(event) => { event.stopPropagation(); setChatImagePreview(null); }} aria-label={language === "ar" ? "إغلاق الصورة" : "Close image"}><X size={24}/></button>
-          <img src={chatImagePreview.url} alt={language === "ar" ? "صورة مرفقة" : "Chat attachment"} onClick={(event) => event.stopPropagation()}/>
+          <div
+            className="chat-image-zoom-viewport"
+            onClick={(event) => event.stopPropagation()}
+            onTouchStart={(event: ReactTouchEvent<HTMLDivElement>) => {
+              if (event.touches.length === 2) {
+                event.preventDefault();
+                const a = event.touches[0], b = event.touches[1];
+                const distance = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+                chatImageGestureRef.current = { mode: "pinch", startDistance: distance, startScale: chatImageZoom.scale, startX: chatImageZoom.x, startY: chatImageZoom.y, lastX: 0, lastY: 0 };
+              } else if (event.touches.length === 1 && chatImageZoom.scale > 1) {
+                const touch = event.touches[0];
+                chatImageGestureRef.current = { mode: "pan", startDistance: 0, startScale: chatImageZoom.scale, startX: chatImageZoom.x, startY: chatImageZoom.y, lastX: touch.clientX, lastY: touch.clientY };
+              }
+            }}
+            onTouchMove={(event: ReactTouchEvent<HTMLDivElement>) => {
+              const gesture = chatImageGestureRef.current;
+              if (!gesture) return;
+              if (event.touches.length === 2 && gesture.mode === "pinch") {
+                event.preventDefault();
+                const a = event.touches[0], b = event.touches[1];
+                const distance = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+                const scale = Math.max(1, Math.min(4, gesture.startScale * distance / Math.max(1, gesture.startDistance)));
+                setChatImageZoom(current => ({ ...current, scale, ...(scale === 1 ? { x: 0, y: 0 } : {}) }));
+              } else if (event.touches.length === 1 && gesture.mode === "pan" && chatImageZoom.scale > 1) {
+                event.preventDefault();
+                const touch = event.touches[0];
+                const dx = touch.clientX - gesture.lastX;
+                const dy = touch.clientY - gesture.lastY;
+                gesture.lastX = touch.clientX;
+                gesture.lastY = touch.clientY;
+                setChatImageZoom(current => ({ ...current, x: current.x + dx, y: current.y + dy }));
+              }
+            }}
+            onTouchEnd={(event: ReactTouchEvent<HTMLDivElement>) => {
+              if (event.touches.length === 0) chatImageGestureRef.current = null;
+              else if (event.touches.length === 1 && chatImageZoom.scale > 1) {
+                const touch = event.touches[0];
+                chatImageGestureRef.current = { mode: "pan", startDistance: 0, startScale: chatImageZoom.scale, startX: chatImageZoom.x, startY: chatImageZoom.y, lastX: touch.clientX, lastY: touch.clientY };
+              }
+            }}
+            onDoubleClick={() => setChatImageZoom(current => current.scale > 1 ? { scale: 1, x: 0, y: 0 } : { scale: 2, x: 0, y: 0 })}
+          >
+            <img
+              className="chat-image-zoom-target"
+              src={chatImagePreview.url}
+              alt={language === "ar" ? "صورة مرفقة" : "Chat attachment"}
+              draggable={false}
+              style={{ transform: `translate3d(${chatImageZoom.x}px, ${chatImageZoom.y}px, 0) scale(${chatImageZoom.scale})` }}
+            />
+          </div>
           <button type="button" className="chat-image-lightbox-download" disabled={chatImageDownloading} onClick={async (event) => { event.stopPropagation(); setChatImageDownloading(true); try { await downloadChatMediaFile(chatImagePreview.path, chatImagePreview.name); showMessage(language === "ar" ? "تم تجهيز الصورة للحفظ. تحقق من التنزيلات." : "Image download prepared. Check your downloads."); } catch (error) { console.error("LIVORA chat image download failed:", error); showMessage(language === "ar" ? "تعذر حفظ الصورة. حاول مرة أخرى." : "Could not save image. Please try again."); } finally { setChatImageDownloading(false); } }}><Download size={18}/><span>{chatImageDownloading ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ الصورة" : "Save image")}</span></button>
         </div>
       )}
