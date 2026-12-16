@@ -2382,7 +2382,7 @@ export default function App() {
       };
     }));
 
-    if (typeof id === "string" && post?.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl)) {
+    if (typeof id === "string" && isLivoraVideoMedia(post?.mediaUrl)) {
       const eventType = field === "liked"
         ? (isAdding ? "like" : "unlike")
         : (isAdding ? "save" : "unsave");
