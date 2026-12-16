@@ -380,6 +380,7 @@ export default function App() {
   const reelGestureRef = useRef<{ mode: "pinch" | "pan" | "swipe" | null; startDistance: number; startScale: number; startX: number; startY: number; startMidX: number; startMidY: number } | null>(null);
   const reelWatchProgressRef = useRef<Map<string, number>>(new Map());
   const reelLastWatchEventRef = useRef<Map<string, number>>(new Map());
+  const reelTrackingNoticeShownRef = useRef(false);
   useEffect(() => {
     if (fullscreenReelId === null) return;
     const exitOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setFullscreenReelId(null); };
@@ -2076,12 +2077,19 @@ export default function App() {
 
   async function recordReelRecommendationEvent(postId: string | number, eventType: "play" | "watch" | "complete" | "rewatch" | "skip" | "not_interested", watchMs = 0) {
     const eventContext = { postId, eventType, watchMs, appUserId: piUser?.id || null, postIdType: typeof postId };
+    const reportTrackingFailure = (message: string) => {
+      if (reelTrackingNoticeShownRef.current) return;
+      reelTrackingNoticeShownRef.current = true;
+      showMessage(message);
+    };
     if (!piUser) {
       console.warn("LIVORA reel tracking skipped: app user is not ready.", eventContext);
+      if (authReady) reportTrackingFailure(language === "ar" ? "تعذر تسجيل المشاهدة: سجّل الدخول عبر Pi أولاً." : "Reel tracking unavailable: sign in with Pi first.");
       return;
     }
     if (typeof postId !== "string" || !postId.trim()) {
       console.warn("LIVORA reel tracking skipped: invalid post id.", eventContext);
+      reportTrackingFailure(language === "ar" ? "تعذر تسجيل المشاهدة: معرّف المقطع غير صالح." : "Reel tracking failed: invalid video ID.");
       return;
     }
     try {
@@ -2093,6 +2101,9 @@ export default function App() {
           sessionError: sessionError?.message || null,
           sessionUserId: sessionUserId || null,
         });
+        reportTrackingFailure(language === "ar"
+          ? "تعذر تسجيل المشاهدة: جلسة الحساب غير متطابقة. سجّل الخروج ثم ادخل عبر Pi مجدداً."
+          : "Reel tracking failed: account session mismatch. Sign out and sign in again.");
         return;
       }
       const { error } = await supabase.from("reel_recommendation_events").insert({
@@ -2109,11 +2120,19 @@ export default function App() {
           details: error.details,
           hint: error.hint,
         });
+        reportTrackingFailure(language === "ar"
+          ? `تعذر حفظ مشاهدة الريلز: ${error.message}`
+          : `Could not save Reel activity: ${error.message}`);
       } else {
+        reelTrackingNoticeShownRef.current = false;
         console.debug("LIVORA reel recommendation event saved.", eventContext);
       }
     } catch (error) {
       console.error("LIVORA reel recommendation tracking crashed.", { ...eventContext, error });
+      const detail = error instanceof Error ? error.message : String(error);
+      reportTrackingFailure(language === "ar"
+        ? `حدث خطأ أثناء تسجيل المشاهدة: ${detail}`
+        : `Reel tracking error: ${detail}`);
     }
   }
 
