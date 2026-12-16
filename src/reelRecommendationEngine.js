@@ -3,6 +3,10 @@
  * can be exercised with deterministic Node tests.
  */
 export function rankReelRecommendations({ videoPosts, allPosts, events, followingIds = [], getTopics, now = Date.now() }) {
+  const topicsForPost = (post) => [...new Set([
+    ...getTopics(String(post?.text || "")),
+    ...(Array.isArray(post?.recommendationTopics) ? post.recommendationTopics.filter((topic) => typeof topic === "string") : []),
+  ])];
   const creatorInterest = new Map();
   const postInterest = new Map();
   const topicInterest = new Map();
@@ -22,7 +26,7 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     postInterest.set(id, (postInterest.get(id) || 0) + score);
     const sourcePost = postById.get(id);
     if (sourcePost?.ownerId) creatorInterest.set(sourcePost.ownerId, (creatorInterest.get(sourcePost.ownerId) || 0) + score);
-    if (sourcePost) for (const topic of getTopics(sourcePost.text)) {
+    if (sourcePost) for (const topic of topicsForPost(sourcePost)) {
       topicInterest.set(topic, (topicInterest.get(topic) || 0) + score);
     }
   }
@@ -31,7 +35,7 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     // Cap publisher affinity so repeated views of one account cannot dominate the feed.
     const creator = Math.max(-8, Math.min(8, creatorRaw));
     const direct = postInterest.get(String(post.id)) || 0;
-    const topics = getTopics(post.text);
+    const topics = topicsForPost(post);
     const topic = topics.reduce((total, key) => total + (topicInterest.get(key) || 0), 0);
     const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
     const liked = post.liked ? 2 : 0;
