@@ -685,6 +685,7 @@ export default function App() {
   const [chatActionMenu, setChatActionMenu] = useState<string | null>(null);
   const [chatAttachment, setChatAttachment] = useState<File | null>(null);
   const [chatMediaUrls, setChatMediaUrls] = useState<Record<string, string>>({});
+  const [chatImagePreviewUrl, setChatImagePreviewUrl] = useState<string | null>(null);
   const [chatAttachmentUploading, setChatAttachmentUploading] = useState(false);
   const [chatRecording, setChatRecording] = useState(false);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -5237,7 +5238,7 @@ export default function App() {
                                   </div>
                                 ) : isChatMedia && chatMedia ? (
                                   <div className="chat-media-message">
-                                    {chatMedia.kind === "image" && chatMediaUrl ? <a href={chatMediaUrl} target="_blank" rel="noreferrer"><img src={chatMediaUrl} alt={chatMedia.name}/></a> : null}
+                                    {chatMedia.kind === "image" && chatMediaUrl ? <button type="button" className="chat-image-preview-trigger" onClick={() => setChatImagePreviewUrl(chatMediaUrl)} aria-label={language === "ar" ? "عرض الصورة بالحجم الكامل" : "View image full size"}><img src={chatMediaUrl} alt={chatMedia.name}/></button> : null}
                                     {chatMedia.kind === "audio" && chatMediaUrl ? <ChatVoicePlayer src={chatMediaUrl} isArabic={language === "ar"}/> : null}
                                     {(chatMedia.kind === "video" || chatMedia.mime?.startsWith("video/") || /\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name)) && chatMediaUrl ? <div className="chat-video-attachment-wrap"><video className="chat-video-attachment" src={chatMediaUrl} controls playsInline preload="metadata" aria-label={chatMedia.name}/><button type="button" className="chat-video-download" onPointerDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onClick={async (event) => { event.preventDefault(); event.stopPropagation(); showMessage(language === "ar" ? "جارٍ تجهيز الفيديو للحفظ..." : "Preparing video download..."); try { await downloadChatMediaFile(chatMedia.path, chatMedia.name); showMessage(language === "ar" ? "تم تجهيز الفيديو. تحقق من التنزيلات." : "Video download prepared. Check your downloads."); } catch (error) { console.error("LIVORA video download failed:", error); showMessage(language === "ar" ? "تعذر حفظ الفيديو. حاول مرة أخرى." : "Could not save video. Please try again."); } }}><Download size={16}/><span>{language === "ar" ? "حفظ الفيديو" : "Save video"}</span></button></div> : null}
                                     {chatMedia.kind === "file" && !chatMedia.mime?.startsWith("video/") && !/\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name) && chatMediaUrl ? <a className="chat-file-download" href={chatMediaUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/><span>{chatMedia.name}</span><small>{(chatMedia.size / 1024 / 1024).toFixed(2)} MB</small></a> : null}
@@ -6199,6 +6200,13 @@ export default function App() {
           </section>
         </div>,
         document.body
+      )}
+
+      {chatImagePreviewUrl && (
+        <div className="chat-image-lightbox" role="dialog" aria-modal="true" aria-label={language === "ar" ? "عرض الصورة" : "Image preview"} onClick={() => setChatImagePreviewUrl(null)}>
+          <button type="button" className="chat-image-lightbox-close" onClick={(event) => { event.stopPropagation(); setChatImagePreviewUrl(null); }} aria-label={language === "ar" ? "إغلاق الصورة" : "Close image"}><X size={24}/></button>
+          <img src={chatImagePreviewUrl} alt={language === "ar" ? "صورة مرفقة" : "Chat attachment"} onClick={(event) => event.stopPropagation()}/>
+        </div>
       )}
 
       {notice && (
