@@ -233,6 +233,63 @@ function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) 
 }
 
 
+async function extractReelAnalysisFrames(file: File): Promise<Array<{ mimeType: "image/jpeg"; data: string }>> {
+  const objectUrl = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.preload = "auto";
+  video.muted = true;
+  video.playsInline = true;
+  video.src = objectUrl;
+
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timeout = window.setTimeout(() => reject(new Error("Video frame preparation timed out")), 15000);
+      video.onloadedmetadata = () => { window.clearTimeout(timeout); resolve(); };
+      video.onerror = () => { window.clearTimeout(timeout); reject(new Error("Could not read the uploaded video")); };
+    });
+
+    if (!Number.isFinite(video.duration) || video.duration <= 0) {
+      throw new Error("Video duration is unavailable");
+    }
+
+    const width = video.videoWidth || 640;
+    const height = video.videoHeight || 360;
+    const scale = Math.min(1, 640 / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Video frame canvas is unavailable");
+
+    const sampleTimes = [0.15, 0.5, 0.85].map((ratio) =>
+      Math.max(0, Math.min(video.duration - 0.08, video.duration * ratio))
+    );
+    const frames: Array<{ mimeType: "image/jpeg"; data: string }> = [];
+
+    for (const time of [...new Set(sampleTimes)]) {
+      await new Promise<void>((resolve, reject) => {
+        const timeout = window.setTimeout(() => reject(new Error("Video frame seek timed out")), 10000);
+        video.onseeked = () => { window.clearTimeout(timeout); resolve(); };
+        video.currentTime = time;
+      });
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const encoded = canvas.toDataURL("image/jpeg", 0.62).split(",")[1];
+      if (!encoded || encoded.length > 1_400_000) {
+        throw new Error("A sampled video frame is too large to analyze");
+      }
+      frames.push({ mimeType: "image/jpeg", data: encoded });
+    }
+
+    if (frames.length < 2) throw new Error("Not enough video frames could be extracted");
+    return frames;
+  } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 function getLivoraMediaPath(value: string | null | undefined): string | null {
   if (!value) return null;
   if (!value.startsWith("http://") && !value.startsWith("https://")) return value.startsWith("/") ? value.slice(1) : value;
@@ -2531,11 +2588,32 @@ export default function App() {
         saved: false,
       };
       setPosts(current => [newPost, ...current.filter(post => post.id !== data.id)]);
+
+      // Analyze a few local video frames in the background. Publishing remains
+      // successful even if the optional AI analysis is unavailable or rate-limited.
+      const reelForAnalysis = reelFile;
+      void (async () => {
+        try {
+          const frames = await extractReelAnalysisFrames(reelForAnalysis);
+          const { data: analysis, error: analysisError } = await supabase.functions.invoke("analyze-reel", {
+            body: { postId: data.id, frames },
+          });
+          if (analysisError) throw analysisError;
+          console.info("LIVORA visual reel analysis saved:", {
+            postId: data.id,
+            topics: analysis?.topics || [],
+            confidence: analysis?.confidence ?? 0,
+          });
+        } catch (analysisError) {
+          console.warn("LIVORA visual reel analysis was skipped; reel remains published:", analysisError);
+        }
+      })();
+
       setReelUploadProgress(100);
       setReelFile(null);
       setReelCaption("");
       setActivePage("reels");
-      showMessage(language === "ar" ? "تم نشر الريلز بنجاح! 💚" : "Your reel is now live! 💚");
+      showMessage(language === "ar" ? "تم نشر الريلز بنجاح! بدأ تحليل محتواه لتحسين الاقتراحات. 💚" : "Your reel is live! Its content analysis has started. 💚");
     } catch (error) {
       if (uploadedReelPath) {
         const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove([uploadedReelPath]);
