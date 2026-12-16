@@ -3951,7 +3951,10 @@ export default function App() {
         await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
       }
     }
-    for (let index = 0; index < sent; index += 1) await recordPostShare(shareReelPost);
+    for (let index = 0; index < sent; index += 1) {
+      await recordPostShare(shareReelPost);
+      await recordReelRecommendationEvent(shareReelPost.id, "share");
+    }
     setSharingReelTo(null);
     if (sent) {
       showMessage(language === "ar" ? `تم إرسال المقطع إلى ${sent} من الأصدقاء 💚` : `Video sent to ${sent} friends 💚`);
