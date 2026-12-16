@@ -60,22 +60,49 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     return { post, index, score: direct * 1.5 + creator * 0.25 + topic * 2.2 + summaryMatch * 0.35 + followed + liked + popularity, primaryTopic: topics[0] || null };
   }).sort((a, b) => b.score - a.score || a.index - b.index);
 
-  const openingSelection = [];
-  const deferredOpeningPosts = [];
+  // Diversify the entire feed, not only its opening five reels. Keep relevance
+  // ranking as the default, but interleave other topics/creators when available.
+  const ordered = [];
+  const remaining = [...rankedPosts];
   const openingTopicCounts = new Map();
   const openingCreatorCounts = new Map();
-  for (const candidate of rankedPosts) {
-    const topicCount = candidate.primaryTopic ? (openingTopicCounts.get(candidate.primaryTopic) || 0) : 0;
-    const creatorCount = candidate.post.ownerId ? (openingCreatorCounts.get(candidate.post.ownerId) || 0) : 0;
-    if (openingSelection.length < 5 && ((candidate.primaryTopic && topicCount >= 3) || (candidate.post.ownerId && creatorCount >= 2))) {
-      deferredOpeningPosts.push(candidate);
-      continue;
+  let lastTopic = null;
+  let topicStreak = 0;
+  let lastCreator = null;
+  let creatorStreak = 0;
+
+  while (remaining.length) {
+    const isWithinStreakLimits = (candidate) => {
+      const topic = candidate.primaryTopic;
+      const creator = candidate.post.ownerId || null;
+      return !(topic && topic === lastTopic && topicStreak >= 3)
+        && !(creator && creator === lastCreator && creatorStreak >= 2);
+    };
+    const isWithinOpeningLimits = (candidate) => {
+      if (ordered.length >= 5) return true;
+      const topicCount = candidate.primaryTopic ? (openingTopicCounts.get(candidate.primaryTopic) || 0) : 0;
+      const creatorCount = candidate.post.ownerId ? (openingCreatorCounts.get(candidate.post.ownerId) || 0) : 0;
+      return !(candidate.primaryTopic && topicCount >= 3)
+        && !(candidate.post.ownerId && creatorCount >= 2);
+    };
+
+    let nextIndex = remaining.findIndex((candidate) => isWithinStreakLimits(candidate) && isWithinOpeningLimits(candidate));
+    if (nextIndex < 0) nextIndex = remaining.findIndex(isWithinStreakLimits);
+    if (nextIndex < 0) nextIndex = 0;
+
+    const [next] = remaining.splice(nextIndex, 1);
+    ordered.push(next);
+    if (ordered.length <= 5) {
+      if (next.primaryTopic) openingTopicCounts.set(next.primaryTopic, (openingTopicCounts.get(next.primaryTopic) || 0) + 1);
+      if (next.post.ownerId) openingCreatorCounts.set(next.post.ownerId, (openingCreatorCounts.get(next.post.ownerId) || 0) + 1);
     }
-    if (openingSelection.length < 5) {
-      openingSelection.push(candidate);
-      if (candidate.primaryTopic) openingTopicCounts.set(candidate.primaryTopic, topicCount + 1);
-      if (candidate.post.ownerId) openingCreatorCounts.set(candidate.post.ownerId, creatorCount + 1);
-    } else deferredOpeningPosts.push(candidate);
+
+    if (next.primaryTopic && next.primaryTopic === lastTopic) topicStreak += 1;
+    else { lastTopic = next.primaryTopic; topicStreak = next.primaryTopic ? 1 : 0; }
+    const creator = next.post.ownerId || null;
+    if (creator && creator === lastCreator) creatorStreak += 1;
+    else { lastCreator = creator; creatorStreak = creator ? 1 : 0; }
   }
-  return [...openingSelection, ...deferredOpeningPosts].map((item) => item.post);
+
+  return ordered.map((item) => item.post);
 }
