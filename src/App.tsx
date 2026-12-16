@@ -2729,7 +2729,7 @@ export default function App() {
         void refreshUnreadMessagesCount();
         const incoming = payload.new as ChatMessage;
         if (!incoming?.id || incoming.sender_id === piUser.id) return;
-        void loadChatConversations();
+        void loadChatConversations(false);
         // Avoid interrupting the user with a toast or sound while this exact chat is open.
         if (activeChatContextRef.current.page === "messages" && activeChatContextRef.current.conversationId === incoming.conversation_id) return;
         void (async () => {
@@ -2770,9 +2770,9 @@ export default function App() {
     return () => { void supabase.removeChannel(channel); };
   }, [piUser?.id]);
 
-  async function loadChatConversations() {
+  async function loadChatConversations(showLoading = true) {
     if (!piUser) return;
-    setChatLoading(true);
+    if (showLoading) setChatLoading(true);
     const { data, error } = await supabase
       .from("conversations")
       .select("id, participant_1, participant_2, updated_at")
@@ -2781,7 +2781,7 @@ export default function App() {
     if (error) {
       console.error("LIVORA conversations load failed:", error);
       showMessage(language === "ar" ? "تعذر تحميل المحادثات." : "Could not load conversations.");
-      setChatLoading(false);
+      if (showLoading) setChatLoading(false);
       return;
     }
     const rows = data || [];
@@ -2823,7 +2823,7 @@ export default function App() {
       const other = profileMap.get(otherId) as ChatProfile | undefined;
       return other ? [{ ...row, other }] : [];
     }));
-    setChatLoading(false);
+    if (showLoading) setChatLoading(false);
   }
 
   async function updateChatSetting(conversationId: string, patch: Partial<ChatConversationSettings>) {
