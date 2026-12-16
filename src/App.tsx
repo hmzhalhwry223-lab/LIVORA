@@ -665,7 +665,6 @@ export default function App() {
   const [chatSearch, setChatSearch] = useState("");
   const [chatResults, setChatResults] = useState<ChatProfile[]>([]);
   const [chatConversations, setChatConversations] = useState<ChatConversation[]>([]);
-  const [hiddenChatConversationIds, setHiddenChatConversationIds] = useState<string[]>([]);
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
@@ -2854,7 +2853,6 @@ export default function App() {
     if (unreadResult.error) console.error("LIVORA chat unread counts load failed:", unreadResult.error);
     if (hiddenConversationsResult.error) console.error("LIVORA hidden conversations load failed:", hiddenConversationsResult.error);
     const hiddenIds = ((hiddenConversationsResult.data || []) as any[]).map((item: any) => item.conversation_id as string);
-    setHiddenChatConversationIds(hiddenIds);
     const profileMap = new Map(((profilesResult.data || []) as any[]).map((profile: any) => [profile.id, profile]));
     const settingsMap: Record<string, ChatConversationSettings> = {};
     ((settingsResult.data || []) as any[]).forEach((item: any) => {
@@ -2913,7 +2911,6 @@ export default function App() {
       if (mode === "me") {
         const { error } = await supabase.from("chat_conversation_hidden").upsert({ conversation_id: conversationId, user_id: piUser.id }, { onConflict: "conversation_id,user_id", ignoreDuplicates: true });
         if (error) throw error;
-        setHiddenChatConversationIds((current) => current.includes(conversationId) ? current : [...current, conversationId]);
       } else {
         const { data: messagesToRemove, error: messagesError } = await supabase.from("messages").select("content").eq("conversation_id", conversationId);
         if (messagesError) throw messagesError;
