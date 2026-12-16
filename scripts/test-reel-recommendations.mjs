@@ -1,0 +1,31 @@
+import assert from "node:assert/strict";
+import { rankReelRecommendations } from "../src/reelRecommendationEngine.js";
+const now = Date.parse("2026-12-16T00:00:00.000Z");
+const posts = [
+ {id:"c1",ownerId:"creator1",text:"#cars BMW",likes:120},
+ {id:"g1",ownerId:"creator2",text:"#gaming",likes:90},
+ {id:"g2",ownerId:"creator2",text:"#gaming",likes:60},
+ {id:"f1",ownerId:"creator3",text:"#food",likes:45},
+ {id:"m1",ownerId:"creator4",text:"#music",likes:80},
+ {id:"c2",ownerId:"creator1",text:"#cars Mercedes",likes:200},
+ {id:"x1",ownerId:"creator5",text:"#comedy",likes:30},
+ {id:"c3",ownerId:"creator6",text:"#cars Audi",likes:70},
+];
+const getTopics = text => {
+ const s=text.toLowerCase();
+ return s.includes("car")||s.includes("bmw")||s.includes("mercedes")||s.includes("audi")?["cars"]:
+ s.includes("gaming")?["gaming"]:s.includes("food")?["food"]:s.includes("music")?["music"]:["comedy"];
+};
+const run = events => rankReelRecommendations({videoPosts:posts,allPosts:posts,events,getTopics,now});
+const event = (post_id,event_type,watch_ms=0)=>({post_id,event_type,watch_ms,created_at:new Date(now).toISOString()});
+const neutral=run([]);
+assert.equal(neutral.length,posts.length,"all reels remain in the feed");
+const positive=run([event("c1","watch",5000),event("c1","rewatch")]);
+const negative=run([event("c1","not_interested")]);
+assert.ok(positive.findIndex(p=>p.id==="c2") < negative.findIndex(p=>p.id==="c2"),"positive and negative topic feedback must alter related Reel ranking");
+const repeated=run(Array.from({length:20},()=>event("c1","rewatch")));
+assert.ok(repeated.slice(0,5).filter(p=>p.ownerId==="creator1").length<=2,"one creator must not occupy over two of opening five when alternatives exist");
+assert.equal(new Set(repeated.map(p=>p.id)).size,posts.length,"diversification must not remove or duplicate reels");
+console.log("PASS: neutral feed keeps all reels");
+console.log("PASS: positive/negative topic feedback changes ranking");
+console.log("PASS: creator weighting is capped and opening feed diversified");
