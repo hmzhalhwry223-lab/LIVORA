@@ -705,6 +705,7 @@ export default function App() {
   const chatFileInputRef = useRef<HTMLInputElement | null>(null);
   const chatScrollPositions = useRef<Record<string, number>>({});
   const chatListRef = useRef<HTMLDivElement | null>(null);
+  const chatScrollRestoreReadyRef = useRef<string | null>(null);
   const chatSelectionScrollTopRef = useRef(0);
   const persistActiveChatScroll = () => {
     const conversationId = activeConversation?.id;
@@ -727,9 +728,12 @@ export default function App() {
     const key = "livora-chat-scroll-v2-" + userId + "-" + conversationId;
     let stored = 0;
     try {
-      stored = Number(localStorage.getItem(key) || sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0);
-    } catch { stored = Number(sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0); }
-    // A stale in-memory zero must never override a previously saved position.
+      const localValue = localStorage.getItem(key);
+      const sessionValue = sessionStorage.getItem("livora-chat-scroll-" + conversationId);
+      stored = Number(localValue !== null ? localValue : sessionValue || 0);
+    } catch {
+      stored = Number(sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0);
+    }
     const memoryTop = chatScrollPositions.current[conversationId] ?? 0;
     const target = Math.max(memoryTop, stored);
     let cancelled = false;
@@ -738,10 +742,12 @@ export default function App() {
     const restoreAfterLayout = () => {
       if (cancelled) return;
       const list = chatListRef.current;
-      if (!list) return;
+      if (!list) {
+        frame = requestAnimationFrame(restoreAfterLayout);
+        return;
+      }
       const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
-      // Wait until messages have rendered and the list has its scrollable height.
-      if (target > 0 && maxTop === 0 && attempts < 60) {
+      if (target > 0 && maxTop === 0 && attempts < 90) {
         attempts += 1;
         frame = requestAnimationFrame(restoreAfterLayout);
         return;
@@ -752,14 +758,15 @@ export default function App() {
       const saved = String(restoredTop);
       try { localStorage.setItem(key, saved); } catch { /* session fallback below */ }
       try { sessionStorage.setItem("livora-chat-scroll-" + conversationId, saved); } catch { /* localStorage is preferred */ }
+      // Ignore the browser's initial scroll event until restoration is complete.
+      chatScrollRestoreReadyRef.current = conversationId;
     };
+    chatScrollRestoreReadyRef.current = null;
     frame = requestAnimationFrame(restoreAfterLayout);
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
-      // Do not save from effect cleanup: React may run it while messages are temporarily empty.
     };
-  }, [activePage, activeConversation?.id, piUser?.id, chatMessagesLoading, chatMessages.length]);
   useLayoutEffect(() => {
     if (!chatSelectionMode) return;
     let frame1 = 0;
@@ -3150,6 +3157,7 @@ export default function App() {
       conversation = data;
     }
     const selected: ChatConversation = { ...conversation, other: profile };
+    chatScrollRestoreReadyRef.current = null;
     setActiveConversation(selected);
     setChatUnreadDivider(null);
     setChatSelectionMode(false);
@@ -5303,7 +5311,7 @@ export default function App() {
                         {selectedChatMessageIds.length > 0 && chatMessages.filter(message => selectedChatMessageIds.includes(message.id)).every(message => message.sender_id === piUser.id) && <button type="button" className="chat-selection-delete-everyone" disabled={chatBulkDeleting} onClick={() => void deleteSelectedChatMessages("everyone")}>{language === "ar" ? "لدى الجميع" : "For everyone"}</button>}
                       </div>}
                       <div className="chat-message-list" ref={chatListRef} onScroll={(event) => {
-                        if (activeConversation) {
+                        if (activeConversation && chatScrollRestoreReadyRef.current === activeConversation.id) {
                           const top = event.currentTarget.scrollTop;
                           chatScrollPositions.current[activeConversation.id] = top;
                           const key = "livora-chat-scroll-v2-" + piUser?.id + "-" + activeConversation.id;
