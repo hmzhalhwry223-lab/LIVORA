@@ -730,26 +730,32 @@ export default function App() {
       stored = Number(localStorage.getItem(key) || sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0);
     } catch { stored = Number(sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0); }
     const target = chatScrollPositions.current[conversationId] ?? stored;
-    let frame1 = 0;
-    let frame2 = 0;
-    frame1 = requestAnimationFrame(() => {
-      frame2 = requestAnimationFrame(() => {
-        const list = chatListRef.current;
-        if (list) {
-          const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
-          const restoredTop = Math.min(target, maxTop);
-          list.scrollTop = restoredTop;
-          chatScrollPositions.current[conversationId] = restoredTop;
-        }
-      });
-    });
-    return () => {
-      cancelAnimationFrame(frame1);
-      cancelAnimationFrame(frame2);
+    let cancelled = false;
+    let frame = 0;
+    let attempts = 0;
+    const restoreAfterLayout = () => {
+      if (cancelled) return;
       const list = chatListRef.current;
-      // Save the outgoing conversation before its DOM is removed.
-      // Do not gate this on activeChatContextRef: it is already updated to null
-      // when the user leaves, which previously skipped the final save.
+      if (!list) return;
+      const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
+      // Wait until the message list has its final scrollable height.
+      if (target > 0 && maxTop === 0 && attempts < 24) {
+        attempts += 1;
+        frame = requestAnimationFrame(restoreAfterLayout);
+        return;
+      }
+      const restoredTop = Math.min(target, maxTop);
+      list.scrollTop = restoredTop;
+      chatScrollPositions.current[conversationId] = restoredTop;
+      const saved = String(restoredTop);
+      try { localStorage.setItem(key, saved); } catch { /* session fallback below */ }
+      try { sessionStorage.setItem("livora-chat-scroll-" + conversationId, saved); } catch { /* in-memory position remains available */ }
+    };
+    frame = requestAnimationFrame(restoreAfterLayout);
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+      const list = chatListRef.current;
       if (list) {
         const top = list.scrollTop;
         chatScrollPositions.current[conversationId] = top;
@@ -757,7 +763,7 @@ export default function App() {
         try { sessionStorage.setItem("livora-chat-scroll-" + conversationId, String(top)); } catch { /* localStorage is preferred */ }
       }
     };
-  }, [activePage, activeConversation?.id, piUser?.id, chatMessagesLoading]);
+  }, [activePage, activeConversation?.id, piUser?.id, chatMessagesLoading, chatMessages.length]);
   useLayoutEffect(() => {
     if (!chatSelectionMode) return;
     let frame1 = 0;
