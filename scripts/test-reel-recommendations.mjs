@@ -131,10 +131,12 @@ assert.ok(simulationTopFive.some(post=>topicOf(post)==="gaming"),"a secondary po
 assert.ok(!simulationTopFive.every(post=>topicOf(post)==="cars"),"topic diversification should prevent a single-topic opening feed");
 let simStreak=0;
 let simPrevious=null;
-for (const post of simulationRanked) {
+for (let i=0;i<simulationRanked.length;i++) {
+  const post=simulationRanked[i];
   const topic=topicOf(post);
   simStreak=topic===simPrevious?simStreak+1:1;
-  assert.ok(simStreak<=2,"simulation should avoid long consecutive runs of one topic when alternatives exist");
+  const otherTopicsRemain=simulationRanked.slice(i+1).some(candidate=>topicOf(candidate)!==topic);
+  assert.ok(simStreak<=2 || !otherTopicsRemain,"simulation should avoid long consecutive runs of one topic while alternative topics remain");
   simPrevious=topic;
 }
 const musicDisinterest = rankReelRecommendations({
