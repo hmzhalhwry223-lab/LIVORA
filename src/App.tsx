@@ -2075,16 +2075,46 @@ export default function App() {
   }, []);
 
   async function recordReelRecommendationEvent(postId: string | number, eventType: "play" | "watch" | "complete" | "rewatch" | "skip" | "not_interested", watchMs = 0) {
-    if (!piUser || typeof postId !== "string") return;
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (sessionData.session?.user?.id !== piUser.id) return;
-    const { error } = await supabase.from("reel_recommendation_events").insert({
-      user_id: piUser.id,
-      post_id: postId,
-      event_type: eventType,
-      watch_ms: Math.max(0, Math.round(watchMs)),
-    });
-    if (error) console.warn("LIVORA reel recommendation event could not be saved:", error.message);
+    const eventContext = { postId, eventType, watchMs, appUserId: piUser?.id || null, postIdType: typeof postId };
+    if (!piUser) {
+      console.warn("LIVORA reel tracking skipped: app user is not ready.", eventContext);
+      return;
+    }
+    if (typeof postId !== "string" || !postId.trim()) {
+      console.warn("LIVORA reel tracking skipped: invalid post id.", eventContext);
+      return;
+    }
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const sessionUserId = sessionData.session?.user?.id;
+      if (sessionError || !sessionUserId || sessionUserId !== piUser.id) {
+        console.error("LIVORA reel tracking auth check failed.", {
+          ...eventContext,
+          sessionError: sessionError?.message || null,
+          sessionUserId: sessionUserId || null,
+        });
+        return;
+      }
+      const { error } = await supabase.from("reel_recommendation_events").insert({
+        user_id: sessionUserId,
+        post_id: postId,
+        event_type: eventType,
+        watch_ms: Math.max(0, Math.round(watchMs)),
+      });
+      if (error) {
+        console.error("LIVORA reel recommendation insert failed.", {
+          ...eventContext,
+          code: error.code,
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+        });
+      } else {
+        console.debug("LIVORA reel recommendation event saved.", eventContext);
+      }
+    } catch (error) {
+      console.error("LIVORA reel recommendation tracking crashed.", { ...eventContext, error });
+    }
   }
 
   function showMessage(message: string) {
