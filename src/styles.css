@@ -6153,3 +6153,7 @@ body:has(.reel-card.reel-fullscreen-active){
 .chat-image-lightbox{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:56px 14px 24px;background:rgba(0,0,0,.94)}
 .chat-image-lightbox>img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
 .chat-image-lightbox-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;z-index:1;width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(8,28,19,.9);color:#eafff1;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+
+
+.chat-image-lightbox-download{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 20px;border:1px solid rgba(116,220,165,.4);border-radius:999px;background:rgba(7,43,28,.96);color:#eafff1;font-weight:700;box-shadow:0 8px 26px rgba(0,0,0,.4);white-space:nowrap}
+.chat-image-lightbox-download:disabled{opacity:.65}
