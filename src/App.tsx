@@ -2891,6 +2891,11 @@ export default function App() {
       return;
     }
 
+    const commentedPost = posts.find((item) => String(item.id) === activeCommentPost);
+    if (commentedPost && isLivoraVideoMedia(commentedPost.mediaUrl)) {
+      void recordReelRecommendationEvent(activeCommentPost, "comment");
+    }
+
     const newComment: PostComment = {
       id: commentRow.id,
       userId: commentRow.user_id,
