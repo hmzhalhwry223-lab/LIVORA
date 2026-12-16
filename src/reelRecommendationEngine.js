@@ -18,10 +18,12 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
   const postInterest = new Map();
   const topicInterest = new Map();
   const summaryInterest = new Map();
+  const postTopicScores = new Map();
   const postById = new Map(allPosts.map((post) => [String(post.id), post]));
   for (const event of events) {
-    const ageDays = Math.max(0, (now - new Date(event.created_at).getTime()) / 86400000);
-    const recencyWeight = Math.max(0.25, 1 - ageDays / 90);
+    const ageHours = Math.max(0, (now - new Date(event.created_at).getTime()) / 3600000);
+    // Recent behavior should reshape recommendations within hours, not months.
+    const recencyWeight = Math.exp(-Math.LN2 * ageHours / 6);
     const seconds = Math.max(0, Number(event.watch_ms) || 0) / 1000;
     const weight = event.event_type === "complete" ? 5
       : event.event_type === "rewatch" ? 6
@@ -35,13 +37,27 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     const sourcePost = postById.get(id);
     if (sourcePost?.ownerId) creatorInterest.set(sourcePost.ownerId, (creatorInterest.get(sourcePost.ownerId) || 0) + score);
     if (sourcePost) for (const topic of topicsForPost(sourcePost)) {
-      topicInterest.set(topic, (topicInterest.get(topic) || 0) + score);
+      const key = `${id}::${topic}`;
+      postTopicScores.set(key, (postTopicScores.get(key) || 0) + score);
     }
     if (sourcePost?.recommendationSummary) {
       for (const term of summaryTerms(sourcePost.recommendationSummary)) {
         summaryInterest.set(term, (summaryInterest.get(term) || 0) + score);
       }
     }
+  }
+  // Cap repeated feedback from a single reel so looping one clip cannot drown out
+  // genuine interest across other reels in the same topic.
+  for (const [id, score] of postInterest) postInterest.set(id, Math.max(-12, Math.min(30, score)));
+  for (const score of postTopicScores.values()) {
+    // Applied below per post/topic before aggregating topic affinity.
+    void score;
+  }
+  for (const [key, score] of postTopicScores) {
+    const separator = key.lastIndexOf("::");
+    const topic = key.slice(separator + 2);
+    const capped = Math.max(-12, Math.min(30, score));
+    topicInterest.set(topic, (topicInterest.get(topic) || 0) + capped);
   }
   const rankedPosts = [...videoPosts].map((post, index) => {
     const creatorRaw = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
