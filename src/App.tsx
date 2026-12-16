@@ -1717,14 +1717,12 @@ export default function App() {
     }
     return [...videoPosts].sort((a, b) => {
       const score = (post: Post) => {
-        const ageHours = Math.max(0, (Date.now() - new Date(post.time).getTime()) / 3600000);
-        const freshness = Math.max(0, 2 - ageHours / 72);
         const creator = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
         const direct = postInterest.get(String(post.id)) || 0;
         const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
         const liked = post.liked ? 2 : 0;
         const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
-        return direct * 1.5 + creator * 0.65 + followed + liked + popularity + freshness;
+        return direct * 1.5 + creator * 0.65 + followed + liked + popularity;
       };
       return score(b) - score(a);
     });
