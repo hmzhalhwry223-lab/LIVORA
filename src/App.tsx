@@ -729,7 +729,9 @@ export default function App() {
     try {
       stored = Number(localStorage.getItem(key) || sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0);
     } catch { stored = Number(sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0); }
-    const target = chatScrollPositions.current[conversationId] ?? stored;
+    // A stale in-memory zero must never override a previously saved position.
+    const memoryTop = chatScrollPositions.current[conversationId] ?? 0;
+    const target = Math.max(memoryTop, stored);
     let cancelled = false;
     let frame = 0;
     let attempts = 0;
@@ -738,8 +740,8 @@ export default function App() {
       const list = chatListRef.current;
       if (!list) return;
       const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
-      // Wait until the message list has its final scrollable height.
-      if (target > 0 && maxTop === 0 && attempts < 24) {
+      // Wait until messages have rendered and the list has its scrollable height.
+      if (target > 0 && maxTop === 0 && attempts < 60) {
         attempts += 1;
         frame = requestAnimationFrame(restoreAfterLayout);
         return;
@@ -749,19 +751,13 @@ export default function App() {
       chatScrollPositions.current[conversationId] = restoredTop;
       const saved = String(restoredTop);
       try { localStorage.setItem(key, saved); } catch { /* session fallback below */ }
-      try { sessionStorage.setItem("livora-chat-scroll-" + conversationId, saved); } catch { /* in-memory position remains available */ }
+      try { sessionStorage.setItem("livora-chat-scroll-" + conversationId, saved); } catch { /* localStorage is preferred */ }
     };
     frame = requestAnimationFrame(restoreAfterLayout);
     return () => {
       cancelled = true;
       cancelAnimationFrame(frame);
-      const list = chatListRef.current;
-      if (list) {
-        const top = list.scrollTop;
-        chatScrollPositions.current[conversationId] = top;
-        try { localStorage.setItem(key, String(top)); } catch { /* in-memory position remains available */ }
-        try { sessionStorage.setItem("livora-chat-scroll-" + conversationId, String(top)); } catch { /* localStorage is preferred */ }
-      }
+      // Do not save from effect cleanup: React may run it while messages are temporarily empty.
     };
   }, [activePage, activeConversation?.id, piUser?.id, chatMessagesLoading, chatMessages.length]);
   useLayoutEffect(() => {
