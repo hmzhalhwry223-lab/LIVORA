@@ -140,12 +140,17 @@ Deno.serve(async (req: Request) => {
   const { data: job, error: jobError } = await admin
     .from("reel_analysis_jobs")
     .select("id,user_id,post_id,media_url,status,attempts")
-    .eq("id", jobId)
+    .eq("id", String(jobId))
     .maybeSingle();
 
-  if (jobError || !job) {
+  if (jobError) {
+    console.error("Could not load reel analysis job", { jobId: String(jobId), error: jobError.message });
+    return json({ processed: 0, error: "Job lookup failed", detail: jobError.message }, 500);
+  }
+  if (!job) {
+    console.error("Queue message references a missing reel analysis job", { jobId: String(jobId), msgId });
     await admin.rpc("ack_reel_analysis_queue", { p_msg_id: msgId });
-    return json({ processed: 0, error: "Job not found" }, 404);
+    return json({ processed: 0, error: "Job not found", jobId: String(jobId) }, 404);
   }
 
   if (job.status === "completed") {
