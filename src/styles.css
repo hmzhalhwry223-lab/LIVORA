@@ -6140,3 +6140,8 @@ body:has(.reel-card.reel-fullscreen-active){
 }
 .chat-return-to-reply span{font-size:17px;line-height:1}
 .chat-return-to-reply:active{transform:scale(.97);background:#17452d}
+
+
+/* Keep inbox action menus fully visible on short mobile screens. */
+.chat-page:not(.chat-page-conversation) .chat-layout{overflow:visible}
+.chat-page:not(.chat-page-conversation) .chat-conversation-actions{top:auto;bottom:48px}
