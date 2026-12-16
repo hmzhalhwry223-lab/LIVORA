@@ -151,3 +151,33 @@ assert.ok(musicDisinterest.findIndex(post=>topicOf(post)==="music") > musicDisin
 console.log("PASS: mixed-interest simulation with AI topics and no hashtags");
 console.log("PASS: strong interests rise while secondary interests and diversity remain");
 console.log("PASS: negative feedback removes the selected reel and demotes similar content");
+
+// GTA-style live test: compare a neutral feed with recent positive feedback
+// on one gaming reel. This checks topic transfer, not only the liked reel itself.
+const gtaFeed = [
+  ...Array.from({length:5},(_,i)=>({id:`gta-car-${i}`,ownerId:`gta-car-creator-${i}`,text:"",recommendationTopics:["cars"],recommendationSummary:"",likes:150-i*5})),
+  ...Array.from({length:5},(_,i)=>({id:`gta-game-${i}`,ownerId:`gta-game-creator-${i}`,text:"",recommendationTopics:["gaming"],recommendationSummary:"",likes:30-i})),
+  ...Array.from({length:3},(_,i)=>({id:`gta-tech-${i}`,ownerId:`gta-tech-creator-${i}`,text:"",recommendationTopics:["technology"],recommendationSummary:"",likes:60-i})),
+];
+const rankGtaFeed = events => rankReelRecommendations({
+  videoPosts:gtaFeed, allPosts:gtaFeed, events, getTopics:() => [], now,
+});
+const neutralGta = rankGtaFeed([]);
+const positiveGtaEvents = [
+  ...Array.from({length:13},()=>event("gta-game-0","play")),
+  ...Array.from({length:8},()=>event("gta-game-0","watch",5000)),
+  event("gta-game-0","complete"),
+  event("gta-game-0","complete"),
+  event("gta-game-0","rewatch"),
+  event("gta-game-0","rewatch"),
+  event("gta-game-0","like"),
+];
+const personalizedGta = rankGtaFeed(positiveGtaEvents);
+const neutralGamingCount = neutralGta.slice(0,5).filter(post=>post.recommendationTopics[0]==="gaming").length;
+const personalizedGamingCount = personalizedGta.slice(0,5).filter(post=>post.recommendationTopics[0]==="gaming").length;
+assert.ok(personalizedGamingCount > neutralGamingCount,
+  "recent GTA-like watch/complete/rewatch/like feedback should increase gaming reels in the opening five");
+assert.ok(personalizedGta.findIndex(post=>post.id==="gta-game-1") < neutralGta.findIndex(post=>post.id==="gta-game-1"),
+  "positive feedback on GTA should improve the rank of a different gaming reel");
+console.log("PASS: GTA-style positive feedback transfers interest to other gaming reels");
+
