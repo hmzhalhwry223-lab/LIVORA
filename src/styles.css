@@ -6145,3 +6145,11 @@ body:has(.reel-card.reel-fullscreen-active){
 /* Keep inbox action menus fully visible on short mobile screens. */
 .chat-page:not(.chat-page-conversation) .chat-layout{overflow:visible}
 .chat-page:not(.chat-page-conversation) .chat-conversation-actions{top:auto;bottom:48px}
+
+
+/* Chat image viewer with an always-visible close control. */
+.chat-image-preview-trigger{display:block;padding:0;border:0;background:transparent;cursor:zoom-in;max-width:100%}
+.chat-image-preview-trigger img{display:block;max-width:100%;height:auto;border-radius:12px}
+.chat-image-lightbox{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:56px 14px 24px;background:rgba(0,0,0,.94)}
+.chat-image-lightbox>img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:8px}
+.chat-image-lightbox-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;z-index:1;width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(8,28,19,.9);color:#eafff1;box-shadow:0 4px 18px rgba(0,0,0,.35)}
