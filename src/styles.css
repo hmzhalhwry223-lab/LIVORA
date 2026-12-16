@@ -6354,3 +6354,111 @@ body:has(.reel-card.reel-fullscreen-active){
   .chat-heading-compact .chat-heading-copy p{font-size:10px}
   .chat-heading-compact .chat-heading-count{min-width:31px;height:31px}
 }
+
+
+/* Premium in-app account deletion confirmation */
+.account-delete-confirm-backdrop{
+  z-index:6500!important;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:20px;
+  background:rgba(1,8,5,.82)!important;
+  -webkit-backdrop-filter:blur(12px);
+  backdrop-filter:blur(12px);
+}
+.account-delete-confirm{
+  position:relative;
+  width:min(100%,430px)!important;
+  max-height:min(88dvh,620px);
+  overflow:auto;
+  padding:27px 23px 21px!important;
+  border:1px solid rgba(239,105,105,.24)!important;
+  border-radius:23px!important;
+  background:radial-gradient(ellipse at 50% 0%,rgba(136,44,44,.15),transparent 48%),linear-gradient(155deg,#102219,#07140d 78%)!important;
+  box-shadow:0 28px 90px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.045)!important;
+  text-align:center;
+}
+.account-delete-confirm-icon{
+  display:grid;
+  place-items:center;
+  width:58px;
+  height:58px;
+  margin:0 auto 13px;
+  border:1px solid rgba(239,105,105,.25);
+  border-radius:18px;
+  background:linear-gradient(145deg,rgba(151,47,47,.22),rgba(85,25,25,.2));
+  color:#ff9292;
+  box-shadow:0 8px 24px rgba(115,28,28,.15),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.account-delete-eyebrow{
+  display:block;
+  margin-bottom:7px;
+  color:#e69a9a;
+  font-size:9px;
+  font-weight:850;
+  letter-spacing:1.8px;
+}
+.account-delete-confirm h2{
+  margin:0 0 10px;
+  color:#f4fff7;
+  font-size:20px;
+  line-height:1.45;
+  font-weight:900;
+}
+.account-delete-confirm>p{
+  margin:0;
+  color:#b5c9bc;
+  font-size:13px;
+  line-height:1.9;
+}
+.account-delete-notice{
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  margin:17px 0 20px;
+  padding:12px;
+  border:1px solid rgba(111,211,150,.17);
+  border-radius:13px;
+  background:rgba(38,112,67,.13);
+  color:#a9e7bd;
+  text-align:start;
+  font-size:11px;
+  line-height:1.7;
+}
+.account-delete-notice svg{flex:0 0 18px;margin-top:1px;color:#7ee0a4}
+.account-delete-confirm-actions{
+  display:flex;
+  gap:10px;
+}
+.account-delete-confirm-actions button{
+  min-height:47px;
+  flex:1;
+  padding:10px 12px;
+  border-radius:13px;
+  font:inherit;
+  font-size:12px;
+  font-weight:850;
+  cursor:pointer;
+  transition:transform .16s ease,opacity .16s ease,background .16s ease;
+}
+.account-delete-confirm-actions button:active{transform:scale(.98)}
+.account-delete-confirm-actions button:disabled{opacity:.55;cursor:wait}
+.account-delete-cancel{
+  border:1px solid rgba(150,190,163,.2);
+  background:rgba(255,255,255,.035);
+  color:#d4e5d9;
+}
+.account-delete-submit{
+  border:1px solid rgba(239,105,105,.35);
+  background:linear-gradient(135deg,#a83c3c,#7e2929);
+  color:#fff4f4;
+  box-shadow:0 7px 18px rgba(116,32,32,.2),inset 0 1px 0 rgba(255,255,255,.08);
+}
+@media(max-width:480px){
+  .account-delete-confirm{padding:23px 17px 17px!important;border-radius:20px!important}
+  .account-delete-confirm h2{font-size:18px}
+  .account-delete-confirm>p{font-size:12px}
+  .account-delete-confirm-actions{gap:8px}
+  .account-delete-confirm-actions button{min-height:45px;font-size:11px;padding:9px 8px}
+}
