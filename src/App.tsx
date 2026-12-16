@@ -2128,7 +2128,7 @@ export default function App() {
 
       const videoRows = rows.filter((row: any) => {
         const path = getLivoraMediaPath(row.media_url);
-        return !!path && /\\.(mp4|webm|mov|m4v)$/i.test(path);
+        return !!path && /\.(mp4|webm|mov|m4v)$/i.test(path);
       });
       if (!videoRows.length) {
         console.info("LIVORA Reel backfill: no owned video rows found.", { ownedPosts: rows.length });
