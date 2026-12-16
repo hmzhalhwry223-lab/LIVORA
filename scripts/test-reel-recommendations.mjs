@@ -17,12 +17,18 @@ const getTopics = text => {
  s.includes("gaming")?["gaming"]:s.includes("food")?["food"]:s.includes("music")?["music"]:["comedy"];
 };
 const visualPosts = [
- {id:"visual1",ownerId:"visualCreator",text:"",recommendationTopics:["nature"],likes:0},
- {id:"visual2",ownerId:"anotherCreator",text:"",recommendationTopics:["nature"],likes:0},
- {id:"plain1",ownerId:"plainCreator",text:"",recommendationTopics:[],likes:0},
+ {id:"visual1",ownerId:"visualCreator",text:"",recommendationTopics:["nature"],recommendationSummary:"A quiet forest with trees and a river at sunset",likes:0},
+ {id:"visual2",ownerId:"anotherCreator",text:"",recommendationTopics:["nature"],recommendationSummary:"A green forest and flowing river in a natural landscape",likes:0},
+ {id:"plain1",ownerId:"plainCreator",text:"",recommendationTopics:[],recommendationSummary:"A funny comedy sketch with jokes and laughter",likes:0},
+];
+const summaryOnlyPosts = [
+ {id:"summary1",ownerId:"summaryCreator",text:"",recommendationTopics:[],recommendationSummary:"A black sports car drifting through a city street at night",likes:0},
+ {id:"summary2",ownerId:"otherCreator",text:"",recommendationTopics:[],recommendationSummary:"A performance car racing along a highway at night",likes:0},
+ {id:"summary3",ownerId:"unrelatedCreator",text:"",recommendationTopics:[],recommendationSummary:"A chef prepares fresh pasta in a kitchen",likes:0},
 ];
 const run = events => rankReelRecommendations({videoPosts:posts,allPosts:posts,events,getTopics,now});
 const runVisual = events => rankReelRecommendations({videoPosts:visualPosts,allPosts:visualPosts,events,getTopics,now});
+const runSummaryOnly = events => rankReelRecommendations({videoPosts:summaryOnlyPosts,allPosts:summaryOnlyPosts,events,getTopics,now});
 const event = (post_id,event_type,watch_ms=0)=>({post_id,event_type,watch_ms,created_at:new Date(now).toISOString()});
 const neutral=run([]);
 assert.equal(neutral.length,posts.length,"all reels remain in the feed");
@@ -35,7 +41,12 @@ assert.equal(new Set(repeated.map(p=>p.id)).size,posts.length,"diversification m
 const visualPositive=runVisual([event("visual1","rewatch")]);
 assert.ok(visualPositive.findIndex(p=>p.id==="visual2") < visualPositive.findIndex(p=>p.id==="plain1"),"visual analysis topics must transfer interest to reels with no caption or hashtag");
 assert.equal(visualPositive.length,visualPosts.length,"visual-topic ranking must preserve every reel");
+const summaryPositive=runSummaryOnly([event("summary1","rewatch")]);
+assert.ok(summaryPositive.findIndex(p=>p.id==="summary2") < summaryPositive.findIndex(p=>p.id==="summary3"),"AI summary terms must transfer interest even when captions and hashtags are empty");
+assert.equal(summaryPositive.length,summaryOnlyPosts.length,"summary matching must preserve every reel");
 console.log("PASS: neutral feed keeps all reels");
 console.log("PASS: positive/negative topic feedback changes ranking");
 console.log("PASS: creator weighting is capped and opening feed diversified");
 console.log("PASS: visual-analysis topics personalize captionless reels");
+
+console.log("PASS: AI summary terms personalize captionless reels");
