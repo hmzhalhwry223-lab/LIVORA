@@ -2060,7 +2060,8 @@ export default function App() {
     };
   }, [authReady, language, piUser?.id]);
 
-  // Enqueue older owned Reels for server-side analysis.
+  // Enqueue visible public Reels for server-side analysis.
+  // The database function independently verifies that non-owned Reels are public.
   // The browser only submits post IDs; video download and Gemini analysis run on the server.
   useEffect(() => {
     if (!authReady || !piUser?.id) return;
@@ -2073,11 +2074,9 @@ export default function App() {
         return;
       }
 
-      const userId = sessionData.session.user.id;
       const { data: rows, error: postsError } = await supabase
         .from("posts")
         .select("id, media_url")
-        .eq("user_id", userId)
         .not("media_url", "is", null)
         .order("created_at", { ascending: false })
         .limit(100);
@@ -2133,7 +2132,7 @@ export default function App() {
       }
 
       console.info("LIVORA server-side Reel enqueue finished.", {
-        ownedVideos: videoRows.length,
+        visibleVideos: videoRows.length,
         alreadyAnalyzed: analyzedIds.size,
         pending: pending.length,
         acceptedByQueue: queued,
