@@ -2108,6 +2108,19 @@ export default function App() {
   useEffect(() => {
     if (!authReady || !piUser?.id) return;
     let cancelled = false;
+    const reportedStages = new Set<string>();
+    const reportBackfillDiagnostic = async (stage: string, details: Record<string, unknown> = {}) => {
+      if (reportedStages.has(stage)) return;
+      reportedStages.add(stage);
+      try {
+        await supabase.functions.invoke("analyze-reel", {
+          body: { diagnostic: true, stage, details },
+        });
+      } catch (diagnosticError) {
+        console.warn("LIVORA Reel backfill diagnostic report failed:", stage, diagnosticError);
+      }
+    };
+    void reportBackfillDiagnostic("effect_started", { authReady, hasPiUser: !!piUser?.id });
 
     const wait = (ms: number) => new Promise<void>((resolve) => {
       window.setTimeout(resolve, ms);
@@ -2127,7 +2140,9 @@ export default function App() {
           }
 
           const userId = sessionData.session.user.id;
+          await reportBackfillDiagnostic("session_ready", { sessionMatchesProfile: userId === piUser.id });
           if (userId !== piUser.id) {
+            await reportBackfillDiagnostic("session_mismatch");
             console.warn("LIVORA Reel backfill paused because the active session does not match the Pi profile.");
             await wait(5000);
             continue;
@@ -2141,6 +2156,12 @@ export default function App() {
             .order("created_at", { ascending: false })
             .limit(100);
 
+          await reportBackfillDiagnostic("posts_lookup", {
+            rowCount: rows?.length || 0,
+            failed: !!postsError,
+            errorCode: postsError?.code || null,
+            errorMessage: postsError?.message || null,
+          });
           if (postsError) {
             console.warn("LIVORA Reel backfill posts lookup failed:", postsError.message);
             await wait(5000);
@@ -2166,6 +2187,12 @@ export default function App() {
             .select("post_id, topics")
             .in("post_id", postIds);
 
+          await reportBackfillDiagnostic("analysis_lookup", {
+            rowCount: existingRows?.length || 0,
+            failed: !!analysisLookupError,
+            errorCode: analysisLookupError?.code || null,
+            errorMessage: analysisLookupError?.message || null,
+          });
           if (analysisLookupError) {
             console.warn("LIVORA Reel backfill analysis lookup failed:", analysisLookupError.message);
             await wait(5000);
@@ -2189,6 +2216,12 @@ export default function App() {
               const id = String(row.id);
               return !analyzed.has(id) || analyzed.get(id)!.length === 0;
             }).length;
+            await reportBackfillDiagnostic("queue_empty", {
+              ownedVideos: videoRows.length,
+              analysisRows: analyzed.size,
+              remainingUnanalyzed: remaining,
+              attemptedVideos: reelBackfillAttemptedRef.current.size,
+            });
             console.info("LIVORA Reel backfill queue reached its session limit.", {
               ownedVideos: videoRows.length,
               analyzedVideos: analyzed.size,
@@ -2198,6 +2231,10 @@ export default function App() {
             return;
           }
 
+          await reportBackfillDiagnostic("batch_ready", {
+            ownedVideos: videoRows.length,
+            pendingBatch: pending.length,
+          });
           console.info("LIVORA Reel backfill batch started.", {
             ownedVideos: videoRows.length,
             pendingBatch: pending.length,
