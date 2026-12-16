@@ -2096,7 +2096,7 @@ export default function App() {
     const ownedVideoPosts = posts.filter((post) =>
       post.ownerId === piUser.id &&
       !!post.mediaUrl &&
-      /\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")
+      /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")
     );
     if (!ownedVideoPosts.length) return;
 
