@@ -2172,7 +2172,9 @@ export default function App() {
         pendingBatch: pending.length,
       });
 
-      for (const row of pending) {
+      // Process both reels in this batch concurrently instead of waiting for
+      // each download, frame extraction, and AI request to finish in sequence.
+      await Promise.allSettled(pending.map(async (row) => {
         const id = String(row.id);
         if (cancelled) return;
         reelBackfillAttemptedRef.current.add(id);
@@ -2194,6 +2196,7 @@ export default function App() {
           });
           if (analysisError) throw analysisError;
           console.info("LIVORA older Reel analysis saved.", {
+            postId: id,
             topics: analysis?.topics || [],
             confidence: analysis?.confidence ?? 0,
           });
@@ -2216,7 +2219,7 @@ export default function App() {
             });
           }
         }
-      }
+      }));
 
       if (!cancelled) {
         nextBatchTimer = window.setTimeout(() => {
