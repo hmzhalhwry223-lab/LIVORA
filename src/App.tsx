@@ -380,6 +380,7 @@ export default function App() {
   const reelGestureRef = useRef<{ mode: "pinch" | "pan" | "swipe" | null; startDistance: number; startScale: number; startX: number; startY: number; startMidX: number; startMidY: number } | null>(null);
   const reelWatchProgressRef = useRef<Map<string, number>>(new Map());
   const reelLastWatchEventRef = useRef<Map<string, number>>(new Map());
+  const [reelRecommendationEvents, setReelRecommendationEvents] = useState<Array<{ post_id: string; event_type: string; watch_ms: number; created_at: string }>>([]);
   const reelTrackingNoticeShownRef = useRef(false);
   useEffect(() => {
     if (fullscreenReelId === null) return;
@@ -1656,6 +1657,30 @@ export default function App() {
     { id: "profile", icon: UserRound, label: t[4] },
   ];
 
+  useEffect(() => {
+    if (!piUser) { setReelRecommendationEvents([]); return; }
+    let active = true;
+    const loadReelRecommendationEvents = async () => {
+      const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
+      const { data, error } = await supabase
+        .from("reel_recommendation_events")
+        .select("post_id, event_type, watch_ms, created_at")
+        .eq("user_id", piUser.id)
+        .gte("created_at", since)
+        .order("created_at", { ascending: false })
+        .limit(1500);
+      if (!active) return;
+      if (error) {
+        console.error("LIVORA personalized Reel history load failed:", error.message);
+        setReelRecommendationEvents([]);
+        return;
+      }
+      setReelRecommendationEvents((data || []) as Array<{ post_id: string; event_type: string; watch_ms: number; created_at: string }>);
+    };
+    void loadReelRecommendationEvents();
+    return () => { active = false; };
+  }, [piUser?.id]);
+
   const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || (!blockedUserIds.includes(post.ownerId) && !blockedByUserIds.includes(post.ownerId))), [posts, blockedUserIds, blockedByUserIds]);
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -1668,9 +1693,42 @@ export default function App() {
   const filteredReelPosts = useMemo(() => {
     const query = reelSearchSettled.trim().toLowerCase().replace(/^#/, "");
     const videoPosts = visiblePosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
-    if (!query) return videoPosts;
-    return videoPosts.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
-  }, [visiblePosts, reelSearchSettled]);
+    if (query) return videoPosts.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
+
+    // Personalize only when the viewer has enough behavioral history; otherwise keep newest-first.
+    if (!piUser || reelRecommendationEvents.length === 0) return videoPosts;
+    const creatorInterest = new Map<string, number>();
+    const postInterest = new Map<string, number>();
+    for (const event of reelRecommendationEvents) {
+      const ageDays = Math.max(0, (Date.now() - new Date(event.created_at).getTime()) / 86400000);
+      const recencyWeight = Math.max(0.25, 1 - ageDays / 90);
+      const seconds = Math.max(0, Number(event.watch_ms) || 0) / 1000;
+      const weight = event.event_type === "complete" ? 5
+        : event.event_type === "rewatch" ? 6
+        : event.event_type === "watch" ? Math.min(4, Math.max(0.5, seconds * 0.35))
+        : event.event_type === "play" ? 1
+        : event.event_type === "skip" ? -2
+        : event.event_type === "not_interested" ? -12 : 0;
+      const score = weight * recencyWeight;
+      const id = String(event.post_id);
+      postInterest.set(id, (postInterest.get(id) || 0) + score);
+      const sourcePost = posts.find((post) => String(post.id) === id);
+      if (sourcePost?.ownerId) creatorInterest.set(sourcePost.ownerId, (creatorInterest.get(sourcePost.ownerId) || 0) + score);
+    }
+    return [...videoPosts].sort((a, b) => {
+      const score = (post: Post) => {
+        const ageHours = Math.max(0, (Date.now() - new Date(post.time).getTime()) / 3600000);
+        const freshness = Math.max(0, 2 - ageHours / 72);
+        const creator = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
+        const direct = postInterest.get(String(post.id)) || 0;
+        const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
+        const liked = post.liked ? 2 : 0;
+        const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
+        return direct * 1.5 + creator * 0.65 + followed + liked + popularity + freshness;
+      };
+      return score(b) - score(a);
+    });
+  }, [visiblePosts, reelSearchSettled, piUser?.id, reelRecommendationEvents, posts, followingIds]);
   const reelDiscoveryPosts = useMemo(() => {
     const rawQuery = reelSearchSettled.trim().toLowerCase();
     const query = rawQuery.replace(/^#/, "");
