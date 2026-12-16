@@ -37,6 +37,30 @@ type VerifiedPiUser = {
 
 type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
 
+type ReelTopic = "gaming" | "cars" | "sports" | "food" | "technology" | "travel" | "animals" | "beauty" | "fashion" | "comedy" | "education" | "music";
+
+const REEL_TOPIC_KEYWORDS: Record<ReelTopic, RegExp> = {
+  gaming: /\b(gaming|gamer|gameplay|games|video games|playstation|xbox|minecraft|fortnite|pubg|free fire|roblox|gta|resident evil)\b|العاب|ألعاب|لعبة|قيمر|قيمز|ببجي|فورتنايت|ماينكرافت|روبلوكس|بلايستيشن|اكس بوكس|إكس بوكس|قراند/i,
+  cars: /\b(car|cars|automotive|supercar|sports car|engine|drifting|racing|motorcycle|bike)\b|سيارات|سيارة|مركبات|محركات|درفت|تفحيط|سباق|دراجات نارية|دراجة نارية/i,
+  sports: /\b(football|soccer|basketball|tennis|fitness|workout|gym|training|match|goal)\b|كرة القدم|كورة|رياضة|رياضي|تمارين|لياقة|جيم|مباراة|هدف|كرة سلة/i,
+  food: /\b(food|cooking|recipe|recipes|restaurant|dessert|baking)\b|طبخ|مطبخ|وصفة|وصفات|طعام|اكل|أكل|حلويات|مطعم/i,
+  technology: /\b(technology|tech|phone|smartphone|computer|laptop|software|ai|artificial intelligence|programming|coding)\b|تقنية|تكنولوجيا|هاتف|موبايل|كمبيوتر|حاسوب|برمجة|ذكاء اصطناعي/i,
+  travel: /\b(travel|trip|tourism|vacation|hotel|beach|mountain)\b|سفر|رحلة|سياحة|سياحي|فندق|شاطئ|جبال/i,
+  animals: /\b(animal|animals|cat|cats|dog|dogs|pet|pets|wildlife)\b|حيوانات|قطط|قطة|كلاب|كلب|حيوان|طيور/i,
+  beauty: /\b(makeup|beauty|skincare|cosmetics|haircare)\b|جمال|مكياج|عناية بالبشرة|بشرة|تجميل|شعر/i,
+  fashion: /\b(fashion|outfit|clothing|style|streetwear|shoes)\b|موضة|ازياء|أزياء|ملابس|تنسيق ملابس|احذية|أحذية/i,
+  comedy: /\b(comedy|funny|humor|jokes|prank|memes)\b|كوميديا|مضحك|مضحكة|ضحك|نكت|مقالب|ميمز/i,
+  education: /\b(education|learning|tutorial|lesson|science|history|facts|explained)\b|تعليم|تعلم|شرح|درس|علوم|تاريخ|معلومات|حقائق/i,
+  music: /\b(music|song|songs|singing|singer|dance|dancing)\b|موسيقى|اغاني|أغاني|غناء|مغني|رقص/i,
+};
+
+function getReelTopics(text: string): ReelTopic[] {
+  const value = String(text || "").toLowerCase();
+  return (Object.entries(REEL_TOPIC_KEYWORDS) as Array<[ReelTopic, RegExp]>)
+    .filter(([, pattern]) => pattern.test(value))
+    .map(([topic]) => topic);
+}
+
 type Post = {
   id: string | number;
   name: string;
@@ -1699,6 +1723,7 @@ export default function App() {
     if (!piUser || reelRecommendationEvents.length === 0) return videoPosts;
     const creatorInterest = new Map<string, number>();
     const postInterest = new Map<string, number>();
+    const topicInterest = new Map<ReelTopic, number>();
     for (const event of reelRecommendationEvents) {
       const ageDays = Math.max(0, (Date.now() - new Date(event.created_at).getTime()) / 86400000);
       const recencyWeight = Math.max(0.25, 1 - ageDays / 90);
@@ -1714,15 +1739,21 @@ export default function App() {
       postInterest.set(id, (postInterest.get(id) || 0) + score);
       const sourcePost = posts.find((post) => String(post.id) === id);
       if (sourcePost?.ownerId) creatorInterest.set(sourcePost.ownerId, (creatorInterest.get(sourcePost.ownerId) || 0) + score);
+      if (sourcePost && score > 0) {
+        for (const topic of getReelTopics(sourcePost.text)) {
+          topicInterest.set(topic, (topicInterest.get(topic) || 0) + score);
+        }
+      }
     }
     return [...videoPosts].sort((a, b) => {
       const score = (post: Post) => {
         const creator = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
         const direct = postInterest.get(String(post.id)) || 0;
+        const topic = getReelTopics(post.text).reduce((total, key) => total + (topicInterest.get(key) || 0), 0);
         const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
         const liked = post.liked ? 2 : 0;
         const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
-        return direct * 1.5 + creator * 0.65 + followed + liked + popularity;
+        return direct * 1.5 + creator * 0.65 + topic * 0.8 + followed + liked + popularity;
       };
       return score(b) - score(a);
     });
