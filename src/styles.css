@@ -6147,6 +6147,14 @@ body:has(.reel-card.reel-fullscreen-active){
 .chat-page:not(.chat-page-conversation) .chat-conversation-actions{top:auto;bottom:48px}
 
 
+.chat-selection-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;background:rgba(5,31,21,.96);border-bottom:1px solid rgba(116,220,165,.16);color:#dfffea}
+.chat-selection-toolbar strong{font-size:13px;margin-inline:auto;color:#ccebd9}
+.chat-selection-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:6px 10px;border:1px solid rgba(116,220,165,.2);border-radius:10px;background:rgba(255,255,255,.045);color:#dfffea;font-size:12px;font-weight:600}
+.chat-selection-toolbar .chat-selection-delete,.chat-selection-toolbar .chat-selection-delete-everyone{background:rgba(140,42,38,.18);border-color:rgba(255,140,130,.28);color:#ffc0b9}
+.chat-selection-toolbar button:disabled{opacity:.45}
+.chat-message-selected .chat-bubble{outline:2px solid #75dca5;outline-offset:3px;filter:brightness(1.15)}
+.chat-message-selected::before{content:"✓";display:grid;place-items:center;position:absolute;z-index:5;inset-inline-start:-8px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#75dca5;color:#062516;font-size:13px;font-weight:800;box-shadow:0 2px 8px #0008}
+.chat-bubble-row{position:relative}
 /* Temporary unread boundary shown only while opening the conversation. */
 .chat-unread-divider{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:18px 0 22px;padding:0 12px;pointer-events:none}
 .chat-unread-divider::before,.chat-unread-divider::after{content:"";height:1px;flex:1;min-width:18px;background:linear-gradient(90deg,transparent,rgba(151,169,159,.62))}
