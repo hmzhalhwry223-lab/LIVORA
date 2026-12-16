@@ -19,6 +19,9 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
   const topicInterest = new Map();
   const summaryInterest = new Map();
   const postTopicScores = new Map();
+  const notInterestedPostIds = new Set();
+  const notInterestedTopics = new Map();
+  const notInterestedSummaryTerms = new Map();
   const postById = new Map(allPosts.map((post) => [String(post.id), post]));
   for (const event of events) {
     const ageHours = Math.max(0, (now - new Date(event.created_at).getTime()) / 3600000);
@@ -39,8 +42,19 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
       : event.event_type === "not_interested" ? -12 : 0;
     const score = weight * recencyWeight;
     const id = String(event.post_id);
-    postInterest.set(id, (postInterest.get(id) || 0) + score);
     const sourcePost = postById.get(id);
+    if (event.event_type === "not_interested") {
+      notInterestedPostIds.add(id);
+      if (sourcePost) {
+        for (const topic of topicsForPost(sourcePost)) {
+          notInterestedTopics.set(topic, (notInterestedTopics.get(topic) || 0) + recencyWeight);
+        }
+        for (const term of summaryTerms(sourcePost.recommendationSummary)) {
+          notInterestedSummaryTerms.set(term, (notInterestedSummaryTerms.get(term) || 0) + recencyWeight);
+        }
+      }
+    }
+    postInterest.set(id, (postInterest.get(id) || 0) + score);
     if (sourcePost?.ownerId) creatorInterest.set(sourcePost.ownerId, (creatorInterest.get(sourcePost.ownerId) || 0) + score);
     if (sourcePost) for (const topic of topicsForPost(sourcePost)) {
       const key = `${id}::${topic}`;
@@ -65,7 +79,9 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     const capped = Math.max(-12, Math.min(30, score));
     topicInterest.set(topic, (topicInterest.get(topic) || 0) + capped);
   }
-  const rankedPosts = [...videoPosts].map((post, index) => {
+  const rankedPosts = [...videoPosts]
+    .filter((post) => !notInterestedPostIds.has(String(post.id)))
+    .map((post, index) => {
     const creatorRaw = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
     // Cap publisher affinity so repeated views of one account cannot dominate the feed.
     const creator = Math.max(-8, Math.min(8, creatorRaw));
@@ -79,7 +95,12 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
     const liked = post.liked ? 2 : 0;
     const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
-    return { post, index, score: direct * 1.5 + creator * 0.25 + topic * 2.2 + summaryMatch * 0.35 + followed + liked + popularity, primaryTopic: topics[0] || null };
+    const topicDisinterest = topics.reduce((total, key) => total + (notInterestedTopics.get(key) || 0), 0);
+    const summaryDisinterest = summaryTokens.length
+      ? summaryTokens.reduce((total, term) => total + (notInterestedSummaryTerms.get(term) || 0), 0) / Math.sqrt(summaryTokens.length)
+      : 0;
+    const disinterestPenalty = topicDisinterest * 30 + summaryDisinterest * 12;
+    return { post, index, score: direct * 1.5 + creator * 0.25 + topic * 2.2 + summaryMatch * 0.35 - disinterestPenalty + followed + liked + popularity, primaryTopic: topics[0] || null };
   }).sort((a, b) => b.score - a.score || a.index - b.index);
 
   // Diversify the entire feed, not only its opening five reels. Keep relevance
