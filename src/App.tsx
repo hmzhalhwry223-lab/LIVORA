@@ -2122,7 +2122,7 @@ export default function App() {
   }, [authReady, language, piUser?.id]);
 
   // Keep the legacy Reel analysis queue alive for the full authenticated session.
-  // Each pass refreshes database state and processes up to ten videos concurrently.
+  // Each pass refreshes database state and processes up to five videos concurrently for safer mobile memory usage.
   useEffect(() => {
     if (!authReady || !piUser?.id) return;
     let cancelled = false;
@@ -2228,7 +2228,7 @@ export default function App() {
             const retryCount = reelBackfillRetryCountRef.current.get(id) || 0;
             return !reelBackfillAttemptedRef.current.has(id) && retryCount < 3 &&
               (!analyzed.has(id) || analyzed.get(id)!.length === 0);
-          }).slice(0, 10);
+          }).slice(0, 5);
 
           if (!pending.length) {
             const remaining = videoRows.filter((row: any) => {
