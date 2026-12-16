@@ -1745,18 +1745,41 @@ export default function App() {
         }
       }
     }
-    return [...videoPosts].sort((a, b) => {
-      const score = (post: Post) => {
-        const creator = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
-        const direct = postInterest.get(String(post.id)) || 0;
-        const topic = getReelTopics(post.text).reduce((total, key) => total + (topicInterest.get(key) || 0), 0);
-        const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
-        const liked = post.liked ? 2 : 0;
-        const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
-        return direct * 1.5 + creator * 0.65 + topic * 2.2 + followed + liked + popularity;
+    const rankedPosts = [...videoPosts].map((post, index) => {
+      const creator = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
+      const direct = postInterest.get(String(post.id)) || 0;
+      const topic = getReelTopics(post.text).reduce((total, key) => total + (topicInterest.get(key) || 0), 0);
+      const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
+      const liked = post.liked ? 2 : 0;
+      const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
+      return {
+        post,
+        index,
+        score: direct * 1.5 + creator * 0.65 + topic * 2.2 + followed + liked + popularity,
+        primaryTopic: getReelTopics(post.text)[0] || null,
       };
-      return score(b) - score(a);
-    });
+    }).sort((a, b) => b.score - a.score || a.index - b.index);
+
+    // Keep personalization strong while preventing one topic from filling the entire opening screen.
+    // In the first five recommendations, show at most three reels from the same detected topic
+    // whenever other topics are available. The remaining feed keeps its relevance ranking.
+    const openingSelection: typeof rankedPosts = [];
+    const deferredOpeningPosts: typeof rankedPosts = [];
+    const openingTopicCounts = new Map<ReelTopic, number>();
+    for (const candidate of rankedPosts) {
+      const topicCount = candidate.primaryTopic ? (openingTopicCounts.get(candidate.primaryTopic) || 0) : 0;
+      if (openingSelection.length < 5 && candidate.primaryTopic && topicCount >= 3) {
+        deferredOpeningPosts.push(candidate);
+        continue;
+      }
+      if (openingSelection.length < 5) {
+        openingSelection.push(candidate);
+        if (candidate.primaryTopic) openingTopicCounts.set(candidate.primaryTopic, topicCount + 1);
+      } else {
+        deferredOpeningPosts.push(candidate);
+      }
+    }
+    return [...openingSelection, ...deferredOpeningPosts].map((item) => item.post);
   }, [visiblePosts, reelSearchSettled, piUser?.id, reelRecommendationEvents, posts, followingIds]);
   const reelDiscoveryPosts = useMemo(() => {
     const rawQuery = reelSearchSettled.trim().toLowerCase();
