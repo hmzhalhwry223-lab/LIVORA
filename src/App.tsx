@@ -1718,6 +1718,7 @@ export default function App() {
 
   useEffect(() => {
     if (!piUser) { setReelRecommendationEvents([]); return; }
+    if (activePage !== "reels") return;
     let active = true;
     const loadReelRecommendationEvents = async () => {
       const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
@@ -1738,7 +1739,7 @@ export default function App() {
     };
     void loadReelRecommendationEvents();
     return () => { active = false; };
-  }, [piUser?.id]);
+  }, [piUser?.id, activePage]);
 
   const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || (!blockedUserIds.includes(post.ownerId) && !blockedByUserIds.includes(post.ownerId))), [posts, blockedUserIds, blockedByUserIds]);
   const filteredPosts = useMemo(() => {
