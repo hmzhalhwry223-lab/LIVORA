@@ -2110,8 +2110,9 @@ export default function App() {
     let cancelled = false;
     const reportedStages = new Set<string>();
     const reportBackfillDiagnostic = async (stage: string, details: Record<string, unknown> = {}) => {
-      if (reportedStages.has(stage)) return;
-      reportedStages.add(stage);
+      const onceKey = stage === "video_step" ? "" : stage;
+      if (onceKey && reportedStages.has(onceKey)) return;
+      if (onceKey) reportedStages.add(onceKey);
       try {
         await supabase.functions.invoke("analyze-reel", {
           body: { diagnostic: true, stage, details },
@@ -2245,28 +2246,34 @@ export default function App() {
             if (cancelled) return;
             reelBackfillAttemptedRef.current.add(id);
             try {
+              await reportBackfillDiagnostic("video_step", { step: "signed_url_start" });
               const mediaUrl = await createLivoraMediaUrl(row.media_url);
               if (!mediaUrl) throw new Error("Could not create a signed media URL");
+              await reportBackfillDiagnostic("video_step", { step: "signed_url_ready" });
               const response = await fetch(mediaUrl, { method: "GET", cache: "no-store" });
               if (!response.ok) throw new Error(`Media download failed: ${response.status}`);
               const blob = await response.blob();
               if (!blob.size || blob.size > 50 * 1024 * 1024) {
                 throw new Error("Reel is empty or larger than the 50 MB backfill limit");
               }
+              await reportBackfillDiagnostic("video_step", { step: "download_complete", bytes: blob.size });
               const mimeType = blob.type.startsWith("video/") ? blob.type : "video/mp4";
               const file = new File([blob], `livora-reel-${id}.webm`, { type: mimeType });
               const frames = await extractReelAnalysisFrames(file);
+              await reportBackfillDiagnostic("video_step", { step: "frames_extracted", frameCount: frames.length });
               if (cancelled) return;
               const { data: analysis, error: analysisError } = await supabase.functions.invoke("analyze-reel", {
                 body: { postId: id, frames },
               });
               if (analysisError) throw analysisError;
+              await reportBackfillDiagnostic("video_step", { step: "analysis_saved", topicCount: analysis?.topics?.length || 0 });
               console.info("LIVORA older Reel analysis saved.", {
-                postId: id,
                 topics: analysis?.topics || [],
                 confidence: analysis?.confidence ?? 0,
               });
             } catch (backfillError) {
+              const errorMessage = backfillError instanceof Error ? backfillError.message : String(backfillError);
+              await reportBackfillDiagnostic("video_step", { step: "failed", error: errorMessage.slice(0, 180) });
               const retryCount = (reelBackfillRetryCountRef.current.get(id) || 0) + 1;
               reelBackfillRetryCountRef.current.set(id, retryCount);
               if (retryCount < 3) {
