@@ -16,7 +16,13 @@ const getTopics = text => {
  return s.includes("car")||s.includes("bmw")||s.includes("mercedes")||s.includes("audi")?["cars"]:
  s.includes("gaming")?["gaming"]:s.includes("food")?["food"]:s.includes("music")?["music"]:["comedy"];
 };
+const visualPosts = [
+ {id:"visual1",ownerId:"visualCreator",text:"",recommendationTopics:["nature"],likes:0},
+ {id:"visual2",ownerId:"anotherCreator",text:"",recommendationTopics:["nature"],likes:0},
+ {id:"plain1",ownerId:"plainCreator",text:"",recommendationTopics:[],likes:0},
+];
 const run = events => rankReelRecommendations({videoPosts:posts,allPosts:posts,events,getTopics,now});
+const runVisual = events => rankReelRecommendations({videoPosts:visualPosts,allPosts:visualPosts,events,getTopics,now});
 const event = (post_id,event_type,watch_ms=0)=>({post_id,event_type,watch_ms,created_at:new Date(now).toISOString()});
 const neutral=run([]);
 assert.equal(neutral.length,posts.length,"all reels remain in the feed");
@@ -26,6 +32,10 @@ assert.ok(positive.findIndex(p=>p.id==="c2") < negative.findIndex(p=>p.id==="c2"
 const repeated=run(Array.from({length:20},()=>event("c1","rewatch")));
 assert.ok(repeated.slice(0,5).filter(p=>p.ownerId==="creator1").length<=2,"one creator must not occupy over two of opening five when alternatives exist");
 assert.equal(new Set(repeated.map(p=>p.id)).size,posts.length,"diversification must not remove or duplicate reels");
+const visualPositive=runVisual([event("visual1","rewatch")]);
+assert.ok(visualPositive.findIndex(p=>p.id==="visual2") < visualPositive.findIndex(p=>p.id==="plain1"),"visual analysis topics must transfer interest to reels with no caption or hashtag");
+assert.equal(visualPositive.length,visualPosts.length,"visual-topic ranking must preserve every reel");
 console.log("PASS: neutral feed keeps all reels");
 console.log("PASS: positive/negative topic feedback changes ranking");
 console.log("PASS: creator weighting is capped and opening feed diversified");
+console.log("PASS: visual-analysis topics personalize captionless reels");
