@@ -238,81 +238,6 @@ function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) 
 }
 
 
-async function extractReelAnalysisFrames(file: File): Promise<Array<{ mimeType: "image/jpeg"; data: string }>> {
-  const objectUrl = URL.createObjectURL(file);
-  const video = document.createElement("video");
-  video.preload = "auto";
-  video.muted = true;
-  video.playsInline = true;
-
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const timeout = window.setTimeout(() => reject(new Error("Video frame preparation timed out")), 15000);
-      video.onloadedmetadata = () => { window.clearTimeout(timeout); resolve(); };
-      video.onerror = () => { window.clearTimeout(timeout); reject(new Error("Could not read the uploaded video")); };
-      video.src = objectUrl;
-    });
-
-    if (!Number.isFinite(video.duration) || video.duration <= 0) {
-      throw new Error("Video duration is unavailable");
-    }
-
-    const width = video.videoWidth || 640;
-    const height = video.videoHeight || 360;
-    const scale = Math.min(1, 640 / Math.max(width, height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
-    const context = canvas.getContext("2d");
-    if (!context) throw new Error("Video frame canvas is unavailable");
-
-    const sampleTimes = [0.15, 0.5, 0.85].map((ratio) =>
-      Math.max(0, Math.min(video.duration - 0.08, video.duration * ratio))
-    );
-    const frames: Array<{ mimeType: "image/jpeg"; data: string }> = [];
-
-    for (const time of [...new Set(sampleTimes)]) {
-      if (Math.abs(video.currentTime - time) > 0.04 || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) {
-        await new Promise<void>((resolve, reject) => {
-          let settled = false;
-          const finish = (error?: Error) => {
-            if (settled) return;
-            settled = true;
-            window.clearTimeout(timeout);
-            video.removeEventListener("seeked", onSeeked);
-            video.removeEventListener("error", onError);
-            if (error) reject(error);
-            else resolve();
-          };
-          const onSeeked = () => {
-            if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) finish();
-          };
-          const onError = () => finish(new Error("Could not seek to a video frame"));
-          const timeout = window.setTimeout(() => finish(new Error("Video frame seek timed out")), 20000);
-          video.addEventListener("seeked", onSeeked);
-          video.addEventListener("error", onError);
-          video.currentTime = time;
-          if (!video.seeking && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) finish();
-        });
-      }
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const encoded = canvas.toDataURL("image/jpeg", 0.62).split(",")[1];
-      if (!encoded || encoded.length > 1_400_000) {
-        throw new Error("A sampled video frame is too large to analyze");
-      }
-      frames.push({ mimeType: "image/jpeg", data: encoded });
-    }
-
-    if (frames.length < 2) throw new Error("Not enough video frames could be extracted");
-    return frames;
-  } finally {
-    video.pause();
-    video.removeAttribute("src");
-    video.load();
-    URL.revokeObjectURL(objectUrl);
-  }
-}
-
 function getLivoraMediaPath(value: string | null | undefined): string | null {
   if (!value) return null;
   try {
@@ -502,8 +427,6 @@ export default function App() {
   const reelLastWatchEventRef = useRef<Map<string, number>>(new Map());
   const [reelRecommendationEvents, setReelRecommendationEvents] = useState<Array<{ post_id: string; event_type: string; watch_ms: number; created_at: string }>>([]);
   const reelTrackingNoticeShownRef = useRef(false);
-  const reelBackfillAttemptedRef = useRef<Set<string>>(new Set());
-  const reelBackfillRetryCountRef = useRef<Map<string, number>>(new Map());
   useEffect(() => {
     if (fullscreenReelId === null) return;
     const exitOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setFullscreenReelId(null); };
@@ -2726,25 +2649,14 @@ export default function App() {
       };
       setPosts(current => [newPost, ...current.filter(post => post.id !== data.id)]);
 
-      // Analyze a few local video frames in the background. Publishing remains
-      // successful even if the optional AI analysis is unavailable or rate-limited.
-      const reelForAnalysis = reelFile;
-      void (async () => {
-        try {
-          const frames = await extractReelAnalysisFrames(reelForAnalysis);
-          const { data: analysis, error: analysisError } = await supabase.functions.invoke("analyze-reel", {
-            body: { postId: data.id, frames },
-          });
-          if (analysisError) throw analysisError;
-          console.info("LIVORA visual reel analysis saved:", {
-            postId: data.id,
-            topics: analysis?.topics || [],
-            confidence: analysis?.confidence ?? 0,
-          });
-        } catch (analysisError) {
-          console.warn("LIVORA visual reel analysis was skipped; reel remains published:", analysisError);
+      // Queue server-side video analysis. The browser never downloads or extracts frames.
+      void supabase.rpc("enqueue_reel_analysis", { p_post_id: data.id }).then(({ data: jobId, error: enqueueError }) => {
+        if (enqueueError || !jobId) {
+          console.warn("LIVORA reel published, but server-side analysis could not be queued:", enqueueError?.message || "No job ID returned");
+          return;
         }
-      })();
+        console.info("LIVORA reel analysis queued for server processing:", { postId: data.id, jobId });
+      });
 
       setReelUploadProgress(100);
       setReelFile(null);
