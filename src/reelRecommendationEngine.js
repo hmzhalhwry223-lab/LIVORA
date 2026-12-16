@@ -75,7 +75,7 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     const isWithinStreakLimits = (candidate) => {
       const topic = candidate.primaryTopic;
       const creator = candidate.post.ownerId || null;
-      return !(topic && topic === lastTopic && topicStreak >= 3)
+      return !(topic && topic === lastTopic && topicStreak >= 2)
         && !(creator && creator === lastCreator && creatorStreak >= 2);
     };
     const isWithinOpeningLimits = (candidate) => {
