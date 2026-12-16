@@ -1739,7 +1739,10 @@ export default function App() {
       postInterest.set(id, (postInterest.get(id) || 0) + score);
       const sourcePost = posts.find((post) => String(post.id) === id);
       if (sourcePost?.ownerId) creatorInterest.set(sourcePost.ownerId, (creatorInterest.get(sourcePost.ownerId) || 0) + score);
-      if (sourcePost && score > 0) {
+      if (sourcePost) {
+        // Positive and negative feedback both shape topic preferences.
+        // Skips and "not interested" should reduce recommendations for that topic,
+        // not only for the exact post or creator.
         for (const topic of getReelTopics(sourcePost.text)) {
           topicInterest.set(topic, (topicInterest.get(topic) || 0) + score);
         }
@@ -1766,15 +1769,20 @@ export default function App() {
     const openingSelection: typeof rankedPosts = [];
     const deferredOpeningPosts: typeof rankedPosts = [];
     const openingTopicCounts = new Map<ReelTopic, number>();
+    const openingCreatorCounts = new Map<string, number>();
     for (const candidate of rankedPosts) {
       const topicCount = candidate.primaryTopic ? (openingTopicCounts.get(candidate.primaryTopic) || 0) : 0;
-      if (openingSelection.length < 5 && candidate.primaryTopic && topicCount >= 3) {
+      const creatorCount = candidate.post.ownerId ? (openingCreatorCounts.get(candidate.post.ownerId) || 0) : 0;
+      const topicLimitReached = !!candidate.primaryTopic && topicCount >= 3;
+      const creatorLimitReached = !!candidate.post.ownerId && creatorCount >= 2;
+      if (openingSelection.length < 5 && (topicLimitReached || creatorLimitReached)) {
         deferredOpeningPosts.push(candidate);
         continue;
       }
       if (openingSelection.length < 5) {
         openingSelection.push(candidate);
         if (candidate.primaryTopic) openingTopicCounts.set(candidate.primaryTopic, topicCount + 1);
+        if (candidate.post.ownerId) openingCreatorCounts.set(candidate.post.ownerId, creatorCount + 1);
       } else {
         deferredOpeningPosts.push(candidate);
       }
