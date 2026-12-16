@@ -1941,7 +1941,7 @@ export default function App() {
 
       const postIds = data.map((row) => row.id);
       const userIds = [...new Set(data.map((row) => row.user_id))];
-      const [profileResult, likesResult, bookmarksResult, commentsResult, repostCountsResult, myRepostsResult, shareCountsResult] = await Promise.all([
+      const [profileResult, likesResult, bookmarksResult, commentsResult, repostCountsResult, myRepostsResult, shareCountsResult, reelAnalysisResult] = await Promise.all([
         userIds.length
           ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds)
           : Promise.resolve({ data: [] as any[] }),
@@ -1953,7 +1953,10 @@ export default function App() {
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
+        postIds.length ? supabase.from("reel_content_analysis").select("post_id, topics").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
       ]);
+      if (reelAnalysisResult.error) console.warn("LIVORA visual Reel analysis lookup failed:", reelAnalysisResult.error.message);
+      const analyzedTopicsByPost = new Map((reelAnalysisResult.data || []).map((row: any) => [String(row.post_id), Array.isArray(row.topics) ? row.topics.filter((topic: any) => typeof topic === "string") : []]));
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
       const bookmarkedIds = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
@@ -2028,6 +2031,7 @@ export default function App() {
           avatarUrl: profile?.avatar_url || null,
           time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
           text: row.content,
+          recommendationTopics: analyzedTopicsByPost.get(String(row.id)) || [],
           mediaUrl: await createLivoraMediaUrl(row.media_url),
           likes: postLikes.length,
           comments: commentRows.filter((comment: any) => comment.post_id === row.id && !comment.parent_comment_id).length,
@@ -2046,6 +2050,9 @@ export default function App() {
     const channel = supabase
       .channel("livora-community-social")
       .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "reel_content_analysis" }, () => {
         void loadCommunityPosts();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "post_likes" }, () => {
