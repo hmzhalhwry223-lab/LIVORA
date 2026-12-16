@@ -670,6 +670,7 @@ export default function App() {
   const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
   const [hiddenChatMessageIds, setHiddenChatMessageIds] = useState<string[]>([]);
   const [chatDeleteTarget, setChatDeleteTarget] = useState<ChatMessage | null>(null);
+  const [chatConversationDeleteTarget, setChatConversationDeleteTarget] = useState<string | null>(null);
   const [openChatMessageMenuId, setOpenChatMessageMenuId] = useState<string | null>(null);
   const [chatSelectionMode, setChatSelectionMode] = useState(false);
   const [selectedChatMessageIds, setSelectedChatMessageIds] = useState<string[]>([]);
@@ -2902,10 +2903,6 @@ export default function App() {
 
   async function deleteChatConversation(conversationId: string, mode: "me" | "everyone") {
     if (!piUser || chatDeleting) return;
-    const confirmed = window.confirm(language === "ar"
-      ? (mode === "me" ? "سيتم إخفاء المحادثة ورسائلها من قائمتك فقط، ولن تتأثر عند الطرف الآخر. هل تريد المتابعة؟" : "سيتم حذف المحادثة ورسائلها نهائياً لدى الطرفين. لا يمكن التراجع. هل أنت متأكد؟")
-      : (mode === "me" ? "This conversation and its messages will be hidden from your list only. The other person will not be affected. Continue?" : "This conversation and its messages will be permanently deleted for both participants. This cannot be undone. Continue?"));
-    if (!confirmed) return;
     setChatDeleting(true);
     try {
       if (mode === "me") {
@@ -2930,6 +2927,7 @@ export default function App() {
       }
       setChatConversations((current) => current.filter((item) => item.id !== conversationId));
       setChatActionMenu(null);
+      setChatConversationDeleteTarget(null);
       showMessage(language === "ar" ? (mode === "me" ? "تم حذف المحادثة من قائمتك فقط." : "تم حذف المحادثة لدى الطرفين.") : (mode === "me" ? "Conversation deleted from your list only." : "Conversation deleted for both participants."));
     } catch (error) {
       console.error("LIVORA conversation deletion failed:", error);
@@ -5485,11 +5483,7 @@ export default function App() {
                               <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_pinned: !settings.is_pinned })}><Pin size={15}/>{settings.is_pinned ? (language === "ar" ? "إلغاء التثبيت" : "Unpin") : (language === "ar" ? "تثبيت" : "Pin")}</button>
                               <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_muted: !settings.is_muted })}><VolumeX size={15}/>{settings.is_muted ? (language === "ar" ? "إلغاء الكتم" : "Unmute") : (language === "ar" ? "كتم" : "Mute")}</button>
                               <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_archived: !settings.is_archived })}><Archive size={15}/>{settings.is_archived ? (language === "ar" ? "إلغاء الأرشفة" : "Unarchive") : (language === "ar" ? "أرشفة" : "Archive")}</button>
-                              <div className="chat-conversation-delete-options">
-                                <span>{language === "ar" ? "حذف المحادثة" : "Delete conversation"}</span>
-                                <button type="button" disabled={chatDeleting} onClick={() => void deleteChatConversation(conversation.id, "me")}><Trash2 size={15}/>{language === "ar" ? "لدي فقط" : "For me only"}</button>
-                                <button type="button" disabled={chatDeleting} onClick={() => void deleteChatConversation(conversation.id, "everyone")}><Trash2 size={15}/>{language === "ar" ? "لدى الجميع" : "For everyone"}</button>
-                              </div>
+                              <button type="button" className="chat-conversation-delete-trigger" onClick={() => { setChatConversationDeleteTarget(conversation.id); setChatActionMenu(null); }}><Trash2 size={15}/>{language === "ar" ? "حذف المحادثة" : "Delete conversation"}</button>
                             </div>}
                           </div>;
                         })}</div> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>;
@@ -6252,6 +6246,21 @@ export default function App() {
                 <Send size={18} />
               </button>
             </form>
+          </section>
+        </div>
+      )}
+
+      {chatConversationDeleteTarget && (
+        <div className="delete-confirm-backdrop" onClick={() => !chatDeleting && setChatConversationDeleteTarget(null)}>
+          <section className="delete-confirm-modal chat-delete-modal" role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
+            <div className="delete-confirm-icon"><Trash2 size={25}/></div>
+            <h3>{language === "ar" ? "حذف المحادثة" : "Delete conversation"}</h3>
+            <p>{language === "ar" ? "اختر كيف تريد حذف هذه المحادثة." : "Choose how you want to delete this conversation."}</p>
+            <div className="chat-delete-options">
+              <button type="button" className="chat-delete-me" disabled={chatDeleting} onClick={() => void deleteChatConversation(chatConversationDeleteTarget, "me")}>{chatDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : (language === "ar" ? "حذف لدي فقط" : "Delete for me only")}</button>
+              <button type="button" className="chat-delete-everyone" disabled={chatDeleting} onClick={() => void deleteChatConversation(chatConversationDeleteTarget, "everyone")}>{chatDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : (language === "ar" ? "حذف لدى الجميع" : "Delete for everyone")}</button>
+              <button type="button" className="delete-cancel-button" disabled={chatDeleting} onClick={() => setChatConversationDeleteTarget(null)}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+            </div>
           </section>
         </div>
       )}
