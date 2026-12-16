@@ -1,6173 +1,6352 @@
 
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800;900&display=swap');
-
-:root {
-  font-family: 'Tajawal', sans-serif;
-  color: #effaf3;
-  background: #050b08;
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-
-  --bg: #050b08;
-  --surface: #0b1510;
-  --surface-2: #101e16;
-  --surface-3: #14251a;
-  --border: rgba(150, 207, 171, .13);
-  --muted: #82998a;
-  --green: #65e6a0;
-  --green-bright: #8af5b6;
-  --green-dark: #123e29;
-  --danger: #ff7590;
-  --radius: 17px;
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
+import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
+import { supabase, supabasePublishableKey } from "./lib/supabase";
+import * as tus from "tus-js-client";
+import VideoEditor from "./VideoEditor";
+import {
+  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users, Paperclip, Mic, Archive,
+  MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
+  CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, SlidersHorizontal, Type, Music2, Layers, Download, Maximize, Pause,
+} from "lucide-react";
+
+
+type PiAuthResult = {
+  accessToken: string;
+  user: { uid: string; username: string };
+};
+
+declare global {
+  interface Window {
+    Pi?: {
+      init: (options: { version: string; sandbox?: boolean }) => void;
+      authenticate: (
+        scopes: string[],
+        onIncompletePaymentFound: (payment: unknown) => void
+      ) => Promise<PiAuthResult>;
+    };
+  }
+}
+
+type VerifiedPiUser = {
+  id: string;
+  uid: string;
+  username: string;
+};
+
+type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
+
+type Post = {
+  id: string | number;
+  name: string;
+  handle: string;
+  avatar: string;
+  avatarUrl?: string | null;
+  time: string;
+  text: string;
+  likes: number;
+  comments: number;
+  liked: boolean;
+  saved: boolean;
+  ownerId?: string;
+  mediaUrl?: string | null;
+  reposted?: boolean;
+  reposts?: number;
+  shares?: number;
+};
+
+type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
+
+type PostComment = {
+  id: string | number;
+  text: string;
+  author: string;
+  time: string;
+  likes: number;
+  liked: boolean;
+  userId?: string;
+  avatarUrl?: string | null;
+  authorUsername?: string;
+  isPinned?: boolean;
+  parentCommentId?: string | null;
+  replies?: PostComment[];
+};
+
+type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null; is_private?: boolean };
+type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
+type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; edited_at?: string | null; reply_to_message_id?: string | null };
+type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_archived: boolean };
+type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: string; name: string; mime: string; size: number };
+
+async function downloadChatMediaFile(path: string, filename: string) {
+  const safeName = (filename || "LIVORA-video").replace(/[\\\\/:*?"<>|]+/g, "_");
+  // Ask Supabase to return the private object with Content-Disposition: attachment.
+  // This lets the mobile browser use its native download manager instead of a Blob URL.
+  const { data, error } = await supabase.storage
+    .from("livora-chat-media")
+    .createSignedUrl(path, 300, { download: safeName });
+  if (error || !data?.signedUrl) throw error || new Error("Could not create a download URL");
+
+  const link = document.createElement("a");
+  link.href = data.signedUrl;
+  link.download = safeName;
+  link.rel = "noopener";
+  link.style.display = "none";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+
+}
+
+function formatVoiceTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${String(secs).padStart(2, "0")}`;
+}
+
+function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [bufferedSrc, setBufferedSrc] = useState<string | null>(null);
+  const [duration, setDuration] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const progress = duration > 0 ? Math.min(1, currentTime / duration) : 0;
+  const bars = [13, 21, 16, 28, 19, 33, 23, 15, 27, 18, 31, 22, 14, 26, 17, 30, 20, 12, 24, 18, 29, 15, 23, 13];
+
+  useEffect(() => () => {
+    if (bufferedSrc) URL.revokeObjectURL(bufferedSrc);
+  }, [bufferedSrc]);
+
+  const togglePlayback = async () => {
+    const audio = audioRef.current;
+    if (!audio || loading) return;
+    if (!audio.paused) {
+      audio.pause();
+      setPlaying(false);
+      return;
+    }
+    setLoadError(false);
+    setLoading(true);
+    try {
+      // Download the complete short voice note before playback so a temporary
+      // network slowdown cannot interrupt audio in the middle of the message.
+      let readySrc = bufferedSrc;
+      if (!readySrc) {
+        const response = await fetch(src, { cache: "force-cache" });
+        if (!response.ok) throw new Error(`Voice download failed: ${response.status}`);
+        const blob = await response.blob();
+        if (!blob.size) throw new Error("Voice message is empty");
+        readySrc = URL.createObjectURL(blob);
+        setBufferedSrc(readySrc);
+      }
+      audio.src = readySrc;
+      audio.load();
+      await audio.play();
+      setPlaying(true);
+    } catch (error) {
+      console.error("LIVORA voice playback failed:", error);
+      setLoadError(true);
+      setPlaying(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const seekTo = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const next = Number(event.target.value);
+    if (audioRef.current && Number.isFinite(next)) {
+      audioRef.current.currentTime = next;
+      setCurrentTime(next);
+    }
+  };
+
+  return (
+    <div className="chat-voice-player" dir="ltr">
+      <audio
+        ref={audioRef}
+        src={bufferedSrc || undefined}
+        preload="none"
+        onLoadedMetadata={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+        onDurationChange={(event) => setDuration(Number.isFinite(event.currentTarget.duration) ? event.currentTarget.duration : 0)}
+        onTimeUpdate={(event) => setCurrentTime(event.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => { setPlaying(false); setCurrentTime(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
+        onError={() => setPlaying(false)}
+      />
+      <button type="button" className="chat-voice-play" disabled={loading} onClick={() => void togglePlayback()} aria-label={loading ? (isArabic ? "جارٍ تجهيز الصوت" : "Preparing audio") : playing ? (isArabic ? "إيقاف مؤقت" : "Pause voice message") : (isArabic ? "تشغيل الرسالة الصوتية" : "Play voice message")}>
+        {playing ? <Pause size={19} fill="currentColor"/> : <Play size={19} fill="currentColor"/>}
+      </button>
+      <div className="chat-voice-track">
+        <div className="chat-voice-wave" aria-hidden="true">
+          {bars.map((height, index) => (
+            <span key={index} style={{ height: `${height}px`, opacity: index / bars.length <= progress ? 1 : .42 }} />
+          ))}
+        </div>
+        <div className="chat-voice-time">
+          <span>{formatVoiceTime(currentTime)}</span>
+          <span>{loading ? (isArabic ? "جارٍ تجهيز الصوت..." : "Preparing audio...") : loadError ? (isArabic ? "تعذّر تحميل الصوت" : "Could not load audio") : formatVoiceTime(duration)}</span>
+        </div>
+        <input
+          className="chat-voice-seek"
+          type="range"
+          min="0"
+          max={duration || 0}
+          step="0.1"
+          value={Math.min(currentTime, duration || 0)}
+          onChange={seekTo}
+          aria-label={isArabic ? "تقدم الرسالة الصوتية" : "Voice message progress"}
+          disabled={!duration}
+        />
+      </div>
+    </div>
+  );
+}
+
+
+function getLivoraMediaPath(value: string | null | undefined): string | null {
+  if (!value) return null;
+  if (!value.startsWith("http://") && !value.startsWith("https://")) return value.startsWith("/") ? value.slice(1) : value;
+  try {
+    const pathname = new URL(value).pathname;
+    const markers = ["/object/public/livora-post-media/", "/object/sign/livora-post-media/"];
+    const marker = markers.find((candidate) => pathname.includes(candidate));
+    if (!marker) return null;
+    const index = pathname.indexOf(marker);
+    return decodeURIComponent(pathname.slice(index + marker.length));
+  } catch {
+    return null;
+  }
+}
+
+async function createLivoraMediaUrl(value: string | null | undefined): Promise<string | null> {
+  const path = getLivoraMediaPath(value);
+  if (!path) return null;
+  const { data, error } = await supabase.storage.from("livora-post-media").createSignedUrl(path, 900);
+  if (error || !data?.signedUrl) {
+    console.error("Could not create authorized LIVORA media URL:", error);
+    return null;
+  }
+  return data.signedUrl;
+}
+
+type NotificationItem = {
+  id: string | number;
+  type: "like" | "comment" | "commentLike" | "message";
+  title: string;
+  message: string;
+  postId: string | number;
+  commentId?: string | number | null;
+  actorId?: string | null;
+  actorName?: string;
+  actorUsername?: string;
+  actorAvatar?: string | null;
+  postPreview?: string;
+  conversationId?: string | null;
+  createdAt: string;
+  read: boolean;
+};
+
+const languages: { code: Language; name: string }[] = [
+  { code: "ar", name: "العربية" },
+  { code: "en", name: "English" },
+  { code: "es", name: "Español" },
+  { code: "fr", name: "Français" },
+  { code: "zh", name: "简体中文" },
+  { code: "ja", name: "日本語" },
+  { code: "pt", name: "Português" },
+  { code: "ko", name: "한국어" },
+  { code: "tr", name: "Türkçe" },
+];
+
+const translations: Record<Language, string[]> = {
+  ar: [
+    "الرئيسية", "استكشاف", "الرسائل", "الإشعارات", "الملف الشخصي",
+    "إنشاء منشور", "آخر المنشورات", "اكتب شيئاً يستحق المشاركة...",
+    "نشر الآن", "إعجاب", "تعليق", "مشاركة", "قصص المجتمع",
+    "بحث في LIVORA", "مجتمع LIVORA", "عالمك، مجتمعك، مساحتك.",
+    "تواصل وشارك لحظاتك مع العالم.", "المواضيع الرائجة", "عن LIVORA",
+    "لا توجد منشورات مطابقة للبحث.", "الإعدادات", "حفظ المنشور",
+    "اكتب أول منشور لك!", "مرحباً بك في مجتمع LIVORA",
+  ],
+  en: [
+    "Home", "Explore", "Messages", "Notifications", "Profile",
+    "Create post", "Latest posts", "Write something worth sharing...",
+    "Publish now", "Like", "Comment", "Share", "Community stories",
+    "Search LIVORA", "LIVORA Community", "Your world. Your community. Your space.",
+    "Connect and share your moments with the world.", "Trending topics",
+    "About LIVORA", "No matching posts.", "Settings", "Save post",
+    "Write your first post!", "Welcome to LIVORA",
+  ],
+  es: [
+    "Inicio", "Explorar", "Mensajes", "Notificaciones", "Perfil",
+    "Crear publicación", "Últimas publicaciones", "Escribe algo para compartir...",
+    "Publicar", "Me gusta", "Comentar", "Compartir", "Historias",
+    "Buscar LIVORA", "Comunidad LIVORA", "Tu mundo. Tu comunidad. Tu espacio.",
+    "Conecta y comparte con el mundo.", "Tendencias", "Acerca de LIVORA",
+    "No hay publicaciones.", "Configuración", "Guardar",
+    "¡Escribe tu primera publicación!", "Bienvenido a LIVORA",
+  ],
+  fr: [
+    "Accueil", "Explorer", "Messages", "Notifications", "Profil",
+    "Créer un post", "Publications récentes", "Écrivez quelque chose...",
+    "Publier", "J'aime", "Commenter", "Partager", "Stories",
+    "Rechercher", "Communauté LIVORA", "Votre monde. Votre communauté.",
+    "Connectez-vous avec le monde.", "Tendances", "À propos",
+    "Aucun résultat.", "Paramètres", "Enregistrer",
+    "Écrivez votre premier post !", "Bienvenue sur LIVORA",
+  ],
+  zh: [
+    "首页", "发现", "消息", "通知", "个人资料", "创建帖子",
+    "最新动态", "分享你的想法...", "发布", "点赞", "评论",
+    "分享", "社区故事", "搜索 LIVORA", "LIVORA 社区",
+    "你的世界，你的社区。", "与世界分享你的时刻。", "热门话题",
+    "关于", "没有相关帖子。", "设置", "收藏",
+    "发布你的第一篇帖子！", "欢迎来到 LIVORA",
+  ],
+  ja: [
+    "ホーム", "探す", "メッセージ", "通知", "プロフィール",
+    "投稿を作成", "最新の投稿", "何か共有しましょう...",
+    "投稿する", "いいね", "コメント", "共有", "ストーリー",
+    "検索", "LIVORAコミュニティ", "あなたの世界、あなたのコミュニティ。",
+    "世界とつながり、共有しましょう。", "トレンド", "について",
+    "投稿がありません。", "設定", "保存",
+    "最初の投稿を作成しましょう！", "LIVORAへようこそ",
+  ],
+  pt: [
+    "Início", "Explorar", "Mensagens", "Notificações", "Perfil",
+    "Criar publicação", "Publicações recentes", "Escreva algo...",
+    "Publicar", "Curtir", "Comentar", "Compartilhar", "Stories",
+    "Pesquisar", "Comunidade LIVORA", "Seu mundo, sua comunidade.",
+    "Conecte-se e compartilhe.", "Tendências", "Sobre",
+    "Nenhuma publicação.", "Configurações", "Salvar",
+    "Crie sua primeira publicação!", "Bem-vindo ao LIVORA",
+  ],
+  ko: [
+    "홈", "탐색", "메시지", "알림", "프로필", "게시물 작성",
+    "최신 게시물", "무엇이든 공유하세요...", "게시하기", "좋아요",
+    "댓글", "공유", "스토리", "검색", "LIVORA 커뮤니티",
+    "당신의 세계, 당신의 커뮤니티.", "세상과 연결하고 공유하세요.",
+    "인기 주제", "소개", "게시물이 없습니다.", "설정", "저장",
+    "첫 게시물을 작성하세요!", "LIVORA에 오신 것을 환영합니다",
+  ],
+  tr: [
+    "Ana Sayfa", "Keşfet", "Mesajlar", "Bildirimler", "Profil",
+    "Gönderi oluştur", "Son gönderiler", "Bir şeyler paylaş...",
+    "Yayınla", "Beğen", "Yorum", "Paylaş", "Hikayeler",
+    "Ara", "LIVORA Topluluğu", "Dünyan, topluluğun, alanın.",
+    "Dünya ile bağlantı kur ve paylaş.", "Trendler", "Hakkında",
+    "Gönderi bulunamadı.", "Ayarlar", "Kaydet",
+    "İlk gönderini oluştur!", "LIVORA'ya hoş geldin",
+  ],
+};
+
+export default function App() {
+  const [language, setLanguage] = useState<Language>(() => {
+    try {
+      const saved = localStorage.getItem("livora-language") as Language | null;
+      return saved && languages.some(item => item.code === saved) ? saved : "ar";
+    } catch { return "ar"; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("livora-language", language); } catch (error) { console.warn("Could not save language preference:", error); }
+  }, [language]);
+  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
+  const [activePage, setActivePage] = useState("home");
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [search, setSearch] = useState("");
+  const [draft, setDraft] = useState("");
+  const [postImage, setPostImage] = useState<File | null>(null);
+  const [postImagePreview, setPostImagePreview] = useState<string | null>(null);
+  const [showCreate, setShowCreate] = useState(false);
+  const [stories, setStories] = useState<LivoraStory[]>([]);
+  const [showStoryCreate, setShowStoryCreate] = useState(false);
+  const [showVideoEditor, setShowVideoEditor] = useState(false);
+  const [reelSoundOn, setReelSoundOn] = useState(true);
+  const [showReelDiscovery, setShowReelDiscovery] = useState(false);
+  const [reelSearchQuery, setReelSearchQuery] = useState("");
+  const [shareReelPost, setShareReelPost] = useState<Post | null>(null);
+  const [sharingReelTo, setSharingReelTo] = useState<string | null>(null);
+  const [selectedReelRecipients, setSelectedReelRecipients] = useState<string[]>([]);
+  const [reelShareMessage, setReelShareMessage] = useState("");
+  const [reelFriendSearch, setReelFriendSearch] = useState("");
+  const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
+  const [fullscreenReelId, setFullscreenReelId] = useState<string | number | null>(null);
+  const [reelZoom, setReelZoom] = useState({ scale: 1, x: 0, y: 0 });
+  const reelGestureRef = useRef<{ mode: "pinch" | "pan" | "swipe" | null; startDistance: number; startScale: number; startX: number; startY: number; startMidX: number; startMidY: number } | null>(null);
+  useEffect(() => {
+    if (fullscreenReelId === null) return;
+    const exitOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setFullscreenReelId(null); };
+    window.addEventListener("keydown", exitOnEscape);
+    return () => window.removeEventListener("keydown", exitOnEscape);
+  }, [fullscreenReelId]);
+  useEffect(() => {
+    const closeReelMenuOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (target instanceof Element && target.closest(".reel-more-native")) return;
+      document.querySelectorAll(".reel-more-native.is-open").forEach((menu) => {
+        menu.classList.remove("is-open");
+        menu.querySelector(".reel-more-trigger")?.setAttribute("aria-expanded", "false");
+      });
+    };
+    document.addEventListener("pointerdown", closeReelMenuOutside, true);
+    return () => document.removeEventListener("pointerdown", closeReelMenuOutside, true);
+  }, []);
+  const [reelSearchSettled, setReelSearchSettled] = useState("");
+  useEffect(() => {
+    const query = reelSearchQuery.trim();
+    if (!query) { setReelSearchSettled(""); return; }
+    const timer = window.setTimeout(() => setReelSearchSettled(query), 650);
+    return () => window.clearTimeout(timer);
+  }, [reelSearchQuery]);
+  const [reelDiscoveryTab, setReelDiscoveryTab] = useState<"tags" | "music" | "people" | "more">("tags");
+  const [reelDiscoverySort, setReelDiscoverySort] = useState<"latest" | "popular">("latest");
+  const [reelPeopleResults, setReelPeopleResults] = useState<ChatProfile[]>([]);
+  const [reelPeopleLoading, setReelPeopleLoading] = useState(false);
+  const [reelSearchHistory, setReelSearchHistory] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem("livora-reel-search-history");
+      const parsed = saved ? JSON.parse(saved) : [];
+      return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === "string").slice(0, 8) : [];
+    } catch { return []; }
+  });
+  const saveReelSearch = (value: string) => {
+    const query = value.trim();
+    if (!query) return;
+    setReelSearchHistory((current) => {
+      const next = [query, ...current.filter((item) => item.toLowerCase() !== query.toLowerCase())].slice(0, 8);
+      try { localStorage.setItem("livora-reel-search-history", JSON.stringify(next)); } catch (error) { console.warn("Could not save reel search history:", error); }
+      return next;
+    });
+  };
+  const removeReelSearchHistoryItem = (value: string) => {
+    setReelSearchHistory((current) => {
+      const next = current.filter((item) => item !== value);
+      try { localStorage.setItem("livora-reel-search-history", JSON.stringify(next)); } catch (error) { console.warn("Could not update reel search history:", error); }
+      return next;
+    });
+  };
+  const clearReelSearchHistory = () => {
+    setReelSearchHistory([]);
+    try { localStorage.removeItem("livora-reel-search-history"); } catch (error) { console.warn("Could not clear reel search history:", error); }
+  };
+  const [pausedReelIds, setPausedReelIds] = useState<Set<string | number>>(new Set());
+  const [doubleTapHeartIds, setDoubleTapHeartIds] = useState<Set<string | number>>(new Set());
+  const reelClickTimerRef = useRef<number | null>(null);
+  const [reelFile, setReelFile] = useState<File | null>(null);
+  const [reelCaption, setReelCaption] = useState("");
+  const [reelPreviewUrl, setReelPreviewUrl] = useState<string | null>(null);
+  const [reelPublishing, setReelPublishing] = useState(false);
+  const [reelUploadProgress, setReelUploadProgress] = useState(0);
+  // Keep the Reel playback controller mounted while the Reels page is open.
+  // Post updates (likes/comments) must not restart every video or reset playback.
+  useEffect(() => {
+    if (activePage !== "reels") return;
+    const reelList = document.querySelector<HTMLElement>(".reels-list");
+    if (!reelList) return;
+
+    let reelVideos: HTMLVideoElement[] = [];
+    let activeVideo: HTMLVideoElement | null = null;
+    let frame = 0;
+
+    const syncPlayback = () => {
+      frame = 0;
+      const rootRect = reelList.getBoundingClientRect();
+      const visibility = reelVideos.map((video, index) => {
+        const rect = video.getBoundingClientRect();
+        const visibleHeight = Math.max(0, Math.min(rect.bottom, rootRect.bottom) - Math.max(rect.top, rootRect.top));
+        return { video, index, ratio: rect.height ? visibleHeight / rect.height : 0 };
+      });
+      const activeItem = visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null;
+      const nextActive = activeItem?.video || null;
+
+      visibility.forEach(({ video, index }) => {
+        const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
+        const preload = distance === 0 ? "auto" : distance === 1 ? "auto" : "none";
+        if (video.preload !== preload) video.preload = preload;
+        if (distance <= 1 && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
+      });
+
+      reelVideos.forEach((video) => {
+        if (video !== nextActive && !video.paused) video.pause();
+      });
+      if (nextActive && nextActive !== activeVideo) {
+        activeVideo = nextActive;
+        void nextActive.play().catch(() => {});
+      } else if (!nextActive) {
+        activeVideo = null;
+      }
+    };
+
+    const scheduleSync = () => {
+      if (!frame) frame = window.requestAnimationFrame(syncPlayback);
+    };
+
+    const refreshVideoNodes = () => {
+      const nextVideos = Array.from(reelList.querySelectorAll<HTMLVideoElement>(".reel-video"));
+      const previousSet = new Set(reelVideos);
+      const nextSet = new Set(nextVideos);
+      reelVideos.forEach((video) => {
+        if (!nextSet.has(video)) video.pause();
+      });
+      nextVideos.forEach((video) => {
+        if (!previousSet.has(video)) video.preload = "none";
+      });
+      reelVideos = nextVideos;
+      scheduleSync();
+    };
+
+    const intersectionObserver = new IntersectionObserver(scheduleSync, {
+      root: reelList,
+      threshold: [0, 0.25, 0.45, 0.55, 0.75, 0.9, 1]
+    });
+    const mutationObserver = new MutationObserver(() => {
+      intersectionObserver.disconnect();
+      refreshVideoNodes();
+      reelVideos.forEach((video) => intersectionObserver.observe(video));
+    });
+
+    refreshVideoNodes();
+    reelVideos.forEach((video) => intersectionObserver.observe(video));
+    mutationObserver.observe(reelList, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
+    reelList.addEventListener("scroll", scheduleSync, { passive: true });
+    window.addEventListener("resize", scheduleSync);
+
+    const feedVideos = Array.from(document.querySelectorAll<HTMLVideoElement>(".post-media-image"));
+    const feedObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.3) (entry.target as HTMLVideoElement).pause();
+      });
+    }, { threshold: [0, 0.3, 0.6] });
+    feedVideos.forEach((video) => feedObserver.observe(video));
+
+    scheduleSync();
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      reelList.removeEventListener("scroll", scheduleSync);
+      window.removeEventListener("resize", scheduleSync);
+      mutationObserver.disconnect();
+      intersectionObserver.disconnect();
+      feedObserver.disconnect();
+      reelVideos.forEach((video) => video.pause());
+    };
+  }, [activePage]);
+  // Stop the browser's pull-to-refresh/rubber-band gesture only when the Reels
+  // scroller is already at its first item and the user drags downward.
+  useEffect(() => {
+    if (activePage !== "reels") return;
+    const list = document.querySelector<HTMLElement>(".reels-list");
+    if (!list) return;
+    let touchStartY = 0;
+    const handleTouchStart = (event: TouchEvent) => {
+      if (event.touches.length === 1) touchStartY = event.touches[0].clientY;
+    };
+    const handleTouchMove = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      const currentY = event.touches[0].clientY;
+      const draggingDown = currentY > touchStartY;
+      if (draggingDown && list.scrollTop <= 0) {
+        event.preventDefault();
+      }
+    };
+    list.addEventListener("touchstart", handleTouchStart, { passive: true });
+    list.addEventListener("touchmove", handleTouchMove, { passive: false });
+    return () => {
+      list.removeEventListener("touchstart", handleTouchStart);
+      list.removeEventListener("touchmove", handleTouchMove);
+    };
+  }, [activePage]);
+  useEffect(() => {
+    if (!reelFile) { setReelPreviewUrl(null); return; }
+    const url = URL.createObjectURL(reelFile);
+    setReelPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [reelFile]);
+  const [storyFile, setStoryFile] = useState<File | null>(null);
+  const [storyAudioFile, setStoryAudioFile] = useState<File | null>(null);
+  const [storyMuteOriginalAudio, setStoryMuteOriginalAudio] = useState(false);
+  const [storyAudioPreviewUrl, setStoryAudioPreviewUrl] = useState<string | null>(null);
+  const [storyCaption, setStoryCaption] = useState("");
+  const [storyPreviewUrl, setStoryPreviewUrl] = useState<string | null>(null);
+  const [storyImageFilter, setStoryImageFilter] = useState<"original" | "warm" | "mono" | "vivid">("original");
+  const [storyImageRotation, setStoryImageRotation] = useState(0);
+  const [storyImageZoom, setStoryImageZoom] = useState(1);
+  const [storyImageBrightness, setStoryImageBrightness] = useState(100);
+  const [storyImageContrast, setStoryImageContrast] = useState(100);
+  const [storyImageSaturation, setStoryImageSaturation] = useState(100);
+  const [storyImageFlip, setStoryImageFlip] = useState(false);
+  const [storyCropAspect, setStoryCropAspect] = useState<"free" | "1:1" | "4:5" | "9:16">("free");
+  const [storyCropX, setStoryCropX] = useState(50);
+  const [storyCropY, setStoryCropY] = useState(50);
+  const [storyCropBox, setStoryCropBox] = useState({ x: 8, y: 8, w: 84, h: 84 });
+  const [storyCropDragging, setStoryCropDragging] = useState(false);
+  const [storyOverlayText, setStoryOverlayText] = useState("");
+  const [storyTextColor, setStoryTextColor] = useState("#ffffff");
+  const [storyTextSize, setStoryTextSize] = useState(6.5);
+  const [storyTextY, setStoryTextY] = useState(76);
+  const [storyOverlayFrame, setStoryOverlayFrame] = useState<"none" | "soft" | "cinema" | "border">("none");
+  const [storyReviewStep, setStoryReviewStep] = useState(false);
+  const [storyEditorTool, setStoryEditorTool] = useState<"ratio" | "adjust" | "filter" | "overlays" | "text" | "audio">("ratio");
+  const storyIsVideo = !!storyFile && (storyFile.type.startsWith("video/") || /\.(mp4|m4v|webm|mov)$/i.test(storyFile.name));
+  const groupedStories = Array.from(
+    stories.reduce((groups, story) => {
+      const group = groups.get(story.user_id) || [];
+      group.push(story);
+      groups.set(story.user_id, group);
+      return groups;
+    }, new Map<string, LivoraStory[]>()).entries()
+  ).map(([userId, userStories]) => ({ userId, stories: userStories }));
+  useEffect(() => {
+    if (!storyFile) { setStoryPreviewUrl(null); return; }
+    const previewUrl = URL.createObjectURL(storyFile);
+    setStoryPreviewUrl(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [storyFile]);
+  useEffect(() => {
+    if (!storyAudioFile) { setStoryAudioPreviewUrl(null); return; }
+    const previewUrl = URL.createObjectURL(storyAudioFile);
+    setStoryAudioPreviewUrl(previewUrl);
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [storyAudioFile]);
+  const [storyUploading, setStoryUploading] = useState(false);
+  const [storyUploadProgress, setStoryUploadProgress] = useState(0);
+  const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
+  const [storyVideoProgress, setStoryVideoProgress] = useState(0);
+  const [storyMediaReady, setStoryMediaReady] = useState(false);
+  const [storyPaused, setStoryPaused] = useState(false);
+  const [storyDeleting, setStoryDeleting] = useState(false);
+  const [showStoryMenu, setShowStoryMenu] = useState(false);
+  const storyRemainingMs = useRef(6000);
+  const storyStartedAt = useRef(0);
+  const storyTimerCompleted = useRef(false);
+  const storyHoldTimer = useRef<number | null>(null);
+  const storyAudioRef = useRef<HTMLAudioElement | null>(null);
+  const storyHoldTriggered = useRef(false);
+  useEffect(() => {
+    setShowStoryMenu(false);
+    storyRemainingMs.current = 6000;
+    storyStartedAt.current = 0;
+    storyTimerCompleted.current = false;
+    setStoryPaused(false);
+  }, [activeStory?.id]);
+  const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
+  const activeStoryIndex = activeStory ? activeUserStories.findIndex((story) => story.id === activeStory.id) : -1;
+  useEffect(() => { setStoryVideoProgress(0); }, [activeStory?.id]);
+  useEffect(() => {
+    if (!activeStory || activeStory.media_type === "video" || storyPaused) return;
+    const userStories = stories.filter((story) => story.user_id === activeStory.user_id);
+    const currentIndex = userStories.findIndex((story) => story.id === activeStory.id);
+    storyStartedAt.current = Date.now();
+    storyTimerCompleted.current = false;
+    const timer = window.setTimeout(() => {
+      storyTimerCompleted.current = true;
+      storyRemainingMs.current = 6000;
+      setActiveStory(currentIndex >= 0 && currentIndex < userStories.length - 1 ? userStories[currentIndex + 1] : null);
+    }, Math.max(0, storyRemainingMs.current));
+    return () => {
+      window.clearTimeout(timer);
+      if (!storyTimerCompleted.current && storyStartedAt.current) {
+        storyRemainingMs.current = Math.max(0, storyRemainingMs.current - (Date.now() - storyStartedAt.current));
+      }
+    };
+  }, [activeStory?.id, activeStory?.user_id, stories, storyPaused]);
+  useEffect(() => { if (!postImage) { setPostImagePreview(null); return; } const url = URL.createObjectURL(postImage); setPostImagePreview(url); return () => URL.revokeObjectURL(url); }, [postImage]);
+  const [notice, setNotice] = useState("");
+  const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
+  const [piLoginLoading, setPiLoginLoading] = useState(false);
+  const [accountDeleting, setAccountDeleting] = useState(false);
+  const [accountDeletionRequest, setAccountDeletionRequest] = useState<{ requested_at: string; scheduled_for: string } | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [chatSearch, setChatSearch] = useState("");
+  const [chatResults, setChatResults] = useState<ChatProfile[]>([]);
+  const [chatConversations, setChatConversations] = useState<ChatConversation[]>([]);
+  const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
+  const [hiddenChatMessageIds, setHiddenChatMessageIds] = useState<string[]>([]);
+  const [chatDeleteTarget, setChatDeleteTarget] = useState<ChatMessage | null>(null);
+  const [openChatMessageMenuId, setOpenChatMessageMenuId] = useState<string | null>(null);
+  const [chatSelectionMode, setChatSelectionMode] = useState(false);
+  const [selectedChatMessageIds, setSelectedChatMessageIds] = useState<string[]>([]);
+  const [chatBulkDeleting, setChatBulkDeleting] = useState(false);
+  const chatLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const chatLongPressStartRef = useRef<{x:number;y:number}|null>(null);
+  const [editingChatMessageId, setEditingChatMessageId] = useState<string | null>(null);
+  const [editingChatMessageDraft, setEditingChatMessageDraft] = useState("");
+  const [chatMessageSaving, setChatMessageSaving] = useState(false);
+  const [chatDeleting, setChatDeleting] = useState(false);
+  const [chatListFilter, setChatListFilter] = useState<"all" | "unread" | "requests" | "archived">("all");
+  const [chatRequestConversationIds, setChatRequestConversationIds] = useState<string[]>([]);
+  const [chatSettings, setChatSettings] = useState<Record<string, ChatConversationSettings>>({});
+  const [chatLastMessages, setChatLastMessages] = useState<Record<string, ChatMessage>>({});
+  const [chatUnreadByConversation, setChatUnreadByConversation] = useState<Record<string, number>>({});
+  const [chatActionMenu, setChatActionMenu] = useState<string | null>(null);
+  const [chatAttachment, setChatAttachment] = useState<File | null>(null);
+  const [chatMediaUrls, setChatMediaUrls] = useState<Record<string, string>>({});
+  const [chatImagePreview, setChatImagePreview] = useState<{ url: string; path: string; name: string } | null>(null);
+  const [chatImageDownloading, setChatImageDownloading] = useState(false);
+  const [chatImageZoom, setChatImageZoom] = useState({ scale: 1, x: 0, y: 0 });
+  const chatImageGestureRef = useRef<{ mode: "pinch" | "pan" | null; startDistance: number; startScale: number; startX: number; startY: number; lastX: number; lastY: number } | null>(null);
+  useEffect(() => {
+    if (!chatImagePreview) {
+      setChatImageZoom({ scale: 1, x: 0, y: 0 });
+      chatImageGestureRef.current = null;
+    }
+  }, [chatImagePreview]);
+  const [chatAttachmentUploading, setChatAttachmentUploading] = useState(false);
+  const [chatRecording, setChatRecording] = useState(false);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
+  const chatFileInputRef = useRef<HTMLInputElement | null>(null);
+  const chatScrollPositions = useRef<Record<string, number>>({});
+  const chatListRef = useRef<HTMLDivElement | null>(null);
+  const chatOpenRequestRef = useRef(0);
+  const activeChatContextRef = useRef({ page: activePage, conversationId: activeConversation?.id || null });
+  activeChatContextRef.current = { page: activePage, conversationId: activeConversation?.id || null };
+  useLayoutEffect(() => {
+    if (activePage !== "messages" || !activeConversation || !piUser?.id || chatMessagesLoading) return;
+    const conversationId = activeConversation.id;
+    const userId = piUser.id;
+    const key = "livora-chat-scroll-v2-" + userId + "-" + conversationId;
+    let stored = 0;
+    try {
+      stored = Number(localStorage.getItem(key) || sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0);
+    } catch { stored = Number(sessionStorage.getItem("livora-chat-scroll-" + conversationId) || 0); }
+    const target = chatScrollPositions.current[conversationId] ?? stored;
+    let frame1 = 0;
+    let frame2 = 0;
+    frame1 = requestAnimationFrame(() => {
+      frame2 = requestAnimationFrame(() => {
+        const list = chatListRef.current;
+        if (list) {
+          const maxTop = Math.max(0, list.scrollHeight - list.clientHeight);
+          const restoredTop = Math.min(target, maxTop);
+          list.scrollTop = restoredTop;
+          chatScrollPositions.current[conversationId] = restoredTop;
+        }
+      });
+    });
+    return () => {
+      cancelAnimationFrame(frame1);
+      cancelAnimationFrame(frame2);
+      const list = chatListRef.current;
+      if (list && activeChatContextRef.current.conversationId === conversationId) {
+        const top = list.scrollTop;
+        chatScrollPositions.current[conversationId] = top;
+        try { localStorage.setItem(key, String(top)); } catch { /* in-memory position remains available */ }
+        try { sessionStorage.setItem("livora-chat-scroll-" + conversationId, String(top)); } catch { /* localStorage is preferred */ }
+      }
+    };
+  }, [activePage, activeConversation?.id, piUser?.id, chatMessagesLoading]);
+  const [chatDraft, setChatDraft] = useState("");
+  const [otherUserTyping, setOtherUserTyping] = useState(false);
+  const chatTypingChannelRef = useRef<any>(null);
+  const chatTypingExpiryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingBroadcastAtRef = useRef(0);
+  const [replyingToMessage, setReplyingToMessage] = useState<ChatMessage | null>(null);
+  const [returnToChatMessageId, setReturnToChatMessageId] = useState<string | null>(null);
+  const chatSwipeStart = useRef<{ x: number; y: number; row: HTMLDivElement | null; dragging: boolean } | null>(null);
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatSending, setChatSending] = useState(false);
+  const [unreadMessagesCount, setUnreadMessagesCount] = useState(0);
+  const [chatUnreadDivider, setChatUnreadDivider] = useState<{ conversationId: string; firstMessageId: string; count: number } | null>(null);
+  const notificationAudioContext = useRef<AudioContext | null>(null);
+  const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
+  const [showActivity, setShowActivity] = useState(true);
+  const [privacySaving, setPrivacySaving] = useState(false);
+  const [isPrivateAccount, setIsPrivateAccount] = useState(false);
+  const [privateAccountSaving, setPrivateAccountSaving] = useState(false);
+  const [incomingFollowRequests, setIncomingFollowRequests] = useState<any[]>([]);
+  const [outgoingFollowRequestIds, setOutgoingFollowRequestIds] = useState<string[]>([]);
+  const [followerCount, setFollowerCount] = useState(0);
+  const [followingCount, setFollowingCount] = useState(0);
+  const [followingIds, setFollowingIds] = useState<string[]>([]);
+  const [followModal, setFollowModal] = useState<"followers" | "following" | "suggestions">("followers");
+  const [followProfiles, setFollowProfiles] = useState<ChatProfile[]>([]);
+  const [followListLoading, setFollowListLoading] = useState(false);
+  const [followActionBusyId, setFollowActionBusyId] = useState<string | null>(null);
+  const [profileTab, setProfileTab] = useState<"posts" | "media" | "likes" | "saved" | "reposts" | "about">("posts");
+  const [viewedProfile, setViewedProfile] = useState<ChatProfile | null>(null);
+  const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const [blockedByUserIds, setBlockedByUserIds] = useState<string[]>([]);
+  const [isLivoraAdmin, setIsLivoraAdmin] = useState(false);
+  const [adminReports, setAdminReports] = useState<any[]>([]);
+  const [adminReportsLoading, setAdminReportsLoading] = useState(false);
+  const [adminReportBusyId, setAdminReportBusyId] = useState<string | null>(null);
+  const [expandedAdminReportId, setExpandedAdminReportId] = useState<string | null>(null);
+  const [blockedProfiles, setBlockedProfiles] = useState<ChatProfile[]>([]);
+  const [blockedProfilesLoading, setBlockedProfilesLoading] = useState(false);
+  const [blockActionBusy, setBlockActionBusy] = useState(false);
+  const [reportTarget, setReportTarget] = useState<(ChatProfile & { postId?: string | number; commentId?: string | number; contentLabel?: string }) | null>(null);
+  const [reportReason, setReportReason] = useState("harassment");
+  const [reportDetails, setReportDetails] = useState("");
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [profileReturnPage, setProfileReturnPage] = useState("home");
+  const [viewedFollowerCount, setViewedFollowerCount] = useState(0);
+  const [viewedFollowingCount, setViewedFollowingCount] = useState(0);
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+  const [profilePhotoScale, setProfilePhotoScale] = useState(1);
+  const [profilePhotoOffset, setProfilePhotoOffset] = useState({ x: 0, y: 0 });
+  const profilePhotoPointers = useRef(new Map<number, { x: number; y: number }>());
+  const profilePhotoGesture = useRef<{ mode: "pan" | "pinch"; startX: number; startY: number; startDistance: number; startMidX: number; startMidY: number; startOffsetX: number; startOffsetY: number; startScale: number } | null>(null);
+  const [profileQrOpen, setProfileQrOpen] = useState(false);
+  const profileImagePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
+  const [profileDisplayName, setProfileDisplayName] = useState("");
+  const [profileBio, setProfileBio] = useState("");
+  const [profileLocation, setProfileLocation] = useState("");
+  const [profileWebsite, setProfileWebsite] = useState("");
+  const [profileCoverUrl, setProfileCoverUrl] = useState<string | null>(null);
+  const [showProfileEditor, setShowProfileEditor] = useState(false);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileRepostedIds, setProfileRepostedIds] = useState<string[]>([]);
+
+
+
+
+  useEffect(() => {
+    let mounted = true;
+    const resolveSessionUser = async (user: any) => {
+      const { data: deletionStatus, error: deletionStatusError } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "status" } });
+      if (!mounted) return;
+      if (deletionStatusError) {
+        console.error("LIVORA account deletion status check failed:", deletionStatusError);
+        setPiUser(null);
+        setAuthReady(true);
+        return;
+      }
+      if (deletionStatus?.pending && deletionStatus.request) {
+        setAccountDeletionRequest(deletionStatus.request);
+        setPiUser(null);
+        setAuthReady(true);
+        return;
+      }
+      setAccountDeletionRequest(null);
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("username, display_name, bio, avatar_url, location, website, cover_url")
+        .eq("id", user.id)
+        .maybeSingle();
+      if (!mounted) return;
+      setProfileAvatarUrl(profile?.avatar_url || null);
+      setProfileDisplayName(profile?.display_name || profile?.username || "");
+      setProfileBio(profile?.bio || "");
+      setProfileLocation(profile?.location || "");
+      setProfileWebsite(profile?.website || "");
+      setProfileCoverUrl(profile?.cover_url || null);
+      setPiUser({
+        id: user.id,
+        uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
+        username: profile?.username || String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
+      });
+      setAuthReady(true);
+    };
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!mounted) return;
+      if (data.session?.user) await resolveSessionUser(data.session.user);
+      else setAuthReady(true);
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      if (!session?.user) {
+        setPiUser(null);
+        setAccountDeletionRequest(null);
+        return;
+      }
+      void resolveSessionUser(session.user);
+    });
+    return () => {
+      mounted = false;
+      listener.subscription.unsubscribe();
+    };
+  }, []);
+
+
+
+  useEffect(() => {
+    if (!piUser || blockedUserIds.length === 0) {
+      setBlockedProfiles([]);
+      setBlockedProfilesLoading(false);
+      return;
+    }
+    let active = true;
+    setBlockedProfilesLoading(true);
+    supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", blockedUserIds)
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) console.error("LIVORA blocked profiles load failed:", error);
+        setBlockedProfiles((data || []) as ChatProfile[]);
+        setBlockedProfilesLoading(false);
+      });
+    return () => { active = false; };
+  }, [piUser?.id, blockedUserIds.join(",")]);
+
+  useEffect(() => {
+    let active = true;
+    if (!piUser) {
+      setIsLivoraAdmin(false); setAdminReports([]); setAdminReportsLoading(false);
+      return () => { active = false; };
+    }
+    const loadAdminAccessAndReports = async () => {
+      const { data: adminRecord, error: adminError } = await supabase.from("app_admins").select("user_id").eq("user_id", piUser.id).maybeSingle();
+      if (!active) return;
+      if (adminError) { console.error("LIVORA admin access check failed:", adminError); setIsLivoraAdmin(false); return; }
+      const allowed = !!adminRecord;
+      setIsLivoraAdmin(allowed);
+      if (!allowed) { setAdminReports([]); return; }
+      setAdminReportsLoading(true);
+      const { data: reports, error: reportsError } = await supabase.from("user_reports").select("*").order("created_at", { ascending: false }).limit(100);
+      if (!active) return;
+      if (reportsError) { console.error("LIVORA reports load failed:", reportsError); setAdminReports([]); setAdminReportsLoading(false); return; }
+      const ids = Array.from(new Set((reports || []).flatMap((report: any) => [report.reporter_id, report.reported_user_id]).filter(Boolean)));
+      const postIds = Array.from(new Set((reports || []).map((report: any) => report.post_id).filter(Boolean)));
+      const commentIds = Array.from(new Set((reports || []).map((report: any) => report.comment_id).filter(Boolean)));
+      const [{ data: profiles, error: profilesError }, { data: comments, error: commentsError }] = await Promise.all([
+        ids.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids) : Promise.resolve({ data: [], error: null }),
+        commentIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at").in("id", commentIds) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (!active) return;
+      if (profilesError) console.error("LIVORA report profile lookup failed:", profilesError);
+      if (commentsError) console.error("LIVORA report comments lookup failed:", commentsError);
+      const allPostIds = Array.from(new Set([...postIds, ...(comments || []).map((comment: any) => comment.post_id).filter(Boolean)]));
+      const { data: posts, error: postsError } = allPostIds.length
+        ? await supabase.from("posts").select("id, user_id, content, media_url, created_at").in("id", allPostIds)
+        : { data: [], error: null };
+      if (!active) return;
+      if (postsError) console.error("LIVORA report posts lookup failed:", postsError);
+      const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
+      const postMap = new Map((posts || []).map((post: any) => [post.id, post]));
+      const commentMap = new Map((comments || []).map((comment: any) => [comment.id, comment]));
+      setAdminReports((reports || []).map((report: any) => {
+        const linkedComment = report.comment_id ? commentMap.get(report.comment_id) || null : null;
+        const linkedPostId = report.post_id || linkedComment?.post_id || null;
+        return { ...report, reporterProfile: profileMap.get(report.reporter_id) || null, reportedProfile: profileMap.get(report.reported_user_id) || null, linkedComment, linkedPost: linkedPostId ? postMap.get(linkedPostId) || null : null };
+      }));
+      setAdminReportsLoading(false);
+    };
+    void loadAdminAccessAndReports();
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  useEffect(() => {
+    if (!piUser) { setBlockedUserIds([]); setBlockedByUserIds([]); return; }
+    let active = true;
+    Promise.all([
+      supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", piUser.id),
+      supabase.from("user_blocks").select("blocker_id").eq("blocked_user_id", piUser.id),
+    ]).then(([mine, theirs]) => {
+      if (!active) return;
+      if (mine.error) console.error("LIVORA blocked users load failed:", mine.error);
+      if (theirs.error) console.error("LIVORA blocked-by users load failed:", theirs.error);
+      setBlockedUserIds((mine.data || []).map((row: any) => String(row.blocked_user_id)));
+      setBlockedByUserIds((theirs.data || []).map((row: any) => String(row.blocker_id)));
+    });
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  useEffect(() => {
+    if (!piUser) return;
+    let active = true;
+    const refreshBlockRelationships = async () => {
+      const [mine, theirs] = await Promise.all([
+        supabase.from("user_blocks").select("blocked_user_id").eq("blocker_id", piUser.id),
+        supabase.from("user_blocks").select("blocker_id").eq("blocked_user_id", piUser.id),
+      ]);
+      if (!active) return;
+      if (mine.error) console.error("LIVORA realtime blocked users refresh failed:", mine.error);
+      else setBlockedUserIds((mine.data || []).map((row: any) => String(row.blocked_user_id)));
+      if (theirs.error) console.error("LIVORA realtime blocked-by refresh failed:", theirs.error);
+      else setBlockedByUserIds((theirs.data || []).map((row: any) => String(row.blocker_id)));
+    };
+    const channel = supabase
+      .channel(`livora-blocks-${piUser.id}`)
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "user_blocks",
+      }, () => { void refreshBlockRelationships(); })
+      .subscribe();
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [piUser?.id]);
+
+  useEffect(() => {
+    if (!piUser) return;
+    let active = true;
+    const loadFollowData = async () => {
+      const [followers, following] = await Promise.all([
+        supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", piUser.id),
+        supabase.from("user_follows").select("following_id").eq("follower_id", piUser.id),
+      ]);
+      if (!active) return;
+      if (followers.error) console.error("LIVORA followers load failed:", followers.error);
+      if (following.error) console.error("LIVORA following load failed:", following.error);
+      setFollowerCount(followers.count || 0);
+      const ids = (following.data || []).map((row: any) => String(row.following_id));
+      setFollowingIds(ids);
+      setFollowingCount(ids.length);
+    };
+    void loadFollowData();
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  async function openFollowList(kind: "followers" | "following" | "suggestions", ownerId?: string) {
+    if (!piUser) return;
+    const listOwnerId = ownerId || viewedProfile?.id || piUser.id;
+    setFollowModal(kind);
+    setActivePage("follow");
+    setFollowListLoading(true);
+    setFollowProfiles([]);
+    if (kind === "suggestions") {
+      const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").neq("id", piUser.id).limit(30);
+      if (error) {
+        console.error("LIVORA suggested profiles load failed:", error);
+        showMessage(language === "ar" ? "تعذر تحميل الاقتراحات." : "Could not load suggestions.");
+      } else {
+        setFollowProfiles(((data || []) as ChatProfile[]).filter((profile) => !followingIds.includes(profile.id)));
+      }
+      setFollowListLoading(false);
+      return;
+    }
+    const relation = kind === "followers"
+      ? await supabase.from("user_follows").select("follower_id").eq("following_id", listOwnerId)
+      : await supabase.from("user_follows").select("following_id").eq("follower_id", listOwnerId);
+    if (relation.error) {
+      console.error("LIVORA follow list load failed:", relation.error);
+      showMessage(language === "ar" ? "تعذر تحميل قائمة المتابعة." : "Could not load follow list.");
+      setFollowListLoading(false);
+      return;
+    }
+    const ids = (relation.data || []).map((row: any) => String(kind === "followers" ? row.follower_id : row.following_id));
+    if (!ids.length) { setFollowListLoading(false); return; }
+    const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids);
+    if (error) {
+      console.error("LIVORA follow profiles load failed:", error);
+      showMessage(language === "ar" ? "تعذر تحميل الحسابات." : "Could not load profiles.");
+    } else setFollowProfiles((data || []) as ChatProfile[]);
+    setFollowListLoading(false);
+  }
+
+  function startProfileImagePress(imageUrl: string | null | undefined) {
+    if (!imageUrl) return;
+    if (profileImagePressTimer.current) clearTimeout(profileImagePressTimer.current);
+    profileImagePressTimer.current = setTimeout(() => { setProfilePhotoScale(1); setProfilePhotoOffset({ x: 0, y: 0 }); profilePhotoPointers.current.clear(); profilePhotoGesture.current = null; setProfileImagePreview(imageUrl); }, 450);
+  }
+
+  function cancelProfileImagePress() {
+    if (profileImagePressTimer.current) { clearTimeout(profileImagePressTimer.current); profileImagePressTimer.current = null; }
+  }
+
+  function onProfilePhotoPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId);
+    const points = profilePhotoPointers.current; points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const values = Array.from(points.values());
+    if (values.length >= 2) {
+      const [a, b] = values; const dx = b.x - a.x; const dy = b.y - a.y;
+      profilePhotoGesture.current = { mode: "pinch", startX: 0, startY: 0, startScale: profilePhotoScale, startDistance: Math.max(1, Math.hypot(dx, dy)), startMidX: (a.x + b.x) / 2, startMidY: (a.y + b.y) / 2, startOffsetX: profilePhotoOffset.x, startOffsetY: profilePhotoOffset.y };
+    } else profilePhotoGesture.current = null;
+  }
+
+  function onProfilePhotoPointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+    const points = profilePhotoPointers.current; if (!points.has(event.pointerId)) return;
+    points.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    const gesture = profilePhotoGesture.current; if (!gesture) return;
+    const values = Array.from(points.values());
+    if (gesture.mode === "pinch" && values.length >= 2) {
+      const [a, b] = values; const dx = b.x - a.x; const dy = b.y - a.y;
+      const midX = (a.x + b.x) / 2; const midY = (a.y + b.y) / 2;
+      const nextScale = Math.min(4, Math.max(1, gesture.startScale * Math.hypot(dx, dy) / gesture.startDistance));
+      const maxOffset = 165 * (nextScale - 1);
+      setProfilePhotoScale(nextScale);
+      setProfilePhotoOffset({ x: Math.max(-maxOffset, Math.min(maxOffset, gesture.startOffsetX + midX - gesture.startMidX)), y: Math.max(-maxOffset, Math.min(maxOffset, gesture.startOffsetY + midY - gesture.startMidY)) });
+    }
+  }
+
+  function onProfilePhotoPointerUp(event: ReactPointerEvent<HTMLDivElement>) {
+    const points = profilePhotoPointers.current; points.delete(event.pointerId);
+    profilePhotoGesture.current = null;
+  }
+
+  async function toggleBlockProfile(target: ChatProfile) {
+    if (!piUser || target.id === piUser.id || blockActionBusy) return;
+    const isBlocked = blockedUserIds.includes(target.id);
+    setBlockActionBusy(true);
+    const result = isBlocked
+      ? await supabase.from("user_blocks").delete().eq("blocker_id", piUser.id).eq("blocked_user_id", target.id)
+      : await supabase.from("user_blocks").insert({ blocker_id: piUser.id, blocked_user_id: target.id });
+    if (result.error) {
+      console.error("LIVORA block action failed:", result.error);
+      showMessage(language === "ar" ? "تعذر تحديث قائمة الحظر. حاول مرة أخرى." : "Could not update your blocked users.");
+    } else {
+      setBlockedUserIds(current => isBlocked ? current.filter(id => id !== target.id) : [...current, target.id]);
+      if (!isBlocked) {
+        setFollowingIds(current => current.filter(id => id !== target.id));
+        showMessage(language === "ar" ? "تم حظر المستخدم. ستبقى المحادثة وسجل الرسائل، لكن لن تتمكنوا من إرسال رسائل جديدة." : "User blocked. The conversation and message history remain, but neither of you can send new messages.");
+      } else showMessage(language === "ar" ? "تم إلغاء حظر المستخدم." : "User unblocked.");
+    }
+    setBlockActionBusy(false);
+  }
+
+  async function updateAdminReportStatus(reportId: string, status: "reviewing" | "resolved" | "dismissed") {
+    if (!isLivoraAdmin || adminReportBusyId) return;
+    setAdminReportBusyId(reportId);
+    const { error } = await supabase.from("user_reports").update({ status }).eq("id", reportId);
+    if (error) {
+      console.error("LIVORA moderation update failed:", error);
+      showMessage(language === "ar" ? "تعذر تحديث حالة البلاغ." : "Could not update report status.");
+    } else {
+      setAdminReports(current => current.map(report => report.id === reportId ? { ...report, status } : report));
+      showMessage(language === "ar" ? "تم تحديث حالة البلاغ." : "Report status updated.");
+    }
+    setAdminReportBusyId(null);
+  }
+
+  async function submitUserReport() {
+    if (!piUser || !reportTarget || reportSubmitting) return;
+    setReportSubmitting(true);
+    const { error } = await supabase.from("user_reports").insert({
+      reporter_id: piUser.id, reported_user_id: reportTarget.id,
+      post_id: reportTarget.postId ?? null, comment_id: reportTarget.commentId ?? null,
+      reason: reportReason, details: reportDetails.trim().slice(0, 1000),
+    });
+    if (error) {
+      if (error.code === "23505") {
+        showMessage(language === "ar" ? "سبق وأرسلت بلاغاً عن هذا المحتوى، وبلاغك الحالي ما زال قيد المراجعة." : "You already have an open report for this content.");
+      } else {
+        console.error("LIVORA report submission failed:", error);
+        showMessage(language === "ar" ? "تعذر إرسال البلاغ. حاول مرة أخرى." : "Could not submit the report. Please try again.");
+      }
+    } else {
+      showMessage(language === "ar" ? "تم استلام بلاغك وسيتم مراجعته." : "Your report has been submitted for review.");
+      setReportTarget(null); setReportDetails(""); setReportReason("harassment");
+    }
+    setReportSubmitting(false);
+  }
+
+  async function openMemberProfile(target: ChatProfile) {
+    setProfileReturnPage(activePage);
+    if (target.id === piUser?.id) { setViewedProfile(null); setActivePage("profile"); setProfileTab("posts"); return; }
+    setFollowListLoading(true);
+    const [profileResult, followers, following] = await Promise.all([
+      supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url, is_private").eq("id", target.id).maybeSingle(),
+      supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", target.id),
+      supabase.from("user_follows").select("following_id").eq("follower_id", target.id),
+    ]);
+    if (profileResult.error || !profileResult.data) { console.error("Could not load member profile:", profileResult.error); showMessage(language === "ar" ? "تعذر فتح الملف الشخصي." : "Could not open profile."); setFollowListLoading(false); return; }
+    setViewedProfile(profileResult.data as ChatProfile); setViewedFollowerCount(followers.count || 0); setViewedFollowingCount(following.data?.length || 0); setProfileTab("posts"); setActivePage("profile"); setFollowListLoading(false);
+  }
+
+  function getProfileShareUrl(username?: string | null) {
+    const profileUsername = username || piUser?.username;
+    const url = new URL(window.location.origin + window.location.pathname);
+    if (profileUsername) url.searchParams.set("profile", profileUsername);
+    return url.toString();
+  }
+
+  useEffect(() => {
+    const requestedUsername = new URLSearchParams(window.location.search).get("profile");
+    if (!requestedUsername) return;
+    let active = true;
+    const loadSharedProfile = async () => {
+      const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url").eq("username", requestedUsername).maybeSingle();
+      if (!active) return;
+      if (error || !data) { console.error("Could not load shared profile:", error); showMessage(language === "ar" ? "تعذر العثور على هذا الملف الشخصي." : "This profile could not be found."); return; }
+      await openMemberProfile(data as ChatProfile);
+    };
+    void loadSharedProfile();
+    return () => { active = false; };
+  }, [language]);
+
+  async function toggleFollowProfile(target: ChatProfile) {
+    if (!piUser || followActionBusyId) return;
+    setFollowActionBusyId(target.id);
+    const isFollowing = followingIds.includes(target.id);
+    const alreadyRequested = outgoingFollowRequestIds.includes(target.id);
+    const result = isFollowing
+      ? await supabase.from("user_follows").delete().eq("follower_id", piUser.id).eq("following_id", target.id)
+      : target.is_private
+        ? alreadyRequested
+          ? await supabase.from("follow_requests").delete().eq("requester_id", piUser.id).eq("target_id", target.id).eq("status", "pending")
+          : await supabase.from("follow_requests").insert({ requester_id: piUser.id, target_id: target.id })
+        : await supabase.from("user_follows").insert({ follower_id: piUser.id, following_id: target.id });
+    if (result.error) {
+      console.error("LIVORA follow action failed:", result.error);
+      showMessage(language === "ar" ? "تعذر تحديث المتابعة." : "Could not update follow.");
+    } else if (target.is_private && !isFollowing) {
+      setOutgoingFollowRequestIds((current) => alreadyRequested ? current.filter((id) => id !== target.id) : [...current, target.id]);
+      showMessage(alreadyRequested ? (language === "ar" ? "تم إلغاء طلب المتابعة." : "Follow request canceled.") : (language === "ar" ? "تم إرسال طلب المتابعة." : "Follow request sent."));
+    } else {
+      setFollowingIds((current) => isFollowing ? current.filter((id) => id !== target.id) : [...current, target.id]);
+      setFollowingCount((count) => Math.max(0, count + (isFollowing ? -1 : 1)));
+      if ((isFollowing && followModal === "following") || (!isFollowing && followModal === "suggestions")) setFollowProfiles((current) => current.filter((profile) => profile.id !== target.id));
+    }
+    setFollowActionBusyId(null);
+  }
+
+  useEffect(() => {
+    if (!piUser) { setProfileRepostedIds([]); return; }
+    let active = true;
+    supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).then(({ data, error }) => {
+      if (error) { console.error("Could not load reposts:", error.message); return; }
+      if (active) setProfileRepostedIds((data || []).map((row: any) => String(row.post_id)));
+    });
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  async function toggleProfileRepost(postId: string | number) {
+    if (!piUser) return;
+    const id = String(postId);
+    const exists = profileRepostedIds.includes(id);
+    const result = exists
+      ? await supabase.from("post_reposts").delete().eq("user_id", piUser.id).eq("post_id", id)
+      : await supabase.from("post_reposts").insert({ user_id: piUser.id, post_id: id });
+    if (result.error) {
+      console.error("Could not update repost:", result.error.message);
+      showMessage(language === "ar" ? "تعذر تحديث إعادة النشر." : "Could not update repost.");
+      return;
+    }
+    setProfileRepostedIds((current) => exists ? current.filter((item) => item !== id) : [...current, id]);
+    setPosts((current) => current.map((item) => String(item.id) === id
+      ? { ...item, reposted: !exists, reposts: Math.max(0, (item.reposts || 0) + (exists ? -1 : 1)) }
+      : item));
+    showMessage(exists ? (language === "ar" ? "تم إلغاء إعادة النشر" : "Repost removed") : (language === "ar" ? "تمت إعادة النشر" : "Post reposted"));
+  }
+
+  async function saveProfileDetails() {
+    if (!piUser || profileSaving) return;
+    setProfileSaving(true);
+    const { error } = await supabase.from("profiles").update({
+      display_name: profileDisplayName.trim() || piUser.username,
+      bio: profileBio.trim(),
+      location: profileLocation.trim(),
+      website: profileWebsite.trim(),
+      updated_at: new Date().toISOString(),
+    }).eq("id", piUser.id);
+    if (error) {
+      console.error("LIVORA profile update failed:", error);
+      showMessage(language === "ar" ? "تعذر حفظ الملف الشخصي." : "Could not save profile.");
+    } else {
+      showMessage(language === "ar" ? "تم حفظ الملف الشخصي بنجاح." : "Profile saved successfully.");
+      setShowProfileEditor(false);
+    }
+    setProfileSaving(false);
+  }
+
+  async function uploadProfileImage(file: File, kind: "avatar" | "cover") {
+    if (!piUser) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
+      showMessage(language === "ar" ? "استخدم صورة JPG أو PNG أو WebP بحجم أقل من 5 ميغابايت." : "Use a JPG, PNG, or WebP image under 5 MB.");
+      return;
+    }
+    const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+    const path = `${piUser.id}/${kind}-${Date.now()}.${ext}`;
+    const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, file, { upsert: false, contentType: file.type });
+    if (uploadError) {
+      console.error("LIVORA profile image upload failed:", {
+        message: uploadError.message,
+        name: uploadError.name,
+        status: (uploadError as any).statusCode,
+        error: (uploadError as any).error,
+        userId: piUser.id,
+        fileType: file.type,
+        fileSize: file.size,
+        bucket: "livora-profile-media",
+      });
+      showMessage(language === "ar" ? `فشل رفع الصورة: ${uploadError.message}` : `Image upload failed: ${uploadError.message}`);
+      return;
+    }
+    const { data } = supabase.storage.from("livora-profile-media").getPublicUrl(path);
+    const url = data.publicUrl;
+    const previousUrl = kind === "avatar" ? profileAvatarUrl : profileCoverUrl;
+    const update = kind === "avatar" ? { avatar_url: url } : { cover_url: url };
+    const { error } = await supabase.from("profiles").update(update).eq("id", piUser.id);
+    if (error) {
+      console.error("LIVORA profile image save failed:", error);
+      const { error: cleanupError } = await supabase.storage.from("livora-profile-media").remove([path]);
+      if (cleanupError) console.warn("New profile image could not be cleaned up after profile save failed:", cleanupError);
+      showMessage(language === "ar" ? "تعذر حفظ الصورة. حاول مرة أخرى." : "Could not save the image. Please try again.");
+      return;
+    }
+    if (kind === "avatar") setProfileAvatarUrl(url); else setProfileCoverUrl(url);
+    if (previousUrl && previousUrl !== url) {
+      try {
+        const previousPath = previousUrl.split("/livora-profile-media/")[1]?.split("?")[0];
+        if (previousPath) {
+          const { error: cleanupError } = await supabase.storage.from("livora-profile-media").remove([decodeURIComponent(previousPath)]);
+          if (cleanupError) console.warn("Profile image updated, but the previous image could not be removed:", cleanupError);
+        }
+      } catch (cleanupError) {
+        console.warn("Profile image updated, but the previous image path could not be cleaned up:", cleanupError);
+      }
+    }
+    showMessage(language === "ar" ? "تم تحديث الصورة." : "Image updated.");
+  }
+
+  useEffect(() => {
+    let active = true;
+    if (!piUser) { setShowActivity(true); return; }
+    supabase.from("user_privacy_settings").select("show_activity").eq("user_id", piUser.id).maybeSingle().then(({ data, error }) => {
+      if (!active) return;
+      if (error) { console.error("LIVORA privacy settings load failed:", error); return; }
+      setShowActivity(data?.show_activity ?? true);
+    });
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  async function deleteMyAccount() {
+    if (!piUser || accountDeleting) return;
+    const confirmed = window.confirm(language === "ar"
+      ? "سيتم تعليق حسابك لمدة 30 يوماً قبل الحذف النهائي. يمكنك تسجيل الدخول خلال هذه المهلة وإلغاء طلب الحذف لاستعادة حسابك. هل تريد المتابعة؟"
+      : "Your account will be scheduled for permanent deletion after 30 days. You can sign in during this period and cancel the request to restore your account. Continue?");
+    if (!confirmed) return;
+    setAccountDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "request" } });
+      if (error) throw error;
+      if (!data?.success || !data?.request?.scheduled_for) throw new Error(data?.error || "Could not schedule account deletion.");
+      setAccountDeletionRequest(data.request);
+      setPiUser(null);
+      setActivePage("home");
+      showMessage(language === "ar" ? "تم استلام طلب الحذف. حسابك معلّق لمدة 30 يوماً ويمكنك استعادته خلال المهلة." : "Deletion request received. Your account is pending for 30 days and can be restored during that period.");
+    } catch (error) {
+      console.error("LIVORA account deletion request failed:", error);
+      const message = error instanceof Error ? error.message : "";
+      showMessage(language === "ar" ? (message || "تعذر إرسال طلب حذف الحساب. حاول مرة أخرى.") : (message || "Could not submit the deletion request. Please try again."));
+    } finally {
+      setAccountDeleting(false);
+    }
+  }
+
+  async function cancelAccountDeletion() {
+    if (accountDeleting) return;
+    setAccountDeleting(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "cancel" } });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Could not cancel deletion.");
+      setAccountDeletionRequest(null);
+      const { data: userData } = await supabase.auth.getUser();
+      if (userData.user) {
+        const user = userData.user;
+        setPiUser({
+          id: user.id,
+          uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
+          username: String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
+        });
+      }
+      showMessage(language === "ar" ? "تم إلغاء طلب الحذف واستعادة حسابك." : "Deletion canceled. Your account has been restored.");
+    } catch (error) {
+      console.error("LIVORA deletion cancellation failed:", error);
+      showMessage(language === "ar" ? "تعذر إلغاء طلب الحذف. حاول مرة أخرى." : "Could not cancel the deletion request. Please try again.");
+    } finally {
+      setAccountDeleting(false);
+    }
+  }
+
+  useEffect(() => {
+    if (!piUser) {
+      setIsPrivateAccount(false);
+      setIncomingFollowRequests([]);
+      setOutgoingFollowRequestIds([]);
+      return;
+    }
+    const currentUserId = piUser.id;
+    let active = true;
+    async function loadPrivacyAndRequests() {
+      const [profileResult, incomingResult, outgoingResult] = await Promise.all([
+        supabase.from("profiles").select("is_private").eq("id", currentUserId).maybeSingle(),
+        supabase.from("follow_requests").select("id,requester_id,created_at").eq("target_id", currentUserId).eq("status", "pending").order("created_at", { ascending: false }),
+        supabase.from("follow_requests").select("target_id").eq("requester_id", currentUserId).eq("status", "pending")
+      ]);
+      if (!active) return;
+      if (profileResult.error) console.error("Private account setting load failed:", profileResult.error);
+      else setIsPrivateAccount(!!profileResult.data?.is_private);
+      if (outgoingResult.error) console.error("Outgoing follow requests load failed:", outgoingResult.error);
+      else setOutgoingFollowRequestIds((outgoingResult.data || []).map((row: any) => row.target_id));
+      if (incomingResult.error) {
+        console.error("Incoming follow requests load failed:", incomingResult.error);
+        setIncomingFollowRequests([]);
+      } else {
+        const requests = incomingResult.data || [];
+        const requesterIds = requests.map((row: any) => row.requester_id);
+        const profilesResult = requesterIds.length
+          ? await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", requesterIds)
+          : { data: [] as any[] };
+        const profileMap = new Map((profilesResult.data || []).map((profile: any) => [profile.id, profile]));
+        if (active) setIncomingFollowRequests(requests.map((request: any) => ({ ...request, profile: profileMap.get(request.requester_id) })));
+      }
+    }
+    void loadPrivacyAndRequests();
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  async function updatePrivateAccount(nextValue: boolean) {
+    if (!piUser || privateAccountSaving) return;
+    setPrivateAccountSaving(true);
+    const { error } = await supabase.from("profiles").update({ is_private: nextValue, updated_at: new Date().toISOString() }).eq("id", piUser.id);
+    if (error) {
+      console.error("Private account update failed:", error);
+      showMessage(language === "ar" ? "تعذر تحديث خصوصية الحساب." : "Could not update account privacy.");
+    } else {
+      setIsPrivateAccount(nextValue);
+      showMessage(nextValue ? (language === "ar" ? "أصبح حسابك خاصاً. المتابعون الحاليون احتُفظ بهم." : "Your account is now private. Existing followers were kept.") : (language === "ar" ? "أصبح حسابك عاماً." : "Your account is now public."));
+    }
+    setPrivateAccountSaving(false);
+  }
+
+  async function respondToFollowRequest(requestId: string, accept: boolean) {
+    const { data, error } = await supabase.from("follow_requests").update({ status: accept ? "accepted" : "rejected", updated_at: new Date().toISOString() }).eq("id", requestId).eq("status", "pending").select("id").maybeSingle();
+    if (error || !data) {
+      console.error("Follow request response failed:", error);
+      showMessage(language === "ar" ? "تعذر تحديث طلب المتابعة." : "Could not update follow request.");
+      return;
+    }
+    setIncomingFollowRequests((current) => current.filter((item) => item.id !== requestId));
+    if (accept) {
+      setFollowerCount((count) => count + 1);
+      showMessage(language === "ar" ? "تم قبول طلب المتابعة." : "Follow request accepted.");
+    } else showMessage(language === "ar" ? "تم رفض طلب المتابعة." : "Follow request declined.");
+  }
+
+  async function updateShowActivity(nextValue: boolean) {
+    if (!piUser || privacySaving) return;
+    setPrivacySaving(true);
+    const { error } = await supabase.from("user_privacy_settings").upsert({ user_id: piUser.id, show_activity: nextValue, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) {
+      console.error("LIVORA privacy setting update failed:", error);
+      showMessage(language === "ar" ? "تعذر حفظ إعداد الخصوصية." : "Could not save privacy setting.");
+    } else {
+      setShowActivity(nextValue);
+      showMessage(nextValue ? (language === "ar" ? "سيظهر نشاطك للآخرين." : "Your activity is visible.") : (language === "ar" ? "أخفيت حالة نشاطك عن الآخرين." : "Your activity is hidden."));
+    }
+    setPrivacySaving(false);
+  }
+  useEffect(() => {
+    if (!piUser || !showActivity) {
+      setOnlineUserIds([]);
+      return;
+    }
+    const presenceChannel = supabase.channel("livora-online-presence", {
+      config: { presence: { key: piUser.id } },
+    });
+    const updateOnlineUsers = () => {
+      const state = presenceChannel.presenceState();
+      setOnlineUserIds(Object.keys(state));
+    };
+    presenceChannel
+      .on("presence", { event: "sync" }, updateOnlineUsers)
+      .on("presence", { event: "join" }, updateOnlineUsers)
+      .on("presence", { event: "leave" }, updateOnlineUsers)
+      .subscribe(async (status) => {
+        if (status === "SUBSCRIBED") {
+          await presenceChannel.track({
+            user_id: piUser.id,
+            username: piUser.username,
+            online_at: new Date().toISOString(),
+          });
+          updateOnlineUsers();
+        }
+      });
+    return () => {
+      void supabase.removeChannel(presenceChannel);
+    };
+  }, [piUser?.id, showActivity]);
+
+  const isUserOnline = (userId: string) => onlineUserIds.includes(userId);
+
+  useEffect(() => {
+    let active = true;
+    if (!piUser) {
+      setNotifications([]);
+      return () => { active = false; };
+    }
+
+    const toNotificationItem = (row: any): NotificationItem => {
+      const type = row.type === "comment_like" ? "commentLike" : row.type;
+      const title = type === "message"
+        ? (language === "ar" ? "رسالة جديدة" : "New message")
+        : type === "commentLike"
+          ? (language === "ar" ? "إعجاب بتعليق" : "Comment liked")
+          : type === "comment"
+            ? (language === "ar" ? "تعليق جديد" : "New comment")
+            : (language === "ar" ? "إعجاب بالمنشور" : "Post liked");
+      return {
+        id: row.id,
+        type,
+        title,
+        message: type === "comment"
+          ? (language === "ar" ? "أضاف تعليقاً على أحد منشوراتك" : "commented on one of your posts")
+          : type === "commentLike"
+            ? (language === "ar" ? "أعجب بتعليقك" : "liked your comment")
+            : type === "like"
+              ? (language === "ar" ? "أعجب بأحد منشوراتك" : "liked one of your posts")
+              : (language === "ar" ? "أرسل إليك رسالة جديدة" : "sent you a new message"),
+        postId: row.post_id || "",
+        commentId: row.comment_id || null,
+        actorId: row.actor_id || null,
+        conversationId: row.conversation_id || null,
+        createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+        read: row.is_read,
+      };
+    };
+
+    const loadNotifications = async () => {
+      const { data, error } = await supabase
+        .from("notifications")
+        .select("id, type, message, post_id, comment_id, actor_id, conversation_id, is_read, created_at")
+        .eq("user_id", piUser.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (!active) return;
+      if (error) {
+        console.error("LIVORA notifications load failed:", error);
+        showMessage(language === "ar" ? "تعذر تحميل الإشعارات." : "Could not load notifications.");
+        return;
+      }
+      const rows = (data || []).filter((row: any) => row.type !== "message");
+      const actorIds = [...new Set(rows.map((row: any) => row.actor_id).filter(Boolean))];
+      const postIds = [...new Set(rows.map((row: any) => row.post_id).filter(Boolean))];
+      const [actorResult, postResult] = await Promise.all([
+        actorIds.length
+          ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", actorIds)
+          : Promise.resolve({ data: [] as any[] }),
+        postIds.length
+          ? supabase.from("posts").select("id, content").in("id", postIds)
+          : Promise.resolve({ data: [] as any[] }),
+      ]);
+      const actorMap = new Map((actorResult.data || []).map((profile: any) => [profile.id, profile]));
+      const postMap = new Map((postResult.data || []).map((post: any) => [post.id, post]));
+      setNotifications(rows.map((row: any) => {
+        const actor: any = actorMap.get(row.actor_id);
+        const post: any = postMap.get(row.post_id);
+        const base = toNotificationItem(row);
+        return {
+          ...base,
+          actorName: actor?.display_name || actor?.username || (language === "ar" ? "أحد أعضاء LIVORA" : "A LIVORA member"),
+          actorUsername: actor?.username || "",
+          actorAvatar: actor?.avatar_url || null,
+          postPreview: String(post?.content || "").trim().slice(0, 110),
+        };
+      }));
+    };
+
+    const channel = supabase
+      .channel(`livora-notifications-${piUser.id}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "INSERT",
+          schema: "public",
+          table: "notifications",
+          filter: `user_id=eq.${piUser.id}`,
+        },
+        (payload) => {
+          if (!active) return;
+          if ((payload.new as any).type === "message") return;
+          const item = toNotificationItem(payload.new as any);
+          void (async () => {
+            const actorId = (payload.new as any).actor_id;
+            const postId = (payload.new as any).post_id;
+            const [actorResult, postResult] = await Promise.all([
+              actorId ? supabase.from("profiles").select("username, display_name, avatar_url").eq("id", actorId).maybeSingle() : Promise.resolve({ data: null }),
+              postId ? supabase.from("posts").select("content").eq("id", postId).maybeSingle() : Promise.resolve({ data: null }),
+            ]);
+            const enriched = {
+              ...item,
+              actorName: actorResult.data?.display_name || actorResult.data?.username || (language === "ar" ? "أحد أعضاء LIVORA" : "A LIVORA member"),
+              actorUsername: actorResult.data?.username || "",
+              actorAvatar: actorResult.data?.avatar_url || null,
+              postPreview: String(postResult.data?.content || "").trim().slice(0, 110),
+            };
+            if (active) setNotifications((current) => [enriched, ...current.filter((notification) => notification.id !== enriched.id)]);
+          })();
+          if (item.message) showMessage(item.message);
+        }
+      )
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("LIVORA notifications realtime status:", status);
+        }
+      });
+
+    void loadNotifications();
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [piUser?.id, language]);
+
+  const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
+  const [openCommentMenuId, setOpenCommentMenuId] = useState<string | number | null>(null);
+  const [editingCommentId, setEditingCommentId] = useState<string | number | null>(null);
+  const [editingCommentDraft, setEditingCommentDraft] = useState("");
+  const commentLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const commentLongPressTriggeredRef = useRef(false);
+  const commentLongPressStartRef = useRef<{ x: number; y: number } | null>(null);
+  const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
+  const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
+  const [replyingToCommentId, setReplyingToCommentId] = useState<string | number | null>(null);
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread">("all");
+  const [deleteConfirmation, setDeleteConfirmation] = useState<{ title: string; description: string; action: () => Promise<void> } | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const t = translations[language];
+  const rtl = language === "ar";
+  const activeCommentPostOwnerId = posts.find((post) => post.id === activeCommentPost)?.ownerId;
+  const isActivePostOwner = !!piUser && !!activeCommentPostOwnerId && activeCommentPostOwnerId === piUser.id;
+  const unreadCount = notifications.filter((item) => !item.read).length;
+
+
+  const navigation = [
+    { id: "home", icon: House, label: t[0] },
+    { id: "reels", icon: Film, label: language === "ar" ? "ريلز" : "Reels" },
+    { id: "messages", icon: MessageCircle, label: t[2] },
+    { id: "notifications", icon: Bell, label: t[3] },
+    { id: "profile", icon: UserRound, label: t[4] },
+  ];
+
+  const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || (!blockedUserIds.includes(post.ownerId) && !blockedByUserIds.includes(post.ownerId))), [posts, blockedUserIds, blockedByUserIds]);
+  const filteredPosts = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    if (!query) return visiblePosts;
+    return visiblePosts.filter((post) =>
+      `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query)
+    );
+  }, [visiblePosts, search]);
+
+  const filteredReelPosts = useMemo(() => {
+    const query = reelSearchSettled.trim().toLowerCase().replace(/^#/, "");
+    const videoPosts = visiblePosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
+    if (!query) return videoPosts;
+    return videoPosts.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
+  }, [visiblePosts, reelSearchSettled]);
+  const reelDiscoveryPosts = useMemo(() => {
+    const rawQuery = reelSearchSettled.trim().toLowerCase();
+    const query = rawQuery.replace(/^#/, "");
+    const isHashtagSearch = rawQuery.startsWith("#");
+    let results = visiblePosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
+    if (reelDiscoveryTab === "music") {
+      results = results.filter((post) => /#(موسيقى|اغاني|أغاني|music|song|songs|audio)|\b(music|song|songs|audio|soundtrack)\b/i.test(post.text));
+    }
+    if (query && reelDiscoveryTab !== "people") {
+      results = results.filter((post) => {
+        if (isHashtagSearch && reelDiscoveryTab === "tags") {
+          const tags = post.text.match(/#[\p{L}\p{N}_]+/gu) || [];
+          return tags.some((tag) => tag.toLowerCase() === `#${query}`);
+        }
+        return `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query);
+      });
+    }
+    return results;
+  }, [visiblePosts, reelSearchSettled, reelDiscoveryTab]);
+  const sortedReelDiscoveryPosts = useMemo(() => reelDiscoverySort === "popular" ? [...reelDiscoveryPosts].sort((a, b) => b.likes - a.likes) : reelDiscoveryPosts, [reelDiscoveryPosts, reelDiscoverySort]);
+
+  async function downloadReelVideo(post: Post) {
+    if (!post.mediaUrl || downloadingReelId !== null) return;
+    setDownloadingReelId(post.id);
+    try {
+      // Reel URLs are short-lived signed links. Re-sign the underlying storage path at download time.
+      const mediaPath = getLivoraMediaPath(post.mediaUrl);
+      if (!mediaPath) throw new Error("The reel storage path could not be resolved.");
+      const extension = mediaPath.split(".").pop()?.split("?")[0]?.toLowerCase() || "mp4";
+      const fileName = `LIVORA-Reel-${post.id}.${extension}`;
+      const { data, error } = await supabase.storage
+        .from("livora-post-media")
+        .createSignedUrl(mediaPath, 3600, { download: fileName });
+      if (error || !data?.signedUrl) throw error || new Error("Could not create a download link.");
+      const link = document.createElement("a");
+      link.href = data.signedUrl;
+      link.download = fileName;
+      link.rel = "noopener";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      showMessage(language === "ar" ? "تم تجهيز رابط التنزيل. تحقق من مجلد التنزيلات." : "Download link is ready. Check your Downloads folder.");
+    } catch (error) {
+      console.error("LIVORA reel download failed:", error);
+      showMessage(language === "ar" ? "تعذر تنزيل الريلز. حاول مرة أخرى بعد تحديث الصفحة." : "Could not download this Reel. Please refresh and try again.");
+    } finally {
+      setDownloadingReelId(null);
+    }
+  }
+
+  async function searchReelPeople() {
+    const query = reelSearchSettled.trim();
+    if (!query) { setReelPeopleResults([]); return; }
+    setReelPeopleLoading(true);
+    const clean = query.replace(/^@/, "");
+    const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url").or(`username.ilike.%${clean}%,display_name.ilike.%${clean}%`).limit(30);
+    if (error) { console.error("LIVORA people search failed:", error); setReelPeopleResults([]); }
+    else setReelPeopleResults((data || []) as ChatProfile[]);
+    setReelPeopleLoading(false);
+  }
+  useEffect(() => {
+    if (reelDiscoveryTab === "people" && reelSearchSettled) void searchReelPeople();
+    else setReelPeopleResults([]);
+  }, [reelSearchSettled, reelDiscoveryTab]);
+
+  const selectedCommentPost = posts.find((post) => post.id === activeCommentPost);
+
+  useEffect(() => {
+    const previousAudio = storyAudioRef.current;
+    if (previousAudio) {
+      previousAudio.pause();
+      previousAudio.currentTime = 0;
+      storyAudioRef.current = null;
+    }
+    setStoryMediaReady(false);
+    if (activeStory?.audio_url) {
+      // The story loader already generated a fresh signed URL; use it immediately to avoid playback delay.
+      const audio = new Audio(activeStory.audio_url);
+      audio.preload = "auto";
+      audio.loop = false;
+      storyAudioRef.current = audio;
+      void audio.play().catch((audioError) => {
+        console.warn("Story soundtrack could not start:", audioError);
+      });
+    }
+    return () => {
+      const audio = storyAudioRef.current;
+      if (audio) {
+        audio.pause();
+        storyAudioRef.current = null;
+      }
+    };
+  }, [activeStory?.id, activeStory?.audio_url]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadStories() {
+      const { data, error } = await supabase.from("stories").select("id,user_id,media_url,audio_url,mute_original_audio,media_type,caption,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80);
+      if (error) { console.error("Could not load stories:", error); return; }
+      if (!data?.length) { if (active) setStories([]); return; }
+      const ids = [...new Set(data.map((item) => item.user_id))];
+      const { data: profiles } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
+      const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
+      const securedStories = await Promise.all(data.map(async (item: any) => {
+        const p: any = profileMap.get(item.user_id);
+        const [mediaUrl, audioUrl] = await Promise.all([
+          createLivoraMediaUrl(item.media_url),
+          createLivoraMediaUrl(item.audio_url),
+        ]);
+        return { ...item, media_url: mediaUrl || "", audio_url: audioUrl, username: p?.username || "Pi Pioneer", display_name: p?.display_name || null, avatar_url: p?.avatar_url || null };
+      }));
+      if (active) setStories(securedStories.filter((item) => !!item.media_url));
+    }
+    void loadStories();
+    const channel = supabase
+      .channel("livora-stories-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => {
+        if (active) void loadStories();
+      })
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("LIVORA stories realtime status:", status);
+        }
+      });
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [piUser?.id, activePage]);
+
+
+  useEffect(() => {
+    if (!authReady) return;
+    let active = true;
+
+    async function loadCommunityPosts() {
+      const { data, error } = await supabase
+        .from("posts")
+        .select("id, user_id, content, media_url, created_at")
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      if (error) {
+        console.error("Could not load LIVORA posts:", error.message);
+        return;
+      }
+      if (!active || !data) return;
+
+      const postIds = data.map((row) => row.id);
+      const userIds = [...new Set(data.map((row) => row.user_id))];
+      const [profileResult, likesResult, bookmarksResult, commentsResult, repostCountsResult, myRepostsResult, shareCountsResult] = await Promise.all([
+        userIds.length
+          ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds)
+          : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
+        piUser && postIds.length
+          ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds)
+          : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
+        piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
+        postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
+      ]);
+      const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
+      const likeRows = likesResult.data || [];
+      const bookmarkedIds = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
+      const commentRows = commentsResult.data || [];
+      if (repostCountsResult.error) console.error("Could not load repost counts:", repostCountsResult.error.message);
+      if (myRepostsResult.error) console.error("Could not load current user's reposts:", myRepostsResult.error.message);
+      const repostCountMap = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
+      const myRepostedIds = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
+      if (shareCountsResult.error) console.error("Could not load post share counts:", shareCountsResult.error.message);
+      const shareCountMap = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
+      if (active) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
+      const commentIds = commentRows.map((comment: any) => comment.id);
+      const commentLikesResult = commentIds.length
+        ? await supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds)
+        : { data: [] as any[], error: null };
+      if (commentLikesResult.error) {
+        console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
+      }
+      const commentLikeRows = commentLikesResult.data || [];
+      const commentUserIds = [...new Set(commentRows.map((comment: any) => comment.user_id))];
+      const commentProfilesResult = commentUserIds.length
+        ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", commentUserIds)
+        : { data: [] as any[], error: null };
+      if (commentProfilesResult.error) {
+        console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
+      }
+      const commentProfileMap = new Map((commentProfilesResult.data || []).map((profile: any) => [profile.id, profile]));
+      const groupedComments: Record<string, PostComment[]> = {};
+      const mappedComments = new Map<string, PostComment>();
+      for (const comment of commentRows as any[]) {
+        const authorProfile: any = commentProfileMap.get(comment.user_id);
+        const mapped: PostComment = {
+          id: comment.id,
+          text: comment.content,
+          author: authorProfile?.display_name || authorProfile?.username || "Pi Pioneer",
+          time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
+          likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
+          liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
+          userId: comment.user_id,
+          avatarUrl: authorProfile?.avatar_url || null,
+          authorUsername: authorProfile?.username || null,
+          isPinned: !!comment.pinned_at,
+          parentCommentId: comment.parent_comment_id || null,
+          replies: [],
+        };
+        mappedComments.set(String(comment.id), mapped);
+      }
+      for (const comment of commentRows as any[]) {
+        const mapped = mappedComments.get(String(comment.id));
+        if (!mapped) continue;
+        if (comment.parent_comment_id) {
+          const parent = mappedComments.get(String(comment.parent_comment_id));
+          if (parent) parent.replies = [...(parent.replies || []), mapped];
+        } else {
+          if (!groupedComments[comment.post_id]) groupedComments[comment.post_id] = [];
+          groupedComments[comment.post_id].push(mapped);
+        }
+      }
+      Object.values(groupedComments).forEach((items) => items.sort((left, right) => Number(!!right.isPinned) - Number(!!left.isPinned)));
+      if (active) setCommentsByPost(groupedComments);
+
+      const savedPosts: Post[] = await Promise.all(data.map(async (row) => {
+        const profile: any = profileMap.get(row.user_id);
+        const username = profile?.username || profile?.display_name || "Pi Pioneer";
+        const postLikes = likeRows.filter((like: any) => like.post_id === row.id);
+        return {
+          id: row.id,
+          ownerId: row.user_id,
+          name: profile?.display_name || username,
+          handle: `@${username}`,
+          avatar: username.slice(0, 1).toUpperCase(),
+          avatarUrl: profile?.avatar_url || null,
+          time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+          text: row.content,
+          mediaUrl: await createLivoraMediaUrl(row.media_url),
+          likes: postLikes.length,
+          comments: commentRows.filter((comment: any) => comment.post_id === row.id && !comment.parent_comment_id).length,
+          liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
+          saved: bookmarkedIds.has(row.id),
+          reposted: myRepostedIds.has(String(row.id)),
+          reposts: repostCountMap.get(String(row.id)) || 0,
+          shares: shareCountMap.get(String(row.id)) || 0,
+        };
+      }));
+
+      setPosts(savedPosts);
+    }
+
+    void loadCommunityPosts();
+    const channel = supabase
+      .channel("livora-community-social")
+      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_likes" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "comment_likes" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_reposts" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_shares" }, () => {
+        void loadCommunityPosts();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_share_counts" }, () => {
+        void loadCommunityPosts();
+      })
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("LIVORA realtime subscription status:", status);
+        }
+      });
+
+    return () => {
+      active = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [authReady, language, piUser?.id]);
+
+  async function signInWithPi() {
+    if (piLoginLoading || piUser) return;
+
+    if (!window.Pi) {
+      showMessage(language === "ar"
+        ? "افتح LIVORA من متصفح Pi لإتمام تسجيل الدخول."
+        : "Open LIVORA in Pi Browser to sign in.");
+      return;
+    }
+
+    setPiLoginLoading(true);
+    try {
+      const auth = await window.Pi.authenticate(
+        ["username"],
+        (payment) => {
+          console.warn("LIVORA received an incomplete Pi payment:", payment);
+        }
+      );
+
+      const { data, error } = await supabase.functions.invoke("pi-auth", {
+        body: { accessToken: auth.accessToken },
+      });
+      if (error) throw error;
+      if (!data?.tokenHash || !data?.user?.uid || !data?.user?.username) {
+        throw new Error(data?.error || "Pi identity verification failed.");
+      }
+
+      const { data: sessionData, error: sessionError } = await supabase.auth.verifyOtp({
+        token_hash: data.tokenHash,
+        type: "magiclink",
+      });
+      if (sessionError || !sessionData.user || !sessionData.session) {
+        throw sessionError || new Error("Could not establish a LIVORA session.");
+      }
+
+      const { data: deletionStatus, error: deletionStatusError } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "status" } });
+      if (deletionStatusError) throw deletionStatusError;
+      if (deletionStatus?.pending && deletionStatus.request) {
+        setAccountDeletionRequest(deletionStatus.request);
+        setPiUser(null);
+        showMessage(language === "ar" ? "هذا الحساب لديه طلب حذف معلّق. يمكنك إلغاء الطلب لاستعادته." : "This account has a pending deletion request. Cancel it to restore access.");
+        return;
+      }
+      setAccountDeletionRequest(null);
+      setPiUser({
+        id: sessionData.user.id,
+        uid: data.user.uid,
+        username: data.user.username,
+      });
+      showMessage(language === "ar"
+        ? `أهلاً بك في LIVORA، ${data.user.username}`
+        : `Welcome to LIVORA, ${data.user.username}`);
+    } catch (error) {
+      console.error("Pi sign-in failed:", error);
+      const message = error instanceof Error ? error.message : "";
+      showMessage(language === "ar"
+        ? (message || "تعذر تسجيل الدخول عبر Pi. حاول مرة أخرى.")
+        : (message || "Pi sign-in failed. Please try again."));
+    } finally {
+      setPiLoginLoading(false);
+    }
+  }
+
+  async function changePage(page: string) {
+    setActivePage(page);
+    if (page === "notifications" && piUser) {
+      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
+      if (error) console.error("Could not mark notifications as read:", error);
+    }
+  }
+
+  function playIncomingMessageSound() {
+    try {
+      if (!window.AudioContext) return;
+      const context = notificationAudioContext.current || (notificationAudioContext.current = new window.AudioContext());
+      if (context.state === "suspended") void context.resume();
+      const now = context.currentTime;
+      const gain = context.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.12, now + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.43);
+      gain.connect(context.destination);
+      const first = context.createOscillator();
+      first.type = "sine";
+      first.frequency.setValueAtTime(880, now);
+      first.connect(gain);
+      first.start(now);
+      first.stop(now + 0.18);
+      const second = context.createOscillator();
+      second.type = "sine";
+      second.frequency.setValueAtTime(1174.66, now + 0.13);
+      second.connect(gain);
+      second.start(now + 0.13);
+      second.stop(now + 0.43);
+    } catch (error) {
+      console.debug("LIVORA message sound unavailable:", error);
+    }
+  }
+
+  useEffect(() => {
+    const unlockAudio = () => {
+      try {
+        if (!notificationAudioContext.current && window.AudioContext) notificationAudioContext.current = new window.AudioContext();
+        if (notificationAudioContext.current?.state === "suspended") void notificationAudioContext.current.resume();
+      } catch { /* Sound is optional; visual notifications remain available. */ }
+    };
+    window.addEventListener("pointerdown", unlockAudio, { passive: true });
+    window.addEventListener("touchstart", unlockAudio, { passive: true });
+    window.addEventListener("keydown", unlockAudio);
+    return () => {
+      window.removeEventListener("pointerdown", unlockAudio);
+      window.removeEventListener("touchstart", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
+    };
+  }, []);
+
+  function showMessage(message: string) {
+    setNotice(message);
+    window.setTimeout(() => setNotice(""), 2800);
+  }
+
+  async function togglePost(id: string | number, field: "liked" | "saved") {
+    const post = posts.find((item) => item.id === id);
+
+    if (!piUser) {
+      showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first.");
+      return;
+    }
+
+    const isAdding = field === "liked" ? !post?.liked : !post?.saved;
+    if (typeof id === "string") {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const sessionUserId = sessionData.session?.user?.id;
+
+      if (sessionError || !sessionUserId || sessionUserId !== piUser.id) {
+        console.error("LIVORA reaction auth mismatch:", {
+          sessionError: sessionError?.message,
+          sessionUserId,
+          appUserId: piUser.id,
+        });
+        showMessage(language === "ar"
+          ? "جلسة الحساب غير متطابقة. سجّل الخروج ثم ادخل عبر Pi مرة ثانية."
+          : "Account session mismatch. Sign out and sign in with Pi again.");
+        return;
+      }
+
+      const table = field === "liked" ? "post_likes" : "bookmarks";
+      const action = isAdding
+        ? supabase.from(table).insert({ post_id: id, user_id: sessionUserId })
+        : supabase.from(table).delete().eq("post_id", id).eq("user_id", sessionUserId);
+      const { error } = await action;
+      if (error) {
+        console.error("LIVORA reaction save failed:", {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          userId: sessionUserId,
+          postId: id,
+          table,
+        });
+        showMessage(language === "ar" ? "تعذر حفظ التفاعل. حاول مرة أخرى." : "Could not save your reaction.");
+        return;
+      }
+    }
+
+    setPosts((current) => current.map((item) => {
+      if (item.id !== id) return item;
+      return {
+        ...item,
+        [field]: !item[field],
+        ...(field === "liked"
+          ? { likes: item.likes + (item.liked ? -1 : 1) }
+          : {}),
+      };
+    }));
+
+  }
+
+  async function publishStory() {
+    if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi لإضافة قصة." : "Sign in with Pi to add a story."); return; }
+    if (!storyFile || storyUploading) return;
+    setStoryUploading(true);
+    setStoryUploadProgress(0);
+    const uploadedStoryPaths: string[] = [];
+    try {
+      const { data: sessionData } = await supabase.auth.getSession();
+      const userId = sessionData.session?.user?.id;
+      if (!userId || userId !== piUser.id) throw new Error("Session mismatch");
+      const mediaType = storyIsVideo ? "video" : "image";
+      const fileExtension = storyFile.name.split(".").pop()?.toLowerCase() || "";
+      const detectedVideoType = fileExtension === "webm" ? "video/webm" : (fileExtension === "mov" ? "video/quicktime" : "video/mp4");
+      let uploadFile = storyIsVideo && !storyFile.type ? new File([storyFile], storyFile.name, { type: detectedVideoType }) : storyFile;
+      if (mediaType === "image" && (storyImageFilter !== "original" || storyImageRotation !== 0 || storyImageZoom !== 1 || storyImageBrightness !== 100 || storyImageContrast !== 100 || storyImageSaturation !== 100 || storyImageFlip || storyCropAspect !== "free" || storyCropX !== 50 || storyCropY !== 50 || storyCropBox.x !== 8 || storyCropBox.y !== 8 || storyCropBox.w !== 84 || storyCropBox.h !== 84 || !!storyOverlayText || storyOverlayFrame !== "none")) {
+        const bitmap = await createImageBitmap(storyFile);
+        const rotated = storyImageRotation % 180 !== 0;
+        const canvas = document.createElement("canvas");
+        canvas.width = rotated ? bitmap.height : bitmap.width;
+        canvas.height = rotated ? bitmap.width : bitmap.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) throw new Error("Image editor is unavailable");
+        ctx.translate(canvas.width / 2, canvas.height / 2);
+        ctx.rotate(storyImageRotation * Math.PI / 180);
+        ctx.scale(storyImageZoom * (storyImageFlip ? -1 : 1), storyImageZoom);
+        const filterPreset = storyImageFilter === "warm" ? "sepia(.28)" : storyImageFilter === "mono" ? "grayscale(1)" : storyImageFilter === "vivid" ? "saturate(1.25)" : "";
+        ctx.filter = `${filterPreset} brightness(${storyImageBrightness}%) contrast(${storyImageContrast}%) saturate(${storyImageSaturation}%)`;
+        ctx.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+        bitmap.close();
+        let finalCanvas = canvas;
+        if (storyCropAspect !== "free") {
+          const [ratioW, ratioH] = storyCropAspect.split(":").map(Number);
+          const targetRatio = ratioW / ratioH;
+          const sourceRatio = canvas.width / canvas.height;
+          const cropWidth = sourceRatio > targetRatio ? Math.round(canvas.height * targetRatio) : canvas.width;
+          const cropHeight = sourceRatio > targetRatio ? canvas.height : Math.round(canvas.width / targetRatio);
+          const cropCanvas = document.createElement("canvas");
+          cropCanvas.width = cropWidth;
+          cropCanvas.height = cropHeight;
+          const cropContext = cropCanvas.getContext("2d");
+          if (!cropContext) throw new Error("Crop tool is unavailable");
+          cropContext.drawImage(canvas, Math.round((canvas.width - cropWidth) * storyCropX / 100 + canvas.width * storyCropBox.x / 100), Math.round((canvas.height - cropHeight) * storyCropY / 100 + canvas.height * storyCropBox.y / 100), Math.min(cropWidth,Math.round(canvas.width * storyCropBox.w / 100)), Math.min(cropHeight,Math.round(canvas.height * storyCropBox.h / 100)), 0, 0, cropWidth, cropHeight);
+          finalCanvas = cropCanvas;
+        }
+        if (storyOverlayText.trim()) { const textContext=finalCanvas.getContext("2d"); if(textContext){ const size=Math.max(24,Math.round(finalCanvas.width*storyTextSize/100)); textContext.font=`700 ${size}px sans-serif`; textContext.textAlign="center"; textContext.textBaseline="middle"; textContext.lineWidth=Math.max(3,size*.09); textContext.strokeStyle="rgba(0,0,0,.7)"; textContext.fillStyle=storyTextColor; textContext.strokeText(storyOverlayText.trim(),finalCanvas.width/2,finalCanvas.height*storyTextY/100); textContext.fillText(storyOverlayText.trim(),finalCanvas.width/2,finalCanvas.height*storyTextY/100); } }
+        const editedBlob = await new Promise<Blob>((resolve, reject) => finalCanvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not process image")), storyFile.type, .92));
+        uploadFile = new File([editedBlob], storyFile.name, { type: storyFile.type });
+      }
+      // Keep story videos in their original format for reliable playback and audio sync.
+      // Browser-side MediaRecorder canvas capture caused frozen/black story frames on some Android devices.
+      // Optimize story photos before upload: cap resolution at 1920px and encode efficiently.
+      // Videos keep their original codec, duration and audio to avoid damaging playback or compatibility.
+      if (mediaType === "image") {
+        const bitmap = await createImageBitmap(uploadFile);
+        const maxDimension = 1920;
+        const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+        const optimizedCanvas = document.createElement("canvas");
+        optimizedCanvas.width = Math.max(1, Math.round(bitmap.width * scale));
+        optimizedCanvas.height = Math.max(1, Math.round(bitmap.height * scale));
+        const optimizedContext = optimizedCanvas.getContext("2d");
+        if (!optimizedContext) { bitmap.close(); throw new Error("Could not optimize story image"); }
+        optimizedContext.drawImage(bitmap, 0, 0, optimizedCanvas.width, optimizedCanvas.height);
+        bitmap.close();
+        const optimizedBlob = await new Promise<Blob>((resolve, reject) => optimizedCanvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not compress story image")), "image/webp", 0.82));
+        if (optimizedBlob.size < uploadFile.size) {
+          uploadFile = new File([optimizedBlob], storyFile.name.replace(/\\.[^.]+$/, "") + ".webp", { type: "image/webp" });
+        }
+      }
+      const ext = mediaType === "video"
+        ? (fileExtension === "webm" ? "webm" : fileExtension === "mov" ? "mov" : fileExtension === "m4v" ? "m4v" : "mp4")
+        : storyFile.type === "image/png" ? "png" : storyFile.type === "image/webp" ? "webp" : "jpg";
+      const path = userId + "/stories/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
+      const mediaContentType = (uploadFile.type || (mediaType === "video" ? detectedVideoType : "image/jpeg")).split(";")[0].trim();
+      await new Promise<void>((resolve, reject) => {
+        const upload = new tus.Upload(uploadFile, {
+          endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
+          retryDelays: [0, 3000, 5000, 10000, 20000],
+          headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
+          uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: mediaType === "video" ? 8 * 1024 * 1024 : 4 * 1024 * 1024,
+          metadata: { bucketName: "livora-post-media", objectName: path, contentType: mediaContentType, cacheControl: "3600" },
+          onError: reject,
+          onProgress: (uploaded, total) => setStoryUploadProgress(Math.min(85, Math.round(uploaded / total * 85))),
+          onSuccess: () => resolve(),
+        });
+        void upload.findPreviousUploads().then(previous => { if (previous.length) upload.resumeFromPreviousUpload(previous[0]); upload.start(); }).catch(reject);
+      });
+      setStoryUploadProgress(85);
+      uploadedStoryPaths.push(path);
+      const mediaUrl = await createLivoraMediaUrl(path);
+      if (!mediaUrl) throw new Error("Could not create an authorized story media URL.");
+      let audioUrl: string | null = null;
+      if (storyAudioFile && mediaType === "video") {
+        const audioExt = storyAudioFile.name.split(".").pop()?.toLowerCase() || "mp3";
+        const audioPath = userId + "/stories/audio-" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + audioExt;
+        const audioContentType = (storyAudioFile.type || "audio/mpeg").split(";")[0].trim();
+        await new Promise<void>((resolve, reject) => {
+          const upload = new tus.Upload(storyAudioFile, {
+            endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
+            retryDelays: [0, 3000, 5000, 10000, 20000],
+            headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
+            uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: 6 * 1024 * 1024,
+            metadata: { bucketName: "livora-post-media", objectName: audioPath, contentType: audioContentType, cacheControl: "3600" },
+            onError: reject,
+            onProgress: (uploaded, total) => setStoryUploadProgress(85 + Math.min(10, Math.round(uploaded / total * 10))),
+            onSuccess: () => resolve(),
+          });
+          void upload.findPreviousUploads().then(previous => { if (previous.length) upload.resumeFromPreviousUpload(previous[0]); upload.start(); }).catch(reject);
+        });
+        uploadedStoryPaths.push(audioPath);
+        setStoryUploadProgress(95);
+        audioUrl = await createLivoraMediaUrl(audioPath);
+        if (!audioUrl) throw new Error("Could not create an authorized story audio URL.");
+      }
+      setStoryUploadProgress(97);
+      const now = new Date();
+      const expires = new Date(now.getTime() + 86400000);
+      const insertController = new AbortController();
+      const insertTimeout = window.setTimeout(() => insertController.abort(), 25000);
+      let insertError: Error | null = null;
+      try {
+        const result = await supabase.from("stories").insert({ user_id: userId, media_url: path, audio_url: storyAudioFile && mediaType === "video" ? uploadedStoryPaths[1] || null : null, mute_original_audio: storyMuteOriginalAudio, media_type: mediaType, caption: storyCaption.trim(), expires_at: expires.toISOString() }).abortSignal(insertController.signal);
+        if (result.error) insertError = new Error(result.error.message + (result.error.details ? " — " + result.error.details : ""));
+      } catch (error) {
+        insertError = error instanceof Error ? error : new Error("Story record request failed");
+      } finally {
+        window.clearTimeout(insertTimeout);
+      }
+      if (insertError) throw insertError;
+      setStoryUploadProgress(100);
+      setStoryFile(null); setStoryAudioFile(null); setStoryMuteOriginalAudio(false); setStoryCaption(""); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setShowStoryCreate(false);
+      showMessage(language === "ar" ? "تم نشر قصتك لمدة 24 ساعة." : "Your story is live for 24 hours.");
+      setActivePage("home");
+    } catch (error) {
+      if (uploadedStoryPaths.length) {
+        const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove(uploadedStoryPaths);
+        if (cleanupError) console.warn("Failed story publishing left uploaded media behind:", cleanupError);
+      }
+      console.error("Story publish failed:", error);
+      const detail = error instanceof Error ? error.message : "";
+      showMessage(language === "ar" ? (detail ? `تعذر نشر القصة: ${detail}` : "تعذر نشر القصة. تحقق من الإنترنت وحاول مرة أخرى.") : (detail ? `Could not publish story: ${detail}` : "Could not publish story. Check your connection and try again."));
+    } finally { setStoryUploading(false); setStoryUploadProgress(0); }
+  }
+
+  function requestDeleteActiveStory() {
+    if (!activeStory || !piUser || activeStory.user_id !== piUser.id || storyDeleting) return;
+    const storyToDelete = activeStory;
+    const storyIndex = activeStoryIndex;
+    setDeleteConfirmation({
+      title: language === "ar" ? "حذف القصة؟" : "Delete story?",
+      description: language === "ar" ? "سيتم حذف هذه القصة نهائياً، ولن يتمكن متابعوك من مشاهدتها بعد ذلك. لا يمكن التراجع عن هذا الإجراء." : "This story will be permanently deleted and can no longer be viewed. This action cannot be undone.",
+      action: async () => {
+        setStoryDeleting(true);
+        try {
+          const { data, error } = await supabase.from("stories").delete().eq("id", storyToDelete.id).eq("user_id", piUser.id).select("id").maybeSingle();
+          if (error) throw error;
+          if (!data) throw new Error("Story was not deleted. Check the stories delete policy.");
+          const mediaPaths = [storyToDelete.media_url, storyToDelete.audio_url]
+            .filter((url): url is string => typeof url === "string" && url.length > 0)
+            .map((url) => url.split("/livora-post-media/")[1]?.split("?")[0])
+            .filter((path): path is string => Boolean(path))
+            .map((path) => decodeURIComponent(path));
+          if (mediaPaths.length) {
+            const { error: storageError } = await supabase.storage.from("livora-post-media").remove([...new Set(mediaPaths)]);
+            if (storageError) console.warn("Story row deleted, but media cleanup failed:", storageError);
+          }
+          const remaining = stories.filter((story) => story.id !== storyToDelete.id);
+          setStories(remaining);
+          const next = remaining.filter((story) => story.user_id === storyToDelete.user_id);
+          const nextStory = next[Math.min(storyIndex, next.length - 1)] || null;
+          setActiveStory(nextStory);
+          showMessage(language === "ar" ? "تم حذف القصة بنجاح." : "Story deleted successfully.");
+        } catch (error) {
+          console.error("Story deletion failed:", error);
+          showMessage(language === "ar" ? "تعذر حذف القصة. تحقق من صلاحيات الحذف وحاول مرة أخرى." : "Could not delete story. Check delete permissions and try again.");
+        } finally {
+          setStoryDeleting(false);
+        }
+      },
+    });
+  }
+
+  async function toggleRepost(post: Post) {
+    if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first."); return; }
+    if (typeof post.id !== "string") { showMessage(language === "ar" ? "لا يمكن إعادة نشر هذا المنشور التجريبي." : "This demo post cannot be reposted."); return; }
+    const isReposted = profileRepostedIds.includes(String(post.id));
+    const action = isReposted
+      ? supabase.from("post_reposts").delete().eq("post_id", post.id).eq("user_id", piUser.id)
+      : supabase.from("post_reposts").insert({ post_id: post.id, user_id: piUser.id });
+    const { error } = await action;
+    if (error) {
+      console.error("LIVORA repost failed:", error);
+      showMessage(language === "ar" ? "تعذرت إعادة النشر. حاول مرة أخرى." : "Could not repost. Please try again.");
+      return;
+    }
+    setProfileRepostedIds((current) => isReposted ? current.filter((id) => id !== String(post.id)) : [...current, String(post.id)]);
+    setPosts((current) => current.map((item) => item.id === post.id
+      ? { ...item, reposted: !isReposted, reposts: Math.max(0, (item.reposts || 0) + (isReposted ? -1 : 1)) }
+      : item));
+    showMessage(language === "ar" ? (isReposted ? "تم إلغاء إعادة النشر." : "تمت إعادة نشر المنشور.") : (isReposted ? "Repost removed." : "Post reposted."));
+  }
+
+  async function publishReel() {
+    if (!reelFile || reelPublishing) return;
+    if (reelFile.size > 50 * 1024 * 1024) {
+      showMessage(language === "ar" ? "حجم الريلز يجب ألا يتجاوز 50MB." : "Reel size must be 50MB or less.");
+      return;
+    }
+    setReelPublishing(true);
+    setReelUploadProgress(0);
+    let uploadedReelPath: string | null = null;
+    try {
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const session = sessionData.session;
+      if (sessionError || !session?.user?.id) throw new Error(language === "ar" ? "انتهت جلسة الدخول. سجّل الدخول مجدداً." : "Your session expired. Please sign in again.");
+      const extension = reelFile.name.split(".").pop()?.toLowerCase() || (reelFile.type.includes("mp4") ? "mp4" : "webm");
+      const safeExtension = ["mp4", "webm", "mov", "m4v"].includes(extension) ? extension : "webm";
+      const mediaPath = session.user.id + "/reels/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + safeExtension;
+      const contentType = (reelFile.type || (safeExtension === "mp4" ? "video/mp4" : "video/webm")).split(";")[0].trim();
+      await new Promise<void>((resolve, reject) => {
+        const upload = new tus.Upload(reelFile, {
+          endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
+          retryDelays: [0, 3000, 5000, 10000, 20000],
+          headers: { authorization: `Bearer ${session.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
+          uploadDataDuringCreation: true,
+          removeFingerprintOnSuccess: true,
+          chunkSize: 6 * 1024 * 1024,
+          metadata: { bucketName: "livora-post-media", objectName: mediaPath, contentType, cacheControl: "3600" },
+          onError: reject,
+          onProgress: (uploaded, total) => setReelUploadProgress(Math.min(95, Math.round(uploaded / total * 95))),
+          onSuccess: () => resolve(),
+        });
+        void upload.findPreviousUploads().then(previous => {
+          if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+          upload.start();
+        }).catch(reject);
+      });
+      uploadedReelPath = mediaPath;
+      const mediaUrl = await createLivoraMediaUrl(mediaPath);
+      if (!mediaUrl) throw new Error("Could not create an authorized reel media URL.");
+      setReelUploadProgress(97);
+      const content = reelCaption.trim() || " ";
+      const { data, error } = await supabase.from("posts").insert({
+        user_id: session.user.id,
+        content,
+        media_url: mediaUrl,
+      }).select("id, user_id, content, media_url, created_at").single();
+      if (error || !data) {
+        await supabase.storage.from("livora-post-media").remove([mediaPath]);
+        throw new Error(error?.message || "Could not create reel post");
+      }
+      const username = piUser?.username || String(session.user.user_metadata?.pi_username || "Pi Pioneer");
+      const newPost: Post = {
+        id: data.id,
+        ownerId: session.user.id,
+        name: username,
+        handle: `@${username}`,
+        avatar: username.slice(0, 1).toUpperCase(),
+        avatarUrl: profileAvatarUrl,
+        time: language === "ar" ? "الآن" : "Now",
+        text: data.content,
+        mediaUrl: data.media_url || mediaUrl,
+        likes: 0,
+        comments: 0,
+        liked: false,
+        saved: false,
+      };
+      setPosts(current => [newPost, ...current.filter(post => post.id !== data.id)]);
+      setReelUploadProgress(100);
+      setReelFile(null);
+      setReelCaption("");
+      setActivePage("reels");
+      showMessage(language === "ar" ? "تم نشر الريلز بنجاح! 💚" : "Your reel is now live! 💚");
+    } catch (error) {
+      if (uploadedReelPath) {
+        const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove([uploadedReelPath]);
+        if (cleanupError) console.warn("Failed reel publishing left uploaded media behind:", cleanupError);
+      }
+      console.error("LIVORA reel publishing failed:", error);
+      const detail = error instanceof Error ? error.message : "";
+      showMessage(language === "ar" ? (detail ? `تعذر نشر الريلز: ${detail}` : "تعذر نشر الريلز. حاول مرة أخرى.") : (detail ? `Could not publish reel: ${detail}` : "Could not publish reel. Please try again."));
+    } finally {
+      setReelPublishing(false);
+      setReelUploadProgress(0);
+    }
+  }
+
+  async function publishPost() {
+    const content = draft.trim();
+    if ((!content && !postImage) || publishing) return;
+
+    setPublishing(true);
+    let uploadedPostPath: string | null = null;
+    try {
+      // Always use the current persisted Supabase session, not only React state.
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      const session = sessionData.session;
+
+      if (sessionError || !session?.user?.id) {
+        setPiUser(null);
+        showMessage(language === "ar"
+          ? "انتهت جلسة الدخول. سجّل الدخول عبر Pi مرة ثانية."
+          : "Your session expired. Please sign in with Pi again.");
+        return;
+      }
+
+      if (piUser && piUser.id !== session.user.id) {
+        console.error("LIVORA auth mismatch:", {
+          appUserId: piUser.id,
+          sessionUserId: session.user.id,
+        });
+        setPiUser({
+          id: session.user.id,
+          uid: String(session.user.app_metadata?.pi_uid || session.user.user_metadata?.pi_uid || ""),
+          username: String(session.user.user_metadata?.pi_username || session.user.email || "Pi Pioneer"),
+        });
+      }
+
+      let mediaUrl: string | null = null;
+      if (postImage) {
+        const extension = postImage.type === "image/png" ? "png" : postImage.type === "image/webp" ? "webp" : "jpg";
+        const mediaPath = session.user.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + extension;
+        const { error: mediaError } = await supabase.storage.from("livora-post-media").upload(mediaPath, postImage, { upsert: false, contentType: postImage.type });
+        if (mediaError) { console.error("LIVORA post image upload failed:", mediaError); showMessage((language === "ar" ? "تعذر رفع الصورة: " : "Could not upload image: ") + mediaError.message); return; }
+        uploadedPostPath = mediaPath;
+        mediaUrl = await createLivoraMediaUrl(mediaPath);
+        if (!mediaUrl) throw new Error("Could not create an authorized post media URL.");
+      }
+      const { data, error } = await supabase.from("posts").insert({ user_id: session.user.id, content: content || " ", media_url: mediaUrl }).select("id, user_id, content, media_url, created_at").single();
+
+      if (error || !data) {
+        if (uploadedPostPath) {
+          const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove([uploadedPostPath]);
+          if (cleanupError) console.warn("Failed post publishing left uploaded media behind:", cleanupError);
+          uploadedPostPath = null;
+        }
+        console.error("LIVORA database insert failed:", {
+          message: error?.message,
+          code: error?.code,
+          details: error?.details,
+          hint: error?.hint,
+          userId: session.user.id,
+        });
+        showMessage(language === "ar"
+          ? `فشل حفظ المنشور في قاعدة البيانات: ${error?.message || "خطأ غير معروف"}`
+          : `Could not save post: ${error?.message || "Unknown error"}`);
+        return;
+      }
+
+      const newPost: Post = {
+        id: data.id,
+        ownerId: session.user.id,
+        name: piUser?.username || String(session.user.user_metadata?.pi_username || "Pi Pioneer"),
+        handle: `@${piUser?.username || String(session.user.user_metadata?.pi_username || "Pi Pioneer")}`,
+        avatar: (piUser?.username || "P").slice(0, 1).toUpperCase(),
+        time: language === "ar" ? "الآن" : "Now",
+        text: data.content,
+        mediaUrl: data.media_url || null,
+        likes: 0,
+        comments: 0,
+        liked: false,
+        saved: false,
+      };
+
+      setPosts((current) => [newPost, ...current.filter((post) => post.id !== data.id)]);
+      setDraft("");
+      setPostImage(null);
+      setShowCreate(false);
+      setActivePage("home");
+      showMessage(language === "ar"
+        ? "تم حفظ منشورك في قاعدة البيانات بنجاح 💚"
+        : "Your post was saved to the database 💚");
+    } catch (error) {
+      if (uploadedPostPath) {
+        const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove([uploadedPostPath]);
+        if (cleanupError) console.warn("Unexpected post publishing failure left uploaded media behind:", cleanupError);
+      }
+      console.error("Unexpected LIVORA publish error:", error);
+      showMessage(language === "ar"
+        ? "حدث خطأ أثناء حفظ المنشور. افتح وحدة التحكم لمعرفة التفاصيل."
+        : "An unexpected error occurred while saving your post.");
+    } finally {
+      setPublishing(false);
+    }
+  }
+
+  async function openComments(postId: string | number) {
+    if (typeof postId !== "string") {
+      showMessage(language === "ar" ? "التعليقات متاحة للمنشورات المحفوظة فقط." : "Comments are available for saved posts only.");
+      return;
+    }
+
+    setActiveCommentPost(postId);
+
+    const { data: rows, error } = await supabase
+      .from("comments")
+      .select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id")
+      .eq("post_id", postId)
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      console.error("LIVORA comments load failed:", error);
+      showMessage(language === "ar"
+        ? `تعذر تحميل التعليقات: ${error.message}`
+        : `Could not load comments: ${error.message}`);
+      return;
+    }
+
+    const userIds = [...new Set((rows || []).map((row: any) => row.user_id))];
+    const { data: profiles, error: profilesError } = userIds.length
+      ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds)
+      : { data: [], error: null };
+
+    if (profilesError) {
+      console.error("LIVORA comment profiles load failed:", profilesError);
+    }
+
+    const profileMap = new Map((profiles || []).map((profile: any) => [profile.id, profile]));
+    const commentIds = (rows || []).map((row: any) => row.id);
+    const { data: commentLikes, error: commentLikesError } = commentIds.length
+      ? await supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds)
+      : { data: [], error: null };
+    if (commentLikesError) {
+      console.error("LIVORA comment likes load failed:", commentLikesError);
+      showMessage(language === "ar" ? "تعذر تحميل إعجابات التعليقات." : "Could not load comment likes.");
+    }
+    const mappedComments = new Map<string, PostComment>();
+    (rows || []).forEach((row: any) => {
+      const profile: any = profileMap.get(row.user_id);
+      const likesForComment = (commentLikes || []).filter((like: any) => like.comment_id === row.id);
+      mappedComments.set(String(row.id), {
+        id: row.id,
+        text: row.content,
+        author: profile?.display_name || profile?.username || "Pi Pioneer",
+        authorUsername: profile?.username || null,
+        avatarUrl: profile?.avatar_url || null,
+        userId: row.user_id,
+        time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+        likes: likesForComment.length,
+        liked: !!piUser && likesForComment.some((like: any) => like.user_id === piUser.id),
+        isPinned: !!row.pinned_at,
+        parentCommentId: row.parent_comment_id || null,
+        replies: [],
+      });
+    });
+    const loadedComments: PostComment[] = [];
+    (rows || []).forEach((row: any) => {
+      const mapped = mappedComments.get(String(row.id));
+      if (!mapped) return;
+      if (row.parent_comment_id) {
+        const parent = mappedComments.get(String(row.parent_comment_id));
+        if (parent) parent.replies = [...(parent.replies || []), mapped];
+      } else {
+        loadedComments.push(mapped);
+      }
+    });
+    loadedComments.sort((a, b) => Number(!!b.isPinned) - Number(!!a.isPinned));
+    setCommentsByPost((current) => ({ ...current, [postId]: loadedComments }));
+  }
+
+  async function addComment() {
+    if (activeCommentPost === null) return;
+    const content = (commentDrafts[activeCommentPost] || "").trim();
+    if (!content) return;
+
+    if (!piUser || typeof activeCommentPost !== "string") {
+      showMessage(language === "ar" ? "سجّل الدخول للتعليق على المنشورات." : "Sign in to comment on posts.");
+      return;
+    }
+    const { data: commentRow, error: commentError } = await supabase
+      .from("comments")
+      .insert({ post_id: activeCommentPost, user_id: piUser.id, content })
+      .select("id, user_id, content, created_at")
+      .single();
+    if (commentError || !commentRow) {
+      showMessage(language === "ar" ? "تعذر إضافة التعليق." : "Could not add comment.");
+      return;
+    }
+
+    const newComment: PostComment = {
+      id: commentRow.id,
+      userId: commentRow.user_id,
+      text: commentRow.content,
+      author: piUser.username,
+      authorUsername: piUser.username,
+      avatarUrl: profileAvatarUrl,
+      time: language === "ar" ? "الآن" : "Now",
+      likes: 0,
+      liked: false,
+      isPinned: false,
+    };
+
+    setCommentsByPost((current) => ({
+      ...current,
+      [activeCommentPost]: [...(current[activeCommentPost] || []), newComment],
+    }));
+
+    setPosts((current) => current.map((item) =>
+      item.id === activeCommentPost
+        ? { ...item, comments: item.comments + 1 }
+        : item
+    ));
+
+
+    setCommentDrafts((current) => ({ ...current, [activeCommentPost]: "" }));
+    showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
+  }
+
+  async function addCommentReply(postId: string | number, parentComment: PostComment) {
+    const parentId = String(parentComment.id);
+    const content = (replyDrafts[parentId] || "").trim();
+    if (!content) return;
+    if (!piUser || typeof postId !== "string" || typeof parentComment.id !== "string") {
+      showMessage(language === "ar" ? "سجّل الدخول للرد على التعليقات." : "Sign in to reply to comments.");
+      return;
+    }
+    const { data: replyRow, error } = await supabase
+      .from("comments")
+      .insert({ post_id: postId, user_id: piUser.id, content, parent_comment_id: parentComment.id })
+      .select("id, post_id, user_id, content, created_at, parent_comment_id")
+      .single();
+    if (error || !replyRow) {
+      console.error("LIVORA comment reply failed:", error);
+      showMessage(language === "ar" ? "تعذر إرسال الرد. حاول مرة أخرى." : "Could not send reply. Please try again.");
+      return;
+    }
+    const reply: PostComment = {
+      id: replyRow.id,
+      userId: replyRow.user_id,
+      text: replyRow.content,
+      author: piUser.username,
+      authorUsername: piUser.username,
+      avatarUrl: profileAvatarUrl,
+      time: language === "ar" ? "الآن" : "Now",
+      likes: 0,
+      liked: false,
+      isPinned: false,
+      parentCommentId: parentComment.id as string,
+      replies: [],
+    };
+    setCommentsByPost((current) => ({
+      ...current,
+      [postId]: (current[postId] || []).map((item) => item.id === parentComment.id
+        ? { ...item, replies: [...(item.replies || []), reply] }
+        : item),
+    }));
+    setReplyDrafts((current) => ({ ...current, [parentId]: "" }));
+    setReplyingToCommentId(null);
+    showMessage(language === "ar" ? "تم إرسال ردك." : "Your reply was sent.");
+  }
+
+  async function toggleCommentLike(postId: string | number, commentId: string | number) {
+    const findInThread = (items: PostComment[]): PostComment | undefined => {
+      for (const item of items) {
+        if (item.id === commentId) return item;
+        const nested = findInThread(item.replies || []);
+        if (nested) return nested;
+      }
+      return undefined;
+    };
+    const comment = findInThread(commentsByPost[postId] || []);
+    if (!comment) return;
+
+    if (!piUser) {
+      showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first.");
+      return;
+    }
+    if (typeof commentId !== "string") {
+      showMessage(language === "ar" ? "لا يمكن حفظ إعجاب هذا التعليق." : "This comment cannot be liked yet.");
+      return;
+    }
+
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const sessionUserId = sessionData.session?.user?.id;
+    if (sessionError || !sessionUserId || sessionUserId !== piUser.id) {
+      console.error("LIVORA comment reaction auth mismatch:", {
+        sessionError: sessionError?.message,
+        sessionUserId,
+        appUserId: piUser.id,
+      });
+      showMessage(language === "ar"
+        ? "جلسة الحساب غير متطابقة. سجّل الخروج ثم ادخل عبر Pi مرة ثانية."
+        : "Account session mismatch. Sign out and sign in with Pi again.");
+      return;
+    }
+
+    const isAdding = !comment.liked;
+    const action = isAdding
+      ? supabase.from("comment_likes").insert({ comment_id: commentId, user_id: sessionUserId })
+      : supabase.from("comment_likes").delete().eq("comment_id", commentId).eq("user_id", sessionUserId);
+    const { error } = await action;
+
+    if (error) {
+      console.error("LIVORA comment like save failed:", {
+        message: error.message,
+        code: error.code,
+        details: error.details,
+        userId: sessionUserId,
+        commentId,
+      });
+      showMessage(language === "ar" ? "تعذر حفظ إعجاب التعليق. حاول مرة أخرى." : "Could not save comment like. Please try again.");
+      return;
+    }
+
+    const updateThread = (items: PostComment[]): PostComment[] => items.map((item) => item.id === commentId
+      ? { ...item, liked: isAdding, likes: Math.max(0, item.likes + (isAdding ? 1 : -1)) }
+      : { ...item, replies: updateThread(item.replies || []) });
+    setCommentsByPost((current) => ({
+      ...current,
+      [postId]: updateThread(current[postId] || []),
+    }));
+
+  }
+
+  async function refreshUnreadMessagesCount() {
+    if (!piUser) {
+      setUnreadMessagesCount(0);
+      return;
+    }
+    const { data, error } = await supabase
+      .from("messages")
+      .select("id")
+      .neq("sender_id", piUser.id)
+      .is("read_at", null);
+    if (error) {
+      console.error("LIVORA unread message count failed:", error);
+      return;
+    }
+    setUnreadMessagesCount((data || []).length);
+  }
+
+  useEffect(() => {
+    if (!piUser) {
+      setUnreadMessagesCount(0);
+      return;
+    }
+    void refreshUnreadMessagesCount();
+    const channel = supabase
+      .channel(`livora-unread-messages-${piUser.id}`)
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "messages",
+        filter: `sender_id=neq.${piUser.id}`,
+      }, (payload) => {
+        void refreshUnreadMessagesCount();
+        const incoming = payload.new as ChatMessage;
+        if (!incoming?.id || incoming.sender_id === piUser.id) return;
+        void loadChatConversations(false);
+        // Avoid interrupting the user with a toast or sound while this exact chat is open.
+        if (activeChatContextRef.current.page === "messages" && activeChatContextRef.current.conversationId === incoming.conversation_id) return;
+        void (async () => {
+          const { data: settings } = await supabase
+            .from("chat_conversation_settings")
+            .select("is_muted")
+            .eq("user_id", piUser.id)
+            .eq("conversation_id", incoming.conversation_id)
+            .maybeSingle();
+          if (settings?.is_muted) return;
+          playIncomingMessageSound();
+          const { data: sender } = await supabase
+            .from("profiles")
+            .select("username, display_name")
+            .eq("id", incoming.sender_id)
+            .maybeSingle();
+          const senderName = sender?.display_name || sender?.username || (language === "ar" ? "مستخدم" : "Someone");
+          const preview = String(incoming.content || "").trim();
+          const shortPreview = preview.length > 70 ? preview.slice(0, 67) + "…" : preview;
+          showMessage(language === "ar"
+            ? `رسالة جديدة من ${senderName}${shortPreview ? `: ${shortPreview}` : ""}`
+            : `New message from ${senderName}${shortPreview ? `: ${shortPreview}` : ""}`);
+        })();
+      })
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "messages",
+        filter: `sender_id=neq.${piUser.id}`,
+      }, () => {
+        void refreshUnreadMessagesCount();
+      })
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+          console.error("LIVORA incoming message notification channel:", status);
+        }
+      });
+    return () => { void supabase.removeChannel(channel); };
+  }, [piUser?.id]);
+
+  async function loadChatConversations(showLoading = true) {
+    if (!piUser) return;
+    if (showLoading) setChatLoading(true);
+    const { data, error } = await supabase
+      .from("conversations")
+      .select("id, participant_1, participant_2, updated_at")
+      .or(`participant_1.eq.${piUser.id},participant_2.eq.${piUser.id}`)
+      .order("updated_at", { ascending: false });
+    if (error) {
+      console.error("LIVORA conversations load failed:", error);
+      showMessage(language === "ar" ? "تعذر تحميل المحادثات." : "Could not load conversations.");
+      if (showLoading) setChatLoading(false);
+      return;
+    }
+    const rows = data || [];
+    const conversationIds = rows.map((row: any) => row.id);
+    const otherIds = rows.map((row: any) => row.participant_1 === piUser.id ? row.participant_2 : row.participant_1);
+    const [profilesResult, settingsResult, messagesResult, unreadResult] = await Promise.all([
+      otherIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", otherIds) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? supabase.from("chat_conversation_settings").select("conversation_id,is_pinned,is_muted,is_archived").eq("user_id", piUser.id).in("conversation_id", conversationIds) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? supabase.from("messages").select("id,conversation_id,sender_id,content,created_at,read_at,edited_at,reply_to_message_id").in("conversation_id", conversationIds).order("created_at", { ascending: false }).limit(500) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? supabase.from("messages").select("id,conversation_id").in("conversation_id", conversationIds).neq("sender_id", piUser.id).is("read_at", null) : Promise.resolve({ data: [], error: null })
+    ]);
+    if (profilesResult.error) console.error("LIVORA chat profiles load failed:", profilesResult.error);
+    if (settingsResult.error) console.error("LIVORA chat settings load failed:", settingsResult.error);
+    if (messagesResult.error) console.error("LIVORA chat previews load failed:", messagesResult.error);
+    if (unreadResult.error) console.error("LIVORA chat unread counts load failed:", unreadResult.error);
+    const profileMap = new Map(((profilesResult.data || []) as any[]).map((profile: any) => [profile.id, profile]));
+    const settingsMap: Record<string, ChatConversationSettings> = {};
+    ((settingsResult.data || []) as any[]).forEach((item: any) => {
+      settingsMap[item.conversation_id] = { is_pinned: !!item.is_pinned, is_muted: !!item.is_muted, is_archived: !!item.is_archived };
+    });
+    const latestMap: Record<string, ChatMessage> = {};
+    const conversationsWithIncoming = new Set<string>();
+    const conversationsWithOutgoing = new Set<string>();
+    ((messagesResult.data || []) as ChatMessage[]).forEach((message) => {
+      if (!latestMap[message.conversation_id]) latestMap[message.conversation_id] = message;
+      if (message.sender_id === piUser.id) conversationsWithOutgoing.add(message.conversation_id);
+      else conversationsWithIncoming.add(message.conversation_id);
+    });
+    setChatRequestConversationIds([...conversationsWithIncoming].filter((id) => !conversationsWithOutgoing.has(id)));
+    const unreadMap: Record<string, number> = {};
+    ((unreadResult.data || []) as any[]).forEach((message: any) => {
+      unreadMap[message.conversation_id] = (unreadMap[message.conversation_id] || 0) + 1;
+    });
+    setChatSettings(settingsMap);
+    setChatLastMessages(latestMap);
+    setChatUnreadByConversation(unreadMap);
+    setChatConversations(rows.flatMap((row: any) => {
+      const otherId = row.participant_1 === piUser.id ? row.participant_2 : row.participant_1;
+      const other = profileMap.get(otherId) as ChatProfile | undefined;
+      return other ? [{ ...row, other }] : [];
+    }));
+    if (showLoading) setChatLoading(false);
+  }
+
+  async function updateChatSetting(conversationId: string, patch: Partial<ChatConversationSettings>) {
+    if (!piUser) return;
+    const current = chatSettings[conversationId] || { is_pinned: false, is_muted: false, is_archived: false };
+    const next = { ...current, ...patch };
+    setChatSettings((items) => ({ ...items, [conversationId]: next }));
+    const { error } = await supabase.from("chat_conversation_settings").upsert({
+      user_id: piUser.id, conversation_id: conversationId, ...next, updated_at: new Date().toISOString()
+    }, { onConflict: "user_id,conversation_id" });
+    if (error) {
+      console.error("LIVORA chat setting update failed:", error);
+      setChatSettings((items) => ({ ...items, [conversationId]: current }));
+      showMessage(language === "ar" ? "تعذر حفظ إعداد المحادثة." : "Could not save chat setting.");
+      return;
+    }
+    setChatActionMenu(null);
+  }
+
+  function formatChatListTime(value?: string) {
+    if (!value) return "";
+    const date = new Date(value);
+    const now = new Date();
+    if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" });
+    return date.toLocaleDateString(language === "ar" ? "ar" : language, { month: "short", day: "numeric" });
+  }
+
+  async function uploadChatAttachment(file: File, kind: "image" | "file" | "audio" | "video" = "file") {
+    if (!piUser || !activeConversation || chatAttachmentUploading) return;
+    if (file.size > 25 * 1024 * 1024) {
+      showMessage(language === "ar" ? "الحد الأقصى لحجم الملف 25 ميغابايت." : "Maximum file size is 25 MB.");
+      return;
+    }
+
+    const conversationId = activeConversation.id;
+    const senderId = piUser.id;
+    setChatAttachmentUploading(true);
+    let uploadedPath: string | null = null;
+    let messageSent = false;
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || (kind === "audio" ? "voice-note.webm" : "attachment");
+      const path = `${senderId}/${conversationId}/${Date.now()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage
+        .from("livora-chat-media")
+        .upload(path, file, { upsert: false, contentType: file.type || "application/octet-stream" });
+      if (uploadError) throw uploadError;
+      uploadedPath = path;
+
+      const payload: ChatMediaPayload = {
+        kind, path, name: file.name || safeName,
+        mime: file.type || "application/octet-stream", size: file.size
+      };
+      const { data, error } = await supabase.from("messages").insert({
+        conversation_id: conversationId,
+        sender_id: senderId,
+        content: "LIVORA_CHAT_MEDIA::" + JSON.stringify(payload),
+        reply_to_message_id: replyingToMessage?.id || null
+      }).select("id,conversation_id,sender_id,content,created_at,read_at,edited_at,reply_to_message_id").single();
+      if (error) throw error;
+
+      messageSent = true;
+      setChatMessages((items) => items.some((item) => item.id === data.id) ? items : [...items, data as ChatMessage]);
+      setChatLastMessages((items) => ({ ...items, [conversationId]: data as ChatMessage }));
+      setReplyingToMessage(null);
+      setChatAttachment(null);
+      showMessage(language === "ar" ? "تم إرسال المرفق." : "Attachment sent.");
+
+      // Do not keep the send button spinning while non-critical inbox refreshes run.
+      void supabase.from("conversations")
+        .update({ updated_at: new Date().toISOString() })
+        .eq("id", conversationId)
+        .then(({ error: updateError }) => {
+          if (updateError) console.warn("LIVORA conversation timestamp update failed:", updateError);
+        });
+      void loadChatConversations();
+    } catch (error) {
+      console.error("LIVORA chat media send failed:", error);
+      if (uploadedPath && !messageSent) {
+        const { error: cleanupError } = await supabase.storage.from("livora-chat-media").remove([uploadedPath]);
+        if (cleanupError) console.warn("LIVORA failed upload cleanup:", cleanupError);
+      }
+      showMessage(language === "ar" ? "تعذر إرسال المرفق. بقي الملف محدداً؛ حاول مرة أخرى." : "Could not send attachment. Your file is still selected; please try again.");
+    } finally {
+      setChatAttachmentUploading(false);
+    }
+  }
+
+  async function toggleChatRecording() {
+    if (!activeConversation || !piUser || chatAttachmentUploading) return;
+    if (chatRecording && mediaRecorderRef.current) {
+      mediaRecorderRef.current.stop();
+      setChatRecording(false);
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      showMessage(language === "ar" ? "تسجيل الصوت غير مدعوم في هذا المتصفح." : "Audio recording is not supported in this browser.");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = recorder;
+      recordingChunksRef.current = [];
+      recorder.ondataavailable = (event) => { if (event.data.size) recordingChunksRef.current.push(event.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size) void uploadChatAttachment(new File([blob], `livora-voice-${Date.now()}.webm`, { type: blob.type }), "audio");
+      };
+      recorder.start();
+      setChatRecording(true);
+    } catch (error) {
+      console.error("LIVORA microphone permission failed:", error);
+      showMessage(language === "ar" ? "اسمح باستخدام الميكروفون لتسجيل رسالة صوتية." : "Allow microphone access to record a voice message.");
+    }
+  }
+
+  async function saveEditedChatMessage(message: ChatMessage) {
+    const content = editingChatMessageDraft.trim();
+    if (!piUser || message.sender_id !== piUser.id || !activeConversation || message.conversation_id !== activeConversation.id || !content || chatMessageSaving) return;
+    if (content === message.content) { setEditingChatMessageId(null); setEditingChatMessageDraft(""); return; }
+    setChatMessageSaving(true);
+    try {
+      const { data, error } = await supabase.from("messages")
+        .update({ content })
+        .eq("id", message.id)
+        .eq("conversation_id", activeConversation.id)
+        .eq("sender_id", piUser.id)
+        .select("id, conversation_id, sender_id, content, created_at, read_at, edited_at, reply_to_message_id")
+        .single();
+      if (error || !data) throw error || new Error("Edited message was not returned");
+      const updated = data as ChatMessage;
+      setChatMessages((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setChatLastMessages((current) => current[activeConversation.id]?.id === updated.id ? { ...current, [activeConversation.id]: updated } : current);
+      setEditingChatMessageId(null);
+      setEditingChatMessageDraft("");
+      showMessage(language === "ar" ? "تم تعديل الرسالة." : "Message edited.");
+    } catch (error) {
+      console.error("LIVORA chat message edit failed:", error);
+      showMessage(language === "ar" ? "تعذر تعديل الرسالة. حاول مرة أخرى." : "Could not edit the message. Please try again.");
+    } finally { setChatMessageSaving(false); }
+  }
+
+  async function deleteChatMessage(message: ChatMessage, mode: "me" | "everyone") {
+    if (!piUser || !activeConversation || chatDeleting) return;
+    if (mode === "everyone" && message.sender_id !== piUser.id) return;
+    setChatDeleting(true);
+    try {
+      if (mode === "me") {
+        const { error } = await supabase.from("chat_message_hidden").upsert({
+          message_id: message.id, conversation_id: message.conversation_id, user_id: piUser.id
+        }, { onConflict: "message_id,user_id", ignoreDuplicates: true });
+        if (error) throw error;
+        setHiddenChatMessageIds((current) => current.includes(message.id) ? current : [...current, message.id]);
+      } else {
+        const { error } = await supabase.from("messages").delete().eq("id", message.id).eq("sender_id", piUser.id);
+        if (error) throw error;
+        if (message.content.startsWith("LIVORA_CHAT_MEDIA::")) {
+          try {
+            const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
+            if (payload.path) await supabase.storage.from("livora-chat-media").remove([payload.path]);
+          } catch (storageError) { console.warn("LIVORA deleted message media cleanup failed:", storageError); }
+        }
+        setChatMessages((current) => current.filter((item) => item.id !== message.id));
+        setChatMediaUrls((current) => { const next = { ...current }; delete next[message.id]; return next; });
+        void loadChatConversations();
+      }
+      setChatDeleteTarget(null);
+      showMessage(language === "ar" ? (mode === "everyone" ? "تم حذف الرسالة لدى الجميع." : "تم حذف الرسالة من محادثتك.") : (mode === "everyone" ? "Message deleted for everyone." : "Message deleted from your chat."));
+    } catch (error) {
+      console.error("LIVORA chat message deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف الرسالة. حاول مرة أخرى." : "Could not delete the message. Please try again.");
+    } finally { setChatDeleting(false); }
+  }
+
+  async function deleteSelectedChatMessages(mode: "me" | "everyone") {
+    if (!piUser || !activeConversation || !selectedChatMessageIds.length || chatBulkDeleting) return;
+    const selected = chatMessages.filter(message => selectedChatMessageIds.includes(message.id) && !hiddenChatMessageIds.includes(message.id));
+    if (!selected.length) return;
+    if (mode === "everyone" && selected.some(message => message.sender_id !== piUser.id)) {
+      showMessage(language === "ar" ? "يمكن حذف رسائلك فقط لدى الجميع." : "You can only delete your own messages for everyone.");
+      return;
+    }
+    setChatBulkDeleting(true);
+    try {
+      if (mode === "me") {
+        const rows = selected.map(message => ({ message_id: message.id, conversation_id: message.conversation_id, user_id: piUser.id }));
+        const { error } = await supabase.from("chat_message_hidden").upsert(rows, { onConflict: "message_id,user_id", ignoreDuplicates: true });
+        if (error) throw error;
+        setHiddenChatMessageIds(current => Array.from(new Set([...current, ...selected.map(message => message.id)])));
+      } else {
+        const { error } = await supabase.from("messages").delete().in("id", selected.map(message => message.id)).eq("conversation_id", activeConversation.id).eq("sender_id", piUser.id);
+        if (error) throw error;
+        const mediaPaths = selected.flatMap(message => {
+          if (!message.content.startsWith("LIVORA_CHAT_MEDIA::")) return [];
+          try { const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload; return payload.path ? [payload.path] : []; } catch { return []; }
+        });
+        if (mediaPaths.length) {
+          const { error: storageError } = await supabase.storage.from("livora-chat-media").remove(mediaPaths);
+          if (storageError) console.warn("LIVORA bulk chat media cleanup failed:", storageError);
+        }
+        setChatMessages(current => current.filter(message => !selectedChatMessageIds.includes(message.id)));
+        setChatMediaUrls(current => { const next = { ...current }; selectedChatMessageIds.forEach(id => delete next[id]); return next; });
+        void loadChatConversations();
+      }
+      setChatSelectionMode(false);
+      setSelectedChatMessageIds([]);
+      setOpenChatMessageMenuId(null);
+      showMessage(language === "ar" ? `تم حذف ${selected.length} رسائل.` : `Deleted ${selected.length} messages.`);
+    } catch (error) {
+      console.error("LIVORA bulk chat deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف الرسائل المحددة. حاول مرة أخرى." : "Could not delete selected messages. Please try again.");
+    } finally { setChatBulkDeleting(false); }
+  }
+
+  async function searchChatUsers(value: string) {
+    setChatSearch(value);
+    if (!piUser || value.trim().length < 2) {
+      setChatResults([]);
+      return;
+    }
+    const { data, error } = await supabase
+      .from("profiles")
+      .select("id, username, display_name, avatar_url")
+      .ilike("username", `%${value.trim().replace(/[%_]/g, "")}%`)
+      .neq("id", piUser.id)
+      .limit(8);
+    if (error) {
+      console.error("LIVORA user search failed:", error);
+      showMessage(language === "ar" ? "تعذر البحث عن المستخدمين." : "Could not search users.");
+      return;
+    }
+    setChatResults(((data || []) as ChatProfile[]).filter(profile => !blockedUserIds.includes(profile.id) && !blockedByUserIds.includes(profile.id)));
+  }
+
+  useEffect(() => {
+    if (activePage !== "messages" || !activeConversation) {
+      setChatUnreadDivider(null);
+      setChatSelectionMode(false);
+      setSelectedChatMessageIds([]);
+    }
+  }, [activePage, activeConversation?.id]);
+
+  async function startChatWith(profile: ChatProfile) {
+    if (!piUser) return;
+    const requestId = ++chatOpenRequestRef.current;
+    const isBlockedWithProfile = blockedUserIds.includes(profile.id) || blockedByUserIds.includes(profile.id);
+    const [participant_1, participant_2] = [piUser.id, profile.id].sort();
+    const { data: existing, error: findError } = await supabase
+      .from("conversations")
+      .select("id, participant_1, participant_2, updated_at")
+      .eq("participant_1", participant_1)
+      .eq("participant_2", participant_2)
+      .maybeSingle();
+    // Ignore an older open request if the user selected another conversation meanwhile.
+    if (requestId !== chatOpenRequestRef.current) return;
+    if (findError) {
+      console.error("LIVORA conversation lookup failed:", findError);
+      showMessage(language === "ar" ? "تعذر فتح المحادثة." : "Could not open conversation.");
+      return;
+    }
+    let conversation = existing;
+    if (!conversation && isBlockedWithProfile) {
+      showMessage(language === "ar" ? "لا يمكن بدء محادثة جديدة بسبب إعدادات الحظر." : "A new conversation cannot be started because of blocking settings.");
+      return;
+    }
+    if (!conversation) {
+      const { data, error } = await supabase
+        .from("conversations")
+        .insert({ participant_1, participant_2 })
+        .select("id, participant_1, participant_2, updated_at")
+        .single();
+      if (requestId !== chatOpenRequestRef.current) return;
+      if (error) {
+        console.error("LIVORA conversation create failed:", error);
+        showMessage(language === "ar" ? "تعذر إنشاء المحادثة." : "Could not create conversation.");
+        return;
+      }
+      conversation = data;
+    }
+    const selected: ChatConversation = { ...conversation, other: profile };
+    setActiveConversation(selected);
+    setChatUnreadDivider(null);
+    setChatSelectionMode(false);
+    setSelectedChatMessageIds([]);
+    setChatMediaUrls({});
+    setChatResults([]);
+    setChatSearch("");
+    setChatMessages([]);
+    setChatMessagesLoading(true);
+    setReplyingToMessage(null);
+    try {
+      const { data: messages, error: messagesError } = await supabase
+        .from("messages")
+        .select("id, conversation_id, sender_id, content, created_at, read_at, edited_at, reply_to_message_id")
+        .eq("conversation_id", selected.id)
+        .order("created_at", { ascending: true });
+      if (requestId !== chatOpenRequestRef.current) return;
+      if (messagesError) {
+        console.error("LIVORA chat messages load failed:", messagesError);
+        showMessage(language === "ar" ? "تعذر تحميل الرسائل." : "Could not load messages.");
+      } else {
+        setChatMessages((messages || []) as ChatMessage[]);
+        const unreadMessages = (messages || []).filter((message: any) => message.sender_id !== piUser.id && !message.read_at);
+        const unreadIds = unreadMessages.map((message: any) => message.id);
+        setChatUnreadDivider(unreadMessages.length ? {
+          conversationId: selected.id,
+          firstMessageId: unreadMessages[0].id,
+          count: unreadMessages.length,
+        } : null);
+        if (unreadIds.length) {
+          const { error: readError } = await supabase
+            .from("messages")
+            .update({ read_at: new Date().toISOString() })
+            .in("id", unreadIds);
+          if (requestId !== chatOpenRequestRef.current) return;
+          if (readError) console.error("LIVORA mark conversation messages read failed:", readError);
+          else void refreshUnreadMessagesCount();
+        }
+      }
+      await loadChatConversations();
+    } finally {
+      if (requestId === chatOpenRequestRef.current) setChatMessagesLoading(false);
+    }
+  }
+
+  function handleChatDraftChange(value: string) {
+    setChatDraft(value);
+    const channel = chatTypingChannelRef.current;
+    if (!channel || !piUser || !activeConversation) return;
+    const now = Date.now();
+    const isTyping = value.trim().length > 0;
+    if (!isTyping || now - lastTypingBroadcastAtRef.current >= 900) {
+      lastTypingBroadcastAtRef.current = now;
+      void channel.send({
+        type: "broadcast",
+        event: "typing",
+        payload: { user_id: piUser.id, is_typing: isTyping }
+      });
+    }
+  }
+
+  function stopChatTypingBroadcast() {
+    const channel = chatTypingChannelRef.current;
+    if (channel && piUser) {
+      void channel.send({
+        type: "broadcast",
+        event: "typing",
+        payload: { user_id: piUser.id, is_typing: false }
+      });
+    }
+  }
+
+  function getChatReplyPreviewText(content: string) {
+    if (content.startsWith("LIVORA_CHAT_MEDIA::")) {
+      try {
+        const payload = JSON.parse(content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
+        return payload.kind === "image" ? (language === "ar" ? "🖼️ صورة" : "🖼️ Image")
+          : payload.kind === "video" ? (language === "ar" ? "🎬 فيديو" : "🎬 Video")
+          : payload.kind === "audio" ? (language === "ar" ? "🎙️ رسالة صوتية" : "🎙️ Voice message")
+          : (language === "ar" ? "📎 مرفق" : "📎 Attachment");
+      } catch { return language === "ar" ? "📎 مرفق" : "📎 Attachment"; }
+    }
+    if (content.startsWith("LIVORA_REEL_SHARE::")) {
+      try {
+        const data = JSON.parse(content.slice("LIVORA_REEL_SHARE::".length));
+        return data.caption || data.message || data.title || (language === "ar" ? "🎬 مقطع من LIVORA" : "🎬 Video from LIVORA");
+      } catch { return language === "ar" ? "🎬 مقطع من LIVORA" : "🎬 Video from LIVORA"; }
+    }
+    if (/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i.test(content)) return language === "ar" ? "🎬 مقطع فيديو" : "🎬 Video";
+    return content;
+  }
+
+  function jumpToQuotedChatMessage(messageId: string) {
+    const target = document.getElementById("chat-message-" + messageId);
+    const list = chatListRef.current;
+    if (!target || !list || !list.contains(target)) {
+      showMessage(language === "ar" ? "الرسالة الأصلية لم تعد متاحة." : "The original message is no longer available.");
+      return;
+    }
+
+    // Calculate the target position inside the actual scrollable chat list.
+    // Avoid scrollIntoView: it can scroll an outer page/container and may animate.
+    const listRect = list.getBoundingClientRect();
+    const targetRect = target.getBoundingClientRect();
+    const centeredTop = list.scrollTop + targetRect.top - listRect.top - (list.clientHeight - target.offsetHeight) / 2;
+    const nextTop = Math.max(0, Math.min(centeredTop, list.scrollHeight - list.clientHeight));
+
+    // Force an immediate jump even if a global CSS rule enables smooth scrolling.
+    const previousBehavior = list.style.scrollBehavior;
+    list.style.scrollBehavior = "auto";
+    list.scrollTop = nextTop;
+    list.style.scrollBehavior = previousBehavior;
+
+    target.classList.remove("chat-message-jump-highlight");
+    void target.offsetWidth;
+    target.classList.add("chat-message-jump-highlight");
+  }
+
+  async function sendChatMessage() {
+    if (!piUser || !activeConversation || !chatDraft.trim() || chatSending) return;
+    setChatSending(true);
+    const content = chatDraft.trim();
+    const { data, error } = await supabase
+      .from("messages")
+      .insert({ conversation_id: activeConversation.id, sender_id: piUser.id, content, reply_to_message_id: replyingToMessage?.id || null })
+      .select("id, conversation_id, sender_id, content, created_at, read_at, edited_at, reply_to_message_id")
+      .single();
+    if (error) {
+      console.error("LIVORA message send failed:", error);
+      showMessage(language === "ar" ? "تعذر إرسال الرسالة." : "Could not send message.");
+    } else {
+      setChatMessages((current) => current.some((item) => item.id === data.id) ? current : [...current, data as ChatMessage]);
+      setChatLastMessages((current) => ({ ...current, [activeConversation.id]: data as ChatMessage }));
+      setChatDraft("");
+      stopChatTypingBroadcast();
+      setReplyingToMessage(null);
+      await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", activeConversation.id);
+      await loadChatConversations();
+    }
+    setChatSending(false);
+  }
+
+  useEffect(() => {
+    if (activePage === "messages" && piUser) void loadChatConversations();
+  }, [activePage, piUser?.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setHiddenChatMessageIds([]);
+    if (!activeConversation || !piUser) return () => { cancelled = true; };
+    void supabase.from("chat_message_hidden").select("message_id").eq("conversation_id", activeConversation.id).eq("user_id", piUser.id)
+      .then(({ data, error }) => {
+        if (error) { console.error("LIVORA hidden chat messages load failed:", error); return; }
+        if (!cancelled) setHiddenChatMessageIds((data || []).map((item: { message_id: string }) => item.message_id));
+      });
+    return () => { cancelled = true; };
+  }, [activeConversation?.id, piUser?.id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const mediaMessages = chatMessages.filter((message) => message.content.startsWith("LIVORA_CHAT_MEDIA::"));
+    if (!mediaMessages.length) return;
+    void Promise.all(mediaMessages.map(async (message) => {
+      try {
+        const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
+        if (!payload.path || chatMediaUrls[message.id]) return null;
+        const { data, error } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 604800);
+        if (error) throw error;
+        return data?.signedUrl ? [message.id, data.signedUrl] as const : null;
+      } catch (error) {
+        console.error("LIVORA chat attachment URL failed:", error);
+        return null;
+      }
+    })).then((entries) => {
+      if (cancelled) return;
+      const resolved = Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => !!entry));
+      if (Object.keys(resolved).length) setChatMediaUrls((current) => ({ ...current, ...resolved }));
+    });
+    return () => { cancelled = true; };
+  }, [chatMessages, activeConversation?.id]);
+
+  useEffect(() => {
+    if (!activeConversation || !piUser) return;
+    const channel = supabase
+      .channel(`livora-chat-${activeConversation.id}`, { config: { broadcast: { self: false } } })
+      .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (activeChatContextRef.current.conversationId !== activeConversation.id) return;
+        if (payload?.user_id === piUser.id) return;
+        setOtherUserTyping(Boolean(payload?.is_typing));
+        if (chatTypingExpiryRef.current) clearTimeout(chatTypingExpiryRef.current);
+        if (payload?.is_typing) {
+          chatTypingExpiryRef.current = setTimeout(() => setOtherUserTyping(false), 2600);
+        }
+      })
+      .on("postgres_changes", {
+        event: "INSERT",
+        schema: "public",
+        table: "messages",
+        filter: `conversation_id=eq.${activeConversation.id}`,
+      }, (payload) => {
+        if (activeChatContextRef.current.conversationId !== activeConversation.id) return;
+        const message = payload.new as ChatMessage;
+        if (message.conversation_id !== activeConversation.id) return;
+        setChatMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
+        setChatLastMessages((current) => ({ ...current, [message.conversation_id]: message }));
+        if (message.sender_id !== piUser.id) {
+          if (!(activeChatContextRef.current.page === "messages" && activeChatContextRef.current.conversationId === message.conversation_id)) {
+            setChatUnreadByConversation((current) => ({ ...current, [message.conversation_id]: (current[message.conversation_id] || 0) + 1 }));
+          }
+          void supabase.from("messages").update({ read_at: new Date().toISOString() }).eq("id", message.id)
+            .then(() => void refreshUnreadMessagesCount());
+        }
+      })
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "messages",
+        filter: `conversation_id=eq.${activeConversation.id}`,
+      }, (payload) => {
+        if (activeChatContextRef.current.conversationId !== activeConversation.id) return;
+        const updatedMessage = payload.new as ChatMessage;
+        if (!updatedMessage?.id || updatedMessage.conversation_id !== activeConversation.id) return;
+        setChatMessages((current) => current.map((item) =>
+          item.id === updatedMessage.id
+            ? { ...item, ...updatedMessage, read_at: updatedMessage.read_at ?? item.read_at }
+            : item
+        ));
+        setChatLastMessages((current) => {
+          const last = current[updatedMessage.conversation_id];
+          return last?.id === updatedMessage.id
+            ? { ...current, [updatedMessage.conversation_id]: { ...last, read_at: updatedMessage.read_at ?? last.read_at } }
+            : current;
+        });
+      })
+      .on("postgres_changes", {
+        event: "DELETE",
+        schema: "public",
+        table: "messages",
+      }, (payload) => {
+        if (activeChatContextRef.current.conversationId !== activeConversation.id) return;
+        // Supabase DELETE payloads expose the old primary key only by default.
+        // A conversation_id filter cannot match that payload, so listen to
+        // deletes globally and remove only IDs present in this open chat.
+        const deletedId = (payload.old as { id?: string }).id;
+        if (deletedId) {
+          setChatMessages((current) => current.filter((item) => item.id !== deletedId));
+          setChatMediaUrls((current) => { const next = { ...current }; delete next[deletedId]; return next; });
+        }
+      })
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") chatTypingChannelRef.current = channel;
+      });
+    chatTypingChannelRef.current = channel;
+    setOtherUserTyping(false);
+    return () => {
+      chatTypingChannelRef.current = null;
+      if (chatTypingExpiryRef.current) clearTimeout(chatTypingExpiryRef.current);
+      setOtherUserTyping(false);
+      void supabase.removeChannel(channel);
+    };
+  }, [activeConversation?.id, piUser?.id]);
+
+  async function deleteOwnPost(post: Post) {
+    if (!piUser || post.ownerId !== piUser.id || typeof post.id !== "string") return;
+    setDeleteConfirmation({
+      title: language === "ar" ? "حذف المنشور؟" : "Delete post?",
+      description: language === "ar" ? "سيتم حذف المنشور وجميع تعليقاته وإعجاباته والمحفوظات والإشعارات المرتبطة به. لا يمكن التراجع عن هذا الإجراء." : "This post and its comments, likes, bookmarks, and related notifications will be deleted. This action cannot be undone.",
+      action: async () => {
+        const { error } = await supabase.rpc("delete_livora_post", { p_post_id: post.id as string });
+        if (error) {
+          console.error("LIVORA post deletion failed:", error);
+          showMessage(language === "ar" ? "تعذر حذف المنشور. حاول مرة ثانية." : "Could not delete the post. Please try again.");
+          return;
+        }
+        // The database RPC removes the post and its related rows; remove its uploaded media separately.
+        if (post.mediaUrl) {
+          try {
+            const mediaPath = post.mediaUrl.split("/livora-post-media/")[1]?.split("?")[0];
+            if (mediaPath) {
+              const decodedMediaPath = decodeURIComponent(mediaPath);
+              const { error: storageError } = await supabase.storage.from("livora-post-media").remove([decodedMediaPath]);
+              if (storageError) console.warn("Post row deleted, but media cleanup failed:", storageError);
+            }
+          } catch (storageCleanupError) {
+            console.warn("Post row deleted, but media path could not be cleaned up:", storageCleanupError);
+          }
+        }
+        setPosts((current) => current.filter((item) => item.id !== post.id));
+        setCommentsByPost((current) => {
+          const next = { ...current };
+          delete next[String(post.id)];
+          return next;
+        });
+        setNotifications((current) => current.filter((item) => item.postId !== post.id));
+        if (activeCommentPost === post.id) setActiveCommentPost(null);
+        showMessage(language === "ar" ? "تم حذف المنشور بنجاح." : "Post deleted successfully.");
+      },
+    });
+  }
+
+  async function saveEditedComment(postId: string | number, comment: PostComment) {
+    const content = editingCommentDraft.trim();
+    if (!content || !piUser || comment.userId !== piUser.id || typeof comment.id !== "string") return;
+    const { error } = await supabase.from("comments").update({ content }).eq("id", comment.id).eq("user_id", piUser.id);
+    if (error) {
+      console.error("LIVORA comment edit failed:", error);
+      showMessage(language === "ar" ? "تعذر تعديل التعليق." : "Could not edit the comment.");
+      return;
+    }
+    const updateThread = (items: PostComment[]): PostComment[] => items.map((item) =>
+      item.id === comment.id ? { ...item, text: content } : { ...item, replies: updateThread(item.replies || []) }
+    );
+    setCommentsByPost((current) => ({ ...current, [postId]: updateThread(current[postId] || []) }));
+    setEditingCommentId(null);
+    setEditingCommentDraft("");
+    showMessage(language === "ar" ? "تم تعديل التعليق." : "Comment updated.");
+  }
+
+  async function deleteOwnComment(postId: string | number, comment: PostComment) {
+    const isPostOwner = !!piUser && posts.some((post) => post.id === postId && post.ownerId === piUser.id);
+    if (!piUser || (comment.userId !== piUser.id && !isPostOwner) || typeof comment.id !== "string") return;
+    setDeleteConfirmation({
+      title: language === "ar" ? "حذف التعليق؟" : "Delete comment?",
+      description: language === "ar" ? "سيتم حذف التعليق وإعجاباته والإشعارات المرتبطة به نهائياً." : "The comment, its likes, and related notifications will be permanently deleted.",
+      action: async () => {
+        const { error } = await supabase.rpc("delete_livora_comment", { p_comment_id: comment.id as string });
+        if (error) {
+          console.error("LIVORA comment deletion failed:", error);
+          showMessage(language === "ar" ? "تعذر حذف التعليق. حاول مرة ثانية." : "Could not delete the comment. Please try again.");
+          return;
+        }
+        const removeFromThread = (items: PostComment[]): PostComment[] => items
+          .filter((item) => item.id !== comment.id)
+          .map((item) => ({ ...item, replies: removeFromThread(item.replies || []) }));
+        setCommentsByPost((current) => ({
+          ...current,
+          [postId]: removeFromThread(current[postId] || []),
+        }));
+        if (!comment.parentCommentId) {
+          setPosts((current) => current.map((post) =>
+            post.id === postId ? { ...post, comments: Math.max(0, post.comments - 1) } : post
+          ));
+        }
+        setNotifications((current) => current.filter((item) => item.commentId !== comment.id));
+        showMessage(language === "ar" ? "تم حذف التعليق بنجاح." : "Comment deleted successfully.");
+      },
+    });
+  }
+
+  async function toggleCommentPin(postId: string | number, comment: PostComment) {
+    if (!piUser || typeof comment.id !== "string") return;
+    const isPostOwner = posts.some((post) => post.id === postId && post.ownerId === piUser.id);
+    if (!isPostOwner) return;
+    const { data, error } = await supabase.rpc("toggle_livora_comment_pin", { p_comment_id: comment.id });
+    if (error) {
+      console.error("LIVORA comment pin failed:", error);
+      showMessage(language === "ar" ? "تعذر تثبيت التعليق. حاول مرة ثانية." : "Could not pin the comment. Please try again.");
+      return;
+    }
+    const pinned = !!data;
+    setCommentsByPost((current) => {
+      const next = (current[postId] || []).map((item) => ({ ...item, isPinned: pinned && item.id === comment.id }));
+      next.sort((a, b) => Number(!!b.isPinned) - Number(!!a.isPinned));
+      return { ...current, [postId]: next };
+    });
+    showMessage(pinned
+      ? (language === "ar" ? "تم تثبيت التعليق." : "Comment pinned.")
+      : (language === "ar" ? "تم إلغاء تثبيت التعليق." : "Comment unpinned."));
+  }
+
+  async function deleteOneNotification(item: NotificationItem) {
+    if (!piUser || typeof item.id !== "string") return;
+    const { error } = await supabase
+      .from("notifications")
+      .delete()
+      .eq("id", item.id)
+      .eq("user_id", piUser.id);
+    if (error) {
+      console.error("LIVORA notification deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف الإشعار." : "Could not delete notification.");
+      return;
+    }
+    setNotifications((current) => current.filter((notification) => notification.id !== item.id));
+    showMessage(language === "ar" ? "تم حذف الإشعار." : "Notification deleted.");
+  }
+
+  async function markAllNotificationsRead() {
+    setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+    if (piUser) {
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
+      if (error) console.error("Could not mark all notifications read:", error);
+    }
+    showMessage(language === "ar" ? "تم تحديد الكل كمقروء" : "All marked as read");
+  }
+
+  async function clearNotifications() {
+    setNotifications([]);
+    if (piUser) {
+      const { error } = await supabase.from("notifications").delete().eq("user_id", piUser.id);
+      if (error) {
+        console.error("Could not clear notifications:", error);
+        showMessage(language === "ar" ? "تعذر مسح الإشعارات من قاعدة البيانات." : "Could not clear notifications.");
+        return;
+      }
+    }
+    showMessage(language === "ar" ? "تم مسح الإشعارات" : "Notifications cleared");
+  }
+
+  async function openNotification(item: NotificationItem) {
+    setNotifications((current) => current.map((notification) =>
+      notification.id === item.id ? { ...notification, read: true } : notification
+    ));
+    if (piUser && typeof item.id === "string") {
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("id", item.id).eq("user_id", piUser.id);
+      if (error) console.error("Could not mark notification read:", error);
+    }
+
+    if (item.type === "message") {
+      setActivePage("messages");
+      if (item.actorId) {
+        const { data: profile, error } = await supabase
+          .from("profiles")
+          .select("id, username, display_name, avatar_url")
+          .eq("id", item.actorId)
+          .maybeSingle();
+        if (!error && profile) await startChatWith(profile as ChatProfile);
+      }
+    } else if (item.type === "comment" || item.type === "commentLike") {
+      void openComments(item.postId);
+    } else {
+      setActivePage("home");
+    }
+  }
+
+  async function recordPostShare(post: Post) {
+    if (!piUser || typeof post.id !== "string") return;
+    const { error } = await supabase.from("post_shares").insert({
+      post_id: post.id,
+      user_id: piUser.id,
+    });
+    if (error) {
+      console.error("LIVORA post share tracking failed:", error);
+      showMessage(language === "ar" ? "تم الإرسال لكن تعذر تحديث عداد المشاركات." : "Sent, but the share count could not be updated.");
+      return;
+    }
+    setPosts((current) => current.map((item) => item.id === post.id
+      ? { ...item, shares: (item.shares || 0) + 1 }
+      : item));
+  }
+
+  async function shareReelWithFriends() {
+    if (!piUser || !shareReelPost || !selectedReelRecipients.length || sharingReelTo) return;
+    setSharingReelTo("sending");
+    const reelUrl = shareReelPost.mediaUrl || "";
+    const messageContent = "LIVORA_REEL_SHARE::" + JSON.stringify({
+      message: reelShareMessage.trim(),
+      caption: shareReelPost.text.trim(),
+      videoUrl: reelUrl,
+      postId: shareReelPost.id,
+      title: language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA",
+    });
+    const recipients = chatConversations.filter((conversation) => selectedReelRecipients.includes(conversation.id));
+    let sent = 0;
+    for (const conversation of recipients) {
+      const { error } = await supabase.from("messages").insert({
+        conversation_id: conversation.id,
+        sender_id: piUser.id,
+        content: messageContent,
+      });
+      if (error) {
+        console.error("LIVORA reel share failed:", error);
+      } else {
+        sent += 1;
+        await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
+      }
+    }
+    for (let index = 0; index < sent; index += 1) await recordPostShare(shareReelPost);
+    setSharingReelTo(null);
+    if (sent) {
+      showMessage(language === "ar" ? `تم إرسال المقطع إلى ${sent} من الأصدقاء 💚` : `Video sent to ${sent} friends 💚`);
+      setShareReelPost(null);
+      setSelectedReelRecipients([]);
+      setReelShareMessage("");
+      // Keep the user on the current page after sharing; only refresh the conversation list.
+      void loadChatConversations();
+    } else {
+      showMessage(language === "ar" ? "تعذر إرسال المقطع. حاول مرة ثانية." : "Could not send the video. Try again.");
+    }
+  }
+
+  function openSharedReelInFeed(postId: string | number) {
+    document.querySelectorAll(".chat-shared-video-player video").forEach((video) => (video as HTMLVideoElement).pause());
+    setShowReelDiscovery(false);
+    setFullscreenReelId(null);
+    setReelZoom({ scale: 1, x: 0, y: 0 });
+    setActivePage("reels");
+    window.setTimeout(() => {
+      const card = document.querySelector('[data-reel-post-id="' + String(postId) + '"]');
+      if (card instanceof HTMLElement) {
+        card.scrollIntoView({ behavior: "smooth", block: "start" });
+        const video = card.querySelector("video");
+        if (video instanceof HTMLVideoElement) { video.muted = !reelSoundOn; void video.play().catch(() => undefined); }
+      } else { showMessage(language === "ar" ? "لم يتم العثور على هذا الريلز في القائمة حالياً." : "This Reel is not currently available in the feed."); }
+    }, 220);
+  }
+
+  async function copyReelLink(post: Post) {
+    const url = post.mediaUrl || window.location.href;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const field = document.createElement("textarea");
+        field.value = url;
+        field.style.position = "fixed";
+        field.style.opacity = "0";
+        document.body.appendChild(field);
+        field.select();
+        const copied = document.execCommand("copy");
+        field.remove();
+        if (!copied) throw new Error("Clipboard copy failed");
+      }
+      showMessage(language === "ar" ? "تم نسخ رابط الفيديو" : "Video link copied");
+    } catch (error) {
+      console.error("LIVORA reel link copy failed:", error);
+      showMessage(language === "ar" ? "تعذر نسخ الرابط. حاول مرة ثانية." : "Could not copy the link. Try again.");
+    }
+  }
+
+  async function sharePost(post: Post) {
+    const text = [post.text, post.mediaUrl || ""].filter(Boolean).join("\n");
+    try {
+      if (navigator.share) {
+        await navigator.share({ text });
+        await recordPostShare(post);
+      } else if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        await recordPostShare(post);
+        showMessage(language === "ar" ? "تم نسخ المنشور" : "Post copied");
+      } else {
+        showMessage(language === "ar" ? "المشاركة غير متاحة في هذا المتصفح" : "Sharing is unavailable");
+      }
+    } catch {
+      // User cancelled sharing.
+    }
+  }
+
+  return (
+    <div className="app" dir={rtl ? "rtl" : "ltr"} lang={language}>
+      <style>{`
+        .pi-signin-button {
+          min-height: 38px;
+          max-width: 180px;
+          padding: 0 11px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          border: 1px solid rgba(101,230,160,.35);
+          border-radius: 11px;
+          color: #dfffea;
+          background: linear-gradient(135deg,#123d28,#0b2116);
+          font: inherit;
+          font-size: 12px;
+          font-weight: 800;
+          cursor: pointer;
+        }
+        .pi-signin-button:disabled {
+          opacity: .78;
+          cursor: default;
+        }
+        .pi-signin-button > span:last-child {
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+        .pi-signin-mark {
+          width: 22px;
+          height: 22px;
+          flex: 0 0 22px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          color: #062316;
+          background: #8af5b6;
+          font-size: 16px;
+          font-weight: 900;
+        }
+        @media(max-width:700px) {
+          .pi-signin-button {
+            min-height: 33px;
+            max-width: 92px;
+            padding: 0 6px;
+            gap: 4px;
+            font-size: 9px;
+          }
+          .pi-signin-mark { width: 19px; height: 19px; flex-basis: 19px; }
+        }
+        .notification-filters { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:-5px 0 16px; padding:12px 14px; border:1px solid rgba(126,190,151,.12); border-radius:15px; background:rgba(10,25,17,.62); }
+        .notification-filter-caption { color:#789486; font-size:10px; font-weight:900; letter-spacing:1.4px; }
+        .notification-filter-tabs { display:flex; gap:6px; }
+        .notification-filter-tabs button { display:flex; align-items:center; gap:7px; padding:8px 12px; border:1px solid transparent; border-radius:10px; background:transparent; color:#91aa9b; font:inherit; font-size:12px; font-weight:750; cursor:pointer; }
+        .notification-filter-tabs button.active { border-color:rgba(68,222,151,.25); background:rgba(56,217,149,.12); color:#68e9ac; }
+        .notification-filter-tabs b { min-width:19px; padding:2px 5px; border-radius:7px; background:rgba(255,255,255,.07); font-size:10px; text-align:center; }
+        .notification-card-v2 { min-height:105px; padding:15px 17px; gap:14px; border-radius:17px; }
+        .notification-avatar-wrap { position:relative; width:52px; height:52px; flex:0 0 52px; }
+        .notification-avatar { width:52px; height:52px; display:block; border:1px solid rgba(130,225,169,.22); border-radius:50%; object-fit:cover; background:#173526; }
+        .notification-avatar-fallback { display:grid; place-items:center; color:#bfffd8; font-size:19px; font-weight:900; }
+        .notification-avatar-badge { position:absolute; right:-4px; bottom:-3px; width:23px; height:23px; display:grid; place-items:center; border:2px solid #0b1a11; border-radius:50%; background:#163c29; color:#6ce8aa; }
+        .notification-avatar-badge.notification-like,.notification-avatar-badge.notification-commentLike { background:#492033; color:#ff91aa; }
+        .notification-content-v2 { gap:7px; }
+        .notification-copy { color:#b9cbbf; font-size:13px; line-height:1.65; overflow-wrap:anywhere; }
+        .notification-copy strong { color:#f1fff6; font-size:14px; }
+        .notification-content-v2 small { display:flex; align-items:center; gap:7px; margin:0; color:#7f998a; font-size:10px; }
+        .notification-dot-separator { color:#4e7760; }
+        .notification-post-preview { display:block; max-width:100%; padding:7px 10px; border-inline-start:2px solid rgba(72,218,145,.55); border-radius:5px 9px 9px 5px; background:rgba(255,255,255,.035); color:#91a99a!important; font-size:11px!important; line-height:1.55!important; }
+        @media(max-width:520px) { .notification-card-v2 { padding:13px 11px; gap:10px; } .notification-avatar-wrap,.notification-avatar { width:44px; height:44px; } .notification-avatar-wrap { flex-basis:44px; } .notification-avatar-badge { width:21px; height:21px; } .notification-filter-caption { display:none; } .notification-filter-tabs { width:100%; } .notification-filter-tabs button { flex:1; justify-content:center; } }
+        .story-modal-backdrop { padding:18px; background:rgba(1,8,5,.82); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+        .story-create-pro { width:min(100%,560px); max-height:min(90dvh,820px); overflow-y:auto; padding:25px; border:1px solid rgba(116,230,169,.2); border-radius:27px; background:radial-gradient(ellipse at 90% 0%,rgba(54,178,113,.13),transparent 38%),linear-gradient(155deg,#10271b 0%,#07130d 76%); box-shadow:0 35px 100px rgba(0,0,0,.7),inset 0 1px rgba(255,255,255,.05); color:#effff5; }
+        .story-modal-top { display:flex; align-items:flex-start; justify-content:space-between; gap:15px; padding-bottom:20px; border-bottom:1px solid rgba(173,220,190,.1); }
+        .story-modal-heading { display:flex; align-items:center; gap:13px; }
+        .story-modal-mark { width:43px; height:43px; display:grid; place-items:center; border:1px solid rgba(91,225,155,.2); border-radius:14px; background:rgba(62,213,137,.1); color:#75edb0; }
+        .story-modal-heading h3 { margin:5px 0 4px; font-size:clamp(22px,5vw,28px); font-weight:900; letter-spacing:-.6px; }
+        .story-modal-heading p { margin:0; color:#91aa9b; font-size:12px; }
+        .story-modal-close { width:40px; height:40px; display:grid; place-items:center; border:1px solid rgba(182,221,196,.12); border-radius:13px; background:rgba(255,255,255,.04); color:#d5e9dc; cursor:pointer; }
+        .story-picker-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:24px 0 12px; }
+        .story-picker-option { position:relative; min-height:160px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:10px; padding:16px; border:1px dashed rgba(100,220,157,.32); border-radius:19px; background:linear-gradient(145deg,rgba(15,52,32,.58),rgba(6,24,14,.8)); color:#79edb4; cursor:pointer; text-align:center; }
+        .story-picker-option strong { color:#e9fff1; font-size:14px; }
+        .story-picker-option small { color:#88a393; font-size:11px; }
+        .story-picker-option input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        .story-editor-stage { margin-top:22px; padding:12px; border:1px solid rgba(100,220,157,.2); border-radius:19px; background:rgba(1,12,7,.55); }
+        .story-editor-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:3px 3px 12px; color:#eafff1; font-size:13px; }
+        .story-editor-toolbar button,.story-editor-adjust button { border:1px solid rgba(100,220,157,.2); border-radius:10px; padding:8px 11px; background:rgba(60,210,130,.08); color:#8ee9b5; font:inherit; font-size:11px; cursor:pointer; }
+        .story-editor-canvas { display:grid; place-items:center; width:100%; min-height:230px; max-height:420px; overflow:hidden; border-radius:13px; background:#020805; }
+        .story-editor-canvas .story-upload-preview { max-height:390px; object-fit:contain; }
+        .story-editor-controls { padding-top:13px; }
+        .story-crop-tools { margin:0 0 13px; padding:12px; border:1px solid rgba(100,220,157,.2); border-radius:12px; background:rgba(56,217,149,.055); }
+        .story-crop-tools strong { display:block; margin-bottom:9px; color:#eafff1; font-size:12px; }
+        .story-crop-ratios { display:flex; gap:7px; }
+        .story-crop-ratios button { flex:1; min-height:35px; border:1px solid rgba(130,190,150,.18); border-radius:8px; background:rgba(255,255,255,.035); color:#a9c2b2; font:inherit; font-size:11px; }
+        .story-crop-ratios button.active { border-color:rgba(77,225,149,.5); background:rgba(56,217,149,.16); color:#8af0b8; }
+        .story-crop-tools small { display:block; margin-top:8px; color:#88a393; font-size:10px; }
+        .story-editor-filter-row { display:flex; gap:7px; flex-wrap:wrap; }
+        .story-editor-filter-row button { flex:1; min-width:65px; padding:9px 7px; border:1px solid rgba(130,190,150,.13); border-radius:9px; background:rgba(255,255,255,.035); color:#9bb4a4; font:inherit; font-size:10px; cursor:pointer; }
+        .story-editor-filter-row button.active { border-color:rgba(77,225,149,.4); background:rgba(56,217,149,.14); color:#8af0b8; }
+        .story-editor-adjust { display:flex; align-items:center; justify-content:space-between; gap:14px; margin-top:12px; }
+        .story-editor-adjust button { display:flex; align-items:center; gap:7px; }
+        .story-editor-adjust label { display:flex; align-items:center; gap:9px; color:#9bb4a4; font-size:11px; }
+        .story-editor-adjust input { width:105px; accent-color:#53d997; }
+        .story-editor-sliders { display:grid; grid-template-columns:1fr; gap:10px; margin-top:14px; padding:12px; border:1px solid rgba(130,190,150,.12); border-radius:12px; background:rgba(255,255,255,.025); }
+        .story-editor-sliders label { display:flex; align-items:center; justify-content:space-between; gap:12px; color:#a9c2b2; font-size:11px; }
+        .story-editor-sliders input { width:58%; accent-color:#53d997; }
+        .story-create-pro.is-editing { width:min(100%,680px); max-height:94dvh; padding:18px; }
+        .story-create-pro.is-editing .story-editor-canvas { min-height:300px; max-height:48dvh; }
+        .story-create-pro.is-editing .story-editor-canvas .story-upload-preview { max-height:46dvh; }
+        @media(max-width:390px) { .story-picker-grid { gap:8px; } .story-picker-option { min-height:135px; padding:10px; } .story-editor-filter-row { gap:4px; } .story-editor-filter-row button { min-width:55px; font-size:9px; } }
+        .story-upload-tabs { display:flex; gap:8px; margin:19px 0 12px; }
+        .story-upload-tabs span { display:flex; align-items:center; gap:7px; padding:8px 13px; border:1px solid rgba(155,204,173,.1); border-radius:10px; color:#8fa99a; font-size:12px; font-weight:750; }
+        .story-upload-tabs span.selected { border-color:rgba(79,222,151,.28); background:rgba(56,217,149,.11); color:#78edb2; }
+        .story-upload-pro { position:relative; min-height:250px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; padding:18px; border:1px dashed rgba(100,220,157,.32); border-radius:21px; background:linear-gradient(145deg,rgba(15,52,32,.58),rgba(6,24,14,.8)); color:#e9fff1; text-align:center; cursor:pointer; overflow:hidden; }
+        .story-upload-pro input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+        .story-upload-pro.has-media input { pointer-events:none; }
+        .story-upload-icon { width:58px; height:58px; display:grid; place-items:center; border:1px solid rgba(89,226,154,.24); border-radius:18px; background:rgba(62,214,137,.12); color:#79edb4; }
+        .story-upload-pro strong { font-size:16px; font-weight:850; }
+        .story-upload-pro small { color:#8da99a; font-size:12px; }
+        .story-file-rules { color:#799486; font-size:10px; line-height:1.8; }
+        .story-upload-preview { display:block; width:100%; max-height:390px; object-fit:contain; border-radius:14px; background:#020805; }
+        .story-change-media { display:block; margin:10px auto 0; border:0; background:transparent; color:#8fe6b4; font:inherit; font-size:11px; cursor:pointer; }
+        .story-caption-wrap { position:relative; display:flex; flex-direction:column; gap:9px; margin-top:18px; }
+        .story-caption-wrap>span { display:flex; align-items:center; gap:8px; color:#c8e1d1; font-size:11px; font-weight:850; letter-spacing:.8px; }
+        .story-caption-wrap>span small { color:#789384; font-size:9px; font-weight:600; }
+        .story-caption-input { width:100%; min-height:54px; box-sizing:border-box; padding:0 16px; border:1px solid rgba(133,194,155,.13); border-radius:14px; outline:none; background:rgba(2,14,8,.72); color:#effff5; font:inherit; font-size:13px; }
+        .story-caption-input:focus { border-color:rgba(76,222,146,.48); box-shadow:0 0 0 3px rgba(66,217,139,.08); }
+        .story-caption-count { position:absolute; inset-inline-end:12px; bottom:7px; color:#668273; font-size:9px; }
+        .story-modal-footer { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:19px; padding-top:17px; border-top:1px solid rgba(173,220,190,.1); }
+        .story-modal-footer>span { display:flex; align-items:center; gap:7px; color:#88a392; font-size:11px; }
+        .story-modal-footer .primary-button { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:0 20px; border-radius:13px; }
+        .story-modal-footer .primary-button:disabled { opacity:.45; cursor:not-allowed; }
+        .story-viewer-backdrop { position:fixed; inset:0; z-index:4000; display:flex; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.94); backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px); }
+        .story-viewer { position:relative; display:flex; flex-direction:column; width:min(100%,430px); height:min( min(850px, 92dvh), 850px); overflow:hidden; border:1px solid rgba(130,235,177,.18); border-radius:24px; background:#050b08; color:#f4fff7; box-shadow:0 30px 100px rgba(0,0,0,.65); }
+        .story-count { display:inline-grid; place-items:center; min-width:17px; height:17px; margin-inline-start:5px; padding:0 4px; border-radius:9px; background:rgba(84,224,151,.18); color:#8df0b9; font-size:9px; font-weight:800; vertical-align:middle; }
+        .story-viewer-progress { position:absolute; z-index:4; top:12px; left:14px; right:14px; display:flex; gap:4px; height:3px; overflow:hidden; }
+        .story-viewer-progress-segment { position:relative; display:block; flex:1 1 0; min-width:3px; height:3px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.32); }
+        .story-viewer-progress-segment i { position:absolute; inset:0 auto 0 0; display:block; width:0; height:100%; border-radius:8px; background:#fff; }
+        .story-viewer-progress-segment i.is-complete { width:100%; }
+        .story-viewer-progress-segment i.is-current { width:100%; animation:livoraStoryProgress 6s linear forwards; }
+        .story-viewer.is-paused .story-viewer-progress-segment i.is-current { animation-play-state:paused; }
+        .story-viewer-progress-segment i.is-video { transition:width .12s linear; }
+        @keyframes livoraStoryProgress { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+        .story-options { position:relative; margin-inline-start:auto; flex:0 0 auto; }
+        .story-viewer .story-options-trigger { display:grid; place-items:center; width:36px; height:36px; border:1px solid rgba(255,255,255,.22); border-radius:11px; background:rgba(15,25,19,.62); color:#fff; cursor:pointer; }
+        .story-options-menu { position:absolute; top:44px; inset-inline-end:0; z-index:8; min-width:164px; padding:6px; border:1px solid rgba(255,255,255,.14); border-radius:13px; background:rgba(8,20,14,.97); box-shadow:0 12px 32px rgba(0,0,0,.4); backdrop-filter:blur(12px); }
+        .story-options-menu { width:184px; }
+        .story-viewer header .story-options-menu button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:44px; min-height:44px; padding:0 12px; border:0; border-radius:9px; background:rgba(255,104,104,.07); color:#ffaaa0; text-align:start; white-space:nowrap; font-size:14px; font-weight:600; line-height:1; }
+        .story-viewer header .story-options-menu button svg { flex:0 0 17px; }
+        .story-viewer header .story-options-menu button:disabled { opacity:.55; cursor:wait; }
+        .story-viewer header .story-options-menu button span { display:block; flex:1; white-space:nowrap; }
+        .story-viewer .story-delete-spinner { width:16px; height:16px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:livoraStoryProgress .8s linear infinite; }
+        .story-viewer header { position:absolute; z-index:3; top:22px; left:0; right:0; display:flex; align-items:center; gap:10px; padding:14px 15px; background:linear-gradient(180deg,rgba(0,0,0,.62),transparent); }
+        .story-viewer-avatar { width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center; overflow:hidden; border:1.5px solid #67e6a6; border-radius:50%; background:#173b29; font-weight:800; }
+        .story-viewer-avatar img { width:100%; height:100%; object-fit:cover; }
+        .story-viewer-identity { min-width:0; display:flex; flex:1; flex-direction:column; gap:3px; }
+        .story-viewer-identity strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+        .story-viewer-identity small { color:rgba(255,255,255,.7); font-size:11px; }
+        .story-viewer header button { width:36px; height:36px; display:grid; place-items:center; border:0; border-radius:50%; background:rgba(0,0,0,.3); color:white; cursor:pointer; }
+        .story-viewer-image { width:100%; height:100%; min-height:0; flex:1; object-fit:contain; background:#020805; }
+        .story-viewer-caption { position:absolute; right:0; bottom:0; left:0; margin:0; padding:45px 22px 28px; color:white; text-align:center; line-height:1.7; font-size:14px; background:linear-gradient(0deg,rgba(0,0,0,.78),transparent); pointer-events:none; }
+        .story-viewer-nav { position:absolute; z-index:2; top:76px; bottom:70px; width:28%; border:0; background:transparent; cursor:pointer; }
+        .story-viewer-nav.prev { left:0; }
+        .story-viewer-nav.next { right:0; }
+        @media(max-width:520px) { .story-viewer-backdrop { padding:0; background:#020805; } .story-viewer { width:100%; height:100dvh; max-height:100dvh; border:0; border-radius:0; } }
+        @media(prefers-reduced-motion:reduce) { .story-viewer-progress span { animation:none; transform:scaleX(1); } }
+        .story-viewer-image { object-fit:contain; background:#020805; }
+        @media(max-width:520px) { .story-create-pro { padding:19px 16px; border-radius:22px; } .story-upload-pro { min-height:220px; } .story-modal-footer { align-items:stretch; flex-direction:column; } .story-modal-footer .primary-button { width:100%; } }
+        .notifications-page {
+          width: 100%;
+          max-width: 760px;
+          margin: 0 auto;
+          padding: 18px 0 45px;
+        }
+        .notifications-heading {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 15px;
+          margin-bottom: 25px;
+        }
+        .notifications-heading h2 {
+          margin: 8px 0 5px;
+          font-size: clamp(25px, 5vw, 32px);
+          font-weight: 800;
+          letter-spacing: -0.5px;
+        }
+        .notifications-heading p {
+          display: inline-flex;
+          align-items: center;
+          gap: 7px;
+          margin: 5px 0 0;
+          color: #91a99a;
+          font-size: 12px;
+        }
+        .notifications-heading p::before {
+          content: "";
+          width: 7px;
+          height: 7px;
+          border-radius: 50%;
+          background: #45dfa0;
+          box-shadow: 0 0 12px rgba(69,223,160,.45);
+        }
+        .notification-tools {
+          display: flex;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+        .notification-tools button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          min-height: 42px;
+          padding: 0 15px;
+          border: 1px solid rgba(91,220,157,.18);
+          border-radius: 13px;
+          background: linear-gradient(145deg,rgba(17,39,27,.96),rgba(9,23,16,.96));
+          color: #c5dfd0;
+          font-family: inherit;
+          font-size: 12px;
+          font-weight: 700;
+          cursor: pointer;
+          transition: .2s ease;
+        }
+        .notification-tools button:hover:not(:disabled) {
+          background: rgba(56,217,149,.13);
+          border-color: rgba(56,217,149,.5);
+          color: #54e6a5;
+        }
+        .notification-tools button:disabled {
+          opacity: .35;
+          cursor: not-allowed;
+        }
+        .delete-confirm-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 5000;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+          background: rgba(2, 10, 7, .78);
+          backdrop-filter: blur(10px);
+          -webkit-backdrop-filter: blur(10px);
+          animation: deleteFadeIn .18s ease-out;
+        }
+        .delete-confirm-modal {
+          width: min(100%, 390px);
+          padding: 26px 24px 22px;
+          border: 1px solid rgba(116, 224, 164, .18);
+          border-radius: 22px;
+          background: linear-gradient(160deg, #10251a 0%, #08130e 78%);
+          box-shadow: 0 24px 90px rgba(0,0,0,.62), inset 0 1px rgba(255,255,255,.04);
+          color: #effff5;
+          text-align: center;
+          animation: deleteModalIn .2s ease-out;
+        }
+        .delete-confirm-icon {
+          width: 58px;
+          height: 58px;
+          margin: 0 auto 16px;
+          display: grid;
+          place-items: center;
+          border: 1px solid rgba(255, 105, 132, .24);
+          border-radius: 18px;
+          background: rgba(255, 88, 119, .11);
+          color: #ff7895;
+        }
+        .delete-confirm-modal h3 {
+          margin: 0 0 10px;
+          font-size: 19px;
+          font-weight: 800;
+        }
+        .delete-confirm-modal p {
+          margin: 0;
+          color: #a9beb1;
+          font-size: 13px;
+          line-height: 1.85;
+        }
+        .delete-confirm-actions {
+          display: flex;
+          gap: 10px;
+          margin-top: 24px;
+        }
+        .delete-confirm-actions button {
+          min-height: 46px;
+          flex: 1;
+          border-radius: 12px;
+          font: inherit;
+          font-size: 13px;
+          font-weight: 800;
+          cursor: pointer;
+          transition: .18s ease;
+        }
+        .delete-confirm-actions button:disabled { opacity: .55; cursor: wait; }
+        .delete-cancel-button {
+          border: 1px solid rgba(178, 207, 190, .16);
+          background: rgba(255,255,255,.045);
+          color: #d4e6da;
+        }
+        .delete-accept-button {
+          border: 1px solid rgba(255, 111, 140, .24);
+          background: linear-gradient(135deg, #e94e70, #c9365b);
+          color: white;
+          box-shadow: 0 7px 20px rgba(210, 53, 91, .2);
+        }
+        .delete-confirm-actions button:active { transform: scale(.98); }
+        @keyframes deleteFadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes deleteModalIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @media(max-width: 480px) {
+          .delete-confirm-modal { padding: 23px 18px 18px; border-radius: 19px; }
+          .delete-confirm-modal h3 { font-size: 17px; }
+          .delete-confirm-actions button { min-height: 44px; }
+        }
+        .notification-row {
+          position: relative;
+          display: flex;
+          align-items: stretch;
+          gap: 9px;
+        }
+        .notification-row .notification-item { flex: 1; min-width: 0; }
+        .notification-delete-button {
+          width: 38px;
+          flex: 0 0 38px;
+          display: grid;
+          place-items: center;
+          align-self: center;
+          min-height: 38px;
+          border: 1px solid rgba(255,110,140,.14);
+          border-radius: 12px;
+          background: rgba(255,95,125,.055);
+          color: #d97890;
+          cursor: pointer;
+          transition: .2s ease;
+        }
+        .notification-delete-button:hover,
+        .delete-content-button:hover {
+          background: rgba(255,95,125,.16);
+          border-color: rgba(255,110,140,.45);
+          color: #ff8da5;
+        }
+        .notifications-list {
+          display: flex;
+          flex-direction: column;
+          gap: 11px;
+        }
+        .notification-item {
+          position: relative;
+          width: 100%;
+          min-height: 94px;
+          display: flex;
+          align-items: center;
+          gap: 14px;
+          padding: 17px 18px;
+          border: 1px solid rgba(140,190,160,.09);
+          border-radius: 18px;
+          background: linear-gradient(125deg,rgba(16,35,25,.98),rgba(8,20,14,.98));
+          color: #effff5;
+          text-align: start;
+          cursor: pointer;
+          transition: border-color .2s ease,background .2s ease,transform .2s ease,box-shadow .2s ease;
+        }
+        .notification-item:hover {
+          transform: translateY(-2px);
+          border-color: rgba(56,217,149,.35);
+          background: linear-gradient(115deg,#153222,#0b1c12);
+        }
+        .notification-unread {
+          border-color: rgba(56,217,149,.27);
+          background: linear-gradient(125deg,rgba(19,49,33,.98),rgba(8,24,16,.98));
+          box-shadow: inset 3px 0 0 rgba(66,228,156,.72),0 8px 24px rgba(0,0,0,.10);
+        }
+        .notification-read {
+          opacity: .86;
+        }
+        .notification-read:hover {
+          opacity: 1;
+        }
+        .notification-icon {
+          width: 48px;
+          height: 48px;
+          flex: 0 0 48px;
+          display: grid;
+          place-items: center;
+          border: 1px solid rgba(75,220,157,.10);
+          border-radius: 16px;
+          background: linear-gradient(145deg,rgba(56,217,149,.16),rgba(56,217,149,.07));
+          color: #59e5aa;
+        }
+        .notification-like,.notification-commentLike {
+          background: rgba(255,94,133,.12);
+          color: #ff7395;
+        }
+        .notification-comment {
+          background: rgba(56,217,149,.12);
+          color: #49e3a0;
+        }
+        .notification-content {
+          min-width: 0;
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 5px;
+        }
+        .notification-content strong {
+          color: #f3fff7;
+          font-size: 14px;
+          font-weight: 800;
+          letter-spacing: -.1px;
+        }
+        .notification-content > span {
+          color: #b6c9bd;
+          font-size: 12px;
+          line-height: 1.65;
+          overflow-wrap: anywhere;
+        }
+        .notification-content small {
+          color: #789486;
+          font-size: 10px;
+          margin-top: 2px;
+        }
+        .notification-type {
+          display: none;
+        }
+        .unread-indicator {
+          width: 8px;
+          height: 8px;
+          flex: 0 0 8px;
+          border-radius: 50%;
+          background: #42e49c;
+          box-shadow: 0 0 12px rgba(66,228,156,.55);
+        }
+        .read-check {
+          flex: 0 0 auto;
+          color: #587565;
+          opacity: .7;
+        }
+        .notifications-empty {
+          min-height: 300px;
+          margin-top: 20px;
+          border: 1px dashed rgba(91,220,157,.2);
+          border-radius: 20px;
+          background: rgba(9,24,16,.55);
+          padding: 30px 20px;
+        }
+        .notifications-empty .empty-icon {
+          width: 64px;
+          height: 64px;
+          display: grid;
+          place-items: center;
+          margin-bottom: 12px;
+          border-radius: 20px;
+          background: rgba(56,217,149,.1);
+          color: #48dfa0;
+        }
+        .notification-count {
+          position: absolute;
+          top: -5px;
+          right: -5px;
+          min-width: 19px;
+          height: 19px;
+          padding: 0 5px;
+          display: grid;
+          place-items: center;
+          border: 2px solid #07130e;
+          border-radius: 20px;
+          background: #42e49c;
+          color: #042113;
+          font-size: 10px;
+          font-weight: 900;
+        }
+        .notification-button { position: relative; }
+        .nav-notification-count {
+          margin-inline-start: auto;
+          min-width: 20px;
+          height: 20px;
+          padding: 0 5px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: 20px;
+          background: #38d995;
+          color: #042113;
+          font-size: 11px;
+          font-weight: 800;
+        }
+        .mobile-nav-icon { position: relative; display: inline-flex; }
+        .mobile-notification-dot {
+          position: absolute;
+          top: -3px;
+          right: -5px;
+          width: 8px;
+          height: 8px;
+          border: 1px solid #07130e;
+          border-radius: 50%;
+          background: #42e49c;
+        }
+        .mobile-message-count {
+          position: absolute;
+          top: -8px;
+          right: -11px;
+          min-width: 17px;
+          height: 17px;
+          padding: 0 4px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border: 1.5px solid #07130e;
+          border-radius: 20px;
+          background: #ff5578;
+          color: #fff;
+          font-size: 9px;
+          line-height: 1;
+          font-style: normal;
+          font-weight: 900;
+          box-shadow: 0 2px 8px rgba(255,85,120,.35);
+        }
+        @media(max-width:600px) {
+          .notifications-page { padding: 14px 0 35px; }
+          .notifications-heading { align-items: flex-start; margin-bottom: 20px; }
+          .notifications-heading h2 { font-size: 25px; }
+          .notification-tools {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+          }
+          .notification-tools button { min-height: 40px; }
+          .notifications-list { gap: 10px; }
+          .notification-item {
+            min-height: 82px;
+            gap: 11px;
+            padding: 13px 11px;
+            border-radius: 15px;
+          }
+          .notification-icon {
+            width: 43px;
+            height: 43px;
+            flex-basis: 43px;
+            border-radius: 13px;
+          }
+          .notification-content strong { font-size: 13px; }
+          .notification-content > span { font-size: 12px; }
+        }
+        @media(max-width:600px) {
+          .story-modal-backdrop { position:fixed; inset:0; z-index:2500; display:block; padding:0; overflow:hidden; background:#090d10; backdrop-filter:none; -webkit-backdrop-filter:none; }
+          .story-create-pro.is-editing { position:relative; display:flex; flex-direction:column; gap:0; width:100%; height:100dvh; max-height:100dvh; min-height:0; overflow:hidden; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); border:0; border-radius:0; background:#0b0f13; box-shadow:none; }
+          .story-create-pro.is-editing .story-modal-top { flex:0 0 auto; min-height:66px; align-items:center; padding:10px 16px; border:0; background:#0b0f13; }
+          .story-create-pro.is-editing .story-modal-heading { gap:10px; }
+          .story-create-pro.is-editing .story-modal-mark { display:none; }
+          .story-create-pro.is-editing .story-modal-heading .section-kicker { display:none; }
+          .story-create-pro.is-editing .story-modal-heading h3 { margin:0; font-size:16px; letter-spacing:0; }
+          .story-create-pro.is-editing .story-modal-heading p { margin-top:3px; font-size:11px; }
+          .story-create-pro.is-editing .story-modal-close { width:40px; height:40px; border:0; background:transparent; }
+          .story-create-pro.is-editing .story-editor-stage { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; margin:0; padding:0 14px; overflow:hidden; border:0; border-radius:0; background:#0b0f13; }
+          .story-create-pro.is-editing .story-editor-toolbar { flex:0 0 auto; padding:5px 2px 12px; }
+          .story-create-pro.is-editing .story-editor-toolbar strong { font-size:12px; font-weight:600; color:#aeb7c0; }
+          .story-create-pro.is-editing .story-editor-toolbar button { border:0; background:#252c33; color:#e7edf1; padding:9px 12px; }
+          .story-create-pro.is-editing .story-editor-canvas { flex:1 1 auto; min-height:0; max-height:none; width:100%; border-radius:5px; background:#101214; }
+          .story-create-pro.is-editing .story-editor-canvas .story-upload-preview { width:100%; height:100%; max-height:none; object-fit:contain; }
+          .story-create-pro.is-editing .story-editor-controls { flex:0 0 auto; max-height:31dvh; overflow-y:auto; padding:12px 0 8px; scrollbar-width:none; }
+          .story-create-pro.is-editing .story-crop-tools { margin-bottom:9px; padding:9px; }
+          .story-create-pro.is-editing .story-editor-filter-row { display:flex; flex-wrap:nowrap; overflow-x:auto; padding-bottom:3px; }
+          .story-create-pro.is-editing .story-editor-filter-row button { flex:0 0 auto; min-width:70px; font-size:11px; }
+          .story-create-pro.is-editing .story-editor-adjust { flex-wrap:wrap; gap:9px; }
+          .story-create-pro.is-editing .story-editor-sliders { grid-template-columns:1fr; padding:9px; }
+          .story-create-pro.is-editing .story-caption-wrap { flex:0 0 auto; margin:8px 16px 0; }
+          .story-create-pro.is-editing .story-caption-input { min-height:42px; }
+          .story-create-pro.is-editing .story-modal-footer { flex:0 0 auto; position:relative; gap:10px; margin-top:8px; padding:10px 16px calc(12px + env(safe-area-inset-bottom)); background:#0b0f13; border-top:1px solid rgba(255,255,255,.07); }
+          .story-create-pro.is-editing .story-modal-footer>span { font-size:10px; }
+          .story-create-pro.is-editing .story-modal-footer .primary-button { flex:0 0 auto; min-width:112px; border-radius:28px; background:linear-gradient(135deg,#36d99a,#13a875); color:#032116; }
+          .story-create-pro.is-editing .story-crop-tools small { line-height:1.5; }
+        }
+
+        @media(max-width:600px) {
+          .story-create-pro.is-editing { display:flex; flex-direction:column; }
+          .story-create-pro.is-editing .story-editor-stage { flex:1 1 0; min-height:0; }
+          .story-create-pro.is-editing .story-editor-canvas { flex:1 1 0; min-height:0; }
+          .story-create-pro.is-editing .story-editor-controls { flex:0 0 auto; max-height:18dvh; min-height:0; overflow-y:auto; padding:7px 0 2px; }
+          .story-editor-dock { flex:0 0 auto; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; padding:8px 14px 4px; background:#0b0f13; }
+          .story-editor-dock button { min-width:0; min-height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border:1px solid rgba(255,255,255,.06); border-radius:12px; background:#252c33; color:#e8edf1; font:inherit; cursor:pointer; }
+          .story-editor-dock button span { font-size:9px; white-space:nowrap; }
+          .story-create-pro.is-editing .story-editor-stage { display:flex; flex:1 1 auto; min-height:0; flex-direction:column; }
+          .story-create-pro.is-editing .story-editor-canvas { position:relative; flex:1 1 auto; width:100%; min-height:0; max-height:none; touch-action:pan-y; background:#050708; }
+          .story-create-pro.is-editing .story-editor-canvas .story-upload-preview { width:100%; height:100%; max-height:none; object-fit:contain; }
+          .story-crop-selection { position:absolute; z-index:2; border:2px solid #48e0a1; box-shadow:0 0 0 9999px rgba(0,0,0,.55); pointer-events:none; display:flex; align-items:flex-end; justify-content:center; }
+          .story-crop-selection span { background:rgba(0,0,0,.65); color:white; padding:3px 7px; font-size:10px; }
+          .story-image-text-preview { position:absolute; left:8%; right:8%; top:76%; transform:translateY(-50%); text-align:center; color:white; font-weight:800; font-size:clamp(18px,5vw,30px); text-shadow:0 2px 6px #000; pointer-events:none; }
+          .story-position-tools { display:grid; gap:8px; }
+          .story-position-tools label { display:flex; align-items:center; gap:10px; color:#aeb8b3; font-size:11px; }
+          .story-position-tools label input { flex:1; min-width:0; accent-color:#43d99b; }
+          .story-position-tools>button { justify-self:start; border:1px solid rgba(63,220,153,.3); border-radius:9px; padding:6px 10px; background:#172b25; color:#78e8b5; font:inherit; font-size:11px; }
+          .story-editor-dock button.active { border-color:rgba(63,220,153,.48); background:rgba(40,190,125,.17); color:#73eab2; }
+          .story-text-tool-hint { padding:10px 12px; border:1px solid rgba(100,220,157,.16); border-radius:12px; color:#9bb4a4; font-size:11px; text-align:center; }
+          .story-create-pro.is-editing .story-caption-wrap { margin:6px 16px 0; }
+          .story-create-pro.is-editing .story-modal-footer { margin-top:5px; }
+        }
+
+        @media(max-width:600px) {
+          .story-modal-backdrop { position:fixed; inset:0; z-index:2500; padding:0; overflow:hidden; background:#090d10; }
+          .story-create-pro.is-editing { position:relative; display:flex; flex-direction:column; width:100%; height:100dvh; max-height:100dvh; min-height:0; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); gap:0; overflow:hidden; border:0; border-radius:0; background:#090d10; box-shadow:none; }
+          .story-create-pro.is-editing .story-modal-top { flex:0 0 46px; min-height:46px; padding:4px 16px; border:0; background:#090d10; }
+          .story-create-pro.is-editing .story-modal-heading { gap:0; }
+          .story-create-pro.is-editing .story-modal-mark,.story-create-pro.is-editing .story-modal-heading .section-kicker,.story-create-pro.is-editing .story-modal-heading p { display:none; }
+          .story-create-pro.is-editing .story-modal-heading h3 { margin:0; font-size:15px; }
+          .story-create-pro.is-editing .story-modal-close { width:36px; height:36px; border:0; background:transparent; }
+          .story-create-pro.is-editing .story-editor-stage { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; margin:0; padding:0 12px; overflow:hidden; border:0; border-radius:0; background:#090d10; }
+          .story-create-pro.is-editing .story-editor-toolbar { flex:0 0 34px; padding:0 2px 6px; font-size:11px; }
+          .story-create-pro.is-editing .story-editor-toolbar strong { display:none; }
+          .story-create-pro.is-editing .story-editor-toolbar button { border:0; background:transparent; padding:5px 8px; color:#aab5b0; }
+          .story-create-pro.is-editing .story-editor-canvas { position:relative; display:flex; flex:1 1 auto; align-items:center; justify-content:center; width:100%; min-height:0; max-height:none; overflow:hidden; border-radius:3px; background:#090d10; touch-action:pan-y; }
+          .story-create-pro.is-editing .story-editor-canvas .story-upload-preview { display:block; width:100%; height:100%; max-height:none; object-fit:contain; }
+          .story-create-pro.is-editing .story-editor-controls { flex:0 0 auto; max-height:16dvh; min-height:0; overflow-y:auto; padding:7px 0 2px; scrollbar-width:none; }
+          .story-create-pro.is-editing .story-crop-tools { margin:0; padding:9px 11px; border-radius:12px; }
+          .story-create-pro.is-editing .story-crop-ratios { gap:5px; }
+          .story-create-pro.is-editing .story-crop-ratios button { min-height:30px; }
+          .story-create-pro.is-editing .story-editor-adjust { margin:0; }
+          .story-create-pro.is-editing .story-editor-sliders { grid-template-columns:1fr; gap:6px; margin-top:7px; padding:8px; }
+          .story-create-pro.is-editing .story-editor-sliders label { font-size:10px; }
+          .story-editor-dock { flex:0 0 auto; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; padding:8px 12px 5px; background:#090d10; }
+          .story-editor-dock button { min-width:0; min-height:58px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; border:1px solid transparent; border-radius:11px; background:#252c33; color:#e8edf1; font:inherit; cursor:pointer; }
+          .story-editor-dock button span { font-size:9px; white-space:nowrap; }
+          .story-editor-dock button.active { border-color:rgba(63,220,153,.48); background:rgba(40,190,125,.17); color:#73eab2; }
+          .story-create-pro.is-editing .story-caption-wrap { flex:0 0 auto; margin:5px 14px 0; }
+          .story-create-pro.is-editing .story-caption-input { min-height:38px; }
+          .story-create-pro.is-editing .story-modal-footer { flex:0 0 auto; display:flex; flex-direction:column; gap:6px; margin-top:5px; padding:7px 14px calc(8px + env(safe-area-inset-bottom)); background:#090d10; border-top:1px solid rgba(255,255,255,.06); }
+          .story-create-pro.is-editing .story-modal-footer>span { font-size:9px; }
+          .story-create-pro.is-editing .story-modal-footer .primary-button { width:100%; min-height:46px; border-radius:25px; background:linear-gradient(135deg,#36d99a,#13a875); color:#032116; }
+          .story-crop-selection { position:absolute; z-index:2; border:2px solid #48e0a1; box-shadow:0 0 0 9999px rgba(0,0,0,.55); pointer-events:none; display:flex; align-items:flex-end; justify-content:center; }
+          .story-crop-selection span { background:rgba(0,0,0,.65); color:white; padding:3px 7px; font-size:10px; }
+          .story-image-text-preview { position:absolute; left:8%; right:8%; top:76%; transform:translateY(-50%); text-align:center; color:white; font-weight:800; font-size:clamp(18px,5vw,30px); text-shadow:0 2px 6px #000; pointer-events:none; }
+        }
+
+        @media(max-width:600px) {
+          .story-create-pro.is-editing { height:100dvh; max-height:100dvh; min-height:0; display:flex; flex-direction:column; padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom); gap:0; overflow:hidden; border:0; border-radius:0; background:#0b0f13; }
+          .story-create-pro.is-editing .story-modal-top { flex:0 0 38px; min-height:38px; padding:2px 15px; border:0; background:#0b0f13; }
+          .story-create-pro.is-editing .story-modal-heading .section-kicker,.story-create-pro.is-editing .story-modal-heading p,.story-create-pro.is-editing .story-modal-mark { display:none; }
+          .story-create-pro.is-editing .story-modal-heading h3 { margin:0; font-size:15px; }
+          .story-create-pro.is-editing .story-editor-stage { display:flex; flex:1 1 auto; flex-direction:column; min-height:0; margin:0; padding:0 12px; border:0; border-radius:0; background:#0b0f13; }
+          .story-create-pro.is-editing .story-editor-toolbar { flex:0 0 28px; padding:0 2px 3px; font-size:11px; }
+          .story-create-pro.is-editing .story-editor-toolbar strong { display:none; }
+          .story-create-pro.is-editing .story-editor-canvas { position:relative; display:flex; flex:1 1 auto; align-items:center; justify-content:center; width:100%; min-height:0; max-height:none; overflow:hidden; background:#0b0f13; }
+          .story-create-pro.is-editing .story-editor-canvas .story-upload-preview { width:100%; height:100%; max-height:none; object-fit:contain; }
+          .story-create-pro.is-editing .story-editor-controls { flex:0 0 auto; max-height:18dvh; overflow-y:auto; padding:6px 0 2px; }
+          .story-editor-dock { flex:0 0 auto; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:6px; padding:8px 12px 5px; background:#0b0f13; }
+          .story-editor-dock button { min-width:0; min-height:62px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:5px; border:0; border-radius:11px; background:#252c33; color:#e8edf1; font:inherit; }
+          .story-editor-dock button span { font-size:10px; white-space:nowrap; }
+          .story-editor-dock button.active { background:rgba(40,190,125,.17); color:#73eab2; outline:1px solid rgba(63,220,153,.48); }
+          .story-create-pro.is-editing .story-caption-wrap { flex:0 0 auto; margin:4px 15px 0; }
+          .story-create-pro.is-editing .story-caption-input { min-height:37px; }
+          .story-create-pro.is-editing .story-modal-footer { flex:0 0 auto; display:grid; grid-template-columns:1fr auto; align-items:center; gap:7px 10px; margin-top:5px; padding:6px 14px calc(8px + env(safe-area-inset-bottom)); background:#0b0f13; border-top:1px solid rgba(255,255,255,.06); }
+          .story-create-pro.is-editing .story-modal-footer>span { grid-column:1 / -1; font-size:9px; }
+          .story-create-pro.is-editing .story-modal-footer .primary-button { grid-column:1; grid-row:2; min-height:44px; border-radius:25px; background:linear-gradient(135deg,#36d99a,#13a875); color:#032116; }
+          .story-add-media { grid-column:2; grid-row:2; width:44px; height:44px; display:grid; place-items:center; border-radius:10px; background:#252c33; color:white; position:relative; }
+          .story-add-media input { position:absolute; inset:0; width:100%; height:100%; opacity:0; }
+          .story-text-controls { display:grid; gap:7px; }
+          .story-text-controls label { display:flex; align-items:center; justify-content:space-between; gap:10px; color:#aab8b0; font-size:11px; }
+          .story-text-controls label input { width:60%; accent-color:#42d99a; }
+          .story-text-colors { display:flex; gap:8px; }
+          .story-text-colors button { width:25px; height:25px; border-radius:50%; border:2px solid rgba(255,255,255,.35); }
+          .story-text-colors button.active { outline:2px solid #43d99b; outline-offset:2px; }
+          .story-audio-picker { position:relative; display:flex; align-items:center; gap:9px; padding:12px; border:1px solid rgba(63,220,153,.3); border-radius:10px; background:rgba(39,190,125,.1); color:#80e9b6; font-size:12px; overflow:hidden; }.story-audio-picker input { position:absolute; inset:0; width:100%; height:100%; opacity:0; }.story-audio-preview { width:100%; height:34px; margin-top:10px; }.story-audio-remove { margin-top:8px; padding:7px 10px; border:1px solid rgba(255,100,100,.25); border-radius:8px; background:rgba(255,80,80,.08); color:#ffaaaa; font:inherit; font-size:11px; }.story-viewer-audio { position:absolute; z-index:5; bottom:58px; left:12px; right:12px; width:calc(100% - 24px); height:34px; }.story-audio-empty { display:flex; align-items:center; gap:10px; padding:10px; border-radius:10px; background:rgba(255,255,255,.04); color:#aab8b0; font-size:11px; }
+          .story-image-text-preview { text-shadow:0 2px 7px #000; }
+          .story-text-soft { text-shadow:0 2px 8px #000; }
+          .story-text-cinema { text-shadow:0 3px 9px #000; letter-spacing:.08em; }
+          .story-text-border { -webkit-text-stroke:1px #111; text-shadow:0 2px 6px #000; }
+        }
+
+        .video-editor-launch { margin-top:8px; border:1px solid rgba(63,220,153,.18)!important; }
+        .story-advanced-editor { width:100%; display:flex; align-items:center; justify-content:center; gap:10px; margin-top:14px; padding:14px; border:1px solid rgba(63,220,153,.28); border-radius:14px; background:rgba(39,190,125,.1); color:#7ce8b5; font:inherit; font-weight:800; }
+        .ve-shell { position:fixed; inset:0; z-index:7000; display:flex; flex-direction:column; overflow:hidden; background:#080d10; color:#eef8f2; direction:rtl; font-family:inherit; }
+        .ve-header { flex:0 0 54px; display:flex; align-items:center; justify-content:space-between; padding:5px 14px; border-bottom:1px solid rgba(255,255,255,.07); background:#0b1114; }
+        .ve-header>div { display:grid; gap:2px; text-align:right; }.ve-header small { color:#81938a; font-size:10px; }.ve-header button,.ve-transport button { display:grid; place-items:center; width:36px; height:36px; border:0; border-radius:10px; background:#202a2e; color:#e8f5ee; }
+        .ve-preview-wrap { flex:1 1 auto; min-height:100px; display:flex; align-items:center; justify-content:center; padding:8px 14px; overflow:hidden; }
+        .ve-preview { position:relative; width:auto; height:100%; max-width:100%; max-height:100%; min-width:110px; display:flex; align-items:center; justify-content:center; overflow:hidden; border-radius:8px; }
+        .ve-preview video,.ve-preview>img:first-child { width:100%; height:100%; object-fit:contain; }.ve-empty { display:flex; flex-direction:column; align-items:center; gap:9px; color:#8da398; text-align:center; padding:18px; }.ve-empty b { color:#effff5; font-size:18px; }.ve-empty span { font-size:11px; }
+        .ve-add-main,.ve-timeline-head label,.ve-actions label,.ve-panel>label { position:relative; display:inline-flex; align-items:center; gap:7px; padding:9px 12px; border:1px solid rgba(70,220,153,.25); border-radius:10px; background:#142820; color:#7ce8b5; font-size:11px; }
+        .ve-add-main input,.ve-timeline-head input,.ve-actions input[type=file],.ve-panel input[type=file] { position:absolute; inset:0; width:100%; height:100%; opacity:0; }
+        .ve-text-overlay { position:absolute; left:50%; top:50%; width:max-content; max-width:90%; padding:7px 10px; text-align:center; font-weight:900; line-height:1.2; white-space:pre-wrap; overflow-wrap:anywhere; text-shadow:0 2px 6px #000; pointer-events:auto; touch-action:none; z-index:3; border:1px dashed rgba(69,217,157,.8); border-radius:7px; }
+        .ve-overlay-image { position:absolute; width:35%; height:auto; top:10%; left:10%; object-fit:contain; }
+        .ve-transport { flex:0 0 43px; display:flex; align-items:center; gap:7px; padding:3px 12px; background:#0c1316; }.ve-transport span:first-of-type { flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:#9da9a5; font-size:10px; }.ve-transport span:last-of-type { color:#62dca5; font-size:10px; }
+        .ve-timeline { flex:0 0 auto; max-height:25dvh; padding:9px 12px; border-top:1px solid rgba(255,255,255,.07); background:#10181b; overflow-y:auto; }.ve-timeline-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; font-size:12px; }.ve-track { display:flex; gap:7px; overflow-x:auto; padding:3px 0 8px; }.ve-track button { min-width:112px; max-width:145px; display:grid; gap:4px; padding:8px; border:1px solid #293438; border-radius:9px; background:#202a2e; color:#c9d5cf; text-align:right; }.ve-track button.selected { border-color:#43d99b; background:#153328; }.ve-track button b { max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:10px; }.ve-track button small,.ve-track button span { color:#83a092; font-size:9px; }.ve-clip-tools { display:grid; grid-template-columns:1fr 1fr; gap:7px; }.ve-trim-card { min-width:0; display:grid; gap:7px; padding:10px; border:1px solid #2b4239; border-radius:11px; background:#14221e; }.ve-trim-card b { color:#d9e8df; font-size:11px; }.ve-trim-card strong { color:#53dda2; font-size:16px; font-variant-numeric:tabular-nums; }.ve-trim-card input[type=range],.ve-panel input[type=range] { width:100%; accent-color:#45d99d; }.ve-trim-summary { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:7px; padding:8px; border-radius:9px; background:#0b1512; color:#a9b9b0; font-size:10px; }.ve-clip-actions { grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; }.ve-clip-tools button,.ve-panel button { display:inline-flex; align-items:center; justify-content:center; gap:5px; padding:8px 10px; border:1px solid #29383a; border-radius:9px; background:#202a2e; color:#d9e8df; font:inherit; font-size:10px; }.ve-position-hint { align-self:center; color:#8aa99a; font-size:10px; }
+        .ve-tool-dock { flex:0 0 65px; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:5px; padding:6px 10px; background:#080d10; }.ve-tool-dock button { min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; border:1px solid transparent; border-radius:10px; background:#202a2e; color:#dce7e1; }.ve-tool-dock button svg { width:20px; height:20px; }.ve-tool-dock button span { font-size:9px; white-space:nowrap; }.ve-tool-dock button.active { border-color:#3cce91; background:#143126; color:#6de5ac; }
+        .ve-panel { flex:0 0 auto; max-height:21dvh; overflow-y:auto; padding:8px 13px; background:#10181b; border-top:1px solid rgba(255,255,255,.05); display:flex; flex-direction:column; gap:8px; }.ve-panel h3 { display:flex; align-items:center; gap:7px; margin:0; font-size:12px; }.ve-panel input:not([type=range]):not([type=file]) { width:100%; padding:9px; border:1px solid #2b3c39; border-radius:9px; background:#0a1211; color:#effff5; }.ve-panel small { color:#84988e; font-size:9px; line-height:1.5; }.ve-panel audio { width:100%; height:32px; }.ve-actions { display:flex; flex-wrap:wrap; gap:6px; }.ve-actions button.active { border-color:#4bdb9e; color:#76eab5; background:#153529; }.ve-panel>label { width:100%; }.ve-panel>label input[type=file] { cursor:pointer; }
+        .ve-footer .ve-download-wrap{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:5px}.ve-footer .ve-download-wrap .ve-download{flex:1 1 auto;min-width:0}.ve-download-status{flex:0 0 auto;display:inline-flex!important;align-items:center;justify-content:center;min-width:42px;height:34px;padding:0 7px;border:1px solid #44dfa0;border-radius:9px;background:#102b20;color:#65e6ae;font-size:11px;font-weight:900;white-space:nowrap;visibility:visible!important;opacity:1!important}.ve-download-status.uploading{background:#44dfa0;color:#062016}.ve-download-status.done{background:#237a55;color:#fff}
+        .ve-footer { flex:0 0 auto; display:flex; gap:6px; padding:6px 9px calc(7px + env(safe-area-inset-bottom)); background:#0b1114; border-top:1px solid rgba(255,255,255,.06); }.ve-footer button { flex:1 1 0; min-width:0; display:flex; align-items:center; justify-content:center; gap:4px; min-height:35px; padding:0 5px; border:0; border-radius:9px; font:inherit; font-size:10px; font-weight:800; white-space:nowrap; }.ve-save { background:#202a2e; color:#d8e5de; }.ve-next { background:linear-gradient(120deg,#36d99a,#12a978); color:#032116; }.ve-story { background:#1c2927; color:#6ee5ac; font-size:9px; }.ve-download { background:#183c2d; color:#7cf0b5; border:1px solid rgba(70,220,153,.45)!important; font-size:10px; }.ve-download:disabled { opacity:.4; cursor:not-allowed; }.ve-toast { position:fixed; bottom:90px; left:50%; transform:translateX(-50%); z-index:2; padding:10px 14px; border-radius:12px; background:#183c2d; color:#e8fff2; font-size:11px; box-shadow:0 5px 25px #0008; }
+        @media(max-width:600px){.ve-transport span:first-of-type{max-width:35vw}.ve-timeline{max-height:24dvh}.ve-panel{max-height:20dvh}.ve-preview-wrap{padding:5px 12px}.ve-tool-dock{flex-basis:64px}.ve-footer .ve-story{display:none}}
+        /* LIVORA Video Studio — professional responsive refresh */
+        .ve-shell{background:radial-gradient(ellipse at 50% -12%,rgba(35,177,111,.13),transparent 42%),#070d0b;color:#effaf3;font-family:inherit}
+        .ve-header{flex:0 0 66px;padding:8px clamp(12px,2vw,26px);background:rgba(8,17,13,.96);border-bottom:1px solid rgba(111,224,157,.12);box-shadow:0 8px 24px #0003}
+        .ve-header-icon{width:42px!important;height:42px!important;border:1px solid rgba(119,221,159,.14)!important;border-radius:14px!important;background:linear-gradient(145deg,#172a20,#101b15)!important;color:#a8efc2!important;transition:.2s}
+        .ve-header-icon:active{transform:scale(.96)}
+        .ve-brand{display:flex!important;align-items:center;gap:10px!important;text-align:right!important}
+        .ve-brand-mark{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(103,235,157,.28);border-radius:13px;background:linear-gradient(145deg,#1c5438,#102b1d);color:#83efb0;box-shadow:0 5px 18px #28b97822}
+        .ve-brand b{display:block;color:#f1fff5;font-size:14px;font-weight:900;letter-spacing:.1px}
+        .ve-brand small{display:block;margin-top:3px;color:#789888;font-size:10px}
+        .ve-workspace{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px;padding:14px clamp(10px,2vw,24px) 18px;scrollbar-width:thin;scrollbar-color:#28533b transparent}
+        .ve-stage-card{flex:1 0 auto;min-height:250px;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(111,219,153,.15);border-radius:20px;background:linear-gradient(155deg,rgba(16,31,23,.96),rgba(8,17,12,.98));box-shadow:0 14px 36px #0003}
+        .ve-stage-topline{height:38px;flex:0 0 38px;display:flex;align-items:center;justify-content:space-between;padding:0 13px;color:#9bb9a6;font-size:10px}
+        .ve-stage-topline>span:first-child{display:flex;align-items:center;gap:7px}
+        .ve-live-dot{width:7px;height:7px;border-radius:50%;background:#50dfa0;box-shadow:0 0 0 4px #50dfa01c}
+        .ve-stage-ratio{padding:4px 8px;border:1px solid #ffffff12;border-radius:7px;background:#ffffff08;color:#b2c9b9;font-size:9px;font-weight:800}
+        .ve-preview-wrap{flex:1 1 auto;min-height:170px;padding:8px 12px 12px;background:radial-gradient(ellipse at center,#18251d 0%,#0b130e 72%)}
+        .ve-preview{height:100%;max-height:min(47dvh,520px);min-height:160px;border:1px solid rgba(155,231,178,.1);border-radius:12px;background:#050906!important;box-shadow:0 8px 26px #0005}
+        .ve-preview video,.ve-preview>img:first-child{width:100%;height:100%;object-fit:contain}
+        .ve-empty{gap:12px;padding:22px}
+        .ve-empty-icon{width:58px;height:58px;display:grid;place-items:center;border:1px solid #5de3a044;border-radius:18px;background:linear-gradient(145deg,#163e2a,#10251a);color:#77e8a8}
+        .ve-empty b{font-size:17px}.ve-empty>span{font-size:11px;color:#92aa9a}
+        .ve-add-main,.ve-add-clip{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 15px;border:1px solid #54d99655;border-radius:12px;background:linear-gradient(145deg,#173c29,#10281b);color:#8af0b4;font-size:11px;font-weight:800;cursor:pointer}
+        .ve-stage-controls{min-height:54px;display:flex;align-items:center;gap:7px;padding:7px 10px;border-top:1px solid #ffffff0c;background:#0b1510}
+        .ve-stage-controls>button{width:36px;height:36px;flex:0 0 36px;display:grid;place-items:center;border:1px solid #ffffff10;border-radius:11px;background:#17251d;color:#b9d8c4}
+        .ve-stage-controls>button:disabled{opacity:.35}
+        .ve-stage-controls .ve-play-button{width:40px;height:40px;flex-basis:40px;border-color:#47d99366;background:linear-gradient(145deg,#1c5738,#123b27);color:#8cf2b5}
+        .ve-stage-file{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+        .ve-stage-file b{overflow:hidden;color:#dceee2;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+        .ve-stage-file small{color:#779484;font-size:9px}
+        .ve-stage-duration{color:#70e4a3;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums;white-space:nowrap}
+        .ve-stage-duration small{font-size:9px}
+        .ve-timeline{max-height:none;flex:0 0 auto;padding:14px;border:1px solid rgba(113,220,154,.13);border-radius:18px;background:linear-gradient(150deg,#101e16,#0a140e);overflow:visible}
+        .ve-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+        .ve-section-heading>div{display:flex;flex-direction:column;gap:3px}
+        .ve-section-heading b{color:#e9f8ee;font-size:14px;font-weight:900}
+        .ve-section-heading small{color:#7e9a88;font-size:10px}
+        .ve-eyebrow{color:#58d895;font-size:8px;font-weight:900;letter-spacing:1.8px}
+        .ve-add-clip{position:relative;min-height:35px;padding:0 11px;font-size:10px}
+        .ve-add-clip input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+        .ve-track{display:flex;gap:8px;overflow-x:auto;padding:3px 1px 10px;scrollbar-width:thin;scrollbar-color:#28533b transparent}
+        .ve-track button{position:relative;min-width:130px;max-width:190px;min-height:65px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;padding:10px 12px;border:1px solid #ffffff12;border-radius:13px;background:linear-gradient(145deg,#17241c,#101a14);color:#c9dbcf;text-align:right}
+        .ve-track button.selected{border-color:#4bdc98;background:linear-gradient(145deg,#173d29,#10271b);box-shadow:0 0 0 2px #4bdc9815}
+        .ve-clip-index{color:#62dc99;font-size:9px;font-weight:900}
+        .ve-track button b{max-width:100%;font-size:10px}.ve-track button small{color:#7e9b89;font-size:9px}
+        .ve-timeline-empty{min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;border:1px dashed #ffffff20;border-radius:12px;color:#829b8b;font-size:10px}
+        .ve-tool-dock{grid-template-columns:repeat(7,minmax(0,1fr))}
+        .ve-tool-page{position:relative!important;inset:auto!important;z-index:1!important;width:auto!important;height:auto!important;max-height:none!important;min-height:0!important;flex:0 0 auto!important;margin:0 10px 10px!important;padding:14px!important;border:1px solid #ffffff16!important;border-radius:18px!important;overflow:visible!important;overscroll-behavior:auto!important;background:linear-gradient(160deg,#102218 0%,#07110b 58%,#050a07 100%)!important;box-shadow:none!important;display:flex;flex-direction:column;gap:12px}
+        .ve-tool-page-header{display:flex;align-items:center;gap:13px;min-height:56px;padding-bottom:13px;border-bottom:1px solid #ffffff14}
+        .ve-tool-page-header>button{width:42px;height:42px;flex-shrink:0;display:grid;place-items:center;border:1px solid #ffffff19;border-radius:13px;background:#193324;color:#8deab4}
+        .ve-tool-page-header>div{display:grid;gap:3px;flex:1}
+        .ve-tool-page-header>div b{font-size:16px;color:#edfff3}
+        .ve-tool-page-header>div small{font-size:10px;color:#86a995}
+        .ve-page-mark{width:40px;height:40px;display:grid;place-items:center;border:1px solid #4cda9a44;border-radius:13px;background:#173b28;color:#72e9a8}
+        .ve-tool-page>h3{font-size:16px;margin:2px 0 4px}
+        .ve-tool-page>label{padding:13px;border:1px solid #ffffff16;border-radius:13px;background:#0c1b12}
+        .ve-tool-page .ve-actions{gap:9px}
+        .ve-tool-page .ve-actions button,.ve-tool-page>button{min-height:42px;padding:10px 13px;font-size:12px}
+        .ve-timeline-page{position:relative!important;inset:auto!important;z-index:1!important;width:auto!important;height:auto!important;max-height:none!important;flex:0 0 auto!important;margin:0 10px 10px!important;padding:14px!important;overflow:visible!important;overscroll-behavior:auto!important;background:linear-gradient(160deg,#102218 0%,#07110b 58%,#050a07 100%)!important;border:1px solid #ffffff16!important;border-radius:18px!important;box-shadow:none!important;display:flex;flex-direction:column;gap:12px}
+        .ve-timeline-page .ve-section-heading{margin-top:4px}
+        .ve-timeline-page .ve-clip-tools{margin-top:8px}
+        .ve-timeline-page .ve-trim-editor{width:100%}
+        @media(max-width:380px){.ve-tool-dock{grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;padding-inline:6px}.ve-tool-dock button span:last-child{font-size:8px}.ve-tool-dock button{min-height:56px}}
+        .ve-trim-editor{grid-column:1/-1;display:grid;gap:12px;padding:13px;border:1px solid #ffffff16;border-radius:16px;background:linear-gradient(145deg,#14291c,#0b1710)}
+        .ve-trim-editor-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+        .ve-trim-editor-head>div{display:grid;gap:4px}
+        .ve-trim-editor-head b{display:flex;align-items:center;gap:7px;color:#e0f8e8;font-size:13px}
+        .ve-trim-editor-head small{color:#89a997;font-size:10px;line-height:1.5}
+        .ve-trim-editor-head>button{flex-shrink:0;padding:7px 10px;border:1px solid #ffffff18;border-radius:9px;background:#1b3324;color:#9fe7ba;font-size:10px}
+        .ve-trim-track-wrap{position:relative;padding:13px 3px 28px}
+        .ve-trim-track{position:relative;height:13px;border-radius:20px;background:#33443a;box-shadow:inset 0 1px 4px #0009}
+        .ve-trim-track-fill{position:absolute;top:0;bottom:0;border-radius:20px;background:linear-gradient(90deg,#2dbb7d,#5af0b0);box-shadow:0 0 12px #42dc9633}
+        .ve-trim-time{position:absolute;top:20px;color:#8da99a;font-size:10px;font-variant-numeric:tabular-nums}
+        .ve-trim-time.start{left:0}.ve-trim-time.end{right:0}
+        .ve-trim-range-stack{position:absolute;inset:0 3px 19px;pointer-events:none}
+        .ve-trim-range{position:absolute;inset:0;width:100%;height:20px;margin:0;background:transparent;appearance:none;-webkit-appearance:none;pointer-events:none;direction:ltr}
+        .ve-trim-range::-webkit-slider-runnable-track{height:13px;background:transparent}
+        .ve-trim-range::-moz-range-track{height:13px;background:transparent}
+        .ve-trim-range::-webkit-slider-thumb{width:22px;height:22px;margin-top:-4px;border:3px solid #092015;border-radius:50%;background:#57e6a4;box-shadow:0 0 0 2px #57e6a455;appearance:none;-webkit-appearance:none;pointer-events:auto}
+        .ve-trim-range::-moz-range-thumb{width:16px;height:16px;border:3px solid #092015;border-radius:50%;background:#57e6a4;box-shadow:0 0 0 2px #57e6a455;pointer-events:auto}
+        .ve-trim-range-start{z-index:3}.ve-trim-range-end{z-index:2}
+        .ve-trim-values{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+        .ve-trim-values>div{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 8px;padding:9px 10px;border:1px solid #ffffff12;border-radius:12px;background:#09150e}
+        .ve-trim-values small{color:#8da99a;font-size:10px}.ve-trim-values strong{grid-row:2;color:#59e4a1;font-size:17px;font-variant-numeric:tabular-nums}
+        .ve-trim-values button{grid-column:2;grid-row:1/3;max-width:110px;line-height:1.5}
+        .ve-trim-editor .ve-trim-summary{grid-column:auto;margin:0}
+        @media(max-width:380px){.ve-trim-editor{padding:10px}.ve-trim-editor-head small{max-width:205px}.ve-trim-values button{max-width:88px;font-size:9px}}
+        .ve-clip-tools{margin-top:10px;gap:9px}
+        .ve-trim-card{gap:9px;padding:12px;border-color:#ffffff14;border-radius:14px;background:linear-gradient(145deg,#15271c,#0e1b13)}
+        .ve-trim-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+        .ve-trim-heading b{display:flex;align-items:center;gap:6px;color:#cfe5d6;font-size:10px}
+        .ve-trim-card strong{font-size:16px}
+        .ve-trim-card button,.ve-clip-tools button{min-height:34px;border-color:#ffffff13;border-radius:10px;background:#1b2d22;color:#a9c9b4;font-size:9px}
+        .ve-trim-summary{background:#09140e;border:1px solid #ffffff0c;border-radius:12px}
+        .ve-timeline-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 2px}
+        .ve-timeline-section-head>div{display:grid;gap:4px}.ve-timeline-section-head>div>b{font-size:15px;color:#eaf8ee}.ve-timeline-section-head>div>small{font-size:10px;color:#8da797}
+        .ve-timeline-section-head .ve-add-clip{flex-shrink:0;min-height:42px;padding:10px 13px;border-radius:11px;font-size:11px}
+        .ve-timeline-page .ve-track{display:flex;gap:9px;padding:5px 1px 9px;overflow-x:auto;scrollbar-width:thin}
+        .ve-timeline-page .ve-track button{position:relative;display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;min-width:210px;max-width:260px;min-height:64px;padding:10px 12px;border:1px solid #ffffff18;border-radius:13px;background:#0c1911;text-align:right}
+        .ve-timeline-page .ve-track button.selected{border-color:#4cdda0;background:linear-gradient(120deg,#153b28,#102319);box-shadow:0 0 0 1px #4cdda022}
+        .ve-timeline-page .ve-track button .ve-clip-index{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:#1a3928;color:#75e5a8;font-size:11px;font-weight:800}
+        .ve-timeline-page .ve-track button b{min-width:0;max-width:none;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+        .ve-timeline-page .ve-track button small{font-size:10px;color:#8da797;white-space:nowrap}
+        .ve-trim-editor{gap:15px;padding:15px;background:linear-gradient(150deg,#11271a,#09150e);border-color:#4bca8c30}
+        .ve-trim-kicker{display:block;margin-bottom:3px;color:#58d99b;font-size:9px;font-weight:800;letter-spacing:2px}
+        .ve-trim-editor-head{align-items:flex-start}
+        .ve-trim-editor-head b{font-size:15px}
+        .ve-trim-editor-head small{font-size:11px;max-width:280px}
+        .ve-trim-editor-head>button{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:8px 11px;font-size:10px;white-space:nowrap}
+        .ve-trim-track-wrap{position:relative;min-height:58px;padding:0 3px}
+        .ve-trim-track{position:absolute;left:4px;right:4px;top:7px;height:15px;border:1px solid #ffffff18;border-radius:20px;background:#27332c;box-shadow:inset 0 2px 4px #0006}
+        .ve-trim-track-fill{position:absolute;top:0;bottom:0;border-radius:20px;background:linear-gradient(90deg,#36b982,#6af0b2);box-shadow:0 0 12px #43d99b44}
+        .ve-trim-time{position:absolute;top:25px;color:#94b6a1;font-size:10px;font-variant-numeric:tabular-nums}
+        .ve-trim-time.start{left:0}.ve-trim-time.end{right:0}
+        .ve-trim-range-stack{position:absolute;left:0;right:0;top:3px;height:24px;inset-inline:0;pointer-events:none}
+        .ve-trim-range{height:24px}
+        .ve-trim-range::-webkit-slider-thumb{width:24px;height:24px;margin-top:-5px;border:3px solid #0b1c12;background:#63e8aa;box-shadow:0 0 0 3px #55dfa044}
+        .ve-trim-range::-moz-range-thumb{width:18px;height:18px;border:3px solid #0b1c12;background:#63e8aa;box-shadow:0 0 0 3px #55dfa044}
+        .ve-trim-values{gap:10px}
+        .ve-trim-values>div{grid-template-columns:1fr;gap:9px;padding:12px;border-radius:13px;background:#08140d}
+        .ve-trim-value-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+        .ve-trim-values small{font-size:11px;color:#a4bcae}
+        .ve-trim-values strong{grid-row:auto;font-size:20px}
+        .ve-trim-values button{grid-column:auto;grid-row:auto;width:100%;max-width:none;min-height:38px;padding:8px 9px;font-size:10px}
+        .ve-trim-summary{display:grid;grid-template-columns:1fr 1fr auto;align-items:center;gap:8px;padding:12px}
+        .ve-trim-summary>div{display:grid;gap:4px}
+        .ve-trim-summary>div small{color:#8fa99a;font-size:10px}
+        .ve-trim-summary>div b{color:#68e4a5;font-size:15px;font-variant-numeric:tabular-nums}
+        .ve-trim-summary>button{min-height:40px;padding:9px 11px;border:1px solid #3b9568;border-radius:10px;background:#17452e;color:#91efb8;font-size:10px;white-space:nowrap}
+        .ve-clip-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+        .ve-clip-actions button{min-height:42px!important;padding:10px!important;border:1px solid #ffffff15!important;border-radius:11px!important;background:#12251a!important;font-size:11px!important}
+        .ve-timeline-empty{display:flex;align-items:center;gap:10px;padding:18px;border:1px dashed #ffffff20;border-radius:13px;color:#9bb5a4;font-size:12px}
+        .ve-timeline-section-head>div>b{font-size:16px}
+        .ve-trim-editor-head{align-items:center}
+        .ve-trim-editor-head>div{display:grid;gap:6px}
+        .ve-trim-editor-head small{font-size:11px;line-height:1.65}
+        .ve-trim-editor-head>button{min-width:82px;justify-content:center;border:1px solid #ffffff18;border-radius:10px;background:#14271b;color:#b9d9c5}
+        .ve-trim-values{grid-template-columns:1fr 1fr;gap:10px}
+        .ve-trim-values>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:66px;padding:12px 14px;border:1px solid #ffffff12;border-radius:12px;background:#0a1710}
+        .ve-trim-values>div small{font-size:11px;color:#9ab2a2}
+        .ve-trim-values>div strong{font-size:19px;color:#65e3a3;font-variant-numeric:tabular-nums}
+        .ve-trim-summary{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px}
+        .ve-trim-summary>div{display:flex;align-items:center;justify-content:space-between;gap:8px}
+        .ve-trim-summary>button{min-height:44px;padding:10px 14px;font-size:11px}
+        .ve-clip-actions{display:none!important}
+        @media(max-width:420px){.ve-trim-editor-head{gap:8px}.ve-trim-editor-head small{max-width:225px}.ve-trim-values>div{min-height:60px;padding:10px}.ve-trim-values>div strong{font-size:17px}.ve-trim-summary{grid-template-columns:1fr}.ve-trim-summary>div{justify-content:space-between}.ve-trim-summary>button{width:100%}}
+        @media(max-width:420px){.ve-timeline-section-head>div>b{font-size:13px}.ve-timeline-section-head .ve-add-clip{padding:9px 10px;font-size:10px}.ve-trim-editor{padding:11px}.ve-trim-editor-head small{max-width:190px}.ve-trim-values{grid-template-columns:1fr 1fr}.ve-trim-values>div{padding:9px}.ve-trim-values strong{font-size:17px}.ve-trim-summary{grid-template-columns:1fr 1fr}.ve-trim-summary>button{grid-column:1/-1;width:100%}.ve-clip-actions{grid-template-columns:1fr 1fr}}
+        .ve-tool-dock{flex:0 0 auto;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;padding:10px clamp(9px,2vw,22px);background:#09120d;border-top:1px solid #ffffff0b}
+        .ve-tool-dock button{min-height:62px;gap:5px;border:1px solid #ffffff0d;border-radius:14px;background:linear-gradient(145deg,#17251c,#101a14);color:#9eb5a5;transition:transform .18s,border-color .18s,background .18s}
+        .ve-tool-dock button:active{transform:scale(.97)}
+        .ve-tool-icon{width:30px;height:29px;display:grid;place-items:center;color:#a9c8b4}
+        .ve-tool-dock button span:last-child{font-size:9px;font-weight:750}
+        .ve-tool-dock button.active{border-color:#4cda9a;background:linear-gradient(145deg,#17432d,#10291c);color:#8af0b3;box-shadow:inset 0 0 0 1px #4cda9a18,0 5px 16px #2bd17d12}
+        .ve-tool-dock button.active .ve-tool-icon{color:#73e9a6}
+        .ve-panel{max-height:28dvh;min-height:110px;margin:0 10px 8px;border:1px solid #ffffff13;border-radius:16px;background:linear-gradient(145deg,#122219,#0b160f);padding:13px 14px;gap:10px}
+        .ve-panel h3{font-size:13px;color:#e5f6eb}.ve-panel h3 svg{color:#69e2a0}
+        .ve-panel>label,.ve-actions label{border-color:#ffffff14;border-radius:11px;background:#0b1710;color:#b9d9c5}
+        .ve-panel button{min-height:34px;border-radius:10px;background:#1b3023;color:#c7e3d0}
+        .ve-panel button.active{border-color:#4bdc98;background:#17432d;color:#8bf0b3}
+        .ve-panel input:not([type=range]):not([type=file]){border-radius:11px;padding:12px}
+        .ve-panel audio{accent-color:#45d99d}
+        .ve-panel.ve-tool-page{max-height:none!important;overflow:visible!important;min-height:0!important}
+        .ve-audio-workspace{display:grid;gap:13px;width:100%;min-width:0}
+        .ve-audio-intro{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid #ffffff12;border-radius:15px;background:linear-gradient(120deg,#12291c,#0b1710)}
+        .ve-audio-intro-icon,.ve-audio-source-icon{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border:1px solid #4bda9860;border-radius:13px;background:#17432d;color:#7ce8ae}
+        .ve-audio-intro h3{margin:0 0 4px;font-size:16px;color:#effff4}.ve-audio-intro p{margin:0;color:#8eaa99;font-size:11px;line-height:1.6}
+        .ve-audio-source-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+        .ve-audio-source-card{position:relative;display:grid;justify-items:start;align-content:start;gap:7px;min-height:116px;padding:13px!important;border:1px solid #ffffff18!important;border-radius:14px!important;background:#0d1b13!important;color:#e6f5eb!important;text-align:right;overflow:hidden}
+        .ve-audio-source-card b{font-size:12px}.ve-audio-source-card small{font-size:10px;color:#8da998;line-height:1.5}
+        .ve-audio-source-card.ve-voice-record-card{grid-column:1/-1;grid-template-columns:48px minmax(0,1fr) auto;grid-template-rows:1fr;align-items:center;justify-items:stretch;column-gap:13px;row-gap:0;min-height:82px;padding:13px 15px!important;text-align:right}
+        .ve-voice-record-card .ve-voice-mic-icon{grid-column:1;grid-row:1;width:48px;height:48px;flex-basis:48px;border-radius:15px}
+        .ve-voice-record-copy{grid-column:2;grid-row:1;display:grid;gap:5px;min-width:0;align-self:center}
+        .ve-voice-record-copy b{font-size:13px!important;line-height:1.45;white-space:nowrap;word-break:keep-all}
+        .ve-voice-record-copy small{font-size:10px!important;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .ve-voice-record-action{grid-column:3;grid-row:1;display:inline-flex;align-items:center;justify-content:center;width:auto;min-width:82px;padding:9px 12px;border:1px solid #3b805b;border-radius:9px;background:#143b28;color:#83eab0;text-align:center;font-size:11px;font-weight:700;white-space:nowrap}
+        .ve-voice-record-card.is-recording{border-color:#dc755b!important;background:linear-gradient(145deg,#2b1915,#17100d)!important}
+        .ve-voice-record-card.is-recording .ve-voice-mic-icon{border-color:#d76b5570;background:#4b211a;color:#ff9b83}
+        .ve-voice-record-card.is-recording .ve-voice-record-action{border-color:#b85b49;background:#4a211b;color:#ffad98}
+        .ve-voice-recording-bars{display:flex;align-items:center;justify-content:center;gap:3px;height:22px}
+        .ve-voice-recording-bars i{display:block;width:3px;border-radius:4px;background:#ff9d86;animation:ve-record-wave .65s ease-in-out infinite alternate}
+        .ve-voice-recording-bars i:nth-child(1){height:9px;animation-delay:0s}.ve-voice-recording-bars i:nth-child(2){height:20px;animation-delay:.2s}.ve-voice-recording-bars i:nth-child(3){height:13px;animation-delay:.4s}
+        @keyframes ve-record-wave{from{transform:scaleY(.45);opacity:.65}to{transform:scaleY(1);opacity:1}}
+        @media(max-width:420px){.ve-audio-source-card.ve-voice-record-card{grid-template-columns:42px minmax(0,1fr) auto;min-height:74px;padding:10px!important;column-gap:8px}.ve-voice-record-card .ve-voice-mic-icon{width:42px;height:42px;flex-basis:42px}.ve-voice-record-copy b{font-size:12px!important}.ve-voice-record-copy small{font-size:9px!important}.ve-voice-record-action{min-width:66px;padding:8px 9px;font-size:10px}}
+        .ve-audio-source-card input[type=file]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+        .ve-audio-original-toggle{display:flex!important;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:62px;padding:12px 14px!important;border:1px solid #ffffff16!important;border-radius:13px!important;background:#102219!important}
+        .ve-audio-original-toggle>span{display:flex;align-items:center;gap:10px;color:#79e7aa}
+        .ve-audio-original-toggle>span>span{display:grid;gap:3px;text-align:right}.ve-audio-original-toggle b{font-size:12px;color:#e3f3e9}.ve-audio-original-toggle small{font-size:10px;color:#8ba695}
+        .ve-audio-original-toggle>strong{padding:7px 10px;border:1px solid #3a805b;border-radius:9px;background:#143b28;color:#83eab0;font-size:10px;white-space:nowrap}
+        .ve-audio-original-toggle.is-muted{border-color:#b77b4c55!important;background:#21170f!important}.ve-audio-original-toggle.is-muted>span{color:#e7ae78}.ve-audio-original-toggle.is-muted>strong{border-color:#91613c;background:#382416;color:#ffc28a}
+        .ve-audio-track-card{display:grid;gap:10px;padding:13px;border:1px solid #ffffff16;border-radius:14px;background:#0b1710}
+        .ve-audio-track-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.ve-audio-track-head>div{display:grid;gap:3px}.ve-audio-track-head b{font-size:12px;color:#e8f7ed}.ve-audio-track-head small{font-size:10px;color:#8da797}
+        .ve-audio-track-badge{padding:6px 9px;border-radius:8px;background:#173c2a;color:#80e9ad;font-size:10px}
+        .ve-audio-track-card audio{width:100%;height:38px}
+        .ve-custom-audio-player{display:flex;align-items:center;gap:11px;width:100%;min-width:0;padding:11px 12px;border:1px solid #ffffff14;border-radius:13px;background:linear-gradient(120deg,#13291d,#0b1710)}
+        .ve-audio-play{display:grid!important;place-items:center;flex:0 0 40px;width:40px;height:40px;min-height:40px!important;padding:0!important;border:1px solid #4cdb9960!important;border-radius:50%!important;background:linear-gradient(145deg,#1c5839,#123b27)!important;color:#9af3bd!important}
+        .ve-audio-player-main{display:grid;gap:6px;flex:1;min-width:0}
+        .ve-audio-player-time{display:flex;justify-content:space-between;align-items:center;color:#8fa99a;font-size:10px;font-variant-numeric:tabular-nums}
+        .ve-audio-player-time b{color:#7ce8ad;font-size:11px}
+        .ve-audio-player-main input[type=range]{width:100%;height:22px;margin:0;accent-color:#4cdda0}
+        .ve-audio-player-tag{flex-shrink:0;padding:6px 8px;border-radius:8px;background:#173a29;color:#7fe5ac;font-size:9px}
+        .ve-audio-track-card{gap:12px}
+        .ve-audio-track-card audio{display:none!important}
+        .ve-audio-track-meta{display:flex;justify-content:space-between;color:#8da797;font-size:10px}.ve-audio-track-meta b{color:#74e4a6;font-variant-numeric:tabular-nums}
+        .ve-audio-settings{display:grid;gap:11px;padding:14px;border:1px solid #ffffff15;border-radius:14px;background:#0c1911}
+        .ve-audio-settings-title{display:grid;gap:4px;padding-bottom:9px;border-bottom:1px solid #ffffff12}.ve-audio-settings-title b{font-size:13px;color:#e7f6ec}.ve-audio-settings-title small{font-size:10px;color:#8da797}
+        .ve-audio-settings>label{display:grid!important;gap:8px;width:100%;padding:0!important;border:0!important;background:transparent!important;color:#b9d4c2!important}
+        .ve-audio-settings>label>span{display:flex;justify-content:space-between;gap:8px;font-size:11px}.ve-audio-settings>label b{color:#72e5a6;font-variant-numeric:tabular-nums}
+        .ve-audio-settings input[type=range]{width:100%;accent-color:#45d99d}
+        .ve-audio-note{margin:0;padding:10px 12px;border-radius:10px;background:#0a1710;color:#8fa999;font-size:10px;line-height:1.6}
+        @media(max-width:420px){.ve-audio-source-card{min-height:108px;padding:10px!important}.ve-audio-source-card b{font-size:11px}.ve-audio-intro{padding:11px}.ve-audio-intro h3{font-size:14px}}
+        .ve-audio-trim{display:grid;gap:13px;padding:15px;border:1px solid rgba(76,220,155,.28);border-radius:15px;background:linear-gradient(145deg,#10291c,#0a1710)}
+        .ve-audio-trim-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #ffffff14}
+        .ve-audio-trim-heading>div{display:grid;gap:4px}.ve-audio-trim-heading>div b{font-size:15px;color:#eafff1}.ve-audio-trim-heading>div small{font-size:11px;color:#91ad9c}
+        .ve-audio-trim-duration{flex-shrink:0;padding:7px 10px;border-radius:9px;background:#17452f;color:#75e9ad;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+        .ve-audio-trim-step{display:grid;gap:8px;padding:11px;border:1px solid #ffffff12;border-radius:11px;background:#0a1710}
+        .ve-audio-trim-label{display:flex;align-items:center;justify-content:space-between;gap:8px}.ve-audio-trim-label b{font-size:12px;color:#d9eee1}.ve-audio-trim-label strong{font-size:14px;color:#54dfa0;font-variant-numeric:tabular-nums}
+        .ve-audio-trim-step input[type=range]{width:100%;height:28px;accent-color:#45d99d;touch-action:pan-y}
+        .ve-audio-trim-footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;color:#b2c8ba;font-size:11px}.ve-audio-trim-footer b{color:#68e6a7}
+        .ve-audio-trim-footer button{min-height:38px!important;padding:8px 12px!important;border:1px solid #3c805e!important;background:#143d29!important;color:#8aefb8!important;font-size:11px!important}
+        .ve-audio-trim+.ve-panel>label{width:100%}
+        .ve-footer{flex:0 0 auto;display:flex;align-items:stretch;gap:8px;padding:9px clamp(8px,2vw,20px) calc(9px + env(safe-area-inset-bottom));background:rgba(7,15,10,.98);border-top:1px solid #ffffff12;box-shadow:0 -9px 28px #0003}
+        .ve-footer button{min-height:44px;border-radius:12px;font-size:10px;font-weight:850}
+        .ve-download-wrap{flex:1.1 1 0!important;gap:6px!important}
+        .ve-footer .ve-download{border:1px solid #4cdb9650!important;background:linear-gradient(145deg,#17432d,#10291b);color:#8af0b3}
+        .ve-download-status{min-width:42px;height:40px;border-radius:11px;background:#132b1d}
+        .ve-save{border:1px solid #ffffff12!important;background:#17231b;color:#b8cbbd}
+        .ve-next{background:linear-gradient(120deg,#52e5a0,#20b978);color:#042415;box-shadow:0 5px 18px #20b97825}
+        .ve-footer.is-exporting{flex-wrap:wrap;gap:7px}
+        .ve-download-progress-panel{flex:0 0 auto;display:grid;gap:7px;margin:0 10px 8px;padding:11px 13px;border:1px solid #45d99d35;border-radius:14px;background:linear-gradient(110deg,#10291b,#0b1911);box-shadow:0 5px 18px #0003,inset 0 1px #ffffff08}
+        .ve-download-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#dff8e9;font-size:11px}
+        .ve-download-progress-head>span{display:inline-flex;align-items:center;gap:8px;font-weight:850}
+        .ve-download-progress-head strong{font-size:10px;color:#9bb9a7;font-weight:600;white-space:nowrap}
+        .ve-download-progress-head strong b{margin-inline-start:4px;color:#75e8ac;font-size:13px;font-weight:900;font-variant-numeric:tabular-nums}
+        .ve-download-progress-head>button{width:25px;height:25px;border-radius:8px;background:#ffffff0d;color:#a9cbb7;font-size:18px}
+        .ve-download-progress-panel>small{color:#7fa58e;font-size:9px;text-align:right}
+        .ve-download-progress-panel.done{border-color:#45d99d70;background:linear-gradient(110deg,#123c29,#0b2015)}
+        .ve-download-progress-panel.error{border-color:#e08a6a70;background:linear-gradient(110deg,#382018,#1c100d)}
+        .ve-download-progress-panel.error .ve-download-progress-head{color:#ffc0a7}
+        .ve-export-progress{order:-1;flex:1 0 100%;display:grid;gap:6px;padding:9px 11px;border:1px solid #45d99d35;border-radius:13px;background:linear-gradient(110deg,#10291b,#0b1911);box-shadow:inset 0 1px #ffffff08}
+        .ve-export-progress-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:#dff8e9;font-size:11px}
+        .ve-export-progress-head>span{display:inline-flex;align-items:center;gap:7px;font-weight:800}
+        .ve-export-live-dot{width:7px;height:7px;border-radius:50%;background:#4be2a0;box-shadow:0 0 0 4px #4be2a01c;animation:ve-export-pulse 1.4s ease-in-out infinite}
+        .ve-export-progress-head strong{font-size:10px;color:#9bb9a7;font-weight:600;white-space:nowrap}
+        .ve-export-progress-head strong b{margin-inline-start:4px;color:#75e8ac;font-size:13px;font-weight:900;font-variant-numeric:tabular-nums}
+        .ve-export-progress-track{height:6px;overflow:hidden;border-radius:20px;background:#263c2e;box-shadow:inset 0 1px 2px #0008}
+        .ve-export-progress-track span{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#25b879,#63f0ad);box-shadow:0 0 12px #48e39a70;transition:width .25s linear}
+        .ve-export-progress>small{color:#7fa58e;font-size:9px;text-align:left;direction:rtl}
+        @keyframes ve-export-pulse{50%{opacity:.45;box-shadow:0 0 0 7px #4be2a00b}}
+        .ve-next{min-width:0;flex:1.1 1 0}
+        .ve-export-timer{display:none!important}
+
+        .ve-next.is-exporting{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12px;white-space:nowrap}
+        .ve-export-timer{display:inline-flex;align-items:center;gap:4px;padding:4px 7px;border-radius:8px;background:#063d2b;color:#e5fff0;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;box-shadow:inset 0 0 0 1px #ffffff20}
+        .ve-export-timer svg{flex-shrink:0}
+
+        .ve-next:disabled{opacity:.4}
+        .ve-story{background:#172a20;color:#82e7aa}
+        .ve-toast{bottom:calc(85px + env(safe-area-inset-bottom));max-width:calc(100vw - 30px);text-align:center;border:1px solid #5cda9840;border-radius:13px;background:#143723;color:#eafff0}
+        @media(min-width:800px){
+          .ve-workspace{max-width:1120px;width:100%;align-self:center;padding:22px 24px 20px;gap:16px}
+          .ve-stage-card{min-height:430px}
+          .ve-preview{max-height:58dvh}
+          .ve-preview-wrap{min-height:280px}
+          .ve-timeline{padding:18px}
+          .ve-tool-dock{max-width:1120px;width:100%;align-self:center;border:1px solid #ffffff10;border-radius:17px;margin-bottom:8px}
+          .ve-tool-dock button{min-height:76px}
+          .ve-panel{width:min(1080px,calc(100% - 40px));align-self:center;max-height:30dvh}
+          .ve-footer{justify-content:center;padding-inline:calc((100vw - min(1080px,100vw - 40px))/2)}
+          .ve-footer button{max-width:260px;min-width:150px}
+          .ve-download-wrap{max-width:280px}
+        }
+        @media(max-width:600px){
+          .ve-header{flex-basis:60px}
+          .ve-workspace{gap:9px;padding:9px 9px 12px}
+          .ve-stage-card{min-height:235px;border-radius:16px}
+          .ve-preview-wrap{min-height:155px;padding:6px}
+          .ve-preview{max-height:37dvh;min-height:140px}
+          .ve-stage-controls{min-height:48px;padding:5px 7px;gap:5px}
+          .ve-stage-controls>button{width:32px;height:32px;flex-basis:32px}
+          .ve-stage-controls .ve-play-button{width:36px;height:36px;flex-basis:36px}
+          .ve-timeline{padding:11px;border-radius:15px}
+          .ve-tool-dock{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;padding:8px 7px}.ve-tool-dock button{min-width:0;padding-inline:2px}.ve-tool-dock button span:last-child{font-size:clamp(7px,1.8vw,9px)}
+          .ve-tool-dock button{min-height:58px;border-radius:11px}
+          .ve-tool-icon{width:27px;height:26px}
+          .ve-tool-dock button span:last-child{font-size:8px}
+          .ve-panel{max-height:25dvh;margin:0 8px 6px;padding:11px}
+          .ve-footer{gap:5px;padding:7px 7px calc(7px + env(safe-area-inset-bottom))}
+          .ve-footer button{min-height:42px;padding-inline:4px;font-size:9px}
+          .ve-download-status{min-width:37px;height:38px;padding-inline:5px;font-size:10px}
+        }
+        @media(max-width:370px){
+          .ve-footer{gap:4px}.ve-footer button{font-size:8px}
+          .ve-project-save{width:38px!important;height:38px!important}
+          .ve-brand b{font-size:12px}
+          .ve-tool-dock button span:last-child{font-size:7px}
+        }
+      `}
+</style>
+
+      <header className={`topbar ${activeConversation !== null ? "chat-mode-hidden" : ""}`}>
+        {activePage === "profile" && (
+          <button className="icon-button mobile-menu-button" onClick={() => changePage("settings")} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
+            <Settings size={17}/>
+          </button>
+        )}
+
+        <button className="brand" onClick={() => changePage("home")} type="button" aria-label="LIVORA Home">
+          <span className="brand-mark">L</span>
+          <span className="brand-name">LIVORA</span>
+        </button>
+
+        <label className="top-search">
+          <Search size={19} />
+          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t[13]} aria-label={t[13]} />
+          {search && (
+            <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
+              <X size={16} />
+            </button>
+          )}
+        </label>
+
+        <div className="top-actions">
+          <div className="language-picker">
+            <button
+              className="language-picker-trigger"
+              type="button"
+              aria-label={language === "ar" ? "اختيار اللغة" : "Choose language"}
+              aria-expanded={showLanguageMenu}
+              onClick={() => setShowLanguageMenu((open) => !open)}
+            >
+              <Globe size={17} />
+              <span>{languages.find((item) => item.code === language)?.name}</span>
+              <ChevronDown size={14} className={showLanguageMenu ? "language-chevron-open" : ""} />
+            </button>
+            {showLanguageMenu && (
+              <>
+                <button className="language-menu-dismiss" type="button" aria-label="Close language menu" onClick={() => setShowLanguageMenu(false)} />
+                <div className="language-menu" role="menu" aria-label={language === "ar" ? "اختر اللغة" : "Choose language"}>
+                  <div className="language-menu-heading">
+                    <Globe size={16} />
+                    <span>{language === "ar" ? "لغة التطبيق" : "App language"}</span>
+                  </div>
+                  {languages.map((item) => (
+                    <button
+                      key={item.code}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={language === item.code}
+                      className={`language-menu-option ${language === item.code ? "active" : ""}`}
+                      onClick={() => {
+                        setLanguage(item.code);
+                        setShowLanguageMenu(false);
+                      }}
+                    >
+                      <span>{item.name}</span>
+                      {language === item.code && <Check size={17} />}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
+
+          <button className="icon-button notification-button" onClick={() => changePage("notifications")} type="button" aria-label={t[3]}>
+            <Bell size={20} />
+            {unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}
+          </button>
+
+          <button
+            className="pi-signin-button"
+            onClick={() => void signInWithPi()}
+            type="button"
+            disabled={!authReady || piLoginLoading || !!piUser}
+            title={piUser ? piUser.username : "Sign in with Pi"}
+          >
+            <span className="pi-signin-mark">π</span>
+            <span>{!authReady
+              ? (language === "ar" ? "تحميل..." : "Loading...")
+              : piLoginLoading
+              ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...")
+              : piUser
+                ? piUser.username
+                : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
+          </button>
+          <button className="profile-avatar" onClick={() => { setViewedProfile(null); changePage("profile"); }} type="button" aria-label={t[4]}>
+            {piUser ? piUser.username.slice(0, 1).toUpperCase() : "L"}
+          </button>
+        </div>
+      </header>
+
+      <div className="layout">
+        <aside className="sidebar">
+          <div className="sidebar-community">
+            <div className="sidebar-logo">L</div>
+            <div><strong>LIVORA</strong><small>GLOBAL COMMUNITY</small></div>
+          </div>
+
+          <div className="sidebar-label">{t[14]}</div>
+
+          {navigation.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button key={item.id} className={`nav-item ${activePage === item.id ? "selected" : ""}`} onClick={() => changePage(item.id)} type="button">
+                <Icon size={21} />
+                <span>{item.label}</span>
+                {item.id === "notifications" && unreadCount > 0 && (
+                  <span className="nav-notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>
+                )}
+                {item.id === "messages" && unreadMessagesCount > 0 && (
+                  <span className="nav-notification-count message-count">{unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}</span>
+                )}
+              </button>
+            );
+          })}
+
+          <button className="primary-button sidebar-create" onClick={() => setShowCreate(true)} type="button">
+            <Plus size={20} />
+            {t[5]}
+          </button>
+          <button className="nav-item video-editor-launch" onClick={() => setShowVideoEditor(true)} type="button"><Film size={20}/><span>{language==="ar"?"إنشاء فيديو":"Create video"}</span></button>
+
+          <div className="sidebar-bottom"><ShieldCheck size={17} /><span>LIVORA COMMUNITY</span></div>
+        </aside>
+
+        <main className="main-content">
+          {activePage === "follow" ? (
+            <section className="follow-page settings-page">
+              <div className="settings-page-heading follow-page-heading">
+                <div><span className="section-kicker">LIVORA COMMUNITY</span><h2>{language === "ar" ? "الأصدقاء والمتابعة" : "Connections"}</h2><p>{language === "ar" ? "تابع الأشخاص وتواصل مع مجتمع LIVORA." : "Follow people and connect with the LIVORA community."}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => changePage("profile")}><ArrowRight size={18}/>{language === "ar" ? "الملف الشخصي" : "Profile"}</button>
+              </div>
+              <div className="follow-page-tabs" role="tablist" aria-label={language === "ar" ? "قوائم المتابعة" : "Follow lists"}>
+                <button type="button" role="tab" aria-selected={followModal === "followers"} className={followModal === "followers" ? "active" : ""} onClick={() => void openFollowList("followers", viewedProfile?.id)}>{language === "ar" ? "المتابعون" : "Followers"} <span>{viewedProfile ? viewedFollowerCount : followerCount}</span></button>
+                <button type="button" role="tab" aria-selected={followModal === "following"} className={followModal === "following" ? "active" : ""} onClick={() => void openFollowList("following", viewedProfile?.id)}>{language === "ar" ? "يتابع" : "Following"} <span>{viewedProfile ? viewedFollowingCount : followingCount}</span></button>
+                <button type="button" role="tab" aria-selected={followModal === "suggestions"} className={followModal === "suggestions" ? "active" : ""} onClick={() => void openFollowList("suggestions")}>{language === "ar" ? "اقتراحات" : "Suggestions"}</button>
+              </div>
+              <div className="follow-page-list">
+                {followListLoading ? <div className="profile-empty">{language === "ar" ? "جارٍ تحميل القائمة..." : "Loading..."}</div> : followProfiles.length === 0 ? <div className="profile-empty">{followModal === "followers" ? (language === "ar" ? "لا يوجد متابعون حتى الآن." : "No followers yet.") : followModal === "following" ? (language === "ar" ? "لا تتابع أي شخص حتى الآن." : "You are not following anyone yet.") : (language === "ar" ? "لا توجد اقتراحات حالياً." : "No suggestions right now.")}</div> : followProfiles.map((profile) => {
+                  const isFollowing = followingIds.includes(profile.id);
+                  return <div className="follow-page-person" key={profile.id}>
+                    <button type="button" className="follow-page-person-identity" onClick={() => void openMemberProfile(profile)} aria-label={language === "ar" ? "فتح الملف الشخصي" : "Open profile"}><span className="follow-page-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span>
+                    <span className="follow-page-person-name"><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small></span></button>
+                    <button type="button" className={isFollowing ? "follow-page-action is-following" : "follow-page-action"} disabled={followActionBusyId === profile.id} onClick={() => void toggleFollowProfile(profile)}>{isFollowing ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : (followModal === "followers" ? (language === "ar" ? "رد المتابعة" : "Follow back") : (language === "ar" ? "متابعة" : "Follow"))}</button>
+                  </div>;
+                })}
+              </div>
+            </section>
+          ) : activePage === "privacy" ? (
+            <section className="privacy-page">
+              <div className="settings-page-heading">
+                <div>
+                  <span className="section-kicker">LIVORA · PRIVACY</span>
+                  <h2>{language === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}</h2>
+                  <p>{language === "ar" ? "آخر تحديث: 15 ديسمبر 2026" : "Last updated: December 15, 2026"}</p>
+                </div>
+                <button type="button" className="settings-back-button" onClick={() => changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+              </div>
+              {language === "ar" ? (
+                <div className="privacy-document" dir="rtl">
+                  <p className="privacy-lead">نحترم خصوصيتك ونعمل على حماية معلوماتك. توضح هذه السياسة البيانات التي يجمعها تطبيق LIVORA وكيفية استخدامها ومشاركتها والتحكم بها.</p>
+                  <h3>1. المعلومات التي نتعامل معها</h3>
+                  <ul>
+                    <li><strong>بيانات حساب Pi:</strong> معرّف Pi الفريد واسم المستخدم الذي نحصل عليهما عند تسجيل الدخول عبر Pi Authentication.</li>
+                    <li><strong>بيانات الملف الشخصي:</strong> الاسم الظاهر، النبذة، الموقع، الموقع الإلكتروني، وصور الملف الشخصي والغلاف التي تختار إضافتها.</li>
+                    <li><strong>المحتوى والنشاط:</strong> المنشورات والصور والفيديوهات والقصص والتعليقات والإعجابات وإعادة النشر والمتابعات والمشاركات.</li>
+                    <li><strong>الرسائل:</strong> محتوى الرسائل وبيانات المحادثة اللازمة لإيصالها وعرضها للمشاركين فيها.</li>
+                    <li><strong>التفضيلات والحالة:</strong> لغة التطبيق وإعداد إظهار حالة النشاط، إضافة إلى بيانات الجلسة اللازمة لتسجيل الدخول.</li>
+                  </ul>
+                  <h3>2. كيف نستخدم المعلومات</h3>
+                  <p>نستخدم البيانات لإنشاء حسابك وتشغيل ميزات LIVORA، وعرض المحتوى والملفات، وتقديم الرسائل والإشعارات، وإظهار حالة النشاط وفق اختيارك، وحماية الخدمة واكتشاف الأعطال وإصلاحها.</p>
+                  <h3>3. ما الذي يراه الآخرون؟</h3>
+                  <p>المنشورات والقصص والتعليقات والملفات التي تنشرها في المساحات العامة قد تكون متاحة لمستخدمي LIVORA. وقد تكون معلومات الملف الشخصي مثل اسم المستخدم والاسم الظاهر والصورة والنبذة والموقع والموقع الإلكتروني متاحة للعرض العام. الرسائل الخاصة مخصصة للمشاركين في المحادثة. لا تنشر معلومات لا ترغب في أن يراها الآخرون.</p>
+                  <h3>4. مزودو الخدمة ومشاركة البيانات</h3>
+                  <p>تعتمد LIVORA على Pi Network للتحقق من تسجيل الدخول، وعلى Supabase لتشغيل قاعدة البيانات والمصادقة وتخزين الملفات والاتصال الفوري. تُرسل البيانات اللازمة إلى هذه الخدمات لتقديم الوظائف المطلوبة. لا نبيع معلوماتك الشخصية للمعلنين.</p>
+                  <h3>5. التخزين والأمان</h3>
+                  <p>نستخدم ضوابط وصول وصلاحيات قاعدة البيانات لحماية الحسابات والمحادثات والملفات. تُخزّن جلسة تسجيل الدخول وتفضيل اللغة على جهازك. لا توجد وسيلة نقل أو تخزين إلكتروني آمنة بصورة مطلقة، لذلك لا يمكن ضمان الأمان المطلق.</p>
+                  <h3>6. الاحتفاظ بالمعلومات والتحكم بها</h3>
+                  <p>نحتفظ بالبيانات ما دامت لازمة لتشغيل الحساب والميزات أو للامتثال للمتطلبات القانونية وحل النزاعات. يمكنك تعديل معلومات ملفك، وحذف منشوراتك وتعليقاتك وقصصك من الأدوات المتاحة داخل التطبيق. تنتهي صلاحية ظهور القصة بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلها من أنظمة التخزين فوراً. يمكنك تقديم طلب حذف الحساب من الإعدادات عبر خيار «طلب حذف الحساب». بعد تأكيد الطلب، يُعلّق الحساب لمدة 30 يوماً ولا يمكن استخدامه خلال هذه المهلة. يمكنك تسجيل الدخول مجدداً عبر Pi وإلغاء طلب الحذف خلال المهلة لاستعادة الحساب. عند انتهاء المهلة، تبدأ عملية حذف حساب المصادقة والملف الشخصي والمحتوى والرسائل والملفات المرفوعة المرتبطة بالحساب. قد تظل المنشورات والوسائط العامة وروابط الملفات العامة متاحة خلال مهلة الانتظار إلى أن تكتمل عملية الحذف. قد نحتفظ ببعض المعلومات إذا كان ذلك مطلوباً بموجب القانون أو ضرورياً لحل النزاعات أو حماية الخدمة.</p>
+                  <h3>7. خياراتك</h3>
+                  <p>يمكنك التحكم في ظهور حالة نشاطك من الإعدادات، وتغيير اللغة، وإدارة المحتوى الذي تنشره من الأدوات المتاحة. يمكنك أيضاً إيقاف استخدام التطبيق في أي وقت. حذف التطبيق من جهازك لا يحذف تلقائياً البيانات المخزنة على الخوادم.</p>
+                  <h3>8. خصوصية الأطفال</h3>
+                  <p>الخدمة ليست موجهة للأطفال دون السن المسموح به بموجب القوانين المعمول بها. إذا كنت تعتقد أن طفلاً قد زودنا ببيانات شخصية، يرجى التواصل معنا عبر <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
+                  <h3>9. التعديلات والتواصل</h3>
+                  <p>قد نحدّث هذه السياسة عند إضافة ميزات أو تغيير طريقة معالجة البيانات. سننشر النسخة المحدثة داخل التطبيق مع تاريخ التحديث. لطلبات الخصوصية أو حذف الحساب أو الاستفسارات، راسلنا عبر <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
+                </div>
+              ) : (
+                <div className="privacy-document" dir="ltr">
+                  <p className="privacy-lead">We respect your privacy and work to protect your information. This policy explains what LIVORA handles, how information is used and shared, and the choices available to you.</p>
+                  <h3>1. Information we handle</h3>
+                  <ul>
+                    <li><strong>Pi account data:</strong> Your Pi unique identifier and username received through Pi Authentication.</li>
+                    <li><strong>Profile data:</strong> Display name, bio, location, website, and profile or cover images you choose to add.</li>
+                    <li><strong>Content and activity:</strong> Posts, images, videos, stories, comments, likes, reposts, follows, and shares.</li>
+                    <li><strong>Messages:</strong> Message content and conversation data needed to deliver messages to conversation participants.</li>
+                    <li><strong>Preferences and status:</strong> App language, activity-visibility setting, and session data required to keep you signed in.</li>
+                  </ul>
+                  <h3>2. How we use information</h3>
+                  <p>We use information to create and operate your account, provide LIVORA features, display content and media, deliver messages and notifications, show activity status according to your setting, protect the service, and diagnose errors.</p>
+                  <h3>3. What other users can see</h3>
+                  <p>Posts, stories, comments, and media you publish in public areas may be visible to LIVORA users. Profile information such as username, display name, photo, bio, location, and website may also be publicly visible. Private messages are intended for the participants in that conversation. Do not publish information you do not want others to see.</p>
+                  <h3>4. Service providers and sharing</h3>
+                  <p>LIVORA relies on Pi Network to verify sign-in and Supabase for database, authentication, file storage, and realtime services. Necessary information is sent to these providers to operate the requested features. We do not sell personal information to advertisers.</p>
+                  <h3>5. Storage and security</h3>
+                  <p>We use database access controls and permissions to protect accounts, conversations, and files. Your sign-in session and language preference are stored on your device. No electronic transmission or storage method is completely secure, so absolute security cannot be guaranteed.</p>
+                  <h3>6. Retention and control</h3>
+                  <p>We retain information while it is needed to operate accounts and features, comply with legal requirements, or resolve disputes. You can edit profile information and delete posts, comments, and stories using the available in-app controls. Stories stop appearing after 24 hours; this does not necessarily mean their stored records are immediately erased. You can submit an account-deletion request from Settings using the “Request account deletion” option. After you confirm, the account is suspended for 30 days and cannot be used during this period. You may sign in again through Pi and cancel the request during the waiting period to restore the account. When the waiting period ends, the authentication account, profile, content, messages, and associated uploaded files are scheduled for deletion. Public posts, media, and public file links may remain accessible during the waiting period until deletion is completed. We may retain certain information where required by law or necessary to resolve disputes or protect the service.</p>
+                  <h3>7. Your choices</h3>
+                  <p>You can control activity visibility in Settings, change the app language, and manage content using the available controls. You can stop using the app at any time. Removing the app from your device does not automatically delete data stored on our servers.</p>
+                  <h3>8. Children's privacy</h3>
+                  <p>The service is not directed to children below the age permitted by applicable law. If you believe a child has provided personal information, contact us at <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
+                  <h3>9. Changes and contact</h3>
+                  <p>We may update this policy when features or data practices change. The updated version and revision date will be published in the app. For privacy requests, account-deletion requests, or questions, email us at <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
+                </div>
+              )}
+            </section>
+          ) : activePage === "moderation" ? (
+            <section className="settings-page moderation-page">
+              <div className="settings-page-heading">
+                <div><span className="section-kicker">LIVORA · TRUST & SAFETY</span><h2>{language === "ar" ? "لوحة مراجعة البلاغات" : "Report moderation"}</h2><p>{language === "ar" ? "راجع البلاغات الواردة وحدّث حالتها بعد اتخاذ القرار." : "Review incoming reports and update each case after a decision."}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+              </div>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:9,margin:"8px 0 18px"}}>
+                {[
+                  {label:language === "ar" ? "جديد" : "Pending",value:adminReports.filter(report=>report.status==="pending").length},
+                  {label:language === "ar" ? "قيد المراجعة" : "Reviewing",value:adminReports.filter(report=>report.status==="reviewing").length},
+                  {label:language === "ar" ? "مغلق" : "Closed",value:adminReports.filter(report=>report.status==="resolved"||report.status==="dismissed").length},
+                ].map(item=><div key={item.label} style={{padding:"13px 9px",borderRadius:16,textAlign:"center",background:"rgba(13,74,48,.45)",border:"1px solid rgba(72,220,145,.18)"}}><strong style={{display:"block",fontSize:22,color:"#a8f0c5"}}>{item.value}</strong><small style={{fontSize:11,opacity:.76}}>{item.label}</small></div>)}
+              </div>
+              {adminReportsLoading ? <div style={{padding:32,textAlign:"center",opacity:.75}}>{language === "ar" ? "جارٍ تحميل البلاغات..." : "Loading reports..."}</div>
+              : adminReports.length === 0 ? <div style={{padding:"42px 22px",textAlign:"center",border:"1px dashed rgba(72,220,145,.28)",borderRadius:22,background:"rgba(4,35,25,.34)"}}><div style={{width:68,height:68,borderRadius:22,margin:"0 auto 16px",display:"grid",placeItems:"center",color:"#8ce8b2",background:"rgba(49,190,117,.14)"}}><ShieldCheck size={32}/></div><h3 style={{margin:"0 0 8px",fontSize:19}}>{language === "ar" ? "لا توجد بلاغات" : "No reports yet"}</h3><p style={{margin:0,opacity:.72}}>{language === "ar" ? "ستظهر البلاغات الجديدة هنا عند إرسالها." : "New reports will appear here when submitted."}</p></div>
+              : <div style={{display:"grid",gap:13}}>
+                  {adminReports.map(report => (
+                    <article key={report.id} style={{padding:16,borderRadius:20,border:"1px solid rgba(72,220,145,.18)",background:"linear-gradient(145deg,rgba(10,65,43,.48),rgba(5,22,18,.82))",display:"grid",gap:12}}>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><strong>{language === "ar" ? "بلاغ" : "Report"} #{String(report.id).slice(0,8)}</strong><span style={{padding:"6px 10px",borderRadius:99,fontSize:11,fontWeight:800,background:report.status==="pending"?"rgba(245,158,11,.14)":report.status==="reviewing"?"rgba(59,130,246,.14)":"rgba(72,220,145,.13)",color:report.status==="pending"?"#fbbf24":report.status==="reviewing"?"#93c5fd":"#8be6b2"}}>{report.status==="pending"?(language==="ar"?"جديد":"Pending"):report.status==="reviewing"?(language==="ar"?"قيد المراجعة":"Reviewing"):report.status==="resolved"?(language==="ar"?"تمت المعالجة":"Resolved"):(language==="ar"?"مرفوض":"Dismissed")}</span></div>
+                      <div style={{display:"grid",gap:6,fontSize:13}}>
+                        <div><span style={{opacity:.65}}>{language==="ar"?"المُبلّغ: ":"Reporter: "}</span><strong>{report.reporterProfile?.display_name || report.reporterProfile?.username || String(report.reporter_id).slice(0,8)}</strong></div>
+                        <div><span style={{opacity:.65}}>{language==="ar"?"الحساب المُبلّغ عنه: ":"Reported account: "}</span><strong>{report.reportedProfile?.display_name || report.reportedProfile?.username || String(report.reported_user_id).slice(0,8)}</strong></div>
+                        <div><span style={{opacity:.65}}>{language==="ar"?"السبب: ":"Reason: "}</span><strong>{({spam:language==="ar"?"محتوى مزعج":"Spam",harassment:language==="ar"?"مضايقة أو تنمر":"Harassment",hate:language==="ar"?"خطاب كراهية":"Hate speech",violence:language==="ar"?"تهديد أو عنف":"Threats or violence",sexual_content:language==="ar"?"محتوى جنسي غير مناسب":"Sexual content",scam:language==="ar"?"احتيال":"Scam",impersonation:language==="ar"?"انتحال شخصية":"Impersonation",other:language==="ar"?"سبب آخر":"Other"} as Record<string,string>)[report.reason] || report.reason}</strong></div>
+                        {report.details && <p style={{margin:0,padding:11,borderRadius:12,background:"rgba(0,0,0,.18)",lineHeight:1.7}}>{report.details}</p>}
+                        <small style={{opacity:.58}}>{new Date(report.created_at).toLocaleString(language==="ar"?"ar-JO":"en-US")}</small>
+                      </div>
+                      <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                        <button type="button" className="profile-secondary-action" onClick={() => setExpandedAdminReportId(current => current === report.id ? null : report.id)}>
+                          {expandedAdminReportId === report.id ? (language === "ar" ? "إخفاء التفاصيل" : "Hide details") : (language === "ar" ? "عرض تفاصيل المحتوى" : "View content details")}
+                        </button>
+                        {report.status==="pending" && <button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"reviewing")}>{language==="ar"?"بدء المراجعة":"Start review"}</button>}
+                        {(report.status==="pending"||report.status==="reviewing") && <><button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"resolved")}>{language==="ar"?"تمت المعالجة":"Resolve"}</button><button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"dismissed")}>{language==="ar"?"رفض البلاغ":"Dismiss"}</button></>}
+                      </div>
+                      {expandedAdminReportId === report.id && (
+                        <div style={{padding:14,borderRadius:16,border:"1px solid rgba(72,220,145,.2)",background:"rgba(0,0,0,.2)",display:"grid",gap:12}}>
+                          <strong style={{color:"#a8f0c5"}}>{language === "ar" ? "المحتوى المرتبط بالبلاغ" : "Content linked to this report"}</strong>
+                          {report.linkedComment && <div style={{padding:12,borderRadius:12,background:"rgba(255,255,255,.04)",display:"grid",gap:6}}><small style={{opacity:.7}}>{language === "ar" ? "التعليق المُبلّغ عنه" : "Reported comment"}</small><p style={{margin:0,lineHeight:1.8,whiteSpace:"pre-wrap"}}>{report.linkedComment.content}</p><small style={{opacity:.55}}>{new Date(report.linkedComment.created_at).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</small></div>}
+                          {report.linkedPost && <div style={{padding:12,borderRadius:12,background:"rgba(255,255,255,.04)",display:"grid",gap:8}}><small style={{opacity:.7}}>{language === "ar" ? "المنشور المرتبط" : "Linked post"}</small>{report.linkedPost.content && <p style={{margin:0,lineHeight:1.8,whiteSpace:"pre-wrap"}}>{report.linkedPost.content}</p>}{report.linkedPost.media_url && (report.linkedPost.media_url.match(/\.(mp4|webm|mov)(\?|$)/i) ? <video src={report.linkedPost.media_url} controls playsInline style={{width:"100%",maxHeight:320,borderRadius:12,background:"#000"}}/> : <img src={report.linkedPost.media_url} alt="" style={{width:"100%",maxHeight:320,objectFit:"contain",borderRadius:12,background:"#000"}}/>)}<small style={{opacity:.55}}>{new Date(report.linkedPost.created_at).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</small></div>}
+                          {!report.linkedPost && !report.linkedComment && <p style={{margin:0,lineHeight:1.8,opacity:.72}}>{language === "ar" ? "هذا البلاغ متعلق بالحساب نفسه، ولم يُرفق به منشور أو تعليق." : "This report concerns the account itself; no post or comment was attached."}</p>}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </div>}
+            </section>
+          ) : activePage === "blocked" ? (
+            <section className="settings-page blocked-accounts-page">
+              <div className="settings-page-heading">
+                <div>
+                  <span className="section-kicker">LIVORA · PRIVACY & SAFETY</span>
+                  <h2>{language === "ar" ? "الحسابات المحظورة" : "Blocked accounts"}</h2>
+                  <p>{language === "ar" ? "تحكّم بمن حظرتهم. يمكنك إلغاء الحظر في أي وقت." : "Manage the people you've blocked. You can unblock an account at any time."}</p>
+                </div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+              </div>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,margin:"8px 0 18px",padding:"16px 18px",borderRadius:20,border:"1px solid rgba(72,220,145,.2)",background:"linear-gradient(135deg,rgba(17,112,69,.24),rgba(4,25,20,.72))"}}>
+                <div style={{display:"grid",gap:5}}>
+                  <strong style={{fontSize:16}}>{language === "ar" ? "قائمة الحظر الخاصة بك" : "Your block list"}</strong>
+                  <small style={{opacity:.72}}>{language === "ar" ? "الحسابات التي لا يمكنها مراسلتك أو التفاعل معك أثناء الحظر" : "Accounts that cannot message or interact with you while blocked"}</small>
+                </div>
+                <span style={{minWidth:46,height:46,borderRadius:15,display:"grid",placeItems:"center",fontWeight:800,fontSize:18,color:"#a8f0c5",background:"rgba(49,190,117,.18)",border:"1px solid rgba(72,220,145,.24)"}}>{blockedUserIds.length}</span>
+              </div>
+              {blockedProfilesLoading ? (
+                <div style={{padding:28,textAlign:"center",opacity:.75}}>{language === "ar" ? "جارٍ تحميل الحسابات المحظورة..." : "Loading blocked accounts..."}</div>
+              ) : blockedProfiles.length === 0 ? (
+                <div style={{padding:"42px 22px",textAlign:"center",border:"1px dashed rgba(72,220,145,.28)",borderRadius:22,background:"rgba(4,35,25,.34)"}}>
+                  <div style={{width:68,height:68,borderRadius:22,margin:"0 auto 16px",display:"grid",placeItems:"center",color:"#8ce8b2",background:"rgba(49,190,117,.14)"}}><ShieldCheck size={32}/></div>
+                  <h3 style={{margin:"0 0 8px",fontSize:19}}>{language === "ar" ? "قائمتك فارغة" : "Your list is empty"}</h3>
+                  <p style={{margin:"0 auto",maxWidth:320,lineHeight:1.8,opacity:.72}}>{language === "ar" ? "لم تحظر أي حساب حتى الآن. عندما تحظر شخصاً، سيظهر هنا ويمكنك إلغاء الحظر من هذه الصفحة." : "You haven't blocked anyone yet. Accounts you block will appear here, where you can unblock them."}</p>
+                </div>
+              ) : (
+                <div style={{display:"grid",gap:12}}>
+                  {blockedProfiles.map(profile => (
+                    <article key={profile.id} style={{display:"flex",alignItems:"center",gap:13,padding:"15px",borderRadius:20,border:"1px solid rgba(72,220,145,.16)",background:"linear-gradient(145deg,rgba(10,65,43,.55),rgba(5,22,18,.8))",boxShadow:"0 10px 28px rgba(0,0,0,.12)"}}>
+                      <button type="button" onClick={() => void openMemberProfile(profile)} aria-label={language === "ar" ? "فتح الملف الشخصي" : "Open profile"} style={{width:54,height:54,flexShrink:0,padding:0,borderRadius:18,overflow:"hidden",border:"2px solid rgba(72,220,145,.42)",background:"rgba(49,190,117,.15)",color:"#a8f0c5",fontWeight:800,fontSize:20}}>
+                        {profile.avatar_url ? <img src={profile.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/> : (profile.display_name || profile.username || "?").slice(0,1).toUpperCase()}
+                      </button>
+                      <button type="button" onClick={() => void openMemberProfile(profile)} style={{display:"grid",gap:4,flex:1,minWidth:0,textAlign:"start",background:"none",border:0,color:"inherit",padding:0}}>
+                        <strong style={{fontSize:15,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{profile.display_name || profile.username}</strong>
+                        <small style={{opacity:.68,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>@{profile.username}</small>
+                        <small style={{color:"#9be7b8",fontSize:11}}>{language === "ar" ? "محظور" : "Blocked"}</small>
+                      </button>
+                      <button type="button" className="profile-secondary-action" disabled={blockActionBusy} onClick={() => void toggleBlockProfile(profile)} style={{minWidth:104,borderRadius:13,fontWeight:700}}>
+                        {blockActionBusy ? (language === "ar" ? "يرجى الانتظار..." : "Please wait...") : (language === "ar" ? "إلغاء الحظر" : "Unblock")}
+                      </button>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          ) : activePage === "settings" ? (
+            <section className="settings-page">
+              <div className="settings-page-heading">
+                <div><span className="section-kicker">LIVORA ACCOUNT</span><h2>{language === "ar" ? "الإعدادات" : "Settings"}</h2><p>{language === "ar" ? "إدارة حسابك وتفضيلاتك من مكان واحد." : "Manage your account and preferences in one place."}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => changePage("profile")}><ArrowRight size={18}/>{language === "ar" ? "الملف الشخصي" : "Profile"}</button>
+              </div>
+              <div className="settings-page-list">
+                <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("about"); }}>
+                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب والخصوصية" : "Account & privacy"}</strong><small>{language === "ar" ? "معلومات الحساب وإعدادات الخصوصية" : "Account information and privacy controls"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => setShowLanguageMenu(true)}>
+                  <span className="settings-page-icon"><Globe size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "لغة التطبيق" : "App language"}</strong><small>{language === "ar" ? "تغيير لغة واجهة LIVORA" : "Change the LIVORA interface language"}</small></span><span className="settings-page-value">{languages.find((item) => item.code === language)?.name}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("likes"); }}>
+                  <span className="settings-page-icon"><Heart size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإعجابات" : "Likes"}</strong><small>{language === "ar" ? "المنشورات التي أعجبتك" : "Posts you liked"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                {isLivoraAdmin && (
+                  <button type="button" className="settings-page-item" onClick={() => void changePage("moderation")}>
+                    <span className="settings-page-icon"><ShieldCheck size={21}/></span>
+                    <span className="settings-page-copy"><strong>{language === "ar" ? "لوحة مراجعة البلاغات" : "Report moderation"}</strong><small>{language === "ar" ? "مراجعة البلاغات وإدارة الحالات" : "Review reports and manage their status"}</small></span>
+                    <span className="settings-page-value">{adminReports.filter(report => report.status === "pending").length}</span>
+                    <ArrowRight size={18} className="settings-page-chevron"/>
+                  </button>
+                )}
+                <button type="button" className="settings-page-item" onClick={() => void changePage("blocked")}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحسابات المحظورة" : "Blocked accounts"}</strong><small>{language === "ar" ? "إدارة الحسابات التي حظرتها" : "Manage accounts you have blocked"}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("saved"); }}>
+                  <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "المحفوظات" : "Saved posts"}</strong><small>{language === "ar" ? "المنشورات التي حفظتها" : "Posts you saved"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => void updatePrivateAccount(!isPrivateAccount)} disabled={!piUser || privateAccountSaving}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب الخاص" : "Private account"}</strong><small>{language === "ar" ? "المتابعون المقبولون فقط يمكنهم رؤية منشوراتك وقصصك" : "Only approved followers can see your posts and stories"}</small></span><span className={"settings-status-pill " + (isPrivateAccount ? "enabled" : "")}>{isPrivateAccount ? (language === "ar" ? "مفعّل" : "On") : (language === "ar" ? "متوقف" : "Off")}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                {incomingFollowRequests.length > 0 && <div className="settings-page-item" style={{display:"block",cursor:"default"}}>
+                  <strong>{language === "ar" ? "طلبات المتابعة" : "Follow requests"} ({incomingFollowRequests.length})</strong>
+                  {incomingFollowRequests.map((request) => <div key={request.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"10px 0"}}>
+                    <span>{request.profile?.display_name || request.profile?.username || (language === "ar" ? "مستخدم" : "User")}</span>
+                    <span style={{display:"flex",gap:8}}><button type="button" onClick={() => void respondToFollowRequest(request.id,true)}>{language === "ar" ? "قبول" : "Accept"}</button><button type="button" onClick={() => void respondToFollowRequest(request.id,false)}>{language === "ar" ? "رفض" : "Decline"}</button></span>
+                  </div>)}
+                </div>}
+                <button type="button" className="settings-page-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-status-pill " + (showActivity ? "enabled" : "")}>{showActivity ? (language === "ar" ? "مفعّلة" : "On") : (language === "ar" ? "متوقفة" : "Off")}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => changePage("privacy")}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "سياسة الخصوصية" : "Privacy policy"}</strong><small>{language === "ar" ? "كيف نتعامل مع معلوماتك وبياناتك" : "How we handle your information and data"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => changePage("notifications")}>
+                  <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong><small>{language === "ar" ? "عرض وإدارة تنبيهاتك" : "View and manage your alerts"}</small></span>{unreadCount > 0 && <span className="settings-page-value">{unreadCount}</span>}<ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                {piUser && (
+                  <button type="button" className="settings-page-item" onClick={() => void deleteMyAccount()} disabled={accountDeleting} style={{ borderColor: "rgba(239, 68, 68, .28)", opacity: accountDeleting ? .65 : 1 }}>
+                    <span className="settings-page-icon" style={{ color: "#ef4444", background: "rgba(239, 68, 68, .10)" }}><Trash2 size={21}/></span>
+                    <span className="settings-page-copy"><strong style={{ color: "#ef4444" }}>{accountDeleting ? (language === "ar" ? "جارٍ حذف الحساب..." : "Deleting account...") : (language === "ar" ? "طلب حذف الحساب" : "Request account deletion")}</strong><small>{language === "ar" ? "تعليق الحساب 30 يوماً قبل الحذف النهائي" : "30-day suspension before permanent deletion"}</small></span>
+                    <ArrowRight size={18} className="settings-page-chevron"/>
+                  </button>
+                )}
+              </div>
+            </section>
+          ) : activePage === "notifications" ? (
+            <section className="notifications-page">
+              <div className="notifications-heading">
+                <div>
+                  <span className="section-kicker">LIVORA ACTIVITY</span>
+                  <h2>{t[3]}</h2>
+                  <p>
+                    {language === "ar"
+                      ? `${unreadCount} إشعار غير مقروء`
+                      : `${unreadCount} unread notifications`}
+                  </p>
+                </div>
+
+                <div className="notification-tools">
+                  <button type="button" onClick={markAllNotificationsRead} disabled={notifications.length === 0 || unreadCount === 0}>
+                    <CheckCheck size={17} />
+                    <span>{language === "ar" ? "قراءة الكل" : "Read all"}</span>
+                  </button>
+                  <button type="button" onClick={clearNotifications} disabled={notifications.length === 0}>
+                    <Trash2 size={17} />
+                    <span>{language === "ar" ? "مسح الكل" : "Clear all"}</span>
+                  </button>
+                </div>
+              </div>
+
+              {notifications.length === 0 ? (
+                <div className="empty-state notifications-empty">
+                  <div className="empty-icon"><Bell size={28} /></div>
+                  <h3>{language === "ar" ? "لا توجد إشعارات حتى الآن" : "No notifications yet"}</h3>
+                  <p>
+                    {language === "ar"
+                      ? "ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA."
+                      : "Your LIVORA activity updates will appear here."}
+                  </p>
+                </div>
+              ) : (
+                <>
+                <div className="notification-filters">
+                  <span className="notification-filter-caption">{language === "ar" ? "عرض النشاط" : "ACTIVITY FILTER"}</span>
+                  <div className="notification-filter-tabs">
+                    <button type="button" className={notificationFilter === "all" ? "active" : ""} onClick={() => setNotificationFilter("all")}>{language === "ar" ? "الكل" : "All"} <b>{notifications.length}</b></button>
+                    <button type="button" className={notificationFilter === "unread" ? "active" : ""} onClick={() => setNotificationFilter("unread")}>{language === "ar" ? "غير المقروء" : "Unread"} <b>{unreadCount}</b></button>
+                  </div>
+                </div>
+                <div className="notifications-list">
+                  {notifications.filter((item) => notificationFilter === "all" || !item.read).map((item) => {
+                    const Icon = item.type === "comment" ? MessageCircle : Heart;
+                    return (
+                      <div className="notification-row" key={item.id}>
+                        <button className={`notification-item notification-card-v2 ${item.read ? "notification-read" : "notification-unread"}`} type="button" onClick={() => openNotification(item)}>
+                          <span className="notification-avatar-wrap">
+                            {item.actorAvatar ? <img className="notification-avatar" src={item.actorAvatar} alt="" /> : <span className="notification-avatar notification-avatar-fallback">{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}
+                            <span className={`notification-avatar-badge notification-${item.type}`}><Icon size={13}/></span>
+                          </span>
+                          <span className="notification-content notification-content-v2">
+                            <span className="notification-copy"><strong>{item.actorName || (language === "ar" ? "عضو LIVORA" : "LIVORA member")}</strong> {item.message}</span>
+                            <small><span>{item.createdAt}</span><span className="notification-dot-separator">·</span><span>{item.title}</span></small>
+                            {item.postPreview && <span className="notification-post-preview">“{item.postPreview}”</span>}
+                          </span>
+                          {!item.read ? <span className="unread-indicator" /> : <Check size={16} className="read-check" />}
+                        </button>
+                        <button
+                          className="notification-delete-button"
+                          type="button"
+                          aria-label={language === "ar" ? "حذف الإشعار" : "Delete notification"}
+                          title={language === "ar" ? "حذف الإشعار" : "Delete notification"}
+                          onClick={() => void deleteOneNotification(item)}
+                        >
+                          <Trash2 size={17} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                </>
+              )}
+            </section>
+          ) : (
+            <>
+              {activePage === "home" && (
+                <section className="stories-section stories-real">
+                  <div className="stories-topline"><div><span className="section-kicker">LIVORA MOMENTS</span><h3>{t[12]}</h3><p>{language === "ar" ? "لحظات تختفي بعد 24 ساعة" : "Moments that disappear after 24 hours"}</p></div><span className="live-indicator"><i />{language === "ar" ? "مباشر" : "LIVE"}</span></div>
+                  <div className="stories-row">
+                    <button className="story story-add" type="button" onClick={() => { if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first."); return; } setShowStoryCreate(true); }}>
+                      <span className="story-ring"><span className="story-add-inner"><Plus size={24}/></span></span><small>{language === "ar" ? "أضف قصتك" : "Add story"}</small>
+                    </button>
+                    {groupedStories.map((group) => {
+                      const story = group.stories[0];
+                      return (
+                        <button className="story" key={group.userId} type="button" onPointerUp={(event) => { if (event.pointerType === "touch") event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => { try { video.pause(); } catch (pauseError) { console.warn("Could not pause background video:", pauseError); } }); } catch (videoError) { console.warn("Background video pause failed:", videoError); } try { storyAudioRef.current?.pause(); } catch (audioError) { console.warn("Could not stop previous story audio:", audioError); } storyAudioRef.current = null; }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause()); } catch (error) { console.warn("Could not pause background videos:", error); } storyAudioRef.current?.pause(); storyAudioRef.current = null; } }}>
+                          <span className="story-ring story-photo-ring"><span>{story.avatar_url ? <img src={story.avatar_url} alt=""/> : <b>{(story.username || "P").slice(0,1).toUpperCase()}</b>}</span></span>
+                          <small>{group.userId === piUser?.id ? (language === "ar" ? "قصتك" : "Your story") : (story.display_name || story.username)}{group.stories.length > 1 ? <span className="story-count">{group.stories.length}</span> : null}</small>
+                        </button>
+                      );
+                    })}
+                    {stories.length === 0 && <div className="stories-empty">{language === "ar" ? "لا توجد قصص بعد — شارك أول لحظة!" : "No stories yet — share the first moment!"}</div>}
+                  </div>
+                </section>
+              )}
+
+              {activePage === "reels" ? (
+                showReelDiscovery ? (
+                  <section className="reel-discovery-page reel-discovery-reference">
+                    <div className="reel-discovery-header"><button type="button" className="reel-discovery-back" onClick={() => setShowReelDiscovery(false)}><ArrowRight size={25}/></button><label className="reel-discovery-search"><input autoFocus value={reelSearchQuery} onChange={(event) => setReelSearchQuery(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); saveReelSearch(reelSearchQuery); } }} placeholder={language === "ar" ? "ابحث عن محتوى..." : "Search content..."}/>{reelSearchQuery && <button type="button" onClick={() => { setReelSearchQuery(""); setReelSearchSettled(""); setReelPeopleResults([]); }}><X size={18}/></button>}<Search size={20}/></label></div>
+                    <nav className="reel-discovery-tabs" aria-label={language === "ar" ? "أقسام البحث" : "Search categories"}>
+                      <button type="button" className={reelDiscoveryTab === "tags" ? "active" : ""} onClick={() => setReelDiscoveryTab("tags")} aria-label={language === "ar" ? "هاشتاغات" : "Hashtags"}><Hash size={29}/></button>
+                      <button type="button" className={reelDiscoveryTab === "music" ? "active" : ""} onClick={() => setReelDiscoveryTab("music")} aria-label={language === "ar" ? "موسيقى" : "Music"}><Music2 size={29}/></button>
+                      <button type="button" className={reelDiscoveryTab === "people" ? "active" : ""} onClick={() => setReelDiscoveryTab("people")} aria-label={language === "ar" ? "أشخاص" : "People"}><UserRound size={29}/></button>
+                      <button type="button" className={reelDiscoveryTab === "more" ? "active" : ""} onClick={() => setReelDiscoveryTab("more")} aria-label={language === "ar" ? "المزيد" : "More"}><Menu size={29}/></button>
+                    </nav>
+                    {reelDiscoveryTab === "more" && <section className="reel-discovery-more"><h3>{language === "ar" ? "استكشف" : "Explore"}</h3><div>{[{label:language === "ar" ? "الأحدث" : "Latest",value:"latest"},{label:language === "ar" ? "الأكثر مشاهدة" : "Most viewed",value:"popular"},{label:language === "ar" ? "هاشتاغات المجتمع" : "Community hashtags",value:"tags"}].map((item) => <button type="button" key={item.value} onClick={() => { setReelDiscoverySort(item.value === "popular" ? "popular" : "latest"); setReelDiscoveryTab("tags"); if(item.value === "latest") setReelSearchQuery(""); }}>{item.label}</button>)}</div></section>}
+                    {!reelSearchQuery.trim() && reelDiscoveryTab === "tags" && <>
+                      {reelSearchHistory.length > 0 && <section className="reel-search-history"><div className="reel-search-history-heading"><h3><Clock3 size={16}/>{language === "ar" ? "عمليات البحث الأخيرة" : "Recent searches"}</h3><button type="button" onClick={clearReelSearchHistory}>{language === "ar" ? "مسح الكل" : "Clear all"}</button></div><div className="reel-search-history-list">{reelSearchHistory.map((item) => <div className="reel-search-history-item" key={item}><button type="button" className="reel-search-history-query" onClick={() => setReelSearchQuery(item)}><Clock3 size={15}/><span>{item}</span></button><button type="button" className="reel-search-history-remove" aria-label={language === "ar" ? "حذف البحث" : "Remove search"} onClick={() => removeReelSearchHistoryItem(item)}><X size={16}/></button></div>)}</div></section>}
+                      <section className="reel-trending-tags"><h3>{language === "ar" ? "هاشتاغات من المجتمع" : "Community hashtags"}</h3><div>{Array.from(new Set(posts.flatMap((post) => post.text.match(/#[\p{L}\p{N}_]+/gu) || []))).slice(0,12).map((tag) => <button type="button" key={tag} onClick={() => { setReelSearchQuery(tag); saveReelSearch(tag); }}>{tag}</button>)}</div></section>
+                    </>}
+                    {reelSearchQuery.trim() && reelSearchSettled !== reelSearchQuery.trim() ? <div className="reel-discovery-wait" aria-live="polite"/> : reelDiscoveryTab === "people" ? <div className="reel-discovery-people">{reelPeopleLoading ? <p>{language === "ar" ? "جاري البحث..." : "Searching..."}</p> : reelPeopleResults.length ? reelPeopleResults.map((person) => <button type="button" key={person.id} onClick={() => { setShowReelDiscovery(false); void openMemberProfile(person); }}><span className="reel-discovery-person-avatar">{person.avatar_url ? <img src={person.avatar_url} alt=""/> : <UserRound size={22}/>}</span><span><strong>{person.display_name || person.username}</strong><small>@{person.username}</small></span><ArrowRight size={18}/></button>) : <p>{language === "ar" ? "اكتب اسم شخص أو اسم المستخدم ثم اضغط بحث." : "Enter a name or username, then search."}</p>}</div> : reelDiscoveryTab !== "more" && <div className="reel-discovery-results"><div className="reel-discovery-grid">{sortedReelDiscoveryPosts.map((post) => <button type="button" className="reel-discovery-tile" key={post.id} onClick={() => setShowReelDiscovery(false)}><video src={post.mediaUrl || undefined} muted playsInline preload="none"/><span>{post.text || post.name}</span></button>)}</div>{!reelDiscoveryPosts.length && <div className="reels-empty"><Search size={30}/><h3>{language === "ar" ? "ما لقينا نتائج" : "No results found"}</h3><p>{reelDiscoveryTab === "music" ? (language === "ar" ? "لا توجد مقاطع موسومة بالموسيقى حالياً." : "No music-tagged videos found yet.") : (language === "ar" ? "جرّب كلمة أو هاشتاغ ثاني." : "Try another keyword or hashtag.")}</p></div>}</div>}
+                  </section>
+                ) : (
+                  <section className="reels-page"><nav className="reels-topline reels-topline-tabs" aria-label={language === "ar" ? "التنقل بين الريلز والبث والأصدقاء" : "Reels, live and friends navigation"}><button className="reels-create-button" type="button" onClick={() => setShowVideoEditor(true)} aria-label={language === "ar" ? "إنشاء ريلز" : "Create Reel"}><Plus size={22}/></button><button className="reels-search-button" type="button" onClick={() => setShowReelDiscovery(true)} aria-label={language === "ar" ? "البحث في الريلز" : "Search Reels"}><Search size={19}/></button><button className="reels-top-tab reels-live-tab" type="button" onClick={() => showMessage(language === "ar" ? "ميزة البث المباشر قيد التجهيز." : "Live streaming is coming soon.")}><RadioTower size={22}/><span>{language === "ar" ? "بث مباشر" : "Live"}</span></button><button className="reels-top-tab reels-current-tab" type="button" aria-current="page"><Film size={22}/><span>{language === "ar" ? "ريلز" : "Reels"}</span></button><button className="reels-top-tab reels-friends-tab" type="button" onClick={() => changePage("follow")}><Users size={22}/><span>{language === "ar" ? "الأصدقاء" : "Friends"}</span></button></nav>
+                  <div className="reels-list">
+                    {filteredReelPosts.map((post) => (
+                      <article data-reel-post-id={String(post.id)} className={`reel-card ${fullscreenReelId === post.id ? "reel-fullscreen-active" : ""}`} key={post.id}>
+                        <div className="reel-media-stage">
+                          <video className="reel-video" style={fullscreenReelId === post.id ? { transform: `translate3d(${reelZoom.x}px, ${reelZoom.y}px, 0) scale(${reelZoom.scale})`, transformOrigin: "center center" } : undefined} onTouchStart={(event) => { if (fullscreenReelId !== post.id) return; if (event.touches.length >= 2) { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; reelGestureRef.current = { mode: "pinch", startDistance: Math.hypot(dx, dy), startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: (a.clientX + b.clientX) / 2, startMidY: (a.clientY + b.clientY) / 2 }; } else if (reelZoom.scale > 1) { const t = event.touches[0]; reelGestureRef.current = { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t.clientX, startMidY: t.clientY }; } else { const t = event.touches[0]; reelGestureRef.current = { mode: "swipe", startDistance: 0, startScale: 1, startX: 0, startY: 0, startMidX: t.clientX, startMidY: t.clientY }; } }} onTouchMove={(event) => { if (fullscreenReelId !== post.id || !reelGestureRef.current) return; const g = reelGestureRef.current; if (event.touches.length >= 2 && g.mode === "pinch") { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; const distance = Math.hypot(dx, dy); const scale = Math.max(1, Math.min(4, g.startScale * distance / Math.max(1, g.startDistance))); const midX = (a.clientX + b.clientX) / 2, midY = (a.clientY + b.clientY) / 2; setReelZoom({ scale, x: g.startX + (midX - g.startMidX), y: g.startY + (midY - g.startMidY) }); } else if (event.touches.length === 1 && g.mode === "pan" && g.startScale > 1) { event.preventDefault(); const t = event.touches[0]; setReelZoom({ scale: g.startScale, x: g.startX + (t.clientX - g.startMidX), y: g.startY + (t.clientY - g.startMidY) }); } }} onTouchEnd={(event) => { if (event.touches.length < 2 && reelGestureRef.current?.mode === "pinch") { const t = event.changedTouches[0]; reelGestureRef.current = event.touches.length === 1 && reelZoom.scale > 1 ? { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t?.clientX ?? 0, startMidY: t?.clientY ?? 0 } : null; } else if (event.touches.length === 0) { const gesture = reelGestureRef.current; reelGestureRef.current = null; if (gesture?.mode === "swipe" && fullscreenReelId === post.id) { const touch = event.changedTouches[0]; const deltaY = touch ? touch.clientY - gesture.startMidY : 0; if (Math.abs(deltaY) > 65) { const card = event.currentTarget.closest(".reel-card"); const targetCard = deltaY < 0 ? card?.nextElementSibling : card?.previousElementSibling; if (targetCard instanceof HTMLElement && targetCard.classList.contains("reel-card")) { event.currentTarget.pause(); setFullscreenReelId(null); setReelZoom({ scale: 1, x: 0, y: 0 }); window.setTimeout(() => targetCard.scrollIntoView({ behavior: "smooth", block: "start" }), 40); } } } } if (reelZoom.scale <= 1.02) setReelZoom({ scale: 1, x: 0, y: 0 }); }} src={post.mediaUrl || undefined} muted={!reelSoundOn} playsInline loop preload="none" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) void video.play(); else video.pause(); reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
+                          <div className="reel-overlay-shade"/>
+                          {doubleTapHeartIds.has(post.id) && <div className="reel-double-tap-heart" aria-hidden="true"><Heart size={92} fill="white" stroke="white"/></div>}
+                          {pausedReelIds.has(post.id) && (
+                            <div className="reel-center-controls">
+                              <button className="reel-mute-button" type="button" aria-label={reelSoundOn ? (language === "ar" ? "كتم الصوت" : "Mute audio") : (language === "ar" ? "تشغيل الصوت" : "Enable audio")} onClick={() => setReelSoundOn((value) => !value)}>{reelSoundOn ? <Volume2 size={19}/> : <VolumeX size={19}/>}</button>
+                              <button className="reel-play-button" type="button" aria-label={language === "ar" ? "تشغيل الفيديو" : "Play video"} onClick={(event) => { event.stopPropagation(); const video = event.currentTarget.closest(".reel-media-stage")?.querySelector("video"); if (video) void video.play(); }}><Play size={29} fill="currentColor"/></button>
+                            </div>
+                          )}
+                          <div className="reel-overlay-author"><div className="reel-avatar-stack"><button className="reel-avatar" type="button" aria-label={language === "ar" ? `فتح الملف الشخصي لـ ${post.name}` : `Open ${post.name} profile`} onClick={() => { if (post.ownerId) void openMemberProfile({ id: post.ownerId, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null }); }}><>{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} /> : post.avatar}</></button><div className="reel-overlay-caption">{post.text.trim() && <p>{(() => { let hashtagCount = 0; let seenHashtag = false; const totalHashtags = (post.text.match(/#[\p{L}\p{N}_]+/gu) || []).length; const expanded = false; const parts = post.text.split(/(#[\p{L}\p{N}_]+)/gu); return parts.map((part, index) => { if (!part.startsWith("#")) { if (seenHashtag) return null; const longPlainCaption = totalHashtags === 0 && part.trim().length > 110; const preview = longPlainCaption && !expanded ? `${part.trim().slice(0, 110).trimEnd()}…` : part; return <span key={`${post.id}-caption-${index}`}>{preview}{longPlainCaption && !expanded && <button type="button" className="reel-caption-more reel-caption-more-inline" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void openComments(post.id); }}>{language === "ar" ? "عرض المزيد" : "More"}</button>}</span>; } seenHashtag = true; hashtagCount += 1; if (hashtagCount > 3) return null; return <span key={`${post.id}-tag-${index}`} className="reel-hashtag-group"><button type="button" className="reel-hashtag" onClick={(event) => { event.preventDefault(); event.stopPropagation(); setReelSearchQuery(part.replace(/^#/, "")); saveReelSearch(part); setShowReelDiscovery(true); }} aria-label={`${language === "ar" ? "بحث عن الوسم" : "Search hashtag"} ${part}`}>{part}</button>{hashtagCount === 3 && totalHashtags > 3 && <button type="button" className="reel-caption-more reel-caption-more-inline" onClick={(event) => { event.preventDefault(); event.stopPropagation(); void openComments(post.id); }}>{language === "ar" ? "عرض المزيد" : "More"}</button>}</span>; }); })()}</p>}</div></div><div className="reel-author-details"><strong>{post.name}</strong><small>{post.handle} · {post.time}</small></div></div>
+                          <div className="reel-overlay-actions">
+                            <button className={`reel-action-button reel-like-action ${post.liked ? "liked" : ""}`} type="button" aria-label={language === "ar" ? "إعجاب" : "Like"} onClick={() => void togglePost(post.id, "liked")}><span className="reel-action-icon"><Heart size={21} fill={post.liked ? "currentColor" : "none"}/></span><span className="reel-action-label">{post.likes.toLocaleString()}</span></button>
+                            <button className="reel-action-button reel-comment-action" type="button" aria-label={language === "ar" ? "تعليقات" : "Comments"} onClick={() => void openComments(post.id)}><span className="reel-action-icon"><MessageCircle size={21}/></span><span className="reel-action-label">{post.comments.toLocaleString()}</span></button>
+                            <button className={`reel-action-button reel-repost-action ${post.reposted ? "reposted" : ""}`} type="button" aria-label={language === "ar" ? "إعادة نشر" : "Repost"} onClick={() => void toggleRepost(post)}><span className="reel-action-icon"><Repeat2 size={21}/></span><span className="reel-action-label">{language === "ar" ? "إعادة" : "Repost"}</span><span className="reel-repost-count">{(post.reposts || 0).toLocaleString()}</span></button>
+                            <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); setSelectedReelRecipients([]); setReelShareMessage(""); setReelFriendSearch(""); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{language === "ar" ? "للأصدقاء" : "Friends"}</span><span className="reel-repost-count reel-share-count">{(post.shares || 0).toLocaleString()}</span></button>
+                            <div className="reel-more-native">
+                              <button type="button" className="reel-more-trigger" aria-label={language === "ar" ? "خيارات الفيديو" : "Video options"} aria-expanded="false" onTouchStart={(event) => { event.stopPropagation(); const root = event.currentTarget.parentElement; document.querySelectorAll(".reel-more-native.is-open").forEach((menu) => { if (menu !== root) { menu.classList.remove("is-open"); menu.querySelector(".reel-more-trigger")?.setAttribute("aria-expanded", "false"); } }); root?.classList.add("is-open"); event.currentTarget.setAttribute("aria-expanded", "true"); }} onPointerDown={(event) => { if (event.pointerType === "mouse" && event.button !== 0) return; event.stopPropagation(); const root = event.currentTarget.parentElement; document.querySelectorAll(".reel-more-native.is-open").forEach((menu) => { if (menu !== root) { menu.classList.remove("is-open"); menu.querySelector(".reel-more-trigger")?.setAttribute("aria-expanded", "false"); } }); root?.classList.add("is-open"); event.currentTarget.setAttribute("aria-expanded", "true"); }} onClick={(event) => { event.stopPropagation(); if (event.detail === 0) { const root = event.currentTarget.parentElement; root?.classList.add("is-open"); event.currentTarget.setAttribute("aria-expanded", "true"); } }}>
+                                <span className="reel-action-icon"><MoreHorizontal size={21}/></span>
+                                <span className="reel-action-label">{language === "ar" ? "المزيد" : "More"}</span>
+                              </button>
+                              <div className="reel-more-menu" role="menu" onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button")) { const root = event.currentTarget.parentElement; root?.classList.remove("is-open"); root?.querySelector(".reel-more-trigger")?.setAttribute("aria-expanded", "false"); } }}>
+                                <button type="button" role="menuitem" onClick={() => { void copyReelLink(post); }}><Copy size={18}/><span>{language === "ar" ? "نسخ الرابط" : "Copy link"}</span></button>
+                                <button type="button" role="menuitem" onClick={() => { setReelZoom({ scale: 1, x: 0, y: 0 }); reelGestureRef.current = null; setFullscreenReelId((current) => current === post.id ? null : post.id); }}><Maximize size={18}/><span>{fullscreenReelId === post.id ? (language === "ar" ? "الخروج من ملء الشاشة" : "Exit full screen") : (language === "ar" ? "ملء الشاشة" : "Full screen")}</span></button>
+                                {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><Flag size={18}/><span>{language === "ar" ? "الإبلاغ عن الريلز" : "Report reel"}</span></button>}
+                                <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => { void downloadReelVideo(post); }}><Download size={18}/><span>{downloadingReelId === post.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
+                                <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (language === "ar" ? "إزالة من المحفوظات" : "Unsave video") : (language === "ar" ? "حفظ الفيديو" : "Save video")}</span></button>
+                                {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { void deleteOwnPost(post); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الفيديو" : "Delete video"}</span></button>}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </article>
+                    ))}
+                    {filteredReelPosts.length === 0 && (
+                      <div className="reels-empty"><Film size={34}/><h3>{reelSearchQuery.trim() ? (language === "ar" ? "ما لقينا ريلز بهذا الوسم" : "No matching reels found") : (language === "ar" ? "لا توجد مقاطع ريلز بعد" : "No reels yet")}</h3><p>{reelSearchQuery.trim() ? (language === "ar" ? `ما في فيديوهات تطابق ${reelSearchQuery.startsWith("#") ? reelSearchQuery : `#${reelSearchQuery}`} حالياً. جرّب وسماً آخر.` : `No videos match “${reelSearchQuery}”. Try another hashtag or keyword.`) : (language === "ar" ? "كن أول من يشارك فيديو قصيراً في LIVORA." : "Be the first to share a short video on LIVORA.")}</p>{!reelSearchQuery.trim() && <button className="primary-button" type="button" onClick={() => setShowVideoEditor(true)}><Plus size={18}/>{language === "ar" ? "أنشئ أول ريلز" : "Create the first reel"}</button>}</div>
+                    )}
+                  </div>
+                  </section>
+                )
+              ) : activePage === "home" ? (
+                <>
+                  <section className="feed-heading">
+                    <div>
+                      <span className="section-kicker">YOUR COMMUNITY</span>
+                      <h2>{t[6]}</h2>
+                      <p>{t[16]}</p>
+                    </div>
+                    <button className="primary-button" onClick={() => setShowCreate(true)} type="button">
+                      <Plus size={19} />{t[5]}
+                    </button>
+                  </section>
+
+                  <section className="feed">
+                    {filteredPosts.map((post) => (
+                      <article className="post-card" key={post.id}>
+                        <div className="post-header">
+                          <div className="post-user">
+                            <div className="post-avatar">{post.avatar}</div>
+                            <div className="post-user-info">
+                              <strong>{post.name}</strong>
+                              <small>{post.handle} <span>·</span> {post.time}</small>
+                            </div>
+                          </div>
+                          {piUser && post.ownerId === piUser.id && (
+                            <button className="icon-button more-button delete-content-button" type="button" aria-label={language === "ar" ? "حذف المنشور" : "Delete post"} title={language === "ar" ? "حذف المنشور" : "Delete post"} onClick={() => void deleteOwnPost(post)}>
+                              <Trash2 size={18} />
+                            </button>
+                          )}
+                        </div>
+
+                        <p className="post-text">{post.text}</p>
+                        {post.mediaUrl && (/\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl) ? (
+                          <video className="post-media-image" src={post.mediaUrl} controls playsInline preload="metadata" style={{ objectFit: "contain", background: "#020805" }} aria-label={language === "ar" ? "فيديو المنشور" : "Post video"} />
+                        ) : (
+                          <img className="post-media-image" src={post.mediaUrl} alt={language === "ar" ? "صورة المنشور" : "Post image"} loading="lazy"/>
+                        ))}
+
+                        <div className="post-stats">
+                          <span>{post.likes.toLocaleString()} ♥</span>
+                          <button type="button" onClick={() => void openComments(post.id)}>
+                            {post.comments} {t[10]}
+                          </button>
+                        </div>
+
+                        <div className="post-actions">
+                          <button className={post.liked ? "liked" : ""} onClick={() => togglePost(post.id, "liked")} type="button">
+                            <Heart size={19} fill={post.liked ? "currentColor" : "none"} />
+                            <span>{t[9]}</span>
+                          </button>
+                          <button onClick={() => setActiveCommentPost(post.id)} type="button">
+                            <MessageCircle size={19} />
+                            <span>{t[10]}</span>
+                          </button>
+                          <button onClick={() => void sharePost(post)} type="button">
+                            <Send size={19} />
+                            <span>{t[11]}</span>
+                          </button>
+                          <button className={post.reposted ? "reposted" : ""} onClick={() => void toggleRepost(post)} type="button" aria-label={language === "ar" ? "إعادة النشر" : "Repost"} title={language === "ar" ? "إعادة النشر" : "Repost"}>
+                            <Repeat2 size={19}/>
+                            <span>{language === "ar" ? "إعادة نشر" : "Repost"}</span>
+                            <span className="feed-repost-count">{(post.reposts || 0).toLocaleString()}</span>
+                          </button>
+                          <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
+                            <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
+                          </button>
+                          {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `منشور @${post.handle.replace(/^@/, "")}` : `Post by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }} aria-label={language === "ar" ? "إبلاغ عن المنشور" : "Report post"} title={language === "ar" ? "إبلاغ عن المنشور" : "Report post"}><Flag size={19}/><span>{language === "ar" ? "إبلاغ" : "Report"}</span></button>}
+                        </div>
+                      </article>
+                    ))}
+
+                    {filteredPosts.length === 0 && (
+                      <div className="empty-state"><Search size={30} /><h3>{t[19]}</h3></div>
+                    )}
+                  </section>
+                </>
+              ) : activePage === "messages" ? (
+                <section className={`chat-page ${activeConversation ? "chat-page-conversation" : ""}`}>
+                  {!activeConversation && <div className="chat-heading">
+                    <div><span className="section-kicker">PRIVATE COMMUNITY</span><h2>{language === "ar" ? "الرسائل الخاصة" : "Private messages"}</h2><p>{language === "ar" ? "تواصل مباشرة مع أفراد مجتمع LIVORA." : "Connect directly with the LIVORA community."}</p></div>
+                  </div>}
+                  {!piUser ? (
+                    <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "سجّل الدخول أولاً" : "Sign in first"}</h3><p>{language === "ar" ? "سجّل الدخول بحساب Pi لبدء المحادثات." : "Sign in with Pi to start messaging."}</p></div>
+                  ) : activeConversation ? (
+                    <div className="chat-window">
+                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => { setChatUnreadDivider(null); setChatSelectionMode(false); setSelectedChatMessageIds([]); setActiveConversation(null); }} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={otherUserTyping ? "chat-typing-status" : (isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline")}>{otherUserTyping ? <><span>{language === "ar" ? "يكتب الآن" : "Typing"}</span><span className="chat-typing-dots" aria-hidden="true"><i/><i/><i/></span></> : <><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</>}</small></div></div>
+                      {chatSelectionMode && <div className="chat-selection-toolbar">
+                        <button type="button" className="chat-selection-cancel" onClick={() => { setChatSelectionMode(false); setSelectedChatMessageIds([]); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+                        <strong>{language === "ar" ? `تم تحديد ${selectedChatMessageIds.length}` : `${selectedChatMessageIds.length} selected`}</strong>
+                        <button type="button" onClick={() => { const visible = chatMessages.filter(message => !hiddenChatMessageIds.includes(message.id)).map(message => message.id); setSelectedChatMessageIds(selectedChatMessageIds.length === visible.length ? [] : visible); }}>{selectedChatMessageIds.length === chatMessages.filter(message => !hiddenChatMessageIds.includes(message.id)).length ? (language === "ar" ? "إلغاء الكل" : "Deselect all") : (language === "ar" ? "تحديد الكل" : "Select all")}</button>
+                        <button type="button" className="chat-selection-delete" disabled={!selectedChatMessageIds.length || chatBulkDeleting} onClick={() => void deleteSelectedChatMessages("me")}>{chatBulkDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : <><Trash2 size={16}/>{language === "ar" ? "حذف المحدد" : "Delete selected"}</>}</button>
+                        {selectedChatMessageIds.length > 0 && chatMessages.filter(message => selectedChatMessageIds.includes(message.id)).every(message => message.sender_id === piUser.id) && <button type="button" className="chat-selection-delete-everyone" disabled={chatBulkDeleting} onClick={() => void deleteSelectedChatMessages("everyone")}>{language === "ar" ? "لدى الجميع" : "For everyone"}</button>}
+                      </div>}
+                      <div className="chat-message-list" ref={chatListRef} onScroll={(event) => {
+                        if (activeConversation) {
+                          const top = event.currentTarget.scrollTop;
+                          chatScrollPositions.current[activeConversation.id] = top;
+                          const key = "livora-chat-scroll-v2-" + piUser?.id + "-" + activeConversation.id;
+                          try { localStorage.setItem(key, String(top)); } catch (error) { console.warn("Could not persist chat scroll position:", error); }
+                          try { sessionStorage.setItem("livora-chat-scroll-" + activeConversation.id, String(top)); } catch { /* localStorage is the persistent source */ }
+                        }
+                      }}>
+                        {returnToChatMessageId && <button type="button" className="chat-return-to-reply" onClick={() => { const id = returnToChatMessageId; setReturnToChatMessageId(null); jumpToQuotedChatMessage(id); }}><span aria-hidden="true">↩</span>{language === "ar" ? "العودة إلى رسالتك" : "Back to your message"}</button>}
+                        {chatMessagesLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل الرسائل..." : "Loading messages..."}</div> : chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.filter((message) => !hiddenChatMessageIds.includes(message.id)).map((message) => {
+                          const isChatMedia = message.content.startsWith("LIVORA_CHAT_MEDIA::");
+                          let chatMedia: ChatMediaPayload | null = null;
+                          if (isChatMedia) { try { chatMedia = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)); } catch { chatMedia = null; } }
+                          const chatMediaUrl = chatMediaUrls[message.id];
+                          const isStructuredReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
+                          let reelShareData: { message?: string; caption?: string; videoUrl?: string; postId?: string | number; title?: string } | null = null;
+                          if (isStructuredReelShare) {
+                            try { reelShareData = JSON.parse(message.content.slice("LIVORA_REEL_SHARE::".length)); } catch { reelShareData = null; }
+                          }
+                          const sharedVideoUrl = reelShareData?.videoUrl || message.content.match(/https?:\/\/[^\s]+\.(?:mp4|webm|mov)(?:\?[^\s]*)?/i)?.[0]?.replace(/[),]+$/, "");
+                          const messageText = sharedVideoUrl ? message.content.replace(sharedVideoUrl, "").trim() : message.content;
+                          const sharedPersonalMessage = reelShareData?.message || "";
+                          const sharedVideoCaption = reelShareData?.caption || (isStructuredReelShare ? "" : messageText.split("\n").slice(1).join("\n").trim());
+                          return (
+                            <Fragment key={message.id}>
+                            {chatUnreadDivider?.conversationId === activeConversation.id && chatUnreadDivider.firstMessageId === message.id && (
+                              <div className="chat-unread-divider" role="separator" aria-label={language === "ar" ? `${chatUnreadDivider.count} رسائل جديدة` : `${chatUnreadDivider.count} new messages`}>
+                                <span>{language === "ar" ? `${chatUnreadDivider.count} رسائل جديدة` : `${chatUnreadDivider.count} new messages`}</span>
+                              </div>
+                            )}
+                            <div id={`chat-message-${message.id}`} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"} ${selectedChatMessageIds.includes(message.id) ? "chat-message-selected" : ""}`} onClickCapture={(event) => { if (chatSelectionMode) { event.preventDefault(); event.stopPropagation(); setSelectedChatMessageIds(current => current.includes(message.id) ? current.filter(id => id !== message.id) : [...current, message.id]); } }} onPointerDown={(event) => { if (event.pointerType === "mouse" && event.button !== 0) return; chatLongPressStartRef.current = {x:event.clientX,y:event.clientY}; if (chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current = setTimeout(() => { setOpenChatMessageMenuId(message.id); chatLongPressTimerRef.current = null; }, 550); }} onPointerMove={(event) => { const start=chatLongPressStartRef.current; if(start && Math.hypot(event.clientX-start.x,event.clientY-start.y)>12){ if(chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current=null; chatLongPressStartRef.current=null; } }} onPointerUp={() => { if(chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current=null; chatLongPressStartRef.current=null; }} onPointerCancel={() => { if(chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current=null; chatLongPressStartRef.current=null; }} onContextMenu={(event) => { event.preventDefault(); setOpenChatMessageMenuId(message.id); }} onTouchStart={(event) => { const touch = event.touches[0]; chatSwipeStart.current = { x: touch.clientX, y: touch.clientY, row: event.currentTarget, dragging: false }; }} onTouchMove={(event) => { const start = chatSwipeStart.current; if (!start?.row) return; const touch = event.touches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; if (deltaX < -8 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) { start.dragging = true; const bubble = start.row.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "none"; bubble.style.transform = "translateX(" + Math.max(-88, deltaX) + "px)"; } } }} onTouchEnd={(event) => { const start = chatSwipeStart.current; chatSwipeStart.current = null; if (!start) return; const touch = event.changedTouches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; const bubble = start.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } if (deltaX < -65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) setReplyingToMessage(message); }} onTouchCancel={() => { const start = chatSwipeStart.current; const bubble = start?.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } chatSwipeStart.current = null; }}>
+                              <div className={`chat-bubble ${sharedVideoUrl ? "chat-video-share-bubble" : ""}`} style={{position:"relative"}}>{openChatMessageMenuId === message.id && <div role="menu" style={{position:"absolute",zIndex:80,top:-8,left:message.sender_id===piUser.id?8:undefined,right:message.sender_id===piUser.id?undefined:8,transform:"translateY(-100%)",minWidth:154,padding:6,borderRadius:14,background:"#09251a",border:"1px solid rgba(116,220,165,.28)",boxShadow:"0 12px 32px rgba(0,0,0,.4)",display:"grid",gap:4}} onPointerDown={(event)=>event.stopPropagation()}><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(message.content);showMessage(language==="ar"?"تم نسخ الرسالة":"Message copied");}catch{showMessage(language==="ar"?"تعذر نسخ الرسالة":"Could not copy message");}setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#d9f5e5",textAlign:"start"}}>{language==="ar"?"نسخ الرسالة":"Copy message"}</button><button type="button" onClick={()=>{setChatSelectionMode(true);setSelectedChatMessageIds([message.id]);setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#d9f5e5",textAlign:"start"}}>{language==="ar"?"تحديد الرسائل":"Select messages"}</button>{message.sender_id===piUser.id && !isChatMedia && !isStructuredReelShare && <button type="button" onClick={()=>{setEditingChatMessageId(message.id);setEditingChatMessageDraft(message.content);setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#d9f5e5",textAlign:"start"}}>{language==="ar"?"تعديل الرسالة":"Edit message"}</button>}<button type="button" onClick={()=>{setChatDeleteTarget(message);setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#ffb5ad",textAlign:"start"}}>{language==="ar"?"حذف الرسالة":"Delete message"}</button><button type="button" onClick={()=>setOpenChatMessageMenuId(null)} style={{padding:"8px 12px",border:0,borderRadius:9,background:"transparent",color:"#9cb8a8",textAlign:"start"}}>{language==="ar"?"إغلاق":"Close"}</button></div>}
+                                
+                                {message.reply_to_message_id && (() => { const quoted = chatMessages.find((item) => item.id === message.reply_to_message_id); return quoted ? <button type="button" className="chat-quoted-message" onClick={() => { setReturnToChatMessageId(message.id); jumpToQuotedChatMessage(quoted.id); }} aria-label={language === "ar" ? "الانتقال إلى الرسالة الأصلية" : "Jump to original message"}><strong>{quoted.sender_id === piUser.id ? (language === "ar" ? "أنت" : "You") : (activeConversation.other.display_name || activeConversation.other.username)}</strong><span>{getChatReplyPreviewText(quoted.content)}</span><small>{language === "ar" ? "اضغط للانتقال إلى الرسالة" : "Tap to view original message"}</small></button> : <div className="chat-quoted-message"><strong>{language === "ar" ? "رسالة" : "Message"}</strong><span>{language === "ar" ? "تم الرد على رسالة سابقة" : "Reply to an earlier message"}</span></div>; })()}
+                                {sharedVideoUrl ? (
+                                  <div className="chat-shared-video">
+                                    <div className="chat-shared-video-heading"><Film size={17}/><strong>{reelShareData?.title || (language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA")}</strong><span>{language === "ar" ? "ريلز" : "REEL"}</span></div>
+                                    {sharedPersonalMessage && <div className="chat-shared-personal-message"><small>{language === "ar" ? "رسالة من صديقك" : "A message for you"}</small><p>{sharedPersonalMessage}</p></div>}
+                                    {sharedVideoCaption && <p className="chat-shared-video-caption">{sharedVideoCaption}</p>}
+                                    <div className="chat-shared-video-player" role="button" tabIndex={0} aria-label={language === "ar" ? "افتح الريلز" : "Open Reel"} onClick={() => { if (reelShareData?.postId) openSharedReelInFeed(reelShareData.postId); }} onKeyDown={(event) => { if ((event.key === "Enter" || event.key === " ") && reelShareData?.postId) { event.preventDefault(); openSharedReelInFeed(reelShareData.postId); } }}>
+                                      <video src={sharedVideoUrl} playsInline preload="auto" onPlay={(event) => { const activeVideo = event.currentTarget; document.querySelectorAll(".chat-shared-video-player video").forEach((video) => { if (video !== activeVideo) (video as HTMLVideoElement).pause(); }); }} onLoadedMetadata={(event) => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) video.currentTime = Math.min(0.8, video.duration * 0.05); }} onLoadedData={(event) => { event.currentTarget.classList.add("has-preview"); }} />
+                                      <button type="button" className="chat-shared-video-play" aria-label={language === "ar" ? "تشغيل المقطع" : "Play video"} onClick={(event) => { event.stopPropagation(); if (reelShareData?.postId) openSharedReelInFeed(reelShareData.postId); }}><Play size={28} fill="currentColor"/></button>
+                                      <span className="chat-shared-video-hint">{language === "ar" ? "اضغط لمشاهدة المقطع" : "Tap to watch"}</span>
+                                    </div>
+                                  </div>
+                                ) : isChatMedia && chatMedia ? (
+                                  <div className="chat-media-message">
+                                    {chatMedia.kind === "image" && chatMediaUrl ? <button type="button" className="chat-image-preview-trigger" onClick={() => setChatImagePreview({ url: chatMediaUrl, path: chatMedia.path, name: chatMedia.name })} aria-label={language === "ar" ? "عرض الصورة بالحجم الكامل" : "View image full size"}><img src={chatMediaUrl} alt={chatMedia.name}/></button> : null}
+                                    {chatMedia.kind === "audio" && chatMediaUrl ? <ChatVoicePlayer src={chatMediaUrl} isArabic={language === "ar"}/> : null}
+                                    {(chatMedia.kind === "video" || chatMedia.mime?.startsWith("video/") || /\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name)) && chatMediaUrl ? <div className="chat-video-attachment-wrap"><video className="chat-video-attachment" src={chatMediaUrl} controls playsInline preload="metadata" aria-label={chatMedia.name}/><button type="button" className="chat-video-download" onPointerDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onClick={async (event) => { event.preventDefault(); event.stopPropagation(); showMessage(language === "ar" ? "جارٍ تجهيز الفيديو للحفظ..." : "Preparing video download..."); try { await downloadChatMediaFile(chatMedia.path, chatMedia.name); showMessage(language === "ar" ? "تم تجهيز الفيديو. تحقق من التنزيلات." : "Video download prepared. Check your downloads."); } catch (error) { console.error("LIVORA video download failed:", error); showMessage(language === "ar" ? "تعذر حفظ الفيديو. حاول مرة أخرى." : "Could not save video. Please try again."); } }}><Download size={16}/><span>{language === "ar" ? "حفظ الفيديو" : "Save video"}</span></button></div> : null}
+                                    {chatMedia.kind === "file" && !chatMedia.mime?.startsWith("video/") && !/\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name) && chatMediaUrl ? <a className="chat-file-download" href={chatMediaUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/><span>{chatMedia.name}</span><small>{(chatMedia.size / 1024 / 1024).toFixed(2)} MB</small></a> : null}
+                                    {!chatMediaUrl && <span className="chat-media-pending">{language === "ar" ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</span>}
+                                  </div>
+                                ) : editingChatMessageId === message.id ? (
+                                  <form className="chat-message-edit-form" onSubmit={(event) => { event.preventDefault(); void saveEditedChatMessage(message); }}>
+                                    <textarea value={editingChatMessageDraft} onChange={(event) => setEditingChatMessageDraft(event.target.value)} maxLength={5000} autoFocus aria-label={language === "ar" ? "تعديل نص الرسالة" : "Edit message text"} />
+                                    <div><button type="button" disabled={chatMessageSaving} onClick={() => { setEditingChatMessageId(null); setEditingChatMessageDraft(""); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button><button type="submit" disabled={chatMessageSaving || !editingChatMessageDraft.trim()}>{chatMessageSaving ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ" : "Save")}</button></div>
+                                  </form>
+                                ) : <p>{message.content}</p>}
+                                <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}{message.edited_at && <span className="chat-message-edited">{language === "ar" ? " · تم التعديل" : " · edited"}</span>}</small>
+                              </div>
+                            </div>
+                            </Fragment>
+                          );
+                        })}
+                      </div>
+                      {(blockedUserIds.includes(activeConversation.other.id) || blockedByUserIds.includes(activeConversation.other.id)) ? (
+                        <div className="chat-composer chat-blocked-notice" role="status" style={{display:"flex",alignItems:"center",justifyContent:"center",gap:10,padding:16,textAlign:"center",color:"#a8f0c5"}}>
+                          <ShieldCheck size={20}/>
+                          <span>{language === "ar" ? "هذه المحادثة محفوظة، لكن إرسال الرسائل متوقف بسبب الحظر." : "This conversation is kept, but messaging is disabled because of a block."}</span>
+                        </div>
+                      ) : (
+                        <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void sendChatMessage(); }}>
+                          {replyingToMessage && <div className="chat-reply-preview"><div><strong>{language === "ar" ? ("الرد على " + (replyingToMessage.sender_id === piUser.id ? "رسالتك" : (activeConversation.other.display_name || activeConversation.other.username))) : ("Replying to " + (replyingToMessage.sender_id === piUser.id ? "yourself" : (activeConversation.other.display_name || activeConversation.other.username)))}</strong><span>{getChatReplyPreviewText(replyingToMessage.content)}</span></div><button type="button" onClick={() => setReplyingToMessage(null)} aria-label={language === "ar" ? "إلغاء الرد" : "Cancel reply"}><X size={17}/></button></div>}
+                          {chatAttachment && <div className="chat-reply-preview chat-attachment-preview"><div><strong>{language === "ar" ? "المرفق جاهز للإرسال" : "Attachment ready"}</strong><span>{chatAttachment.name}</span></div><button type="button" onClick={() => setChatAttachment(null)} aria-label={language === "ar" ? "إزالة المرفق" : "Remove attachment"}><X size={17}/></button></div>}
+                          <div className="chat-composer-tools">
+                            <input ref={chatFileInputRef} type="file" accept="image/*,audio/*,video/mp4,video/webm,application/pdf,text/plain" hidden onChange={(event) => { const file = event.target.files?.[0]; if (file) setChatAttachment(file); event.currentTarget.value = ""; }}/>
+                            <button type="button" className="chat-tool-button" onClick={() => chatFileInputRef.current?.click()} disabled={chatAttachmentUploading || chatSending} aria-label={language === "ar" ? "إرفاق صورة أو ملف" : "Attach image or file"}><Paperclip size={18}/></button>
+                            <button type="button" className={chatRecording ? "chat-tool-button recording" : "chat-tool-button"} onClick={() => void toggleChatRecording()} disabled={chatAttachmentUploading || chatSending} aria-label={chatRecording ? (language === "ar" ? "إيقاف التسجيل" : "Stop recording") : (language === "ar" ? "تسجيل رسالة صوتية" : "Record voice message")}><Mic size={18}/></button>
+                          </div>
+                          <input value={chatDraft} onChange={(event) => handleChatDraftChange(event.target.value)} onBlur={stopChatTypingBroadcast} maxLength={5000} placeholder={chatRecording ? (language === "ar" ? "جارٍ تسجيل رسالة صوتية..." : "Recording voice message...") : (language === "ar" ? "اكتب رسالتك..." : "Write a message...")} aria-label={language === "ar" ? "نص الرسالة" : "Message text"} disabled={chatRecording || chatAttachmentUploading}/>
+                          {chatAttachment ? <button type="button" disabled={chatAttachmentUploading} onClick={() => void uploadChatAttachment(chatAttachment, chatAttachment.type.startsWith("image/") ? "image" : chatAttachment.type.startsWith("audio/") ? "audio" : chatAttachment.type.startsWith("video/") || /\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatAttachment.name) ? "video" : "file")}>{chatAttachmentUploading ? <RotateCw size={18}/> : <Send size={19}/>}</button> : <button type="submit" disabled={!chatDraft.trim() || chatSending || chatAttachmentUploading}><Send size={19}/></button>}
+                        </form>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="chat-layout">
+                      <div className="chat-search-box"><Search size={18}/><input value={chatSearch} onChange={(event) => void searchChatUsers(event.target.value)} placeholder={language === "ar" ? "ابحث عن مستخدم بالاسم..." : "Search users by username..."}/></div>
+                      {chatResults.length > 0 && <div className="chat-search-results">{chatResults.map((profile) => <button key={profile.id} type="button" onClick={() => void startChatWith(profile)}><span className="chat-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small><small className={isUserOnline(profile.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(profile.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></span><MessageCircle size={17}/></button>)}</div>}
+                      <div className="chat-list-heading"><strong>{language === "ar" ? "محادثاتك" : "Your conversations"}</strong><span>{chatConversations.length}</span></div>
+                      <div className="chat-list-tabs" role="tablist" aria-label={language === "ar" ? "تصفية المحادثات" : "Filter conversations"}>
+                        <button type="button" className={chatListFilter === "all" ? "active" : ""} onClick={() => setChatListFilter("all")}>{language === "ar" ? "الكل" : "All"}</button>
+                        <button type="button" className={chatListFilter === "unread" ? "active" : ""} onClick={() => setChatListFilter("unread")}>{language === "ar" ? "غير المقروءة" : "Unread"}</button>
+                        <button type="button" className={chatListFilter === "requests" ? "active" : ""} onClick={() => setChatListFilter("requests")}>{language === "ar" ? "الطلبات" : "Requests"}{chatRequestConversationIds.length > 0 && <i>{chatRequestConversationIds.length}</i>}</button>
+                        <button type="button" className={chatListFilter === "archived" ? "active" : ""} onClick={() => setChatListFilter("archived")}>{language === "ar" ? "الأرشيف" : "Archived"}</button>
+                      </div>
+                      {chatLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل المحادثات..." : "Loading conversations..."}</div> : (() => {
+                        const visibleConversations = chatConversations
+                          .filter((conversation) => {
+                            const settings = chatSettings[conversation.id];
+                            if (chatListFilter === "archived") return !!settings?.is_archived;
+                            if (settings?.is_archived) return false;
+                            if (chatListFilter === "unread") return (chatUnreadByConversation[conversation.id] || 0) > 0;
+                            if (chatListFilter === "requests") return chatRequestConversationIds.includes(conversation.id);
+                            if (chatListFilter === "all" && chatRequestConversationIds.includes(conversation.id)) return false;
+                            return true;
+                          })
+                          .sort((a, b) => {
+                            const pinDiff = Number(!!chatSettings[b.id]?.is_pinned) - Number(!!chatSettings[a.id]?.is_pinned);
+                            if (pinDiff) return pinDiff;
+                            return new Date(chatLastMessages[b.id]?.created_at || b.updated_at).getTime() - new Date(chatLastMessages[a.id]?.created_at || a.updated_at).getTime();
+                          });
+                        return visibleConversations.length ? <div className="chat-conversation-list">{visibleConversations.map((conversation) => {
+                          const settings = chatSettings[conversation.id] || { is_pinned: false, is_muted: false, is_archived: false };
+                          const last = chatLastMessages[conversation.id];
+                          const unread = chatUnreadByConversation[conversation.id] || 0;
+                          const preview = last ? (last.content.startsWith("LIVORA_REEL_SHARE::") ? (language === "ar" ? "🎬 تمت مشاركة مقطع" : "🎬 Shared a reel") : last.content.startsWith("LIVORA_CHAT_MEDIA::") ? (language === "ar" ? "📎 مرفق" : "📎 Attachment") : last.content) : (language === "ar" ? "ابدأ المحادثة الآن" : "Start chatting");
+                          return <div className={`chat-conversation-item ${unread ? "has-unread" : ""} ${settings.is_pinned ? "is-pinned" : ""}`} key={conversation.id}>
+                            <button className="chat-conversation-open" type="button" onClick={() => void startChatWith(conversation.other)}>
+                              <span className="chat-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt="" /> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span>
+                              <span className="chat-conversation-meta">
+                                <strong>{conversation.other.display_name || conversation.other.username}{settings.is_pinned && <Pin size={12} fill="currentColor"/>}{settings.is_muted && <VolumeX size={12}/>}</strong>
+                                <small className="chat-last-message-preview">{last?.sender_id === piUser?.id ? (language === "ar" ? "أنت: " : "You: ") : ""}{preview}</small>
+                                <small className={isUserOnline(conversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(conversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small>
+                              </span>
+                              <span className="chat-conversation-side">{last && <time>{formatChatListTime(last.created_at)}</time>}{unread > 0 && <b>{unread > 99 ? "99+" : unread}</b>}</span>
+                            </button>
+                            <button type="button" className="chat-conversation-menu-trigger" aria-label={language === "ar" ? "خيارات المحادثة" : "Conversation options"} onClick={() => setChatActionMenu(chatActionMenu === conversation.id ? null : conversation.id)}><MoreHorizontal size={20}/></button>
+                            {chatActionMenu === conversation.id && <div className="chat-conversation-actions">
+                              <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_pinned: !settings.is_pinned })}><Pin size={15}/>{settings.is_pinned ? (language === "ar" ? "إلغاء التثبيت" : "Unpin") : (language === "ar" ? "تثبيت" : "Pin")}</button>
+                              <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_muted: !settings.is_muted })}><VolumeX size={15}/>{settings.is_muted ? (language === "ar" ? "إلغاء الكتم" : "Unmute") : (language === "ar" ? "كتم" : "Mute")}</button>
+                              <button type="button" onClick={() => void updateChatSetting(conversation.id, { is_archived: !settings.is_archived })}><Archive size={15}/>{settings.is_archived ? (language === "ar" ? "إلغاء الأرشفة" : "Unarchive") : (language === "ar" ? "أرشفة" : "Archive")}</button>
+                            </div>}
+                          </div>;
+                        })}</div> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>;
+                      })()}
+                    </div>
+                  )}
+                </section>
+              ) : activePage === "profile" ? (
+                <section className="profile-page">
+                  {viewedProfile && <div className="viewed-profile-nav"><button type="button" onClick={() => { setViewedProfile(null); setProfileTab("posts"); setActivePage(profileReturnPage === "profile" ? "profile" : profileReturnPage); }} aria-label={language === "ar" ? "الرجوع" : "Back"}><ArrowRight size={20}/><span>{language === "ar" ? "رجوع" : "Back"}</span></button></div>}
+                  <div className="profile-header-card profile-header-pro">
+                    <div className="profile-identity profile-identity-pro">
+                      <div className="profile-avatar-wrap profile-avatar-pro" onPointerDown={() => startProfileImagePress(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl)} onPointerUp={cancelProfileImagePress} onPointerLeave={cancelProfileImagePress} onPointerCancel={cancelProfileImagePress} onContextMenu={(event) => event.preventDefault()}>
+                        {(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) ? <img src={(viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) as string} alt="Profile" className="profile-avatar-image" draggable={false} /> : <span className="profile-avatar-letter">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span>}
+                        {!viewedProfile && showActivity && <i className="profile-online-dot" />}
+                      </div>
+                      {profileImagePreview && createPortal(<div className="profile-image-preview-overlay" role="dialog" aria-modal="true" aria-label={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} onClick={() => setProfileImagePreview(null)}>
+                        <div className="profile-image-preview-content" onClick={(event) => event.stopPropagation()}>
+                          <button type="button" className="profile-image-preview-close" onClick={() => setProfileImagePreview(null)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button>
+                          <div className="profile-image-preview-photo-wrap" onPointerDown={onProfilePhotoPointerDown} onPointerMove={onProfilePhotoPointerMove} onPointerUp={onProfilePhotoPointerUp} onPointerCancel={onProfilePhotoPointerUp} onLostPointerCapture={onProfilePhotoPointerUp}><img className="profile-image-preview-backdrop" src={profileImagePreview} alt="" aria-hidden="true" draggable={false} /><img className="profile-image-preview-foreground" src={profileImagePreview} alt={language === "ar" ? "صورة الملف الشخصي" : "Profile picture"} draggable={false} style={{ transform: `translate3d(${profilePhotoOffset.x}px, ${profilePhotoOffset.y}px, 0) scale(${profilePhotoScale})` }} /></div>
+                          {!viewedProfile && <button type="button" className="profile-image-preview-edit" onClick={() => { setProfileImagePreview(null); setShowProfileEditor(true); }} aria-label={language === "ar" ? "تعديل صورة الملف الشخصي" : "Edit profile picture"}><Pencil size={21}/></button>}
+                          <div className="profile-image-preview-actions">
+                            <button type="button" onClick={() => { setProfileImagePreview(null); setShowStoryCreate(true); }}><span><Sparkles size={23}/></span><strong>{language === "ar" ? "إضافة قصة" : "Add to story"}</strong></button>
+                            <button type="button" onClick={() => setProfileQrOpen(true)}><span><QrCode size={23}/></span><strong>{language === "ar" ? "رمز QR" : "QR code"}</strong></button>
+                            <button type="button" onClick={() => { const url = getProfileShareUrl(viewedProfile?.username || piUser?.username); void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><span><Link2 size={23}/></span><strong>{language === "ar" ? "نسخ الرابط" : "Copy link"}</strong></button>
+                            <button type="button" onClick={() => { const url = getProfileShareUrl(viewedProfile?.username || piUser?.username); if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><span><UserRound size={23}/></span><strong>{language === "ar" ? "مشاركة الملف الشخصي" : "Share profile"}</strong></button>
+                          </div>
+                        </div>
+                      </div>, document.body)}
+                      {profileQrOpen && createPortal(<div className="profile-qr-overlay" role="dialog" aria-modal="true" onClick={() => setProfileQrOpen(false)}><div className="profile-qr-card" onClick={(event) => event.stopPropagation()}><button type="button" className="profile-image-preview-close" onClick={() => setProfileQrOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button><h3>{language === "ar" ? "رمز QR للملف الشخصي" : "Profile QR code"}</h3><img src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(getProfileShareUrl(viewedProfile?.username || piUser?.username))}`} alt="Profile QR code"/><p>{language === "ar" ? "امسح الرمز لفتح الملف الشخصي" : "Scan to open this profile"}</p></div></div>, document.body)}
+                      <div className="profile-stats-row profile-stats-pro">
+                        <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
+                        <button type="button" onClick={() => void openFollowList("followers", viewedProfile?.id)}><strong>{(viewedProfile ? viewedFollowerCount : followerCount).toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
+                        <button type="button" onClick={() => void openFollowList("following", viewedProfile?.id)}><strong>{(viewedProfile ? viewedFollowingCount : followingCount).toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
+                      </div>
+                    </div>
+                    <div className="profile-name-block profile-name-pro">
+                      <h2>{viewedProfile?.display_name || viewedProfile?.username || profileDisplayName || piUser?.username || (language === "ar" ? "عضو LIVORA" : "LIVORA Member")} <ShieldCheck size={18}/></h2>
+                      <span>@{viewedProfile?.username || piUser?.username || "pioneer"}</span>
+                    </div>
+                    <p className="profile-bio profile-bio-pro">{viewedProfile ? (viewedProfile.bio || (language === "ar" ? "لا توجد نبذة تعريفية." : "No bio yet.")) : (profileBio || (language === "ar" ? "أضف نبذة تعريفية عن نفسك 💚" : "Add a bio about yourself 💚"))}</p>
+                    {((viewedProfile?.location || profileLocation) || (viewedProfile?.website || profileWebsite)) && <div className="profile-extra-info profile-extra-pro">{(viewedProfile?.location || profileLocation) && <span><MapPin size={15}/>{viewedProfile?.location || profileLocation}</span>}{(viewedProfile?.website || profileWebsite) && <a href={String(viewedProfile?.website || profileWebsite).startsWith("http") ? String(viewedProfile?.website || profileWebsite) : "https://" + (viewedProfile?.website || profileWebsite)} target="_blank" rel="noreferrer"><Link2 size={15}/>{viewedProfile?.website || profileWebsite}</a>}</div>}
+                    <div className="profile-action-buttons profile-actions-pro">
+                      {viewedProfile ? <button className="profile-primary-action" type="button" onClick={() => void toggleFollowProfile(viewedProfile)}>{followingIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : viewedProfile.is_private && outgoingFollowRequestIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء طلب المتابعة" : "Cancel request") : viewedProfile.is_private ? (language === "ar" ? "طلب متابعة" : "Request to follow") : (language === "ar" ? "متابعة" : "Follow")}</button> : <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>}
+                      <button className="profile-secondary-action" type="button" onClick={() => { const url = getProfileShareUrl(viewedProfile?.username || piUser?.username); if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><Send size={17}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
+                      {viewedProfile && piUser && <button className="profile-secondary-action" type="button" disabled={blockActionBusy} onClick={() => void toggleBlockProfile(viewedProfile)}><ShieldCheck size={17}/>{blockedUserIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء الحظر" : "Unblock") : (language === "ar" ? "حظر" : "Block")}</button>}
+                      {viewedProfile && piUser && <button className="profile-secondary-action" type="button" onClick={() => setReportTarget(viewedProfile)}><ShieldCheck size={17}/>{language === "ar" ? "إبلاغ" : "Report"}</button>}
+                    </div>
+                  </div>
+                  <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
+                    <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{language === "ar" ? "المنشورات" : "Posts"}</button>
+                    <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{language === "ar" ? "الوسائط" : "Media"}</button>
+                    {!viewedProfile && <button className={profileTab === "reposts" ? "active" : ""} onClick={() => setProfileTab("reposts")} type="button"><Repeat2 size={15}/>{language === "ar" ? "إعادة النشر" : "Reposts"}</button>}
+                  </div>
+                  {profileTab === "posts" || (!viewedProfile && (profileTab === "likes" || profileTab === "saved" || profileTab === "reposts")) ? (
+                    <div className="profile-posts-list">
+                      {(profileTab === "posts" ? posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).length === 0 ? (
+                        <div className="profile-empty"><Heart size={30}/><strong>{profileTab === "posts" ? (language === "ar" ? "ما نشرت أي شيء لسه" : "No posts yet") : profileTab === "likes" ? (language === "ar" ? "ما في إعجابات لحد الآن" : "No liked posts yet") : profileTab === "saved" ? (language === "ar" ? "ما في منشورات محفوظة" : "No saved posts") : (language === "ar" ? "ما في إعادة نشر لحد الآن" : "No reposts yet")}</strong><span>{language === "ar" ? "رح تظهر منشوراتك هون لما تتفاعل معها." : "Posts will appear here as you interact with them."}</span></div>
+                      ) : null}
+                      {(profileTab === "posts" ? posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).map((post) => (
+                        <article className="profile-post-card" key={post.id}>
+                          <div className="profile-post-meta"><span className="profile-post-avatar">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span><div><strong>{viewedProfile?.display_name || viewedProfile?.username || profileDisplayName || piUser?.username}</strong><small>{post.time}</small></div><MoreHorizontal size={20}/></div>
+                          <p>{post.text}</p>
+                          {post.mediaUrl && (/\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl) ? <video className="profile-post-media" src={post.mediaUrl} controls playsInline preload="metadata"/> : <img className="profile-post-media" src={post.mediaUrl} alt={post.text || "Post media"} loading="lazy"/>)}
+                          <div className="profile-post-stats"><span><Heart size={16}/>{post.likes}</span><span><MessageCircle size={16}/>{post.comments}</span><button type="button" className="profile-repost-button" onClick={() => void toggleProfileRepost(post.id)}><Repeat2 size={15}/>{profileRepostedIds.includes(String(post.id)) ? (language === "ar" ? "إلغاء إعادة النشر" : "Undo repost") : (language === "ar" ? "إعادة نشر" : "Repost")} <span className="profile-repost-count">{(post.reposts || 0).toLocaleString()}</span></button></div>
+                        </article>
+                      ))}
+                    </div>
+                  ) : profileTab === "media" ? (
+                    <div className="profile-media-grid">
+                      {posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) && post.mediaUrl).length === 0 ? (
+                        <div className="profile-empty"><ImagePlus size={30}/><strong>{language === "ar" ? "ما في صور أو فيديوهات لسه" : "No photos or videos yet"}</strong><span>{language === "ar" ? "أي صورة أو فيديو تنشره رح يظهر هون تلقائياً." : "Photos and videos you publish will appear here."}</span></div>
+                      ) : posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) && post.mediaUrl).map((post) => {
+                        const mediaUrl = post.mediaUrl || "";
+                        const isVideo = /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(mediaUrl);
+                        return (
+                          <a className="profile-media-tile" href={mediaUrl} target="_blank" rel="noreferrer" key={post.id} aria-label={post.text || (isVideo ? "Video" : "Photo")}>
+                            {isVideo ? <video src={mediaUrl} muted playsInline preload="metadata"/> : <img src={mediaUrl} alt={post.text || "LIVORA media"} loading="lazy"/>}
+                            {isVideo && <span className="profile-media-video"><Film size={17}/></span>}
+                          </a>
+                        );
+                      })}
+                    </div>
+                  ) : null}
+                </section>              ) : (
+                <section className="empty-state page-empty">
+                  <div className="empty-icon"><Sparkles size={27} /></div>
+                  <h3>{navigation.find((item) => item.id === activePage)?.label}</h3>
+                  <p>{language === "ar" ? "هذه الصفحة قيد التطوير. سنضيف وظائفها الحقيقية ونختبرها قبل الإطلاق." : "This page is under development. Its features will be built and tested before launch."}</p>
+                  <button className="primary-button" type="button" onClick={() => changePage("home")}>
+                    <House size={18} />{t[0]}
+                  </button>
+                </section>
+              )}
+            </>
+          )}
+        </main>
+
+        <aside className="right-rail">
+          <div className="rail-card profile-rail">
+            <div className="rail-cover" />
+            <div className="rail-avatar">L</div>
+            <strong>LIVORA</strong>
+            <small>@livora · GLOBAL COMMUNITY</small>
+            <p>{t[16]}</p>
+            <div className="rail-divider" />
+            <div className="rail-stat"><span>Community</span><strong>∞</strong></div>
+          </div>
+
+          <div className="rail-card trends-card">
+            <div className="rail-heading"><TrendingUp size={18} /><strong>{t[17]}</strong></div>
+            {["LIVORA", "Pi Network", "Community", "Technology"].map((tag, index) => (
+              <button key={tag} className="trend-item" onClick={() => { setSearch(tag); changePage("explore"); }} type="button">
+                <span><small>#{index + 1} TRENDING</small><strong>{tag}</strong></span>
+                <TrendingUp size={17} />
+              </button>
+            ))}
+          </div>
+
+          <div className="rail-card">
+            <div className="rail-heading"><Settings size={18} /><strong>{t[20]}</strong></div>
+            <button className="trend-item" type="button" onClick={() => setLanguage("ar")}>
+              <span><strong>العربية</strong></span><Globe size={17} />
+            </button>
+          </div>
+
+          <div className="rail-footer">
+            <span>{t[18]}</span><button className="privacy-footer-link" type="button" onClick={() => changePage("privacy")}>{language === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}</button><small>© 2026 LIVORA</small>
+          </div>
+        </aside>
+      </div>
+
+      <nav className={`mobile-nav ${activeConversation !== null ? "chat-mode-hidden" : ""}`}>
+        {navigation.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button key={item.id} className={activePage === item.id ? "mobile-selected" : ""} onClick={() => changePage(item.id)} type="button">
+              <span className="mobile-nav-icon">
+                <Icon size={21} />
+                {item.id === "notifications" && unreadCount > 0 && <i className="mobile-notification-dot" />}
+                {item.id === "messages" && unreadMessagesCount > 0 && <i className="mobile-message-count">{unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}</i>}
+              </span>
+              <small>{item.label}</small>
+            </button>
+          );
+        })}
+      </nav>
+
+      {accountDeletionRequest && (
+        <div className="modal-backdrop" style={{ zIndex: 5000 }}>
+          <section className="create-modal" role="alertdialog" aria-modal="true" dir={rtl ? "rtl" : "ltr"} style={{ width: "min(92vw, 480px)", padding: "28px", textAlign: "center" }}>
+            <div style={{ width: 62, height: 62, margin: "0 auto 16px", borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(239,68,68,.12)", color: "#ef4444" }}><Trash2 size={28}/></div>
+            <h2 style={{ margin: "0 0 10px", color: "#f3fff7" }}>{language === "ar" ? "حسابك بانتظار الحذف" : "Your account is pending deletion"}</h2>
+            <p style={{ color: "#b7c9be", lineHeight: 1.8 }}>{language === "ar" ? "حسابك غير متاح حالياً. سيتم حذفه نهائياً بعد انتهاء مهلة 30 يوماً، ويمكنك إلغاء الطلب الآن لاستعادة حسابك." : "Your account is currently unavailable. It will be permanently deleted after the 30-day waiting period. You can cancel the request now to restore your account."}</p>
+            <p style={{ color: "#79e5aa", fontWeight: 700 }}>{language === "ar" ? "موعد الحذف النهائي المتوقع:" : "Scheduled deletion date:"}<br/>{new Date(accountDeletionRequest.scheduled_for).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</p>
+            <button type="button" disabled={accountDeleting} onClick={() => void cancelAccountDeletion()} style={{ width: "100%", minHeight: 48, border: 0, borderRadius: 14, background: "#35d995", color: "#052216", fontWeight: 800, marginTop: 14, cursor: "pointer" }}>{accountDeleting ? (language === "ar" ? "جارٍ الاستعادة..." : "Restoring...") : (language === "ar" ? "إلغاء طلب الحذف واستعادة حسابي" : "Cancel deletion and restore my account")}</button>
+            <button type="button" onClick={() => void supabase.auth.signOut()} style={{ marginTop: 12, border: 0, background: "transparent", color: "#a9bdb1", padding: 10, cursor: "pointer" }}>{language === "ar" ? "تسجيل الخروج" : "Sign out"}</button>
+          </section>
+        </div>
+      )}
+
+      {reportTarget && (
+        <div className="modal-backdrop" style={{ zIndex: 2000 }} onClick={() => { if (!reportSubmitting) setReportTarget(null); }}>
+          <section className="create-modal" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="report-user-title">
+            <div className="modal-header"><div><span className="section-kicker">LIVORA SAFETY</span><h3 id="report-user-title">{reportTarget.postId || reportTarget.commentId ? (language === "ar" ? "الإبلاغ عن المحتوى" : "Report content") : (language === "ar" ? "الإبلاغ عن المستخدم" : "Report user")}</h3></div><button className="icon-button" type="button" disabled={reportSubmitting} onClick={() => setReportTarget(null)} aria-label="Close"><X size={20}/></button></div>
+            <p style={{color:"#9bb5a5",fontSize:13,margin:"0 0 14px"}}>{language === "ar" ? "سيتم إرسال بلاغك بسرية إلى فريق المراجعة." : "Your report will be sent privately to the moderation team."} <strong style={{color:"#eafff1"}}>{reportTarget.contentLabel || `@${reportTarget.username}`}</strong></p>
+            <label className="profile-editor-label">{language === "ar" ? "سبب البلاغ" : "Reason"}
+              <select value={reportReason} onChange={event => setReportReason(event.target.value)} disabled={reportSubmitting}>
+                <option value="spam">{language === "ar" ? "رسائل أو محتوى مزعج" : "Spam"}</option>
+                <option value="harassment">{language === "ar" ? "مضايقة أو تنمر" : "Harassment or bullying"}</option>
+                <option value="hate">{language === "ar" ? "خطاب كراهية" : "Hate speech"}</option>
+                <option value="violence">{language === "ar" ? "تهديد أو عنف" : "Threats or violence"}</option>
+                <option value="sexual_content">{language === "ar" ? "محتوى جنسي غير مناسب" : "Inappropriate sexual content"}</option>
+                <option value="scam">{language === "ar" ? "احتيال أو انتحال مالي" : "Scam or fraud"}</option>
+                <option value="impersonation">{language === "ar" ? "انتحال شخصية" : "Impersonation"}</option>
+                <option value="other">{language === "ar" ? "سبب آخر" : "Other"}</option>
+              </select>
+            </label>
+            <label className="profile-editor-label">{language === "ar" ? "تفاصيل إضافية (اختياري)" : "Additional details (optional)"}
+              <textarea rows={4} maxLength={1000} value={reportDetails} onChange={event => setReportDetails(event.target.value)} placeholder={language === "ar" ? "اشرح المشكلة باختصار..." : "Briefly describe the issue..."}/>
+            </label>
+            <div className="modal-footer"><span>{language === "ar" ? "البلاغات الكيدية قد تؤثر على المجتمع." : "Please submit accurate reports."}</span><button className="primary-button" type="button" disabled={reportSubmitting} onClick={() => void submitUserReport()}>{reportSubmitting ? (language === "ar" ? "جارٍ الإرسال..." : "Submitting...") : (language === "ar" ? "إرسال البلاغ" : "Submit report")}</button></div>
+          </section>
+        </div>
+      )}
+
+      {showProfileEditor && (
+        <div className="modal-backdrop" onClick={() => setShowProfileEditor(false)}>
+          <section className="create-modal profile-editor-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
+            <div className="modal-header"><div><span className="section-kicker">YOUR IDENTITY</span><h3 id="profile-editor-title">{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</h3></div><button className="icon-button" type="button" onClick={() => setShowProfileEditor(false)} aria-label="Close"><X size={20}/></button></div>
+            <label className="profile-editor-label">{language === "ar" ? "الاسم الظاهر" : "Display name"}<input maxLength={40} value={profileDisplayName} onChange={(e) => setProfileDisplayName(e.target.value)} placeholder={piUser?.username}/></label>
+            <label className="profile-editor-label">{language === "ar" ? "السيرة الذاتية" : "Bio"}<textarea maxLength={180} rows={3} value={profileBio} onChange={(e) => setProfileBio(e.target.value)} placeholder={language === "ar" ? "احكِ للناس عن نفسك..." : "Tell people about yourself..."}/><small>{profileBio.length}/180</small></label>
+            <label className="profile-editor-label">{language === "ar" ? "الموقع" : "Location"}<input maxLength={80} value={profileLocation} onChange={(e) => setProfileLocation(e.target.value)} placeholder={language === "ar" ? "مثلاً: الأردن" : "e.g. Jordan"}/></label>
+            <label className="profile-editor-label">{language === "ar" ? "رابط الموقع أو حسابك" : "Website or social link"}<input maxLength={180} value={profileWebsite} onChange={(e) => setProfileWebsite(e.target.value)} placeholder="https://..."/></label>
+            <div className="profile-editor-section-heading"><span>{language === "ar" ? "الصور الشخصية" : "Profile images"}</span><small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 5MB" : "JPG, PNG or WebP · up to 5MB"}</small></div>
+            <div className="profile-upload-row">
+              <label className="profile-upload-card profile-avatar-upload">
+                <span className="profile-upload-preview">{profileAvatarUrl ? <img src={profileAvatarUrl} alt="Profile preview"/> : <UserRound size={30}/>}</span>
+                <span className="profile-upload-copy"><strong>{language === "ar" ? "الصورة الشخصية" : "Profile photo"}</strong><small>{language === "ar" ? "تظهر بجانب اسمك" : "Shown beside your name"}</small><span className="profile-upload-action"><ImagePlus size={15}/>{language === "ar" ? "اختيار صورة" : "Choose photo"}</span></span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"avatar"); e.currentTarget.value=""; }}/>
+              </label>
+              <label className="profile-upload-card profile-cover-upload">
+                <span className="profile-upload-cover-preview" style={profileCoverUrl ? {backgroundImage:`linear-gradient(0deg,rgba(2,15,8,.15),rgba(2,15,8,.05)),url(${profileCoverUrl})`} : undefined}><ImagePlus size={22}/></span>
+                <span className="profile-upload-copy"><strong>{language === "ar" ? "صورة الغلاف" : "Cover photo"}</strong><small>{language === "ar" ? "تزيّن أعلى ملفك" : "Decorates your profile header"}</small><span className="profile-upload-action"><ImagePlus size={15}/>{language === "ar" ? "اختيار غلاف" : "Choose cover"}</span></span>
+                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"cover"); e.currentTarget.value=""; }}/>
+              </label>
+            </div>
+            <div className="modal-footer"><span>{language === "ar" ? "تظهر التغييرات على ملفك" : "Changes appear on your profile"}</span><button className="primary-button" type="button" disabled={profileSaving} onClick={() => void saveProfileDetails()}>{profileSaving ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ التغييرات" : "Save changes")}</button></div>
+          </section>
+        </div>
+      )}
+
+      {showVideoEditor && <VideoEditor language={language} onClose={()=>setShowVideoEditor(false)} onPublishAsReel={(file)=>{setReelFile(file);setReelCaption("");setShowVideoEditor(false);}} onUseAsStory={(file)=>{setStoryFile(file);setStoryCaption("");setShowVideoEditor(false);setShowStoryCreate(true);}} />}
+
+      {reelFile && (
+        <div className="modal-backdrop reel-publish-backdrop" onClick={() => { if (!reelPublishing) setReelFile(null); }}>
+          <section className="create-modal reel-publish-modal" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="reel-publish-title">
+            <div className="modal-header">
+              <div><span className="section-kicker">LIVORA REELS</span><h3 id="reel-publish-title">{language === "ar" ? "نشر ريلز جديد" : "Publish a new reel"}</h3></div>
+              <button className="icon-button" type="button" disabled={reelPublishing} onClick={() => setReelFile(null)} aria-label="Close"><X size={20}/></button>
+            </div>
+            {reelPreviewUrl && <video className="reel-publish-preview" src={reelPreviewUrl} controls playsInline />}
+            <label className="profile-editor-label">{language === "ar" ? "اكتب وصفاً للريلز" : "Write a caption"}<textarea rows={3} maxLength={500} value={reelCaption} onChange={event => setReelCaption(event.target.value)} placeholder={language === "ar" ? "شارك فكرتك... وأضف وسوماً مثل #ضحك #الأردن" : "Share your video... add hashtags like #fun #jordan"} disabled={reelPublishing}/><small className="reel-hashtag-hint">{language === "ar" ? "أضف # قبل الكلمة لإنشاء وسم. مثال: #ضحك #سيارات #الأردن" : "Add # before a word to create a hashtag. Example: #fun #cars #jordan"}</small></label>
+            {reelPublishing && <div className="reel-publish-progress"><div><span>{language === "ar" ? "جارٍ رفع ونشر الفيديو" : "Uploading and publishing video"}</span><strong>{reelUploadProgress}%</strong></div><span><i style={{width: reelUploadProgress + "%"}}/></span></div>}
+            <div className="modal-footer"><span>{language === "ar" ? "سيظهر الفيديو في صفحة الريلز والمنشورات." : "Your video will appear in Reels and posts."}</span><button className="primary-button" type="button" disabled={reelPublishing} onClick={() => void publishReel()}>{reelPublishing ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : (language === "ar" ? "نشر الريلز" : "Publish reel")}<Film size={17}/></button></div>
+          </section>
+        </div>
+      )}
+
+      {showStoryCreate && (
+        <div className="modal-backdrop story-modal-backdrop" onClick={() => { if (!storyUploading) setShowStoryCreate(false); }}>
+          <section className={`story-create-modal story-create-pro ${storyFile ? "is-editing" : ""}`} onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="story-create-title">
+            <div className="story-modal-top">
+              <div className="story-modal-heading"><span className="story-modal-mark"><Sparkles size={17}/></span><div><span className="section-kicker">LIVORA MOMENTS</span><h3 id="story-create-title">{language === "ar" ? "شارك لحظتك" : "Share a moment"}</h3><p>{language === "ar" ? "صورة أو فيديو يبقى لمدة 24 ساعة" : "A photo or video that lasts 24 hours"}</p></div></div>
+              <button className="story-modal-close" type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setShowStoryCreate(false)}><X size={20}/></button>
+            </div>
+            {!storyFile && <div className="story-picker-grid">
+              <label className="story-picker-option"><ImagePlus size={25}/><strong>{language === "ar" ? "اختيار صورة" : "Choose photo"}</strong><small>{language === "ar" ? "JPG · PNG · WebP" : "JPG · PNG · WebP"}</small><input type="file" accept="image/*" onChange={(event) => { const file=event.target.files?.[0]; if(file){ if(!file.type.startsWith("image/")) showMessage(language==="ar"?"الملف المختار ليس صورة مدعومة.":"Please choose a supported image."); else if(file.size>10*1024*1024) showMessage(language==="ar"?"حجم الصورة يجب ألا يتجاوز 10MB.":"Photo must be 10MB or less."); else { setStoryFile(file); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setStoryCropX(50); setStoryCropY(50); setStoryCropBox({x:8,y:8,w:84,h:84}); setStoryOverlayText(""); setStoryTextColor("#ffffff"); setStoryTextSize(6.5); setStoryTextY(76); setStoryOverlayFrame("none"); setStoryReviewStep(false); } } event.currentTarget.value=""; }}/></label>
+              <label className="story-picker-option"><Film size={25}/><strong>{language === "ar" ? "اختيار فيديو" : "Choose video"}</strong><small>{language === "ar" ? "MP4 · WebM · MOV · حتى 50MB" : "MP4 · WebM · MOV · up to 50MB"}</small><input type="file" accept="video/*,.mp4,.m4v,.webm,.mov" onChange={(event) => { const file=event.target.files?.[0]; if(file){ const ext=file.name.split(".").pop()?.toLowerCase(); if(!file.type.startsWith("video/") && !["mp4","m4v","webm","mov"].includes(ext || "")) showMessage(language==="ar"?"اختر فيديو بصيغة MP4 أو WebM أو MOV.":"Choose an MP4, WebM or MOV video."); else if(file.size>50*1024*1024) showMessage(language==="ar"?"حجم الفيديو يجب ألا يتجاوز 50MB.":"Video must be 50MB or less."); else setStoryFile(file); } event.currentTarget.value=""; }}/></label>
+            </div>}
+            {!storyFile && <button type="button" className="story-advanced-editor" onClick={()=>{setShowStoryCreate(false);setShowVideoEditor(true);}}><Film size={19}/>{language==="ar"?"فتح محرر الفيديو المتقدم":"Open advanced video editor"}<ArrowRight size={16}/></button>}
+            {storyFile && <div className="story-editor-stage">
+              <div className="story-editor-toolbar"><strong>{language === "ar" ? (storyIsVideo ? "معاينة الفيديو" : "تعديل الصورة") : (storyIsVideo ? "Video preview" : "Edit photo")}</strong><button type="button" onClick={() => setStoryFile(null)}>{language === "ar" ? "تغيير الملف" : "Change file"}</button></div>
+              <div className="story-editor-canvas" onPointerDown={event=>{if(storyEditorTool!=="ratio")return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox({x,y,w:Math.max(8,100-x),h:Math.max(8,100-y)});setStoryCropDragging(true);}} onPointerMove={event=>{if(!storyCropDragging)return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox(b=>({...b,w:Math.max(8,x-b.x),h:Math.max(8,y-b.y)}));}} onPointerUp={()=>setStoryCropDragging(false)} onPointerCancel={()=>setStoryCropDragging(false)}>
+                {storyIsVideo ? <video className="story-upload-preview" src={storyPreviewUrl || undefined} muted={storyMuteOriginalAudio} controls playsInline preload="metadata" onError={() => showMessage(language==="ar"?"تعذر تشغيل معاينة الفيديو. جرّب فيديو MP4 بترميز H.264.":"Video preview failed. Try an MP4 encoded with H.264.")} /> : <img className="story-upload-preview" src={storyPreviewUrl || undefined} alt="Story preview" style={{filter:`${storyImageFilter==="warm"?"sepia(.28)":storyImageFilter==="mono"?"grayscale(1)":storyImageFilter==="vivid"?"saturate(1.25)":""} brightness(${storyImageBrightness}%) contrast(${storyImageContrast}%) saturate(${storyImageSaturation}%)`,transform:`rotate(${storyImageRotation}deg) scale(${storyImageZoom}) scaleX(${storyImageFlip?-1:1})`,...(storyCropAspect!=="free"?{width:"100%",height:"100%",maxHeight:"46dvh",aspectRatio:storyCropAspect.replace(":"," / "),objectFit:"cover" as const,objectPosition:`${storyCropX}% ${storyCropY}%`}:{})}}/>}
+                {!storyIsVideo && storyEditorTool==="ratio" && <div className="story-crop-selection" style={{left:storyCropBox.x+"%",top:storyCropBox.y+"%",width:storyCropBox.w+"%",height:storyCropBox.h+"%"}}><span>{language==="ar"?"اسحب لتحديد الجزء":"Drag to select"}</span></div>}
+                {!storyIsVideo && !!storyOverlayText && <div className={`story-image-text-preview story-text-${storyOverlayFrame}`} style={{top:storyTextY+"%",color:storyTextColor,fontSize:`${storyTextSize}vw`}}>{storyOverlayText}</div>}
+              </div>
+              {!storyIsVideo && <div className="story-editor-controls">
+                {storyEditorTool === "ratio" && <div className="story-crop-tools"><strong>{language==="ar"?"النسبة والقص اليدوي":"Ratio & manual crop"}</strong><div className="story-crop-ratios">{(["free","1:1","4:5","9:16"] as const).map((ratio)=><button type="button" key={ratio} className={storyCropAspect===ratio?"active":""} onClick={()=>setStoryCropAspect(ratio)}>{ratio==="free"?(language==="ar"?"حر":"Free"):ratio}</button>)}</div><small>{language==="ar"?"اسحب بإصبعك على الصورة لتحديد الجزء الذي تريد قصّه، ثم اضغط إعادة التحديد عند الحاجة.":"Drag on the image to select the crop area. Reset to start again."}</small><button type="button" onClick={()=>setStoryCropBox({x:8,y:8,w:84,h:84})}>{language==="ar"?"إعادة التحديد":"Reset selection"}</button></div>}
+                
+                {storyEditorTool === "filter" && <div className="story-editor-filter-row"><button type="button" className={storyImageFilter==="original"?"active":""} onClick={()=>setStoryImageFilter("original")}>{language==="ar"?"أصلية":"Original"}</button><button type="button" className={storyImageFilter==="warm"?"active":""} onClick={()=>setStoryImageFilter("warm")}>{language==="ar"?"دافئة":"Warm"}</button><button type="button" className={storyImageFilter==="mono"?"active":""} onClick={()=>setStoryImageFilter("mono")}>{language==="ar"?"أبيض وأسود":"Mono"}</button><button type="button" className={storyImageFilter==="vivid"?"active":""} onClick={()=>setStoryImageFilter("vivid")}>{language==="ar"?"حيوية":"Vivid"}</button></div>}
+                {storyEditorTool === "adjust" && <><div className="story-editor-adjust"><button type="button" onClick={()=>setStoryImageRotation(v=>(v+270)%360)}><RotateCw size={17}/>{language==="ar"?"تدوير":"Rotate"}</button><button type="button" onClick={()=>setStoryImageFlip(v=>!v)}>{language==="ar"?"قلب الصورة":"Flip"}</button><label>{language==="ar"?"تكبير":"Zoom"}<input type="range" min="1" max="2" step=".05" value={storyImageZoom} onChange={e=>setStoryImageZoom(Number(e.target.value))}/></label></div><div className="story-editor-sliders"><label>{language==="ar"?"السطوع":"Brightness"}<input type="range" min="50" max="150" value={storyImageBrightness} onChange={e=>setStoryImageBrightness(Number(e.target.value))}/></label><label>{language==="ar"?"التباين":"Contrast"}<input type="range" min="50" max="150" value={storyImageContrast} onChange={e=>setStoryImageContrast(Number(e.target.value))}/></label><label>{language==="ar"?"التشبع":"Saturation"}<input type="range" min="0" max="200" value={storyImageSaturation} onChange={e=>setStoryImageSaturation(Number(e.target.value))}/></label></div></>}
+                {storyEditorTool === "overlays" && <div className="story-crop-tools"><strong>{language==="ar"?"التراكيب":"Overlays"}</strong><div className="story-crop-ratios">{([{id:"none",ar:"بدون",en:"None"},{id:"soft",ar:"ناعم",en:"Soft"},{id:"cinema",ar:"سينمائي",en:"Cinema"},{id:"border",ar:"إطار",en:"Frame"}] as const).map(item=><button type="button" key={item.id} className={storyOverlayFrame===item.id?"active":""} onClick={()=>setStoryOverlayFrame(item.id)}>{language==="ar"?item.ar:item.en}</button>)}</div></div>}
+                {storyEditorTool === "text" && <div className="story-crop-tools story-text-controls"><strong>{language==="ar"?"الكتابة على الصورة":"Text on photo"}</strong><input value={storyOverlayText} maxLength={100} onChange={e=>setStoryOverlayText(e.target.value)} placeholder={language==="ar"?"اكتب النص هنا...":"Type text here..."}/><div className="story-text-colors">{["#ffffff","#111111","#44dfa0","#ffd166","#ff6b6b","#69b7ff"].map(color=><button key={color} type="button" aria-label={color} className={storyTextColor===color?"active":""} style={{background:color}} onClick={()=>setStoryTextColor(color)}/>)}</div><label>{language==="ar"?"حجم النص":"Text size"}<input type="range" min="3" max="10" step=".5" value={storyTextSize} onChange={e=>setStoryTextSize(Number(e.target.value))}/></label><label>{language==="ar"?"مكان النص":"Text position"}<input type="range" min="10" max="90" value={storyTextY} onChange={e=>setStoryTextY(Number(e.target.value))}/></label></div>}
+                
+              </div>}
+              {storyEditorTool === "audio" && <div className="story-crop-tools story-audio-panel"><strong>{language==="ar"?"إعدادات صوت القصة":"Story audio settings"}</strong>{storyIsVideo && <label style={{display:"flex",alignItems:"center",gap:10,padding:"11px 12px",marginBottom:10,border:"1px solid rgba(63,220,153,.25)",borderRadius:10,background:storyMuteOriginalAudio?"rgba(39,190,125,.13)":"rgba(255,255,255,.035)",color:"#dff8e9",fontSize:12,cursor:"pointer"}}><input type="checkbox" checked={storyMuteOriginalAudio} onChange={e=>setStoryMuteOriginalAudio(e.target.checked)} style={{width:18,height:18,accentColor:"#38d995"}}/><span>{language==="ar"?"كتم صوت الفيديو الأصلي":"Mute original video sound"}</span></label>}<label className="story-audio-picker"><Music2 size={19}/><span>{storyAudioFile ? storyAudioFile.name : (language==="ar"?"اختيار ملف صوتي":"Choose audio file")}</span><input type="file" accept="audio/mpeg,audio/mp4,audio/aac,audio/wav,audio/ogg,audio/webm" onChange={event=>{const file=event.target.files?.[0];if(file){if(file.size>20*1024*1024)showMessage(language==="ar"?"حجم الصوت يجب ألا يتجاوز 20MB":"Audio must be 20MB or less");else setStoryAudioFile(file);}event.currentTarget.value="";}}/></label>{storyAudioPreviewUrl && <><audio className="story-audio-preview" src={storyAudioPreviewUrl} controls preload="metadata"/><button type="button" className="story-audio-remove" onClick={()=>setStoryAudioFile(null)}>{language==="ar"?"إزالة الصوت":"Remove audio"}</button></>}<small>{language==="ar"?"الصيغ المدعومة: MP3 وWAV وAAC وOGG · حتى 20MB":"MP3, WAV, AAC or OGG · up to 20MB"}</small></div>}
+            </div>}
+            {storyFile && <nav className="story-editor-dock" aria-label={language==="ar"?"أدوات تعديل القصة":"Story editing tools"}>
+              <button type="button" className={storyEditorTool==="ratio"?"active":""} onClick={()=>setStoryEditorTool("ratio")}><Crop size={22}/><span>{language==="ar"?"النسبة":"Ratio"}</span></button>
+              <button type="button" className={storyEditorTool==="adjust"?"active":""} onClick={()=>setStoryEditorTool("adjust")}><SlidersHorizontal size={22}/><span>{language==="ar"?"تعديل":"Adjust"}</span></button>
+              <button type="button" className={storyEditorTool==="filter"?"active":""} onClick={()=>setStoryEditorTool("filter")}><Sparkles size={22}/><span>{language==="ar"?"فلتر":"Filter"}</span></button>
+              <button type="button" className={storyEditorTool==="overlays"?"active":""} onClick={()=>setStoryEditorTool("overlays")}><Layers size={22}/><span>{language==="ar"?"تراكيب":"Overlays"}</span></button>
+              <button type="button" className={storyEditorTool==="text"?"active":""} onClick={()=>setStoryEditorTool("text")}><Type size={22}/><span>{language==="ar"?"نصوص":"Text"}</span></button>
+              <button type="button" className={storyEditorTool==="audio"?"active":""} onClick={()=>setStoryEditorTool("audio")}><Music2 size={22}/><span>{language==="ar"?"صوت":"Audio"}</span></button>
+            </nav>}
+            <label className="story-caption-wrap"><span>{language === "ar" ? "الوصف" : "CAPTION"} <small>{language === "ar" ? "اختياري" : "OPTIONAL"}</small></span><input className="story-caption-input" value={storyCaption} maxLength={180} onChange={(event) => setStoryCaption(event.target.value)} placeholder={language === "ar" ? "اكتب شيئاً عن هذه اللحظة..." : "Say something about this moment..."}/><small className="story-caption-count">{storyCaption.length}/180</small></label>
+            {storyUploading && <div className="story-upload-progress" role="status" aria-live="polite"><div className="story-upload-progress-heading"><span>{language === "ar" ? (storyUploadProgress < 85 ? "جارٍ رفع ملف القصة" : storyUploadProgress < 97 ? "جارٍ رفع الصوت" : "جارٍ حفظ القصة") : (storyUploadProgress < 85 ? "Uploading story media" : storyUploadProgress < 97 ? "Uploading audio" : "Saving story")}</span><strong>{storyUploadProgress}%</strong></div><div className="story-upload-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storyUploadProgress}><span style={{width: storyUploadProgress + "%"}}/></div><small>{language === "ar" ? "يرجى إبقاء هذه النافذة مفتوحة حتى يكتمل النشر" : "Keep this window open until publishing is complete"}</small></div>}
+            <div className="story-modal-footer"><span><Clock3 size={15}/>{language === "ar" ? "تختفي القصة تلقائياً بعد 24 ساعة" : "Story disappears after 24 hours"}</span><label className="story-add-media" aria-label={language==="ar"?"تغيير الصورة":"Change photo"}><Plus size={22}/><input type="file" accept="image/*,video/*" onChange={event=>{const file=event.target.files?.[0];if(file){setStoryFile(file);setStoryReviewStep(false);}}}/></label><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => storyReviewStep ? void publishStory() : setStoryReviewStep(true)}>{storyUploading ? (language === "ar" ? `جارٍ الرفع ${storyUploadProgress}%` : `Uploading ${storyUploadProgress}%`) : <>{storyReviewStep ? (language === "ar" ? "نشر القصة" : "Share story") : (language === "ar" ? "التالي" : "Next")}<ArrowRight size={17}/></>}</button></div>
+          </section>
+        </div>
+      )}
+      {activeStory && (
+        <div className="story-viewer-backdrop" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }}>
+          <section
+            className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
+            dir={rtl ? "rtl" : "ltr"}
+            onClick={(event) => event.stopPropagation()}
+            onTouchStart={(event) => {
+              if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
+              storyHoldTriggered.current = false;
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              const viewer = event.currentTarget;
+              storyHoldTimer.current = window.setTimeout(() => {
+                storyHoldTriggered.current = true;
+                setStoryPaused(true);
+                const video = viewer.querySelector("video");
+                if (video && !video.paused) video.pause();
+              }, 250);
+            }}
+            onTouchEnd={(event) => {
+              if (storyHoldTimer.current !== null) {
+                window.clearTimeout(storyHoldTimer.current);
+                storyHoldTimer.current = null;
+              }
+              if (storyHoldTriggered.current) {
+                event.preventDefault();
+                event.stopPropagation();
+                storyHoldTriggered.current = false;
+                setStoryPaused(false);
+                const video = event.currentTarget.querySelector("video");
+                if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
+              }
+            }}
+            onTouchCancel={(event) => {
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              storyHoldTimer.current = null;
+              if (storyHoldTriggered.current) {
+                storyHoldTriggered.current = false;
+                setStoryPaused(false);
+                const video = event.currentTarget.querySelector("video");
+                if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
+              }
+            }}
+            onMouseDown={(event) => {
+              if (event.button !== 0 || (event.target as HTMLElement).closest("header button, input, textarea")) return;
+              storyHoldTriggered.current = false;
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              const viewer = event.currentTarget;
+              storyHoldTimer.current = window.setTimeout(() => {
+                storyHoldTriggered.current = true;
+                setStoryPaused(true);
+                const video = viewer.querySelector("video");
+                if (video && !video.paused) video.pause();
+              }, 250);
+            }}
+            onMouseUp={(event) => {
+              if (storyHoldTimer.current !== null) {
+                window.clearTimeout(storyHoldTimer.current);
+                storyHoldTimer.current = null;
+              }
+              if (storyHoldTriggered.current) {
+                storyHoldTriggered.current = false;
+                setStoryPaused(false);
+                const video = event.currentTarget.querySelector("video");
+                if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
+              }
+            }}
+            onMouseLeave={() => {
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              storyHoldTimer.current = null;
+              if (storyHoldTriggered.current) {
+                storyHoldTriggered.current = false;
+                setStoryPaused(false);
+              }
+            }}
+            onClickCapture={(event) => {
+              if (storyHoldTriggered.current) {
+                event.preventDefault();
+                event.stopPropagation();
+                storyHoldTriggered.current = false;
+              }
+            }}
+          >            <div className="story-viewer-progress" aria-label={language === "ar" ? "تقدم القصص" : "Story progress"}>
+              {activeUserStories.map((story, index) => (
+                <span className="story-viewer-progress-segment" key={story.id}>
+                  <i
+                    key={activeStory.id === story.id ? story.id : "idle"}
+                    className={index < activeStoryIndex ? "is-complete" : index === activeStoryIndex ? (activeStory.media_type === "video" ? "is-video" : "is-current") : "is-upcoming"}
+                    style={index === activeStoryIndex && activeStory.media_type === "video" ? { width: `${storyVideoProgress}%` } : undefined}
+                  />
+                </span>
+              ))}
+            </div>
+            <header>
+              <div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div>
+              <div className="story-viewer-identity"><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>
+              {activeStory.user_id === piUser?.id && (
+                <div className="story-options">
+                  <button
+                    type="button"
+                    className="story-options-trigger"
+                    onClick={() => setShowStoryMenu((open) => !open)}
+                    aria-label={language === "ar" ? "خيارات القصة" : "Story options"}
+                    aria-haspopup="menu"
+                    aria-expanded={showStoryMenu}
+                    title={language === "ar" ? "خيارات القصة" : "Story options"}
+                  >
+                    <MoreHorizontal size={21}/>
+                  </button>
+                  {showStoryMenu && (
+                    <div className="story-options-menu" role="menu">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        className="story-options-delete"
+                        disabled={storyDeleting}
+                        onClick={() => { setShowStoryMenu(false); requestDeleteActiveStory(); }}
+                      >
+                        {storyDeleting ? <span className="story-delete-spinner"/> : <Trash2 size={17}/>}
+                        <span>{language === "ar" ? "حذف القصة" : "Delete story"}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <button type="button" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
+            </header>
+            {activeStory.media_type === "video"
+              ? <video className="story-viewer-image" src={activeStory.media_url} muted={activeStory.mute_original_audio === true} autoPlay playsInline webkit-playsinline="true" preload="metadata" onLoadedData={() => setStoryMediaReady(true)} onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = activeStory.mute_original_audio === true; void video.play().catch((error) => console.warn("Story video autoplay was blocked by the browser:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
+              : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"} onLoad={() => setStoryMediaReady(true)}/>}
+            {!storyMediaReady && <div className="story-media-loading" role="status"><span className="story-media-spinner"/><small>{language === "ar" ? "جاري تحميل القصة..." : "Loading story..."}</small></div>}
+            
+            {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
+            <button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); else setActiveStory(null); }}/>
+            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>=0 && i<userStories.length-1) setActiveStory(userStories[i+1]); else setActiveStory(null); }}/>
+          </section>
+        </div>
+      )}
+
+      {showCreate && (
+        <div className="modal-backdrop create-post-backdrop" onClick={() => setShowCreate(false)}>
+          <section className="create-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="create-title">
+            <div className="modal-header">
+              <div><span className="section-kicker">SHARE WITH THE WORLD</span><h3 id="create-title">{t[5]}</h3></div>
+              <button className="icon-button" type="button" onClick={() => setShowCreate(false)} aria-label="Close"><X size={20} /></button>
+            </div>
+
+            <div className="composer-user">
+              <div className="post-avatar">{(piUser?.username || "L").slice(0,1).toUpperCase()}</div>
+              <div><strong>{profileDisplayName || piUser?.username || "LIVORA Member"}</strong><small>@{piUser?.username || "you"}</small></div>
+              <span className="composer-privacy"><ShieldCheck size={14}/>{language === "ar" ? "منشور عام" : "Public post"}</span>
+            </div>
+            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t[7]} autoFocus />
+            {postImagePreview && <div className="post-image-preview"><img src={postImagePreview} alt={language === "ar" ? "معاينة الصورة" : "Image preview"}/><button type="button" onClick={() => setPostImage(null)} aria-label={language === "ar" ? "إزالة الصورة" : "Remove image"}><X size={17}/></button></div>}
+            <div className="composer-tools">
+              <label className="composer-image-picker"><ImagePlus size={19}/><span>{language === "ar" ? "إضافة صورة" : "Add photo"}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) { if (file.size > 10 * 1024 * 1024) showMessage(language === "ar" ? "حجم الصورة يجب ألا يتجاوز 10 ميغابايت." : "Image must be 10 MB or smaller."); else setPostImage(file); } event.currentTarget.value = ""; }}/></label>
+              <small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 10MB" : "JPG, PNG or WebP · up to 10MB"}</small>
+            </div>
+            <div className="modal-footer">
+              <span><Sparkles size={17}/> LIVORA</span>
+              <button className="primary-button" disabled={(!draft.trim() && !postImage) || publishing} onClick={() => void publishPost()} type="button">
+                <Plus size={17} />{publishing ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : t[8]}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {activeCommentPost !== null && selectedCommentPost && (
+        <div
+          className="comments-overlay"
+          onClick={() => setActiveCommentPost(null)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            zIndex: 1000,
+            background: "rgba(0,0,0,0.72)",
+            backdropFilter: "blur(7px)",
+            WebkitBackdropFilter: "blur(7px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "16px",
+          }}
+        >
+          <section
+            className="comments-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t[10]}
+            onClick={(event) => event.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: "520px",
+              height: "min(680px, 82dvh)",
+              display: "flex",
+              flexDirection: "column",
+              overflow: "hidden",
+              border: "1px solid rgba(111,238,177,0.22)",
+              borderRadius: "22px",
+              background: "#07130e",
+              boxShadow: "0 20px 80px rgba(0,0,0,0.55)",
+              color: "#f2fff7",
+            }}
+          >
+            <header className="comments-dialog-header" style={{
+              minHeight: "62px",
+              padding: "0 18px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              borderBottom: "1px solid rgba(255,255,255,0.09)",
+            }}>
+              <span style={{ width: 36 }} />
+              <strong style={{ fontSize: "17px" }}>{t[10]}</strong>
+              <button
+                type="button"
+                onClick={() => setActiveCommentPost(null)}
+                aria-label="Close comments"
+                style={{
+                  width: 36,
+                  height: 36,
+                  border: 0,
+                  borderRadius: "50%",
+                  background: "rgba(255,255,255,0.07)",
+                  color: "white",
+                  display: "grid",
+                  placeItems: "center",
+                }}
+              >
+                <X size={19} />
+              </button>
+            </header>
+
+            <div className="comments-post-preview" dir="rtl">
+              <div className="post-avatar comments-post-avatar" aria-label={selectedCommentPost.name}>
+                {selectedCommentPost.avatarUrl
+                  ? <img src={selectedCommentPost.avatarUrl} alt={selectedCommentPost.name} />
+                  : <span>{selectedCommentPost.avatar}</span>}
+              </div>
+              <div className="comments-post-preview-copy">
+                <strong>{selectedCommentPost.name}</strong>
+                <p>{selectedCommentPost.text.split(/(#[\p{L}\p{N}_]+)/gu).map((part, index) => part.startsWith("#") ? <span key={`comment-post-tag-${index}`} className="comments-post-hashtag">{part}</span> : <span key={`comment-post-text-${index}`}>{part}</span>)}</p>
+              </div>
+            </div>
+
+            <div className="comments-list-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "18px" }}>
+              {(commentsByPost[activeCommentPost] || []).length === 0 ? (
+                <div style={{
+                  height: "100%",
+                  minHeight: "160px",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  textAlign: "center",
+                  gap: "10px",
+                  color: "#9aada2",
+                }}>
+                  <MessageCircle size={35} />
+                  <strong style={{ color: "#e8fff1" }}>
+                    {language === "ar" ? "ابدأ المحادثة" : "Start the conversation"}
+                  </strong>
+                  <span style={{ fontSize: "13px" }}>
+                    {language === "ar" ? "كن أول من يكتب تعليقاً على هذا المنشور." : "Be the first to comment on this post."}
+                  </span>
+                </div>
+              ) : (
+                <div className="comments-items">
+                  {(commentsByPost[activeCommentPost] || []).map((comment) => (
+                    <div className="comment-item" key={comment.id}
+                      onPointerDown={(event) => {
+                        if (event.pointerType === "mouse" && event.button !== 0) return;
+                        if ((event.target as HTMLElement).closest("button,a,input,textarea,select,[role='menu']")) return;
+                        commentLongPressTriggeredRef.current = false;
+                        commentLongPressStartRef.current = { x: event.clientX, y: event.clientY };
+                        if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current);
+                        commentLongPressTimerRef.current = setTimeout(() => {
+                          commentLongPressTriggeredRef.current = true;
+                          setOpenCommentMenuId(comment.id);
+                        }, 550);
+                      }}
+                      onPointerUp={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; commentLongPressStartRef.current = null; }}
+                      onPointerMove={(event) => {
+                        const start = commentLongPressStartRef.current;
+                        if (!start) return;
+                        if (Math.hypot(event.clientX - start.x, event.clientY - start.y) > 12) {
+                          if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current);
+                          commentLongPressTimerRef.current = null;
+                          commentLongPressStartRef.current = null;
+                        }
+                      }}
+                      onPointerLeave={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
+                      onPointerCancel={() => { if (commentLongPressTimerRef.current) clearTimeout(commentLongPressTimerRef.current); commentLongPressTimerRef.current = null; }}
+                      onContextMenu={(event) => { event.preventDefault(); setOpenCommentMenuId(comment.id); }}>
+                      <button type="button" className="post-avatar comment-author-avatar" style={{ flexShrink: 0, padding: 0, overflow: "hidden", cursor: comment.userId ? "pointer" : "default" }} onClick={() => { if (comment.userId) void openMemberProfile({ id: comment.userId, username: comment.authorUsername || comment.author, display_name: comment.author, avatar_url: comment.avatarUrl || null }); }} aria-label={language === "ar" ? `فتح الملف الشخصي لـ ${comment.author}` : `Open ${comment.author} profile`}>{comment.avatarUrl ? <img src={comment.avatarUrl} alt={comment.author} /> : <span>{(comment.author || "L").trim().slice(0, 1).toUpperCase()}</span>}</button>
+                      <div className="comment-content" style={{ minWidth: 0, flex: 1 }}>
+                        <div className="comment-meta" style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
+                          <strong style={{ fontSize: "13px" }}>{comment.author}</strong>
+                          {comment.userId && comment.userId === activeCommentPostOwnerId && <span className="comment-author-badge">{language === "ar" ? "الكاتب" : "Author"}</span>}
+                          {comment.isPinned && <span className="comment-pinned-badge"><Pin size={11} />{language === "ar" ? "تعليق مثبّت" : "Pinned"}</span>}
+                          <small style={{ color: "#80968a" }}>{comment.time}</small>
+                        </div>
+                        {editingCommentId === comment.id ? (
+                          <div className="comment-edit-inline">
+                            <textarea value={editingCommentDraft} onChange={(event) => setEditingCommentDraft(event.target.value)} maxLength={2000} rows={3} />
+                            <div>
+                              <button type="button" onClick={() => { setEditingCommentId(null); setEditingCommentDraft(""); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+                              <button type="button" disabled={!editingCommentDraft.trim()} onClick={() => void saveEditedComment(activeCommentPost, comment)}>{language === "ar" ? "حفظ" : "Save"}</button>
+                            </div>
+                          </div>
+                        ) : <p style={{
+                          margin: "5px 0 0",
+                          lineHeight: 1.65,
+                          color: "#e0ebe4",
+                          overflowWrap: "anywhere",
+                          fontSize: "14px",
+                        }}>{comment.text}</p>}
+                        <button
+                          type="button"
+                          className="comment-reply-trigger"
+                          onClick={() => setReplyingToCommentId((current) => current === comment.id ? null : comment.id)}
+                        >
+                          <MessageCircle size={13} />
+                          {language === "ar" ? "رد" : "Reply"}
+                          {(comment.replies || []).length > 0 && <span>({comment.replies!.length})</span>}
+                        </button>
+                        {replyingToCommentId === comment.id && (
+                          <form
+                            className="comment-reply-composer"
+                            onSubmit={(event) => { event.preventDefault(); void addCommentReply(activeCommentPost, comment); }}
+                          >
+                            <input
+                              value={replyDrafts[String(comment.id)] || ""}
+                              onChange={(event) => setReplyDrafts((current) => ({ ...current, [String(comment.id)]: event.target.value }))}
+                              placeholder={language === "ar" ? "اكتب ردك..." : "Write a reply..."}
+                              maxLength={2000}
+                            />
+                            <button type="submit" disabled={!(replyDrafts[String(comment.id)] || "").trim()}>
+                              <Send size={14} />
+                            </button>
+                          </form>
+                        )}
+                        {(comment.replies || []).length > 0 && (
+                          <div className="comment-replies-list">
+                            {comment.replies!.map((reply) => (
+                              <div className="comment-reply-item" key={reply.id}>
+                                <button
+                                  type="button"
+                                  className="comment-reply-avatar"
+                                  onClick={() => { if (reply.userId) void openMemberProfile({ id: reply.userId, username: reply.authorUsername || reply.author, display_name: reply.author, avatar_url: reply.avatarUrl || null }); }}
+                                  aria-label={language === "ar" ? `فتح الملف الشخصي لـ ${reply.author}` : `Open ${reply.author} profile`}
+                                >
+                                  {reply.avatarUrl ? <img src={reply.avatarUrl} alt={reply.author} /> : (reply.author || "L").slice(0,1).toUpperCase()}
+                                </button>
+                                <div className="comment-reply-body">
+                                  <div className="comment-reply-meta">
+                                    <strong>{reply.author}</strong>
+                                    {reply.userId && reply.userId === activeCommentPostOwnerId && <span className="comment-author-badge">{language === "ar" ? "الكاتب" : "Author"}</span>}
+                                    <small>{reply.time}</small>
+                                  </div>
+                                  <p>{reply.text}</p>
+                                  <div className="comment-reply-actions">
+                                    <button type="button" onClick={() => void toggleCommentLike(activeCommentPost, reply.id)} aria-pressed={reply.liked}>
+                                      <Heart size={13} fill={reply.liked ? "currentColor" : "none"} />
+                                      <span>{reply.likes}</span>
+                                    </button>
+                                    {piUser && (reply.userId === piUser.id || isActivePostOwner) && (
+                                      <button type="button" className="comment-reply-delete" onClick={() => void deleteOwnComment(activeCommentPost, reply)}>
+                                        <Trash2 size={13} />
+                                        <span>{language === "ar" ? "حذف" : "Delete"}</span>
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                      <div className="comment-side-actions">
+                        <div className="comment-options-wrap">
+                          {piUser && (
+                            <button
+                              type="button"
+                              className="comment-options-trigger"
+                              onClick={() => setOpenCommentMenuId((current) => current === comment.id ? null : comment.id)}
+                              aria-label={language === "ar" ? "خيارات التعليق" : "Comment options"}
+                              aria-haspopup="menu"
+                              aria-expanded={openCommentMenuId === comment.id}
+                              title={language === "ar" ? "خيارات التعليق" : "Comment options"}
+                            >
+                              <MoreHorizontal size={19} />
+                            </button>
+                          )}
+                          {openCommentMenuId === comment.id && piUser && (
+                            <div className="comment-options-menu" role="menu">
+                              <button type="button" role="menuitem" onClick={() => { setOpenCommentMenuId(null); void navigator.clipboard?.writeText(comment.text).then(() => showMessage(language === "ar" ? "تم نسخ التعليق." : "Comment copied." )).catch(() => showMessage(language === "ar" ? "تعذر نسخ التعليق." : "Could not copy comment.")); }}><Copy size={16}/><span>{language === "ar" ? "نسخ التعليق" : "Copy comment"}</span></button>
+                              {comment.userId === piUser.id && <button type="button" role="menuitem" onClick={() => { setOpenCommentMenuId(null); setEditingCommentId(comment.id); setEditingCommentDraft(comment.text); }}><Pencil size={16}/><span>{language === "ar" ? "تعديل التعليق" : "Edit comment"}</span></button>}
+                              {comment.userId && comment.userId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setOpenCommentMenuId(null); setReportTarget({ id: comment.userId!, username: comment.authorUsername || comment.author, display_name: comment.author, avatar_url: comment.avatarUrl || null, postId: activeCommentPost, commentId: comment.id, contentLabel: language === "ar" ? `تعليق من @${comment.authorUsername || comment.author}` : `Comment by @${comment.authorUsername || comment.author}` }); setReportReason("harassment"); setReportDetails(""); }}><Flag size={16}/><span>{language === "ar" ? "الإبلاغ عن التعليق" : "Report comment"}</span></button>}
+                              {isActivePostOwner && (
+                                <button type="button" role="menuitem" className="comment-menu-pin" onClick={() => { setOpenCommentMenuId(null); void toggleCommentPin(activeCommentPost, comment); }}>
+                                  <Pin size={16} />
+                                  <span>{comment.isPinned ? (language === "ar" ? "إلغاء التثبيت" : "Unpin comment") : (language === "ar" ? "تثبيت التعليق" : "Pin comment")}</span>
+                                </button>
+                              )}
+                              {(comment.userId === piUser.id || isActivePostOwner) && <button type="button" role="menuitem" className="comment-menu-delete" onClick={() => { setOpenCommentMenuId(null); void deleteOwnComment(activeCommentPost, comment); }}>
+                                <Trash2 size={16} />
+                                <span>{language === "ar" ? "حذف التعليق" : "Delete comment"}</span>
+                              </button>}
+                            </div>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => toggleCommentLike(activeCommentPost, comment.id)}
+                          className="comment-like-action"
+                          aria-label={comment.liked ? "Unlike comment" : "Like comment"}
+                          aria-pressed={comment.liked}
+                        >
+                          <Heart size={19} fill={comment.liked ? "currentColor" : "none"} />
+                          <span style={{ fontSize: "11px" }}>{comment.likes}</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <form
+              className="comments-composer"
+              onSubmit={(event) => {
+                event.preventDefault();
+                addComment();
+              }}
+              style={{
+                padding: "13px 15px",
+                display: "flex",
+                alignItems: "center",
+                gap: "10px",
+                borderTop: "1px solid rgba(255,255,255,0.1)",
+                background: "#091810",
+              }}
+            >
+              <div className="post-avatar comments-current-user-avatar" style={{ flexShrink: 0 }} aria-label={piUser?.username || "Profile"}>{profileAvatarUrl ? <img src={profileAvatarUrl} alt={piUser?.username || "Profile"} /> : (piUser?.username || "Y").slice(0, 1).toUpperCase()}</div>
+              <input
+                autoFocus
+                value={commentDrafts[activeCommentPost] || ""}
+                onChange={(event) => setCommentDrafts((current) => ({
+                  ...current,
+                  [activeCommentPost]: event.target.value,
+                }))}
+                placeholder={language === "ar" ? "أضف تعليقاً..." : "Add a comment..."}
+                aria-label={language === "ar" ? "أضف تعليقاً" : "Add a comment"}
+                style={{
+                  flex: 1,
+                  minWidth: 0,
+                  height: "44px",
+                  borderRadius: "24px",
+                  border: "1px solid rgba(115,226,165,0.22)",
+                  outline: "none",
+                  padding: "0 16px",
+                  background: "#102219",
+                  color: "#f4fff7",
+                  fontSize: "14px",
+                }}
+              />
+              <button
+                type="submit"
+                disabled={!(commentDrafts[activeCommentPost] || "").trim()}
+                aria-label={language === "ar" ? "إرسال" : "Send"}
+                style={{
+                  width: "42px",
+                  height: "42px",
+                  flexShrink: 0,
+                  border: 0,
+                  borderRadius: "50%",
+                  background: "#38d995",
+                  color: "#042113",
+                  display: "grid",
+                  placeItems: "center",
+                  opacity: (commentDrafts[activeCommentPost] || "").trim() ? 1 : 0.4,
+                  cursor: "pointer",
+                }}
+              >
+                <Send size={18} />
+              </button>
+            </form>
+          </section>
+        </div>
+      )}
+
+      {chatDeleteTarget && (
+        <div className="delete-confirm-backdrop" onClick={() => !chatDeleting && setChatDeleteTarget(null)}>
+          <section className="delete-confirm-modal chat-delete-modal" role="dialog" aria-modal="true" onClick={(event) => event.stopPropagation()}>
+            <div className="delete-confirm-icon"><Trash2 size={25}/></div>
+            <h3>{language === "ar" ? "حذف الرسالة" : "Delete message"}</h3>
+            <p>{language === "ar" ? "اختر إذا بدك تحذف الرسالة من عندك فقط أو من المحادثة عند الطرفين." : "Choose whether to remove this message only for you or for everyone in the conversation."}</p>
+            <div className="chat-delete-options">
+              {chatDeleteTarget.sender_id === piUser?.id && <button type="button" className="chat-delete-everyone" disabled={chatDeleting} onClick={() => void deleteChatMessage(chatDeleteTarget, "everyone")}>
+                {chatDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : (language === "ar" ? "الحذف لدى الجميع" : "Delete for everyone")}
+              </button>}
+              <button type="button" className="chat-delete-me" disabled={chatDeleting} onClick={() => void deleteChatMessage(chatDeleteTarget, "me")}>
+                {language === "ar" ? "الحذف لديك فقط" : "Delete for me"}
+              </button>
+              <button type="button" className="delete-cancel-button" disabled={chatDeleting} onClick={() => setChatDeleteTarget(null)}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {deleteConfirmation && (
+        <div className="delete-confirm-backdrop" onClick={() => !deleting && setDeleteConfirmation(null)}>
+          <section
+            className="delete-confirm-modal"
+            role="alertdialog"
+            aria-modal="true"
+            aria-labelledby="delete-confirm-title"
+            aria-describedby="delete-confirm-description"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="delete-confirm-icon"><Trash2 size={25} /></div>
+            <h3 id="delete-confirm-title">{deleteConfirmation.title}</h3>
+            <p id="delete-confirm-description">{deleteConfirmation.description}</p>
+            <div className="delete-confirm-actions">
+              <button
+                type="button"
+                className="delete-cancel-button"
+                disabled={deleting}
+                onClick={() => setDeleteConfirmation(null)}
+              >
+                {language === "ar" ? "إلغاء" : "Cancel"}
+              </button>
+              <button
+                type="button"
+                className="delete-accept-button"
+                disabled={deleting}
+                onClick={async () => {
+                  setDeleting(true);
+                  try {
+                    await deleteConfirmation.action();
+                    setDeleteConfirmation(null);
+                  } finally {
+                    setDeleting(false);
+                  }
+                }}
+              >
+                {deleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : (language === "ar" ? "حذف نهائياً" : "Delete permanently")}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
+
+
+
+      {shareReelPost && createPortal(
+        <div className="reel-friends-share-backdrop" onClick={() => { if (!sharingReelTo) setShareReelPost(null); }}>
+          <section className="reel-friends-share-modal" dir={rtl ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}>
+            <header className="reel-share-header">
+              <div className="reel-share-heading-icon"><Send size={21}/></div>
+              <div><strong>{language === "ar" ? "مشاركة المقطع" : "Share video"}</strong><small>{language === "ar" ? "اختر شخصاً أو أكثر وأضف رسالة اختيارية" : "Select one or more people and add an optional message"}</small></div>
+              <button type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => { if (!sharingReelTo) { setShareReelPost(null); setSelectedReelRecipients([]); setReelShareMessage(""); } }}><X size={20}/></button>
+            </header>
+            <div className="reel-share-compose">
+              <label>{language === "ar" ? "رسالة مع المقطع" : "Message with video"}</label>
+              <textarea value={reelShareMessage} onChange={(event) => setReelShareMessage(event.target.value)} placeholder={language === "ar" ? "اكتب رسالة... (اختياري)" : "Write a message... (optional)"} rows={2} disabled={!!sharingReelTo}/>
+              <div className="reel-share-selection-line"><strong>{language === "ar" ? "الأصدقاء" : "Friends"}</strong><span>{selectedReelRecipients.length} {language === "ar" ? "محدد" : "selected"}</span></div>
+            </div>
+            <div className="reel-friend-search">
+              <Search size={18}/>
+              <input
+                type="search"
+                value={reelFriendSearch}
+                onChange={(event) => setReelFriendSearch(event.target.value)}
+                placeholder={language === "ar" ? "ابحث عن صديق بالاسم أو اسم المستخدم..." : "Search friends by name or username..."}
+                aria-label={language === "ar" ? "البحث عن صديق" : "Search friends"}
+                disabled={!!sharingReelTo}
+              />
+              {reelFriendSearch && <button type="button" aria-label={language === "ar" ? "مسح البحث" : "Clear search"} onClick={() => setReelFriendSearch("")}><X size={15}/></button>}
+            </div>
+            <div className="reel-friends-share-list">
+              {chatLoading ? <p>{language === "ar" ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : chatConversations.length ? (() => {
+                const query = reelFriendSearch.trim().toLocaleLowerCase();
+                const filteredFriends = chatConversations.filter((conversation) =>
+                  (conversation.other.display_name || "").toLocaleLowerCase().includes(query) ||
+                  (conversation.other.username || "").toLocaleLowerCase().includes(query)
+                );
+                return filteredFriends.length ? filteredFriends.map((conversation) => {
+                  const selected = selectedReelRecipients.includes(conversation.id);
+                  return <button type="button" className={selected ? "selected" : ""} key={conversation.id} disabled={!!sharingReelTo} aria-pressed={selected} onClick={() => setSelectedReelRecipients((current) => selected ? current.filter((id) => id !== conversation.id) : [...current, conversation.id])}>
+                    <span className={`reel-friend-check ${selected ? "checked" : ""}`}>{selected ? <Check size={15}/> : null}</span>
+                    <span className="reel-friend-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt=""/> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span>
+                    <span className="reel-friend-name"><strong>{conversation.other.display_name || conversation.other.username}</strong><small>@{conversation.other.username}</small></span>
+                  </button>;
+                }) : <p>{language === "ar" ? "لم يتم العثور على صديق بهذا الاسم." : "No friends found."}</p>;
+              })() : <p>{language === "ar" ? "ما عندك محادثات بعد. ابدأ محادثة مع صديق أولاً." : "No conversations yet. Start a chat with a friend first."}</p>}
+            </div>
+            <footer className="reel-share-footer">
+              <button type="button" disabled={!selectedReelRecipients.length || !!sharingReelTo} onClick={() => void shareReelWithFriends()}><Send size={17}/>{sharingReelTo ? (language === "ar" ? "جارٍ الإرسال..." : "Sending...") : (language === "ar" ? `إرسال إلى ${selectedReelRecipients.length || ""} ${selectedReelRecipients.length ? "أصدقاء" : ""}` : `Send to ${selectedReelRecipients.length || ""} ${selectedReelRecipients.length ? "people" : ""}`)}</button>
+            </footer>
+          </section>
+        </div>,
+        document.body
+      )}
+
+      {chatImagePreview && (
+        <div className="chat-image-lightbox" role="dialog" aria-modal="true" aria-label={language === "ar" ? "عرض الصورة" : "Image preview"} onClick={() => setChatImagePreview(null)}>
+          <button type="button" className="chat-image-lightbox-close" onClick={(event) => { event.stopPropagation(); setChatImagePreview(null); }} aria-label={language === "ar" ? "إغلاق الصورة" : "Close image"}><X size={24}/></button>
+          <div
+            className="chat-image-zoom-viewport"
+            onClick={(event) => event.stopPropagation()}
+            onTouchStart={(event: ReactTouchEvent<HTMLDivElement>) => {
+              if (event.touches.length === 2) {
+                event.preventDefault();
+                const a = event.touches[0], b = event.touches[1];
+                const distance = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+                chatImageGestureRef.current = { mode: "pinch", startDistance: distance, startScale: chatImageZoom.scale, startX: chatImageZoom.x, startY: chatImageZoom.y, lastX: 0, lastY: 0 };
+              } else if (event.touches.length === 1 && chatImageZoom.scale > 1) {
+                const touch = event.touches[0];
+                chatImageGestureRef.current = { mode: "pan", startDistance: 0, startScale: chatImageZoom.scale, startX: chatImageZoom.x, startY: chatImageZoom.y, lastX: touch.clientX, lastY: touch.clientY };
+              }
+            }}
+            onTouchMove={(event: ReactTouchEvent<HTMLDivElement>) => {
+              const gesture = chatImageGestureRef.current;
+              if (!gesture) return;
+              if (event.touches.length === 2 && gesture.mode === "pinch") {
+                event.preventDefault();
+                const a = event.touches[0], b = event.touches[1];
+                const distance = Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY);
+                const scale = Math.max(1, Math.min(4, gesture.startScale * distance / Math.max(1, gesture.startDistance)));
+                setChatImageZoom(current => ({ ...current, scale, ...(scale === 1 ? { x: 0, y: 0 } : {}) }));
+              } else if (event.touches.length === 1 && gesture.mode === "pan" && chatImageZoom.scale > 1) {
+                event.preventDefault();
+                const touch = event.touches[0];
+                const dx = touch.clientX - gesture.lastX;
+                const dy = touch.clientY - gesture.lastY;
+                gesture.lastX = touch.clientX;
+                gesture.lastY = touch.clientY;
+                setChatImageZoom(current => ({ ...current, x: current.x + dx, y: current.y + dy }));
+              }
+            }}
+            onTouchEnd={(event: ReactTouchEvent<HTMLDivElement>) => {
+              if (event.touches.length === 0) chatImageGestureRef.current = null;
+              else if (event.touches.length === 1 && chatImageZoom.scale > 1) {
+                const touch = event.touches[0];
+                chatImageGestureRef.current = { mode: "pan", startDistance: 0, startScale: chatImageZoom.scale, startX: chatImageZoom.x, startY: chatImageZoom.y, lastX: touch.clientX, lastY: touch.clientY };
+              }
+            }}
+            onDoubleClick={() => setChatImageZoom(current => current.scale > 1 ? { scale: 1, x: 0, y: 0 } : { scale: 2, x: 0, y: 0 })}
+          >
+            <img
+              className="chat-image-zoom-target"
+              src={chatImagePreview.url}
+              alt={language === "ar" ? "صورة مرفقة" : "Chat attachment"}
+              draggable={false}
+              style={{ transform: `translate3d(${chatImageZoom.x}px, ${chatImageZoom.y}px, 0) scale(${chatImageZoom.scale})` }}
+            />
+          </div>
+          <button type="button" className="chat-image-lightbox-download" disabled={chatImageDownloading} onClick={async (event) => { event.stopPropagation(); setChatImageDownloading(true); try { await downloadChatMediaFile(chatImagePreview.path, chatImagePreview.name); showMessage(language === "ar" ? "تم تجهيز الصورة للحفظ. تحقق من التنزيلات." : "Image download prepared. Check your downloads."); } catch (error) { console.error("LIVORA chat image download failed:", error); showMessage(language === "ar" ? "تعذر حفظ الصورة. حاول مرة أخرى." : "Could not save image. Please try again."); } finally { setChatImageDownloading(false); } }}><Download size={18}/><span>{chatImageDownloading ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ الصورة" : "Save image")}</span></button>
+        </div>
+      )}
+
+      {notice && (
+        <div className="toast-message" role="status">
+          <ShieldCheck size={18} />
+          {notice}
+        </div>
+      )}
+    </div>
+  );
 }
-
-* {
-  box-sizing: border-box;
-}
-
-html {
-  width: 100%;
-  min-width: 320px;
-  min-height: 100%;
-  scroll-behavior: smooth;
-  overflow-x: hidden;
-}
-
-body {
-  margin: 0;
-  width: 100%;
-  min-width: 320px;
-  min-height: 100vh;
-  overflow-x: hidden;
-  background: var(--bg);
-}
-
-body,
-button,
-input,
-textarea,
-select {
-  font-family: 'Tajawal', sans-serif;
-}
-
-button,
-input,
-textarea,
-select {
-  font-size: inherit;
-}
-
-button {
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-  color: inherit;
-  background: transparent;
-  border: 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-button:focus-visible,
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 3px;
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: .5;
-}
-
-svg {
-  display: block;
-  flex-shrink: 0;
-}
-
-#root {
-  width: 100%;
-  min-height: 100vh;
-  overflow-x: clip;
-}
-
-.app {
-  position: relative;
-  width: 100%;
-  min-height: 100vh;
-  padding-bottom: 25px;
-  overflow-x: clip;
-  color: #effaf3;
-  background:
-    radial-gradient(ellipse at 50% -25%, rgba(29,117,67,.19), transparent 55%),
-    radial-gradient(ellipse at 100% 45%, rgba(15,76,43,.09), transparent 45%),
-    var(--bg);
-}
-
-/* HEADER */
-
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 50;
-  width: 100%;
-  min-height: 76px;
-  padding: 0 max(calc((100% - 1450px) / 2), 4%);
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  background: rgba(5,12,8,.96);
-  border-bottom: 1px solid var(--border);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-}
-
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  flex-shrink: 0;
-  color: #fff;
-  padding: 0;
-}
-
-.brand-mark {
-  width: 43px;
-  height: 43px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  color: #042012;
-  background: linear-gradient(145deg,#b3ffd0,#38cb83);
-  box-shadow: 0 0 25px rgba(65,221,137,.2);
-  font-size: 26px;
-  font-weight: 900;
-}
-
-.brand-name {
-  font-size: 21px;
-  font-weight: 900;
-  letter-spacing: 3px;
-}
-
-.top-search {
-  width: min(420px, 38vw);
-  min-width: 0;
-  height: 43px;
-  margin-inline: auto;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--muted);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  transition: border-color .2s, box-shadow .2s;
-}
-
-.top-search:focus-within {
-  border-color: rgba(101,230,160,.55);
-  box-shadow: 0 0 0 3px rgba(101,230,160,.07);
-}
-
-.top-search input {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  color: #fff;
-  background: transparent;
-  border: 0;
-  outline: none;
-  font-size: 14px;
-}
-
-.top-search input::placeholder {
-  color: #748a7b;
-}
-
-.top-search button {
-  width: 27px;
-  height: 27px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  color: var(--muted);
-  background: transparent;
-  border: 0;
-  border-radius: 7px;
-}
-
-.top-search button:hover {
-  color: var(--green-bright);
-  background: rgba(101,230,160,.1);
-}
-
-.top-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-}
-
-.language-picker {
-  position: relative;
-  height: 41px;
-  display: flex;
-  align-items: center;
-}
-
-.language-picker-trigger {
-  height: 41px;
-  max-width: 170px;
-  padding: 0 11px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #c4dfce;
-  background: linear-gradient(145deg, #10251a, #0a1710);
-  border: 1px solid rgba(101,230,160,.2);
-  border-radius: 12px;
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-  transition: .18s ease;
-}
-.language-picker-trigger:hover,
-.language-picker-trigger[aria-expanded="true"] {
-  border-color: rgba(101,230,160,.5);
-  background: #123321;
-  color: #8af5b6;
-}
-.language-picker-trigger > span {
-  max-width: 90px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.language-picker-trigger > svg:last-child { transition: transform .18s ease; }
-.language-picker-trigger .language-chevron-open { transform: rotate(180deg); }
- .language-menu-dismiss {
-  position: fixed !important;
-  inset: 0;
-  z-index: 1600;
-  border: 0;
-  padding: 0;
-  background: transparent;
-}
-.language-menu {
-  position: fixed !important;
-  top: 82px;
-  inset-inline-end: 12px;
-  z-index: 1601;
-  width: min(250px, calc(100vw - 24px));
-  max-height: min(68dvh, 520px);
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: stretch !important;
-  overflow-x: hidden;
-  overflow-y: auto;
-  padding: 8px;
-  border: 1px solid rgba(101,230,160,.24);
-  border-radius: 17px;
-  background: linear-gradient(160deg, #10251a, #07130e 78%);
-  box-shadow: 0 20px 55px rgba(0,0,0,.68), inset 0 1px rgba(255,255,255,.035);
-  animation: languageMenuIn .16s ease-out;
-}
- .language-menu-heading {
-  width: 100%;
-  min-height: 38px;
-  flex: 0 0 auto;
-  display: flex !important;
-  padding: 0 10px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #7fba98;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .04em;
-  border-bottom: 1px solid rgba(255,255,255,.07);
-  margin-bottom: 5px;
-}
- .language-menu-option {
-  width: 100%;
-  min-height: 42px;
-  flex: 0 0 42px;
-  display: flex !important;
-  padding: 0 11px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: #d4e6da;
-  font: inherit;
-  font-size: 13px;
-  text-align: start;
-  cursor: pointer;
-  transition: .16s ease;
-}
-.language-menu-option:hover { background: rgba(101,230,160,.08); color: #9af5bd; }
-.language-menu-option.active {
-  border-color: rgba(101,230,160,.17);
-  background: rgba(56,217,149,.12);
-  color: #8af5b6;
-  font-weight: 800;
-}
-@keyframes languageMenuIn {
-  from { opacity: 0; transform: translateY(-5px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-.icon-button {
-  width: 42px;
-  height: 42px;
-  display: grid;
-  place-items: center;
-  position: relative;
-  flex-shrink: 0;
-  padding: 0;
-  color: #c6ddce;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  transition: .2s ease;
-}
-
-.icon-button:hover {
-  color: var(--green-bright);
-  background: #17291e;
-  border-color: rgba(101,230,160,.4);
-}
-
-.notification-dot {
-  position: absolute;
-  top: 8px;
-  inset-inline-end: 9px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 0 0 10px var(--green);
-}
-
-.profile-avatar {
-  width: 43px;
-  height: 43px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  color: #052013;
-  background: linear-gradient(145deg,#aaffc9,#2ac47a);
-  border: 1px solid rgba(122,245,171,.5);
-  border-radius: 14px;
-  font-size: 23px;
-  font-weight: 900;
-}
-
-/* MOBILE MENU */
-
-.mobile-menu-button,
-.mobile-menu-panel {
-  display: none;
-}
-
-.mobile-menu-panel button {
-  width: 100%;
-  min-height: 46px;
-  padding: 10px 13px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #c6ddce;
-  background: transparent;
-  border: 0;
-  border-radius: 10px;
-  text-align: start;
-}
-
-.mobile-menu-panel button:hover {
-  color: var(--green-bright);
-  background: rgba(80,207,129,.1);
-}
-
-/* MAIN LAYOUT */
-
-.layout {
-  width: min(1450px, 92%);
-  margin: 35px auto;
-  display: grid;
-  grid-template-columns: 225px minmax(0,1fr) 255px;
-  gap: 28px;
-  align-items: start;
-}
-
-.sidebar,
-.right-rail {
-  position: sticky;
-  top: 105px;
-  align-self: start;
-}
-
-.main-content {
-  width: 100%;
-  min-width: 0;
-}
-
-/* SIDEBAR */
-
-.sidebar-community {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 5px 35px;
-}
-
-.sidebar-logo {
-  width: 43px;
-  height: 43px;
-  display: grid;
-  place-items: center;
-  border-radius: 15px;
-  color: #042012;
-  background: linear-gradient(145deg,#b3ffd0,#38cb83);
-  font-size: 26px;
-  font-weight: 900;
-}
-
-.sidebar-community strong {
-  display: block;
-  font-size: 17px;
-  letter-spacing: 2px;
-}
-
-.sidebar-community small {
-  display: block;
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 1.4px;
-}
-
-.sidebar-label {
-  margin: 0 12px 13px;
-  color: #779180;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.nav-item {
-  width: 100%;
-  min-height: 48px;
-  margin: 5px 0;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  color: #9aafa1;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 13px;
-  text-align: start;
-  transition: .2s ease;
-}
-
-.nav-item:hover {
-  color: var(--green-bright);
-  background: rgba(80,207,129,.07);
-}
-
-.nav-item.selected {
-  color: var(--green-bright);
-  background: linear-gradient(90deg,rgba(51,173,103,.17),rgba(51,173,103,.04));
-  border-color: rgba(101,230,160,.12);
-  box-shadow: inset 3px 0 0 var(--green);
-}
-
-.primary-button {
-  min-height: 44px;
-  padding: 0 17px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  color: #052013;
-  background: linear-gradient(120deg,#9af6bc,#51d78c);
-  border: 1px solid transparent;
-  border-radius: 12px;
-  font-weight: 800;
-  transition: .2s ease;
-  box-shadow: 0 5px 20px rgba(67,215,132,.11);
-}
-
-.primary-button:hover:not(:disabled) {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(67,215,132,.22);
-}
-
-.sidebar-create {
-  width: 100%;
-  margin-top: 22px;
-  min-height: 48px;
-}
-
-.sidebar-bottom {
-  margin-top: 30px;
-  padding: 19px 8px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  border-top: 1px solid var(--border);
-  color: #779180;
-  font-size: 11px;
-  letter-spacing: 1px;
-}
-
-/* WELCOME */
-
-.welcome-card {
-  min-height: 255px;
-  padding: 37px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  border: 1px solid rgba(101,230,160,.19);
-  border-radius: 23px;
-  background: linear-gradient(115deg,rgba(13,54,33,.96),rgba(7,25,17,.98));
-  box-shadow: 0 15px 45px rgba(0,0,0,.15);
-}
-
-.welcome-card::before {
-  content: "";
-  position: absolute;
-  width: 280px;
-  height: 280px;
-  top: -160px;
-  inset-inline-end: 12%;
-  border-radius: 50%;
-  border: 1px solid rgba(126,243,172,.12);
-  box-shadow: 0 0 0 35px rgba(126,243,172,.025),
-              0 0 0 70px rgba(126,243,172,.018);
-  z-index: -1;
-}
-
-.welcome-copy {
-  max-width: 590px;
-  min-width: 0;
-  position: relative;
-  z-index: 2;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  color: #9af4bc;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 1px;
-}
-
-.welcome-card h1 {
-  margin: 19px 0 12px;
-  font-size: clamp(26px,3vw,39px);
-  font-weight: 900;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-}
-
-.welcome-card p {
-  margin: 0;
-  color: #a8c5b2;
-  font-size: 15px;
-  line-height: 1.9;
-}
-
-.welcome-tags {
-  display: flex;
-  gap: 9px;
-  margin-top: 23px;
-  flex-wrap: wrap;
-}
-
-.welcome-tags span {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 10px;
-  color: #a5e7bc;
-  border: 1px solid rgba(126,243,172,.15);
-  background: rgba(87,193,125,.07);
-  border-radius: 30px;
-  font-size: 9px;
-  letter-spacing: 1px;
-}
-
-.orb {
-  width: 145px;
-  height: 145px;
-  flex: 0 0 145px;
-  display: grid;
-  place-items: center;
-  position: relative;
-  z-index: 2;
-  border: 1px solid rgba(148,255,190,.4);
-  border-radius: 50%;
-  background: radial-gradient(circle at 35% 25%,#55e99a,#137144 52%,#052518 82%);
-  color: #d8ffe7;
-  font-size: 67px;
-  font-weight: 900;
-  box-shadow: 0 0 45px rgba(51,212,119,.2),
-              inset 0 0 35px rgba(0,0,0,.2);
-}
-
-.orb::after {
-  content: "";
-  position: absolute;
-  inset: 10px;
-  border: 1px solid rgba(255,255,255,.12);
-  border-radius: 50%;
-}
-
-.welcome-glow {
-  position: absolute;
-  width: 180px;
-  height: 180px;
-  bottom: -140px;
-  inset-inline-start: 30%;
-  background: #1b9856;
-  filter: blur(85px);
-  opacity: .35;
-  pointer-events: none;
-}
-
-/* STORIES */
-
-.stories-section {
-  margin-top: 29px;
-  padding: 22px 23px;
-  border: 1px solid var(--border);
-  border-radius: 19px;
-  background: rgba(11,21,15,.8);
-}
-
-.section-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-}
-
-.section-heading h3 {
-  margin: 0;
-  font-size: 17px;
-}
-
-.section-kicker {
-  display: block;
-  margin-bottom: 5px;
-  color: #71957e;
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1.6px;
-}
-
-.live-indicator {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: #94c5a5;
-  font-size: 10px;
-  letter-spacing: .7px;
-}
-
-.live-indicator i {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #5ee997;
-  box-shadow: 0 0 10px #5ee997;
-}
-
-.stories-row {
-  display: flex;
-  gap: 22px;
-  margin-top: 22px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.stories-row::-webkit-scrollbar {
-  display: none;
-}
-
-.story {
-  min-width: 66px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 0;
-  color: #c9ddd0;
-  background: transparent;
-  border: 0;
-}
-
-.story-ring {
-  width: 59px;
-  height: 59px;
-  display: grid;
-  place-items: center;
-  padding: 3px;
-  border-radius: 50%;
-  background: linear-gradient(145deg,#a5ffc4,#159454,#17432d);
-  box-shadow: 0 0 17px rgba(65,220,133,.13);
-  transition: transform .2s ease;
-}
-
-.story:hover .story-ring {
-  transform: scale(1.07);
-}
-
-.story-ring > span {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  border: 3px solid #0b1510;
-  border-radius: 50%;
-  color: #a6f5bf;
-  background: #122d1e;
-  font-size: 19px;
-  font-weight: 800;
-}
-
-.story small {
-  font-size: 11px;
-  color: #a2b8a8;
-  white-space: nowrap;
-}
-
-/* FEED */
-
-.feed-heading {
-  margin: 35px 2px 19px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.feed-heading h2 {
-  margin: 4px 0 5px;
-  font-size: 23px;
-  font-weight: 900;
-}
-
-.feed-heading p {
-  margin: 0;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.feed-heading .primary-button {
-  flex-shrink: 0;
-}
-
-.feed {
-  display: flex;
-  flex-direction: column;
-  gap: 17px;
-}
-
-.post-card {
-  min-width: 0;
-  padding: 23px;
-  border: 1px solid var(--border);
-  border-radius: 19px;
-  background: linear-gradient(145deg,#0d1811,#09110c);
-  transition: border-color .25s, transform .25s;
-}
-
-.post-card:hover {
-  border-color: rgba(101,230,160,.27);
-  transform: translateY(-2px);
-}
-
-.post-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.post-user {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
-.post-avatar {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  display: grid;
-  place-items: center;
-  border-radius: 15px;
-  color: #062316;
-  background: linear-gradient(145deg,#a6ffcb,#34c981);
-  font-size: 20px;
-  font-weight: 900;
-}
-
-.post-user-info {
-  min-width: 0;
-}
-
-.post-user-info strong {
-  display: block;
-  font-size: 14px;
-  overflow-wrap: anywhere;
-}
-
-.post-user-info small {
-  display: block;
-  margin-top: 4px;
-  color: #82988a;
-  font-size: 11px;
-  overflow-wrap: anywhere;
-}
-
-.post-user-info small span {
-  padding: 0 4px;
-}
-
-.post-header .icon-button {
-  width: 36px;
-  height: 36px;
-  border: 0;
-  background: transparent;
-}
-
-.post-header .icon-button:hover {
-  background: rgba(90,221,136,.08);
-}
-
-.more-button {
-  color: #9cb2a3;
-}
-
-.post-text {
-  margin: 22px 0;
-  color: #e0ece4;
-  font-size: 15px;
-  line-height: 1.95;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.post-stats {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 13px 0;
-  color: #8da395;
-  font-size: 12px;
-  border-bottom: 1px solid var(--border);
-}
-
-.post-actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  gap: 5px;
-  padding-top: 13px;
-}
-
-.post-actions button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 39px;
-  padding: 0 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  color: #9cb2a3;
-  background: transparent;
-  border: 0;
-  border-radius: 10px;
-  font-size: 12px;
-  transition: .2s ease;
-}
-
-.post-actions button:hover {
-  color: var(--green-bright);
-  background: rgba(90,221,136,.08);
-}
-
-.post-actions button.liked {
-  color: var(--danger);
-}
-
-.post-actions button.saved {
-  color: var(--green-bright);
-}
-
-/* RIGHT SIDEBAR */
-
-.rail-card {
-  overflow: hidden;
-  margin-bottom: 18px;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 17px;
-  background: #0c1710;
-}
-
-.rail-cover {
-  height: 65px;
-  margin: -18px -18px 0;
-  background:
-    radial-gradient(circle at 70% 50%,rgba(120,247,162,.45),transparent 40%),
-    linear-gradient(120deg,#123c26,#0a1710);
-}
-
-.rail-avatar {
-  width: 49px;
-  height: 49px;
-  margin-top: -24px;
-  position: relative;
-  display: grid;
-  place-items: center;
-  border: 3px solid #0c1710;
-  border-radius: 16px;
-  color: #062316;
-  background: linear-gradient(145deg,#aaffca,#36c981);
-  font-size: 23px;
-  font-weight: 900;
-}
-
-.profile-rail > strong {
-  display: block;
-  margin-top: 10px;
-  letter-spacing: 1.5px;
-}
-
-.profile-rail > small {
-  display: block;
-  margin-top: 5px;
-  color: var(--muted);
-  font-size: 9px;
-}
-
-.profile-rail p {
-  color: #9cb4a3;
-  font-size: 12px;
-  line-height: 1.8;
-}
-
-.rail-divider {
-  height: 1px;
-  margin: 15px 0;
-  background: var(--border);
-}
-
-.rail-stat {
-  display: flex;
-  justify-content: space-between;
-  color: #90a998;
-  font-size: 12px;
-}
-
-.rail-stat strong {
-  color: var(--green);
-  font-size: 20px;
-}
-
-.rail-heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-bottom: 16px;
-  color: var(--green-bright);
-}
-
-.rail-heading strong {
-  color: #e6f3e9;
-  font-size: 14px;
-}
-
-.trend-item {
-  width: 100%;
-  padding: 12px 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  text-align: start;
-  border: 0;
-  border-top: 1px solid var(--border);
-  background: transparent;
-  color: #b5c8ba;
-}
-
-.trend-item span {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.trend-item small {
-  color: #738c7c;
-  font-size: 9px;
-}
-
-.trend-item strong {
-  font-size: 13px;
-}
-
-.trend-item svg {
-  color: #68d996;
-}
-
-.trend-item:hover strong {
-  color: var(--green-bright);
-}
-
-.rail-footer {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px;
-  color: #71887a;
-  font-size: 10px;
-}
-
-.rail-footer small {
-  width: 100%;
-}
-
-/* EMPTY STATES */
-
-.empty-state {
-  min-height: 220px;
-  padding: 30px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-  border: 1px dashed rgba(101,230,160,.24);
-  border-radius: 19px;
-  color: #89cba2;
-  background: rgba(12,28,17,.55);
-}
-
-.empty-state h3 {
-  margin: 14px 0 7px;
-  color: #e7f4eb;
-}
-
-.empty-state p {
-  max-width: 420px;
-  color: var(--muted);
-  line-height: 1.8;
-  font-size: 13px;
-}
-
-.page-empty {
-  margin-top: 15px;
-}
-
-.empty-icon {
-  width: 52px;
-  height: 52px;
-  display: grid;
-  place-items: center;
-  border-radius: 16px;
-  color: var(--green-bright);
-  background: rgba(80,207,129,.1);
-}
-
-/* CREATE POST MODAL */
-
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  padding: 20px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0,0,0,.78);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-}
-
-.create-modal {
-  width: min(520px,100%);
-  max-height: min(90vh,750px);
-  overflow-y: auto;
-  padding: 24px;
-  border: 1px solid rgba(101,230,160,.24);
-  border-radius: 21px;
-  background: #0c1710;
-  box-shadow: 0 25px 100px rgba(0,0,0,.55);
-  animation: modal-in .2s ease;
-}
-
-@keyframes modal-in {
-  from {
-    opacity: 0;
-    transform: translateY(15px) scale(.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-.modal-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--border);
-}
-
-.modal-header h3 {
-  margin: 4px 0 0;
-  font-size: 19px;
-}
-
-.composer-user {
-  margin: 19px 0;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-
-.composer-user strong,
-.composer-user small {
-  display: block;
-}
-
-.composer-user strong {
-  font-size: 13px;
-}
-
-.composer-user small {
-  margin-top: 4px;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.create-modal textarea {
-  width: 100%;
-  min-height: 155px;
-  resize: vertical;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 13px;
-  color: #effaf3;
-  background: #07100b;
-  outline: none;
-  line-height: 1.8;
-  font-size: 14px;
-}
-
-.create-modal textarea:focus {
-  border-color: rgba(101,230,160,.5);
-}
-
-.create-modal textarea::placeholder {
-  color: #718778;
-}
-
-.modal-footer {
-  margin-top: 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.modal-footer > span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #94cba7;
-  font-size: 12px;
-}
-
-/* NOTIFICATION MESSAGE */
-
-.toast-message {
-  position: fixed;
-  z-index: 120;
-  bottom: 30px;
-  inset-inline-end: 30px;
-  max-width: calc(100% - 30px);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
-  color: #dfffea;
-  background: #123a26;
-  border: 1px solid rgba(101,230,160,.3);
-  border-radius: 13px;
-  box-shadow: 0 10px 40px rgba(0,0,0,.35);
-  animation: modal-in .2s ease;
-}
-
-/* MOBILE NAVIGATION */
-
-.mobile-nav {
-  display: none;
-}
-
-/* TABLET */
-
-@media (max-width: 1100px) {
-  .layout {
-    grid-template-columns: 190px minmax(0,1fr);
-    gap: 20px;
-  }
-
-  .right-rail {
-    display: none;
-  }
-
-  .topbar {
-    gap: 18px;
-  }
-}
-
-/* MOBILE */
-
-@media (max-width: 700px) {
-  .app {
-    /* Reserve the same lower browser-safe area as the reference layout */
-    padding-bottom: calc(150px + env(safe-area-inset-bottom));
-  }
-
-  .topbar {
-    min-height: 62px;
-    height: 62px;
-    padding: 0 10px;
-    gap: 8px;
-  }
-
-  .mobile-menu-button {
-    width: 35px;
-    height: 35px;
-    display: grid;
-    flex: 0 0 35px;
-  }
-
-  .brand {
-    gap: 6px;
-  }
-
-  .brand-mark {
-    width: 33px;
-    height: 33px;
-    border-radius: 10px;
-    font-size: 20px;
-  }
-
-  .brand-name {
-    font-size: 14px;
-    letter-spacing: .8px;
-  }
-
-  .top-search {
-    width: auto;
-    flex: 1 1 70px;
-    min-width: 0;
-    max-width: none;
-    height: 35px;
-    margin: 0;
-    padding: 0 7px;
-    gap: 5px;
-  }
-
-  .top-search > svg {
-    width: 15px;
-    height: 15px;
-  }
-
-  .top-search input {
-    font-size: 10px;
-  }
-
-  .top-actions {
-    flex: 0 0 auto;
-    gap: 5px;
-  }
-
-  .language-picker,
-  .language-picker-trigger {
-    height: 34px;
-  }
-
-  .language-picker-trigger {
-    max-width: 88px;
-    padding: 0 6px;
-    gap: 4px;
-    font-size: 10px;
-  }
-  .language-picker-trigger > svg:first-child { width: 14px; height: 14px; }
-  .language-picker-trigger > svg:last-child { width: 11px; height: 11px; }
-  .language-picker-trigger > span { max-width: 43px; }
-  .language-menu { width: 215px; max-height: min(68vh, 470px); }
-
-  .notification-button {
-    width: 34px;
-    height: 34px;
-  }
-
-  .top-actions .icon-button {
-    width: 34px;
-    height: 34px;
-  }
-
-  .profile-avatar {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-    font-size: 17px;
-  }
-
-  .mobile-menu-panel {
-    position: fixed;
-    top: 69px;
-    inset-inline-start: 10px;
-    z-index: 70;
-    width: min(260px, calc(100vw - 20px));
-    padding: 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-    background: #0b1710;
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    box-shadow: 0 15px 45px rgba(0,0,0,.4);
-  }
-
-  .layout {
-    display: block;
-    width: calc(100% - 24px);
-    max-width: 100%;
-    margin: 16px auto 25px;
-  }
-
-  .sidebar,
-  .right-rail {
-    display: none;
-  }
-
-  .main-content {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .welcome-card {
-    min-height: 185px;
-    padding: 19px 15px;
-    gap: 8px;
-    border-radius: 17px;
-  }
-
-  .welcome-copy {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .welcome-card h1 {
-    margin: 12px 0 7px;
-    font-size: clamp(19px,5vw,25px);
-    line-height: 1.45;
-  }
-
-  .welcome-card p {
-    max-width: 260px;
-    font-size: 12px;
-    line-height: 1.8;
-  }
-
-  .eyebrow {
-    font-size: 10px;
-  }
-
-  .orb {
-    width: 65px;
-    height: 65px;
-    flex: 0 0 65px;
-    font-size: 29px;
-  }
-
-  .orb::after {
-    inset: 5px;
-  }
-
-  .welcome-tags {
-    margin-top: 13px;
-    gap: 5px;
-  }
-
-  .welcome-tags span {
-    padding: 5px 7px;
-    font-size: 8px;
-  }
-
-  .stories-section {
-    margin-top: 16px;
-    padding: 15px;
-    border-radius: 15px;
-  }
-
-  .section-heading h3 {
-    font-size: 15px;
-  }
-
-  .live-indicator {
-    font-size: 8px;
-  }
-
-  .stories-row {
-    gap: 16px;
-    margin-top: 15px;
-  }
-
-  .story {
-    min-width: 55px;
-  }
-
-  .story-ring {
-    width: 51px;
-    height: 51px;
-  }
-
-  .story small {
-    font-size: 10px;
-  }
-
-  .feed-heading {
-    margin: 23px 0 14px;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .feed-heading h2 {
-    font-size: 18px;
-  }
-
-  .feed-heading p {
-    max-width: 200px;
-    font-size: 10px;
-  }
-
-  .feed-heading .primary-button {
-    min-height: 38px;
-    padding: 0 9px;
-    gap: 4px;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-
-  .feed {
-    gap: 12px;
-  }
-
-  .post-card {
-    padding: 14px;
-    border-radius: 15px;
-  }
-
-  .post-avatar {
-    width: 38px;
-    height: 38px;
-    flex-basis: 38px;
-    border-radius: 12px;
-  }
-
-  .post-user-info strong {
-    font-size: 12px;
-  }
-
-  .post-user-info small {
-    font-size: 10px;
-  }
-
-  .post-text {
-    margin: 16px 0;
-    font-size: 13px;
-    line-height: 1.9;
-  }
-
-  .post-stats {
-    padding: 10px 0;
-    font-size: 10px;
-  }
-
-  .post-actions {
-    padding-top: 8px;
-    gap: 2px;
-  }
-
-  .post-actions button {
-    min-height: 35px;
-    padding: 0 3px;
-    gap: 4px;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-
-  .post-actions button svg {
-    width: 16px;
-    height: 16px;
-  }
-
-  .mobile-nav {
-    position: fixed;
-    inset-inline: 0;
-    /* Keep navigation closer to the bottom edge while respecting device safe area */
-    bottom: max(48px, env(safe-area-inset-bottom));
-    z-index: 100;
-    width: 100%;
-    min-height: 65px;
-    padding: 7px 3px;
-    display: flex;
-    align-items: center;
-    justify-content: space-around;
-    background: rgba(5,13,8,.97);
-    border-top: 1px solid rgba(101,230,160,.15);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-  }
-
-  .mobile-nav button {
-    flex: 1;
-    min-width: 0;
-    min-height: 44px;
-    padding: 3px 1px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
-    color: #718a79;
-    background: transparent;
-    border: 0;
-    border-radius: 10px;
-  }
-
-  .mobile-nav button small {
-    font-size: 9px;
-    white-space: nowrap;
-  }
-
-  .mobile-nav button.mobile-selected {
-    color: #83edaa;
-  }
-
-  .mobile-nav button.mobile-selected svg {
-    filter: drop-shadow(0 0 6px rgba(101,230,160,.4));
-  }
-
-  .modal-backdrop {
-    padding: 12px;
-  }
-
-  .create-modal {
-    width: 100%;
-    max-width: 520px;
-    max-height: 88dvh;
-    padding: 18px;
-    border-radius: 17px;
-  }
-
-  .create-modal textarea {
-    min-height: 130px;
-  }
-
-  .toast-message {
-    bottom: calc(76px + env(safe-area-inset-bottom));
-    inset-inline: 12px;
-    max-width: none;
-    justify-content: center;
-    padding: 12px;
-    font-size: 12px;
-  }
-
-  .empty-state {
-    min-height: 185px;
-    padding: 20px;
-  }
-}
-
-/* SMALL PHONES */
-
-@media (max-width: 380px) {
-  .topbar {
-    gap: 5px;
-    padding-inline: 7px;
-  }
-
-  .mobile-menu-button {
-    width: 32px;
-    height: 32px;
-    flex-basis: 32px;
-  }
-
-  .brand {
-    gap: 4px;
-  }
-
-  .brand-mark {
-    width: 29px;
-    height: 29px;
-    font-size: 18px;
-  }
-
-  .brand-name {
-    font-size: 12px;
-    letter-spacing: .3px;
-  }
-
-  .top-search {
-    padding-inline: 5px;
-  }
-
-  .top-search input {
-    font-size: 9px;
-  }
-
-  .language-picker {
-    padding-inline: 3px;
-  }
-
-  .language-picker select {
-    max-width: 47px;
-    font-size: 9px;
-  }
-
-  .notification-button {
-    width: 31px;
-    height: 31px;
-  }
-
-  .profile-avatar {
-    display: none;
-  }
-
-  .welcome-card {
-    padding: 16px 12px;
-  }
-
-  .welcome-card h1 {
-    font-size: 19px;
-  }
-
-  .orb {
-    width: 56px;
-    height: 56px;
-    flex-basis: 56px;
-    font-size: 25px;
-  }
-
-  .post-card {
-    padding: 12px;
-  }
-
-  .post-actions button {
-    font-size: 9px;
-    gap: 3px;
-  }
-}
-
-/* TOUCH DEVICES */
-
-@media (hover: none) and (pointer: coarse) {
-  button,
-  select {
-    touch-action: manipulation;
-  }
-
-  .post-card:hover {
-    transform: none;
-  }
-
-  .primary-button:hover:not(:disabled) {
-    transform: none;
-  }
-}
-
-/* ACCESSIBILITY */
-
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
-}
-
-
-/* PRIVATE MESSAGING */
-.chat-page {
-  width: 100%;
-  max-width: 850px;
-  min-height: 520px;
-  margin: 0 auto;
-  padding: 18px 0 40px;
-}
-.chat-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 22px;
-}
-.chat-heading h2 {
-  margin: 5px 0;
-  font-size: clamp(24px, 5vw, 31px);
-  font-weight: 900;
-}
-.chat-heading p {
-  margin: 0;
-  color: #91a99a;
-  font-size: 13px;
-}
-.chat-back-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 10px 13px;
-  border: 1px solid rgba(101,230,160,.18);
-  border-radius: 11px;
-  background: #0d1c14;
-  color: #9de9bb;
-  font-size: 12px;
-}
-.chat-layout,.chat-window {
-  overflow: hidden;
-  border: 1px solid rgba(130,190,150,.14);
-  border-radius: 20px;
-  background: linear-gradient(145deg,rgba(14,31,21,.96),rgba(6,16,10,.98));
-  box-shadow: 0 16px 45px rgba(0,0,0,.16);
-}
-.chat-search-box {
-  min-height: 54px;
-  margin: 15px;
-  padding: 0 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid rgba(101,230,160,.16);
-  border-radius: 13px;
-  background: rgba(3,11,7,.62);
-  color: #7fb998;
-}
-.chat-search-box input,.chat-composer input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #effaf3;
-  font: inherit;
-  font-size: 14px;
-}
-.chat-search-box input::placeholder,.chat-composer input::placeholder { color: #718879; }
-.chat-search-results,.chat-conversation-list {
-  display: flex;
-  flex-direction: column;
-  padding: 0 15px 12px;
-}
-.chat-search-results button,.chat-conversation-list button {
-  width: 100%;
-  min-height: 70px;
-  padding: 10px 8px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid rgba(255,255,255,.055);
-  color: #dff4e7;
-  text-align: start;
-}
-.chat-search-results button:hover,.chat-conversation-list button:hover { background: rgba(101,230,160,.055); }
-.chat-search-results button > span:nth-child(2),.chat-conversation-meta {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-}
-.chat-search-results small,.chat-conversation-meta small,.chat-contact small {
-  color: #82998a;
-  font-size: 11px;
-}
-.chat-avatar {
-  width: 43px;
-  height: 43px;
-  flex: 0 0 43px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: linear-gradient(145deg,#b3ffd0,#38cb83);
-  color: #042012;
-  font-size: 19px;
-  font-weight: 900;
-}
-.chat-list-heading {
-  padding: 12px 22px 5px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  color: #cde7d7;
-  font-size: 13px;
-}
-.chat-list-heading span { color: #7edca5; }
-.chat-empty {
-  min-height: 230px;
-  padding: 30px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  color: #79dca5;
-  text-align: center;
-}
-.chat-empty h3 { margin: 14px 0 6px; color: #e8f8ee; font-size: 17px; }
-.chat-empty p,.chat-empty-inline { color: #8ca394; font-size: 13px; line-height: 1.8; }
-.chat-window { display: flex; flex-direction: column; min-height: 520px; }
-.chat-contact {
-  min-height: 76px;
-  padding: 13px 17px;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid rgba(255,255,255,.07);
-}
-.chat-contact > div:nth-child(2) { display: flex; flex: 1; flex-direction: column; gap: 4px; }
-.chat-live-dot { width: 8px; height: 8px; border-radius: 50%; background: #55e69c; box-shadow: 0 0 12px #55e69c; }
-.chat-message-list {
-  min-height: 350px;
-  max-height: 58vh;
-  overflow-y: auto;
-  padding: 20px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.chat-empty-inline { margin: auto; text-align: center; }
-.chat-bubble-row { width: 100%; display: flex; }
-.chat-bubble-row.mine { justify-content: flex-end; }
-.chat-bubble-row.theirs { justify-content: flex-start; }
-.chat-bubble {
-  max-width: min(82%, 480px);
-  padding: 10px 13px 7px;
-  border: 1px solid rgba(101,230,160,.14);
-  border-radius: 15px 15px 5px 15px;
-  background: linear-gradient(145deg,#16452d,#0e2b1c);
-  color: #edfff4;
-  overflow-wrap: anywhere;
-}
-.chat-bubble-row.theirs .chat-bubble {
-  border-color: rgba(255,255,255,.07);
-  border-radius: 15px 15px 15px 5px;
-  background: #142019;
-}
-.chat-bubble p { margin: 0 0 5px; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
-
-.chat-message-actions { display: flex; align-items: center; gap: 5px; }
-.chat-message-edit,.chat-message-delete {
-  width: 27px; height: 27px; padding: 0; display: inline-grid; place-items: center;
-  border: 0; border-radius: 8px; background: rgba(255,255,255,.07);
-  color: #a8cbb6; cursor: pointer;
-}
-.chat-message-edit:hover { color: #8cf0b6; background: rgba(75,218,145,.14); }
-.chat-message-delete:hover { color: #ff9a9a; background: rgba(255,90,90,.12); }
-.chat-message-edit-form { display: grid; gap: 8px; min-width: min(64vw, 280px); }
-.chat-message-edit-form textarea {
-  width: 100%; min-height: 76px; resize: vertical; box-sizing: border-box;
-  padding: 9px 11px; border: 1px solid rgba(101,230,160,.3); border-radius: 10px;
-  outline: none; background: rgba(3,11,7,.72); color: #edfff4;
-  font: inherit; font-size: 14px; line-height: 1.6;
-}
-.chat-message-edit-form > div { display: flex; justify-content: flex-end; gap: 7px; }
-.chat-message-edit-form button {
-  min-width: 54px; padding: 6px 11px; border: 1px solid rgba(255,255,255,.1);
-  border-radius: 8px; background: rgba(255,255,255,.07); color: #d9eee1; cursor: pointer;
-}
-.chat-message-edit-form button[type="submit"] {
-  border-color: transparent; background: #42d38b; color: #052416; font-weight: 800;
-}
-.chat-message-edit-form button:disabled { opacity: .5; cursor: wait; }
-.chat-message-edited { color: #8fbaa0; font-size: 10px; }
-
-.chat-bubble small { display: block; color: #91b9a0; font-size: 10px; text-align: end; }
-.chat-composer {
-  min-height: 70px;
-  padding: 12px 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border-top: 1px solid rgba(255,255,255,.07);
-}
-.chat-composer input {
-  min-height: 45px;
-  padding: 0 13px;
-  border: 1px solid rgba(101,230,160,.16);
-  border-radius: 12px;
-  background: rgba(3,11,7,.6);
-}
-.chat-composer button {
-  width: 45px;
-  height: 45px;
-  flex: 0 0 45px;
-  display: grid;
-  place-items: center;
-  border-radius: 13px;
-  background: linear-gradient(145deg,#a7ffc9,#42d38b);
-  color: #052416;
-}
-.chat-composer button:disabled { opacity: .4; }
-@media(max-width:700px) {
-  .chat-page { padding: 12px 0 30px; min-height: 430px; }
-  .chat-heading { align-items: flex-start; }
-  .chat-heading p { max-width: 240px; line-height: 1.7; }
-  .chat-window { min-height: 450px; }
-  .chat-message-list { min-height: 285px; max-height: 55vh; }
-  .chat-search-box { margin: 11px; }
-  .chat-search-results,.chat-conversation-list { padding-left: 10px; padding-right: 10px; }
-}
-
-
-/* FULL-SCREEN PRIVATE CONVERSATION */
-.chat-page-conversation {
-  position: fixed;
-  z-index: 35;
-  top: 76px;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  width: 100%;
-  max-width: none;
-  min-height: 0;
-  height: auto;
-  margin: 0;
-  padding: 0;
-  background: #050d08;
-}
-.chat-page-conversation .chat-window {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  max-height: none;
-  display: flex;
-  flex-direction: column;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-.chat-page-conversation .chat-contact {
-  min-height: 76px;
-  flex: 0 0 76px;
-  padding: 12px max(18px, calc((100vw - 1100px) / 2));
-  background: rgba(10,25,16,.98);
-}
-.chat-contact-back {
-  width: 38px;
-  height: 38px;
-  flex: 0 0 38px;
-  justify-content: center;
-  padding: 0;
-}
-.chat-page-conversation .chat-message-list {
-  flex: 1 1 auto;
-  min-height: 0;
-  max-height: none;
-  height: auto;
-  padding: 22px max(18px, calc((100vw - 1100px) / 2));
-  overscroll-behavior: contain;
-}
-.chat-page-conversation .chat-composer {
-  flex: 0 0 auto;
-  min-height: 82px;
-  padding: 13px max(18px, calc((100vw - 1100px) / 2));
-  background: rgba(7,18,11,.99);
-  padding-bottom: max(13px, env(safe-area-inset-bottom));
-}
-.chat-page-conversation .chat-composer input {
-  min-height: 52px;
-  font-size: 15px;
-}
-.chat-page-conversation .chat-composer button {
-  width: 52px;
-  height: 52px;
-  flex-basis: 52px;
-}
-@media (max-width: 700px) {
-  .chat-page-conversation {
-    top: 62px;
-    /* Reserve the full height and bottom offset of the lowered mobile navigation */
-    bottom: calc(65px + max(48px, env(safe-area-inset-bottom)));
-  }
-  .chat-page-conversation .chat-window {
-    height: 100%;
-    min-height: 0;
-    border-radius: 0;
-  }
-  .chat-page-conversation .chat-contact {
-    min-height: 68px;
-    flex-basis: 68px;
-    padding: 9px 13px;
-  }
-  .chat-page-conversation .chat-message-list {
-    min-height: 0;
-    max-height: none;
-    padding: 16px 13px;
-  }
-  .chat-page-conversation .chat-composer {
-    min-height: 72px;
-    padding: 10px 12px;
-    padding-bottom: max(10px, env(safe-area-inset-bottom));
-  }
-  .chat-page-conversation .chat-composer input {
-    min-height: 48px;
-  }
-  .chat-page-conversation .chat-composer button {
-    width: 48px;
-    height: 48px;
-    flex-basis: 48px;
-  }
-}
-
-
-/* REALTIME ONLINE / OFFLINE PRESENCE */
-.chat-contact-identity {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 4px;
-}
-.chat-presence-online,.chat-presence-offline {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px !important;
-  font-weight: 600;
-}
-.chat-presence-online { color: #63e6a1 !important; }
-.chat-presence-offline { color: #829087 !important; }
-.chat-presence-online i,.chat-presence-offline i {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
-  display: inline-block;
-  border-radius: 50%;
-}
-.chat-presence-online i {
-  background: #45e69a;
-  box-shadow: 0 0 9px rgba(69,230,154,.7);
-}
-.chat-presence-offline i { background: #68756d; }
-
-
-/* PRIVACY & ACTIVITY SETTINGS */
-.privacy-page {
-  width: 100%;
-  max-width: 850px;
-  margin: 0 auto;
-  padding: 22px 0 40px;
-}
-.privacy-page-heading { margin-bottom: 22px; }
-.privacy-page-heading h2 {
-  margin: 7px 0;
-  color: #eaf8ef;
-  font-size: clamp(24px,5vw,31px);
-  font-weight: 900;
-}
-.privacy-page-heading p {
-  margin: 0;
-  color: #91a99a;
-  font-size: 13px;
-  line-height: 1.8;
-}
-.privacy-setting-card {
-  padding: 20px;
-  display: flex;
-  align-items: flex-start;
-  gap: 15px;
-  border: 1px solid rgba(101,230,160,.18);
-  border-radius: 18px;
-  background: linear-gradient(145deg,rgba(14,35,22,.96),rgba(6,16,10,.98));
-  box-shadow: 0 16px 40px rgba(0,0,0,.14);
-}
-.privacy-setting-icon {
-  width: 45px;
-  height: 45px;
-  flex: 0 0 45px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: rgba(75,218,145,.12);
-  color: #7ce9ac;
-}
-.privacy-setting-copy { flex: 1; min-width: 0; }
-.privacy-setting-copy strong { color: #e7f7ed; font-size: 15px; }
-.privacy-setting-copy p {
-  margin: 7px 0 10px;
-  color: #91a99a;
-  font-size: 12px;
-  line-height: 1.8;
-}
-.privacy-status-enabled,.privacy-status-disabled {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-}
-.privacy-status-enabled { color: #63e6a1; }
-.privacy-status-disabled { color: #9aa69e; }
-.privacy-toggle {
-  width: 48px;
-  height: 28px;
-  flex: 0 0 48px;
-  padding: 3px;
-  border: 1px solid rgba(255,255,255,.12);
-  border-radius: 30px;
-  background: #354139;
-  cursor: pointer;
-  transition: .2s ease;
-}
-.privacy-toggle span {
-  width: 20px;
-  height: 20px;
-  display: block;
-  border-radius: 50%;
-  background: #e2e9e4;
-  transition: transform .2s ease;
-}
-.privacy-toggle.enabled {
-  border-color: rgba(86,226,150,.4);
-  background: #167b4c;
-}
-.privacy-toggle.enabled span { transform: translateX(20px); background: #fff; }
-[dir="rtl"] .privacy-toggle.enabled span { transform: translateX(-20px); }
-.privacy-toggle:disabled { opacity: .55; cursor: wait; }
-.privacy-note {
-  margin-top: 14px;
-  padding: 14px 16px;
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  border: 1px solid rgba(255,255,255,.07);
-  border-radius: 13px;
-  color: #91a99a;
-  background: rgba(255,255,255,.025);
-  font-size: 12px;
-  line-height: 1.8;
-}
-.privacy-note svg { flex: 0 0 auto; color: #72dba0; margin-top: 2px; }
-@media(max-width:600px) {
-  .privacy-page { padding: 16px 0 30px; }
-  .privacy-setting-card { padding: 15px; gap: 11px; }
-  .privacy-setting-icon { width: 39px; height: 39px; flex-basis: 39px; }
-  .privacy-toggle { width: 44px; flex-basis: 44px; }
-  .privacy-toggle.enabled span { transform: translateX(16px); }
-  [dir="rtl"] .privacy-toggle.enabled span { transform: translateX(-16px); }
-}
-
-
-/* FOLLOW SYSTEM */
-.follow-stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  margin: 0 0 15px;
-}
-.follow-stats > div {
-  padding: 17px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  border: 1px solid rgba(101,230,160,.16);
-  border-radius: 15px;
-  background: linear-gradient(145deg,rgba(14,35,22,.9),rgba(6,16,10,.95));
-}
-.follow-stats strong { color: #8af0b4; font-size: 24px; }
-.follow-stats span { color: #91a99a; font-size: 12px; }
-.follow-search-panel {
-  margin-bottom: 18px;
-  padding: 14px;
-  border: 1px solid rgba(101,230,160,.15);
-  border-radius: 17px;
-  background: rgba(7,20,12,.82);
-}
-.follow-search-input {
-  min-height: 48px;
-  padding: 0 13px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: 1px solid rgba(101,230,160,.18);
-  border-radius: 12px;
-  color: #7ce9ac;
-  background: rgba(0,0,0,.2);
-}
-.follow-search-input input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #effaf3;
-  font: inherit;
-  font-size: 13px;
-}
-.follow-results { margin-top: 9px; }
-.follow-result {
-  min-height: 68px;
-  padding: 9px 3px;
-  display: flex;
-  align-items: center;
-  gap: 11px;
-  border-bottom: 1px solid rgba(255,255,255,.06);
-}
-.follow-result-name { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 4px; color: #e8f8ee; }
-.follow-result-name small { color: #81988a; font-size: 11px; }
-.follow-action {
-  padding: 9px 13px;
-  border: 1px solid rgba(101,230,160,.2);
-  border-radius: 10px;
-  background: linear-gradient(145deg,#9af5bd,#3bd487);
-  color: #052416;
-  font-size: 12px;
-  font-weight: 800;
-  white-space: nowrap;
-}
-.follow-action.following {
-  border-color: rgba(101,230,160,.28);
-  background: rgba(101,230,160,.08);
-  color: #8deab2;
-}
-.follow-action:disabled { opacity: .55; }
-
-/* PROFILE PAGE */
-.profile-page{width:100%;max-width:900px;margin:0 auto 34px;overflow:hidden;border:1px solid var(--border);border-radius:22px;background:#08130d}
-.profile-cover{height:210px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 68% 12%,rgba(39,255,139,.55),transparent 34%),radial-gradient(ellipse at 22% 85%,rgba(12,126,73,.55),transparent 43%),linear-gradient(120deg,#071a11,#0c3923 52%,#04140c)}
-.profile-cover:before,.profile-cover:after{content:"";position:absolute;inset:auto -5% -85px;height:180px;border-radius:50%;border:1px solid rgba(111,255,169,.18);transform:rotate(-8deg);box-shadow:0 -18px 0 rgba(48,205,112,.035),0 -38px 0 rgba(48,205,112,.025)}
-.profile-cover:after{inset:auto 10% -112px;height:190px;transform:rotate(9deg)}
-.profile-cover-glow{position:absolute;width:180px;height:180px;right:18%;top:-115px;border-radius:50%;background:#36e98a;filter:blur(70px);opacity:.5}
-.profile-cover-label{position:absolute;right:22px;bottom:18px;color:rgba(206,255,223,.6);font-size:10px;font-weight:800;letter-spacing:3px}
-.profile-main-card{padding:0 28px 24px}
-.profile-identity-row{display:flex;align-items:flex-end;gap:17px;margin-top:-57px;position:relative;z-index:2}
-.profile-large-avatar{width:116px;height:116px;flex:0 0 116px;display:grid;place-items:center;position:relative;border:5px solid #08130d;border-radius:50%;color:#042113;background:linear-gradient(145deg,#a9ffd0,#25bd75 58%,#07502d);font-size:48px;font-weight:900;box-shadow:0 0 0 2px #62efa1,0 8px 28px #0008}
-.profile-online-dot{position:absolute;right:3px;bottom:8px;width:20px;height:20px;border:3px solid #08130d;border-radius:50%;background:#4cf28c}
-.profile-identity{padding-bottom:9px;min-width:0}
-.profile-identity h2{display:flex;align-items:center;gap:7px;margin:0;font-size:22px;overflow-wrap:anywhere}
-.profile-identity h2 svg{color:#53e994;flex-shrink:0}
-.profile-identity>span{display:block;margin-top:5px;color:#8ca897;font-size:13px}
-.profile-stats-row{display:flex;justify-content:center;gap:0;margin:24px 0 20px;padding:15px 0;border-block:1px solid var(--border)}
-.profile-stats-row>div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;border-inline-end:1px solid var(--border)}
-.profile-stats-row>div:last-child{border:0}
-.profile-stats-row strong{font-size:23px;color:#e8fff0}
-.profile-stats-row span{font-size:12px;color:#91a99a}
-.profile-actions-row{display:flex;gap:10px;justify-content:center}
-.profile-actions-row .primary-button,.profile-outline-button{flex:1;max-width:260px;min-height:47px}
-.profile-outline-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(101,230,160,.24);border-radius:12px;color:#b7d9c3;background:#102319;font:inherit;font-weight:700}
-.profile-bio{max-width:620px;margin:20px auto 0;text-align:center;color:#b2c9ba;font-size:14px;line-height:1.9}
-.profile-tabs{display:flex;justify-content:space-around;border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:0 12px}
-.profile-tabs button{min-width:100px;padding:17px 12px 14px;border:0;border-bottom:3px solid transparent;color:#8ca596;background:transparent;font:inherit;font-weight:700}
-.profile-tabs button.active{color:#68efa0;border-bottom-color:#58e995}
-.profile-posts-list{padding:18px;display:flex;flex-direction:column;gap:14px}
-.profile-post-card{padding:18px;border:1px solid var(--border);border-radius:16px;background:#0c1a11}
-.profile-post-meta{display:flex;align-items:center;gap:10px}
-.profile-post-avatar{width:39px;height:39px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#aaffca,#31c980);color:#052013;font-weight:900}
-.profile-post-meta strong,.profile-post-meta small{display:block}.profile-post-meta small{margin-top:4px;color:#82988a;font-size:11px}
-.profile-post-card>p{margin:16px 0;color:#e0ece4;line-height:1.9;white-space:pre-wrap}
-.profile-post-stats{display:flex;gap:20px;color:#90a998;font-size:12px}.profile-post-stats span{display:flex;align-items:center;gap:6px}
-.profile-empty{min-height:220px;padding:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#83dba3}
-.profile-empty strong{color:#e5f4e9}.profile-empty span{color:#8da395;font-size:13px}.profile-empty .primary-button{margin-top:6px}
-.profile-about-panel{padding:22px;display:flex;flex-direction:column;gap:14px}
-.profile-about-heading{display:flex;align-items:center;gap:9px;color:#76eaa2}.profile-about-heading strong{color:#e5f4e9}.profile-about-panel>p{margin:0;color:#8fa797;font-size:13px}
-.profile-about-panel .privacy-setting-card{margin-top:3px}
-.profile-follow-search{display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid var(--border);border-radius:16px;background:#0c1a11}
-.profile-follow-search>strong{font-size:14px}
-@media(max-width:700px){.profile-page{border-radius:17px;margin-bottom:20px}.profile-cover{height:155px}.profile-main-card{padding:0 16px 20px}.profile-identity-row{margin-top:-48px;gap:12px}.profile-large-avatar{width:94px;height:94px;flex-basis:94px;font-size:38px}.profile-identity h2{font-size:18px}.profile-stats-row{margin:19px 0 16px}.profile-stats-row strong{font-size:20px}.profile-stats-row span{font-size:11px}.profile-actions-row{flex-direction:column}.profile-actions-row .primary-button,.profile-outline-button{max-width:none;width:100%}.profile-tabs button{min-width:0;flex:1;padding:15px 5px 12px;font-size:13px}.profile-posts-list{padding:12px}.profile-about-panel{padding:15px}}
-
-/* PROFILE REFERENCE LAYOUT REFINEMENT */
-.profile-cover{height:245px}
-.profile-identity-centered{flex-direction:column;align-items:center;gap:9px;margin-top:-82px;text-align:center}
-.profile-large-avatar{width:132px;height:132px;flex-basis:132px;font-size:52px}
-.profile-identity{padding:0;display:flex;flex-direction:column;align-items:center}
-.profile-identity h2{justify-content:center}
-.profile-identity>span{margin-top:7px}
-.profile-stats-row{max-width:650px;margin:25px auto 20px;padding:16px 0}
-.profile-actions-centered{align-items:center;max-width:680px;margin:0 auto}
-.profile-actions-centered .primary-button{max-width:none;flex:1.25}
-.profile-actions-centered .profile-outline-button{max-width:none;flex:1}
-.profile-more-button{width:48px;height:47px;flex:0 0 48px;display:grid;place-items:center;border:1px solid rgba(101,230,160,.24);border-radius:12px;color:#b7d9c3;background:#102319}
-@media(max-width:700px){
- .profile-cover{height:190px}
- .profile-identity-centered{margin-top:-72px}
- .profile-large-avatar{width:116px;height:116px;flex-basis:116px;font-size:46px}
- .profile-actions-centered{flex-direction:row;gap:7px}
- .profile-actions-centered .primary-button,.profile-actions-centered .profile-outline-button{min-width:0;padding-inline:9px;font-size:12px}
- .profile-more-button{width:43px;height:45px;flex-basis:43px}
- .profile-stats-row{margin:20px auto 17px}
-}
-
-/* Profile page — social network layout */
-.profile-page{width:100%;max-width:900px;margin:0 auto 34px;overflow:hidden;border:1px solid rgba(115,211,151,.14);border-radius:22px;background:#06110b}
-.profile-cover{height:250px;position:relative;overflow:hidden;background:radial-gradient(ellipse at 68% 5%,rgba(34,255,133,.55),transparent 32%),radial-gradient(ellipse at 15% 80%,rgba(0,113,63,.7),transparent 45%),linear-gradient(135deg,#04150c,#07512e 55%,#03140b)}
-.profile-cover:before,.profile-cover:after{content:"";position:absolute;left:-8%;right:-8%;bottom:-90px;height:245px;border:1px solid rgba(120,255,175,.18);border-radius:50%;transform:rotate(-7deg);box-shadow:0 -26px 0 rgba(120,255,175,.035),0 -54px 0 rgba(120,255,175,.025)}
-.profile-cover:after{left:13%;right:-15%;bottom:-125px;transform:rotate(8deg)}
-.profile-cover-light{position:absolute;width:260px;height:180px;right:18%;top:-120px;background:#22ff91;filter:blur(80px);opacity:.55}
-.profile-cover-mark{position:absolute;right:24px;bottom:28px;color:rgba(216,255,231,.48);font-size:12px;font-weight:900;letter-spacing:5px}
-
-.viewed-profile-nav{display:flex;align-items:center;justify-content:flex-start;margin:0 0 12px;direction:rtl}
-.viewed-profile-nav button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border:1px solid rgba(111,231,171,.2);border-radius:14px;background:rgba(9,34,23,.72);color:#8be8b7;font:inherit;font-weight:700;cursor:pointer}
-.viewed-profile-nav button:active{transform:scale(.98)}
-.profile-header-card{position:relative;padding:0 28px 24px}
-.profile-identity{display:flex;align-items:flex-end;gap:18px;min-height:92px;margin-top:-82px;position:relative;z-index:2}
-.profile-avatar-wrap{width:150px;height:150px;flex:0 0 150px;position:relative;display:grid;place-items:center;border:5px solid #06110b;border-radius:50%;outline:2px solid #4de995;background:linear-gradient(145deg,#a6ffd0,#20c879 60%,#07552e);box-shadow:0 8px 26px #0009;overflow:visible}
-.profile-avatar-wrap{overflow:hidden!important;isolation:isolate;aspect-ratio:1/1;flex-shrink:0}.profile-avatar-image{position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;min-width:100%!important;min-height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center 35%;border-radius:50%!important}.profile-online-dot{z-index:2}
-.profile-avatar-letter{font-size:60px;font-weight:900;color:#052515}
-.profile-online-dot{position:absolute;right:5px;bottom:8px;width:23px;height:23px;border:4px solid #06110b;border-radius:50%;background:#47f28c}
-.profile-name-block{padding-bottom:15px;min-width:0}
-.profile-name-block h2{display:flex;align-items:center;gap:8px;margin:0;color:#f0fff4;font-size:25px;font-weight:900;overflow-wrap:anywhere}
-.profile-name-block h2 svg{color:#58ed9a;flex-shrink:0}
-.profile-name-block>span{display:block;margin-top:6px;color:#91aa9a;font-size:14px}
-.profile-stats-row{display:flex;margin:28px 0 23px;padding:15px 0;border-block:1px solid rgba(130,190,150,.14)}
-.profile-stats-row button{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;border:0;border-inline-end:1px solid rgba(130,190,150,.14);background:none;color:inherit}
-.profile-stats-row button:last-child{border:0}
-.profile-stats-row strong{font-size:25px;color:#edfff3;font-weight:900}
-.profile-stats-row span{font-size:13px;color:#8ca394}
-.profile-action-buttons{display:flex;gap:12px;justify-content:center}
-.profile-primary-action,.profile-secondary-action{min-height:58px;flex:1;max-width:340px;display:flex;align-items:center;justify-content:center;gap:10px;border-radius:14px;font:inherit;font-size:17px;font-weight:850}
-.profile-primary-action{border:0;background:linear-gradient(105deg,#8df5b9,#36d98a);color:#032515}
-.profile-secondary-action{border:1px solid rgba(119,220,158,.2);background:#0d2417;color:#c8e5d2}
-.profile-primary-action.compact{min-height:44px;max-width:220px;font-size:14px}
-.profile-bio{max-width:720px;margin:22px auto 0;text-align:center;color:#c1d2c6;font-size:15px;line-height:1.9}
-.profile-tabs{display:flex;justify-content:space-around;border-top:1px solid rgba(130,190,150,.13);border-bottom:1px solid rgba(130,190,150,.13);padding:0 14px}
-.profile-tabs button{min-width:100px;flex:1;padding:19px 12px 15px;border:0;border-bottom:4px solid transparent;color:#94a99a;background:transparent;font:inherit;font-size:15px;font-weight:800}
-.profile-tabs button.active{color:#68efa0;border-bottom-color:#58e995}
-.profile-posts-list{padding:18px;display:flex;flex-direction:column;gap:14px}
-.profile-post-card{padding:18px;border:1px solid rgba(130,190,150,.14);border-radius:16px;background:#0a1910}
-.profile-post-meta{display:flex;align-items:center;gap:10px;color:#edfff3}
-.profile-post-meta>svg{margin-inline-start:auto;color:#91a99a}
-.profile-post-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#aaffca,#31c980);color:#052013;font-weight:900}
-.profile-post-meta strong,.profile-post-meta small{display:block}.profile-post-meta small{margin-top:4px;color:#82988a;font-size:11px}
-.profile-post-card>p{margin:16px 0;color:#e0ece4;line-height:1.9;white-space:pre-wrap}
-.profile-post-stats{display:flex;gap:20px;color:#90a998;font-size:12px}.profile-post-stats span{display:flex;align-items:center;gap:6px}
-.profile-empty{min-height:220px;padding:30px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#83dba3}
-.profile-empty strong{color:#e5f4e9}.profile-empty span{color:#8da395;font-size:13px}
-.profile-about-panel{padding:22px;display:flex;flex-direction:column;gap:14px}
-.profile-about-heading{display:flex;align-items:center;gap:9px;color:#76eaa2}.profile-about-heading strong{color:#e5f4e9}.profile-about-panel>p{margin:0;color:#8fa797;font-size:13px}
-.profile-about-panel .privacy-setting-card{margin-top:3px}
-.profile-follow-search{display:flex;flex-direction:column;gap:12px;padding:18px;border:1px solid rgba(130,190,150,.14);border-radius:16px;background:#0a1910}
-.profile-follow-search>strong{font-size:14px}
-@media(max-width:700px){.profile-page{border-radius:18px;margin-bottom:20px}.profile-cover{height:190px}.profile-header-card{padding:0 16px 20px}.profile-identity{margin-top:-72px;gap:12px;min-height:80px}.profile-avatar-wrap{width:118px;height:118px;flex-basis:118px}.profile-avatar-letter{font-size:48px}.profile-name-block{padding-bottom:10px}.profile-name-block h2{font-size:19px}.profile-name-block>span{font-size:12px}.profile-stats-row{margin:22px 0 18px}.profile-stats-row strong{font-size:22px}.profile-stats-row span{font-size:12px}.profile-action-buttons{flex-direction:column;gap:9px}.profile-primary-action,.profile-secondary-action{max-width:none;width:100%;min-height:54px;font-size:16px}.profile-bio{font-size:14px;margin-top:18px}.profile-tabs button{min-width:0;padding:16px 5px 13px;font-size:13px}.profile-posts-list{padding:12px}.profile-about-panel{padding:15px}}
-
-/* Centered social profile header refinements */
-.profile-identity{flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;margin-top:-82px}
-.profile-avatar-wrap{width:156px;height:156px;flex-basis:156px}
-.profile-name-block{padding:0;text-align:center}
-.profile-name-block h2{justify-content:center}
-.profile-name-block>span{margin-top:7px}
-.profile-header-card{padding-top:0}
-.profile-action-buttons{flex-direction:row;align-items:stretch}
-.profile-primary-action,.profile-secondary-action{min-width:0}
-@media(max-width:700px){
- .profile-identity{margin-top:-80px;gap:11px}
- .profile-avatar-wrap{width:142px;height:142px;flex-basis:142px}
- .profile-action-buttons{flex-direction:row;gap:8px}
- .profile-primary-action,.profile-secondary-action{min-height:52px;font-size:13px;padding:0 7px}
-}
-
-.profile-extra-info{display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap;margin:12px auto 0;color:#8fae9a;font-size:13px}
-.profile-extra-info span,.profile-extra-info a{display:inline-flex;align-items:center;gap:6px;color:#9dc6aa;text-decoration:none}
-.profile-editor-modal{max-height:min(88vh,780px);overflow-y:auto}
-.profile-editor-label{display:flex;flex-direction:column;gap:7px;margin:15px 0;color:#cde5d5;font-size:13px;font-weight:700}
-.profile-editor-label input,.profile-editor-label textarea{width:100%;box-sizing:border-box;border:1px solid rgba(125,210,155,.22);border-radius:12px;background:#08170e;color:#effff3;padding:13px 14px;font:inherit;font-size:14px;outline:none}
-.profile-editor-label input:focus,.profile-editor-label textarea:focus{border-color:#54e996;box-shadow:0 0 0 2px rgba(84,233,150,.1)}
-.profile-editor-label textarea{resize:vertical;min-height:88px;line-height:1.6}
-.profile-editor-label small{text-align:end;color:#829a8a;font-weight:400}
-.profile-upload-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
-.profile-upload-row label{display:flex;flex-direction:column;gap:8px;padding:13px;border:1px dashed rgba(112,220,153,.35);border-radius:12px;color:#b8d9c4;font-size:12px;font-weight:700}
-.profile-upload-row input{width:100%;color:#92b19d;font-size:11px}
-.profile-editor-modal .modal-footer{gap:12px;flex-wrap:wrap}
-.profile-editor-modal .modal-footer>span{color:#88a494;font-size:11px}
-@media(max-width:520px){.profile-upload-row{grid-template-columns:1fr}.profile-editor-modal{width:calc(100vw - 24px);padding:17px}.profile-extra-info{font-size:12px}}
-
-.profile-tabs-expanded{justify-content:flex-start;overflow-x:auto;scrollbar-width:thin;scrollbar-color:#276d48 transparent;gap:4px}
-.profile-tabs-expanded button{display:flex;align-items:center;justify-content:center;gap:6px;flex:0 0 auto;white-space:nowrap;padding-inline:16px}
-.profile-repost-button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:#83dba3;font:inherit;font-size:12px;cursor:pointer}
-@media(max-width:700px){.profile-tabs-expanded{justify-content:flex-start}.profile-tabs-expanded button{padding-inline:12px;font-size:12px}}
-
-/* Premium LIVORA profile editor */
-.profile-editor-modal{width:min(620px,calc(100vw - 28px));padding:clamp(20px,4vw,30px);border:1px solid rgba(104,224,157,.22);border-radius:24px;background:radial-gradient(ellipse at 90% 0%,rgba(27,139,82,.16),transparent 34%),linear-gradient(160deg,#0c1b13 0%,#07110c 72%);box-shadow:0 28px 90px rgba(0,0,0,.62);direction:rtl}
-.profile-editor-modal .modal-header{display:flex;align-items:center;justify-content:space-between;padding-bottom:20px;margin-bottom:22px;border-bottom:1px solid rgba(165,220,183,.12)}
-.profile-editor-modal .section-kicker{display:block;color:#75dba0;font-size:10px;letter-spacing:2.4px;font-weight:800;margin-bottom:7px}
-.profile-editor-modal .modal-header h3{font-size:clamp(22px,4vw,28px);line-height:1.3;margin:0;color:#f0fff5;font-weight:850}
-.profile-editor-modal .modal-header .icon-button{width:44px;height:44px;border-radius:14px;background:rgba(128,204,155,.07);border:1px solid rgba(128,204,155,.14);color:#c5e9d1}
-.profile-editor-label{margin:0 0 19px;gap:9px;color:#d9eee0;font-size:13px;font-weight:750}
-.profile-editor-label input,.profile-editor-label textarea{border:1px solid rgba(134,194,153,.17);border-radius:15px;background:rgba(3,15,9,.76);color:#f1fff5;padding:15px 16px;font-size:14px;transition:border-color .2s,box-shadow .2s,background .2s}
-.profile-editor-label input{min-height:52px}
-.profile-editor-label input::placeholder,.profile-editor-label textarea::placeholder{color:#627d6b}
-.profile-editor-label input:focus,.profile-editor-label textarea:focus{border-color:#4cda8c;background:#071b10;box-shadow:0 0 0 3px rgba(76,218,140,.11)}
-.profile-editor-label textarea{min-height:112px;line-height:1.75}
-.profile-editor-label small{color:#7fa88c;font-size:11px}
-.profile-editor-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:25px 0 12px;color:#d9eee0;font-size:13px;font-weight:800}
-.profile-editor-section-heading small{font-size:10px;color:#779483;font-weight:500}
-.profile-upload-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 20px}
-.profile-upload-card{position:relative;display:flex;align-items:center;gap:12px;min-width:0;min-height:116px;padding:14px;border:1px solid rgba(125,205,153,.18);border-radius:17px;background:linear-gradient(145deg,rgba(17,48,30,.78),rgba(5,20,12,.88));cursor:pointer;overflow:hidden;transition:border-color .2s,transform .2s,background .2s}
-.profile-upload-card:hover{border-color:rgba(87,229,145,.55);background:linear-gradient(145deg,rgba(22,65,39,.86),rgba(5,20,12,.94));transform:translateY(-1px)}
-.profile-upload-card input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-.profile-upload-preview{width:62px;height:62px;flex:0 0 62px;display:grid;place-items:center;border-radius:50%;border:2px solid rgba(84,225,145,.75);background:rgba(66,181,111,.13);color:#83e8ad;overflow:hidden}
-.profile-upload-preview img{width:100%;height:100%;object-fit:cover}
-.profile-upload-cover-preview{width:78px;height:62px;flex:0 0 78px;display:grid;place-items:center;border-radius:12px;border:1px solid rgba(84,225,145,.48);background:linear-gradient(135deg,#0e633b,#092317 70%);background-size:cover;background-position:center;color:#b4f4ca}
-.profile-upload-copy{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
-.profile-upload-copy strong{font-size:12px;color:#e8fff0}
-.profile-upload-copy small{font-size:10px;color:#86a895;font-weight:450}
-.profile-upload-action{display:inline-flex;align-items:center;gap:5px;margin-top:5px;color:#6ce5a0;font-size:11px;font-weight:800}
-.profile-editor-modal .modal-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:18px;border-top:1px solid rgba(165,220,183,.12)}
-.profile-editor-modal .modal-footer>span{color:#7fa28c;font-size:11px}
-.profile-editor-modal .modal-footer .primary-button{min-height:48px;padding:0 24px;border-radius:14px;font-weight:850;box-shadow:0 8px 24px rgba(44,210,119,.15)}
-@media(max-width:560px){.profile-editor-modal{width:calc(100vw - 20px);padding:19px 16px;border-radius:21px;max-height:90dvh}.profile-upload-row{grid-template-columns:1fr}.profile-upload-card{min-height:98px}.profile-editor-modal .modal-footer{align-items:stretch;flex-direction:column-reverse}.profile-editor-modal .modal-footer .primary-button{width:100%}.profile-editor-section-heading small{font-size:9px}}
-
-/* Premium private messages screen */
-.chat-page:not(.chat-page-conversation){max-width:780px;min-height:calc(100dvh - 205px);padding:clamp(20px,4vw,34px) 0 54px;direction:rtl}
-.chat-page:not(.chat-page-conversation) .chat-heading{position:relative;isolation:isolate;overflow:hidden;margin:0 0 22px;padding:24px 24px 22px;border:1px solid rgba(104,218,151,.16);border-radius:22px;background:radial-gradient(ellipse at 10% 0%,rgba(36,151,88,.2),transparent 48%),linear-gradient(135deg,rgba(11,37,22,.92),rgba(5,17,10,.88));}
-.chat-page:not(.chat-page-conversation) .chat-heading:after{content:"";position:absolute;z-index:-1;left:-34px;top:-70px;width:190px;height:190px;border:1px solid rgba(95,226,151,.09);border-radius:50%;box-shadow:0 0 0 22px rgba(95,226,151,.025),0 0 0 48px rgba(95,226,151,.018)}
-.chat-page:not(.chat-page-conversation) .chat-heading .section-kicker{display:inline-flex;align-items:center;gap:8px;color:#75dca1;font-size:10px;font-weight:850;letter-spacing:2.2px}
-.chat-page:not(.chat-page-conversation) .chat-heading .section-kicker:before{content:"";width:6px;height:6px;border-radius:50%;background:#55e99a;box-shadow:0 0 10px #55e99a}
-.chat-page:not(.chat-page-conversation) .chat-heading h2{margin:9px 0 7px;font-size:clamp(25px,5vw,33px);line-height:1.25;letter-spacing:-.5px;color:#f0fff5}
-.chat-page:not(.chat-page-conversation) .chat-heading p{max-width:420px;color:#9bb5a4;font-size:13px;line-height:1.8}
-.chat-page:not(.chat-page-conversation) .chat-layout{border:1px solid rgba(114,203,145,.17);border-radius:23px;background:linear-gradient(155deg,rgba(11,30,18,.97),rgba(5,15,9,.99));box-shadow:0 20px 55px rgba(0,0,0,.2);overflow:hidden}
-.chat-page:not(.chat-page-conversation) .chat-search-box{min-height:58px;margin:17px 17px 20px;padding:0 17px;border:1px solid rgba(108,214,148,.2);border-radius:16px;background:rgba(2,12,7,.75);color:#83e2aa;transition:border-color .2s,box-shadow .2s}
-.chat-page:not(.chat-page-conversation) .chat-search-box:focus-within{border-color:rgba(91,229,151,.62);box-shadow:0 0 0 3px rgba(91,229,151,.08)}
-.chat-page:not(.chat-page-conversation) .chat-search-box input{font-size:14px;min-height:54px}
-.chat-page:not(.chat-page-conversation) .chat-list-heading{padding:4px 22px 12px;margin:0 0 2px;color:#dff5e7;font-size:14px}
-.chat-page:not(.chat-page-conversation) .chat-list-heading span{min-width:27px;height:27px;display:grid;place-items:center;border:1px solid rgba(94,221,145,.2);border-radius:9px;background:rgba(57,169,99,.12);color:#80e5a9;font-size:12px;font-weight:800}
-.chat-page:not(.chat-page-conversation) .chat-conversation-list{padding:0 15px 14px;gap:7px}
-.chat-page:not(.chat-page-conversation) .chat-conversation-list button{position:relative;min-height:88px;padding:13px 14px;border:1px solid rgba(138,202,157,.1);border-radius:16px;background:rgba(11,35,20,.43);gap:13px;transition:background .18s,border-color .18s,transform .18s}
-.chat-page:not(.chat-page-conversation) .chat-conversation-list button:hover{border-color:rgba(91,229,151,.32);background:rgba(20,58,34,.5);transform:translateY(-1px)}
-.chat-page:not(.chat-page-conversation) .chat-conversation-list .chat-avatar{width:52px;height:52px;flex-basis:52px;border:2px solid rgba(102,234,157,.28);border-radius:17px;box-shadow:0 5px 16px rgba(0,0,0,.2);font-size:20px}
-.chat-page:not(.chat-page-conversation) .chat-conversation-meta{gap:5px}
-.chat-page:not(.chat-page-conversation) .chat-conversation-meta strong{font-size:14px;color:#effff4}
-.chat-page:not(.chat-page-conversation) .chat-conversation-meta small{font-size:11px}
-.chat-page:not(.chat-page-conversation) .chat-conversation-list button>svg{width:19px;height:19px;color:#83dca7;opacity:.9}
-.chat-page:not(.chat-page-conversation) .chat-presence-online,.chat-page:not(.chat-page-conversation) .chat-presence-offline{display:flex;align-items:center;gap:6px}
-.chat-page:not(.chat-page-conversation) .chat-presence-online i,.chat-page:not(.chat-page-conversation) .chat-presence-offline i{width:7px;height:7px;border-radius:50%;background:#5be89a;box-shadow:0 0 8px rgba(91,232,154,.45)}
-.chat-page:not(.chat-page-conversation) .chat-presence-offline i{background:#68796e;box-shadow:none}
-.chat-page:not(.chat-page-conversation) .chat-search-results{margin:0 15px 14px;padding:8px;border:1px solid rgba(115,205,147,.13);border-radius:16px;background:rgba(2,13,7,.58)}
-.chat-page:not(.chat-page-conversation) .chat-search-results button{min-height:76px;padding:10px;border-radius:12px}
-.chat-page:not(.chat-page-conversation) .chat-empty{min-height:260px;margin:0 15px 15px;border:1px dashed rgba(111,207,146,.2);border-radius:17px;background:rgba(6,24,13,.35)}
-.chat-page:not(.chat-page-conversation) .chat-empty>svg{width:38px;height:38px;padding:10px;box-sizing:content-box;border-radius:15px;background:rgba(57,174,101,.12)}
-@media(max-width:700px){.chat-page:not(.chat-page-conversation){min-height:calc(100dvh - 185px);padding:20px 0 40px}.chat-page:not(.chat-page-conversation) .chat-heading{padding:21px 19px 19px;margin-bottom:17px;border-radius:19px}.chat-page:not(.chat-page-conversation) .chat-layout{border-radius:20px}.chat-page:not(.chat-page-conversation) .chat-search-box{margin:13px 13px 17px;min-height:55px}.chat-page:not(.chat-page-conversation) .chat-list-heading{padding:4px 17px 11px}.chat-page:not(.chat-page-conversation) .chat-conversation-list{padding:0 11px 12px}.chat-page:not(.chat-page-conversation) .chat-conversation-list button{min-height:82px;padding:11px 12px}}
-
-/* LIVORA premium one-to-one conversation */
-.chat-page-conversation{background:radial-gradient(ellipse at 50% -15%,rgba(24,111,63,.14),transparent 46%),#06110a}
-.chat-page-conversation .chat-window{background:transparent}
-.chat-page-conversation .chat-contact{position:relative;display:flex;align-items:center;gap:12px;border-bottom:1px solid rgba(117,211,151,.13);background:linear-gradient(100deg,rgba(8,30,17,.99),rgba(5,18,10,.99));box-shadow:0 8px 24px rgba(0,0,0,.14)}
-.chat-page-conversation .chat-contact:after{content:"";position:absolute;inset:auto 18px 0;height:1px;background:linear-gradient(90deg,transparent,rgba(75,225,137,.3),transparent)}
-.chat-page-conversation .chat-contact-back{width:42px;height:42px;flex:0 0 42px;border:1px solid rgba(104,220,151,.2);border-radius:14px;background:rgba(19,55,32,.55);color:#91edb4;transition:background .2s,border-color .2s}
-.chat-page-conversation .chat-contact-back:hover{background:rgba(39,111,66,.48);border-color:rgba(104,230,157,.55)}
-.chat-contact-avatar{width:46px;height:46px;flex:0 0 46px;display:grid;place-items:center;border-radius:15px;border:1px solid rgba(101,232,155,.55);background:linear-gradient(145deg,#75e9aa,#22b875);color:#052313;font-size:18px;font-weight:900;box-shadow:0 5px 18px rgba(35,196,111,.16)}
-.chat-page-conversation .chat-contact-identity{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
-.chat-page-conversation .chat-contact-identity strong{font-size:15px;font-weight:850;color:#effff4}
-.chat-page-conversation .chat-contact-identity>small:nth-child(2){font-size:11px;color:#789483}
-.chat-page-conversation .chat-contact-identity .chat-presence-online,.chat-page-conversation .chat-contact-identity .chat-presence-offline{display:flex;align-items:center;gap:6px;font-size:11px}
-.chat-page-conversation .chat-message-list{gap:14px;background-image:radial-gradient(rgba(118,207,149,.035) .7px,transparent .7px);background-size:22px 22px}
-.chat-page-conversation .chat-bubble-row{align-items:flex-end}
-.chat-page-conversation .chat-bubble{position:relative;max-width:min(78%,520px);padding:12px 15px 9px;border:1px solid rgba(127,201,151,.13);border-radius:19px 19px 6px 19px;background:linear-gradient(145deg,#123c27,#0b2b1b);box-shadow:0 7px 18px rgba(0,0,0,.16)}
-.chat-page-conversation .chat-bubble-row.mine .chat-bubble{border-color:rgba(96,219,143,.2);background:linear-gradient(145deg,#12472c,#0d3521);border-radius:19px 19px 6px 19px}
-.chat-page-conversation .chat-bubble-row.theirs .chat-bubble{border-color:rgba(151,184,160,.12);background:linear-gradient(145deg,#14251b,#101e16);border-radius:19px 19px 19px 6px}
-.chat-page-conversation .chat-bubble p{font-size:14px;line-height:1.8;color:#edfff3;overflow-wrap:anywhere}
-.chat-page-conversation .chat-bubble small{display:flex;align-items:center;justify-content:flex-end;gap:4px;margin-top:3px;color:#9bb9a5;font-size:10px}
-.chat-page-conversation .chat-bubble small span{color:#79e3a6;letter-spacing:-2px;font-weight:800}
-.chat-page-conversation .chat-composer{gap:10px;border-top:1px solid rgba(115,207,148,.13);background:linear-gradient(180deg,rgba(7,22,13,.97),rgba(4,15,9,.99));box-shadow:0 -8px 24px rgba(0,0,0,.12)}
-.chat-page-conversation .chat-composer input{border:1px solid rgba(119,202,147,.2);border-radius:17px;background:rgba(3,14,8,.9);color:#effff4;padding-inline:17px;transition:border-color .2s,box-shadow .2s}
-.chat-page-conversation .chat-composer input:focus{border-color:rgba(83,225,143,.62);box-shadow:0 0 0 3px rgba(83,225,143,.08);outline:0}
-.chat-page-conversation .chat-composer button{border:1px solid rgba(112,241,166,.3);border-radius:16px;background:linear-gradient(145deg,#76e8a7,#32c982);color:#062616;box-shadow:0 7px 18px rgba(36,194,111,.18);transition:transform .18s,filter .18s}
-.chat-page-conversation .chat-composer button:not(:disabled):active{transform:scale(.96)}
-.chat-page-conversation .chat-composer button:disabled{filter:saturate(.45);opacity:.5}
-.chat-page-conversation .chat-empty-inline{margin:auto;padding:14px 20px;border:1px solid rgba(107,213,146,.16);border-radius:16px;background:rgba(10,37,20,.65);color:#a8c9b3}
-@media(max-width:700px){.chat-page-conversation .chat-contact{gap:10px}.chat-contact-avatar{width:42px;height:42px;flex-basis:42px;border-radius:14px}.chat-page-conversation .chat-bubble{max-width:84%;padding:11px 13px 8px}.chat-page-conversation .chat-message-list{gap:12px}.chat-page-conversation .chat-composer{gap:9px}}
-
-/* LIVORA premium post composer */
-.create-modal{width:min(620px,calc(100vw - 24px));padding:clamp(20px,4vw,30px);border:1px solid rgba(104,224,157,.22);border-radius:25px;background:radial-gradient(ellipse at 88% 0%,rgba(27,139,82,.17),transparent 36%),linear-gradient(160deg,#0c1b13 0%,#07110c 74%);box-shadow:0 30px 100px rgba(0,0,0,.68);direction:rtl}
-.create-modal .modal-header{padding-bottom:19px;margin-bottom:20px;border-bottom:1px solid rgba(165,220,183,.12)}
-.create-modal .modal-header h3{margin:7px 0 0;font-size:clamp(23px,4vw,29px);font-weight:900;letter-spacing:-.4px;color:#effff4}
-.create-modal .modal-header .section-kicker{color:#70d99b;font-size:10px;letter-spacing:2.2px;font-weight:850}
-.create-modal .modal-header .icon-button{width:44px;height:44px;border-radius:14px;background:rgba(128,204,155,.07);border:1px solid rgba(128,204,155,.14);color:#c5e9d1}
-.create-modal .composer-user{display:flex;align-items:center;gap:12px;margin:0 0 17px;padding:13px 14px;border:1px solid rgba(124,203,150,.13);border-radius:16px;background:rgba(4,17,9,.58)}
-.create-modal .composer-user .post-avatar{width:46px;height:46px;flex:0 0 46px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(145deg,#76e9aa,#29bd7a);color:#062616;font-size:19px;font-weight:900}
-.create-modal .composer-user>div:nth-child(2){display:flex;flex-direction:column;gap:4px;min-width:0}
-.create-modal .composer-user strong{font-size:13px;color:#eafff0}
-.create-modal .composer-user small{font-size:11px;color:#86a18f}
-.create-modal .composer-privacy{margin-inline-start:auto;display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid rgba(96,218,143,.16);border-radius:10px;background:rgba(47,157,91,.1);color:#85e3a9;font-size:10px;white-space:nowrap}
-.create-modal>textarea{display:block;width:100%;min-height:170px;box-sizing:border-box;resize:vertical;padding:18px;border:1px solid rgba(134,194,153,.17);border-radius:17px;background:rgba(3,15,9,.78);color:#f1fff5;font:inherit;font-size:15px;line-height:1.8;outline:none;transition:border-color .2s,box-shadow .2s}
-.create-modal>textarea::placeholder{color:#647d6c}
-.create-modal>textarea:focus{border-color:#4cda8c;box-shadow:0 0 0 3px rgba(76,218,140,.1)}
-.composer-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 17px}
-.composer-tools>small{color:#789383;font-size:10px}
-.composer-image-picker{position:relative;display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid rgba(89,223,145,.27);border-radius:13px;background:linear-gradient(145deg,rgba(20,73,42,.7),rgba(8,33,18,.82));color:#8cebb0;font-size:12px;font-weight:800;cursor:pointer;transition:background .2s,border-color .2s,transform .2s}
-.composer-image-picker:hover{border-color:rgba(89,223,145,.65);background:rgba(25,91,51,.6);transform:translateY(-1px)}
-.composer-image-picker input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-.post-image-preview{position:relative;margin:0 0 15px;overflow:hidden;border:1px solid rgba(109,216,150,.2);border-radius:17px;background:#041009}
-.post-image-preview img{display:block;width:100%;max-height:310px;object-fit:contain}
-.post-image-preview button{position:absolute;top:10px;inset-inline-end:10px;width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.2);border-radius:12px;background:rgba(0,0,0,.68);color:white;cursor:pointer}
-.create-modal .modal-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-top:17px;border-top:1px solid rgba(165,220,183,.12)}
-.create-modal .modal-footer>span{display:inline-flex;align-items:center;gap:7px;color:#8db99a;font-size:12px;font-weight:750;letter-spacing:.5px}
-.create-modal .modal-footer .primary-button{min-height:49px;padding:0 23px;border-radius:14px;font-weight:850;box-shadow:0 8px 24px rgba(44,210,119,.16)}
-.post-media-image{display:block;width:100%;max-height:560px;object-fit:cover;margin:12px 0 4px;border:1px solid rgba(110,210,148,.17);border-radius:16px;background:#07130c}
-@media(max-width:560px){.create-modal{width:calc(100vw - 18px);padding:18px 15px;border-radius:21px;max-height:90dvh;overflow-y:auto}.create-modal>textarea{min-height:145px;padding:15px}.create-modal .composer-user{padding:11px}.create-modal .modal-footer .primary-button{min-height:47px;padding:0 17px}.composer-tools{align-items:flex-start;flex-direction:column;gap:9px}}
-
-/* LIVORA home feed refinement */
-.community-welcome{position:relative;display:flex;align-items:center;gap:17px;min-height:112px;margin-top:26px;padding:22px 24px;overflow:hidden;border:1px solid rgba(100,220,148,.2);border-radius:22px;background:radial-gradient(ellipse at 92% 5%,rgba(31,173,96,.22),transparent 42%),linear-gradient(118deg,#0d2919 0%,#09170f 62%,#07120b 100%);box-shadow:0 15px 38px rgba(0,0,0,.16)}
-.community-welcome:after{content:"";position:absolute;width:210px;height:210px;inset-inline-end:-82px;top:-122px;border:1px solid rgba(127,239,169,.12);border-radius:50%;box-shadow:0 0 0 22px rgba(127,239,169,.025),0 0 0 46px rgba(127,239,169,.02)}
-.community-welcome-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border:1px solid rgba(117,235,164,.26);border-radius:16px;background:rgba(56,175,103,.14);color:#83e8a9}
-.community-welcome-copy{position:relative;z-index:1;min-width:0}
-.community-welcome-copy .section-kicker{margin-bottom:7px;color:#7bdba0;font-size:9px;letter-spacing:2px}
-.community-welcome-copy h3{margin:0;color:#effff4;font-size:clamp(15px,2.2vw,19px);font-weight:900;line-height:1.5}
-.community-welcome-copy p{margin:5px 0 0;color:#9bb6a3;font-size:12px;line-height:1.8}
-.community-welcome-mark{position:relative;z-index:1;margin-inline-start:auto;width:50px;height:50px;flex:0 0 50px;display:grid;place-items:center;border:1px solid rgba(116,237,164,.38);border-radius:17px;background:linear-gradient(145deg,#76e9aa,#27bd79);color:#062616;font-size:24px;font-weight:950;box-shadow:0 7px 22px rgba(30,192,106,.15)}
-.feed-heading{margin:30px 2px 17px;align-items:flex-end}
-.feed-heading h2{font-size:clamp(22px,3vw,27px);letter-spacing:-.35px}
-.feed-heading .primary-button{min-height:46px;padding:0 17px;border-radius:14px;box-shadow:0 8px 22px rgba(44,205,119,.13)}
-.feed{gap:19px}
-.post-card{padding:22px;border-radius:22px;border-color:rgba(124,187,143,.15);background:linear-gradient(155deg,rgba(13,31,19,.98),rgba(7,17,11,.99));box-shadow:0 12px 32px rgba(0,0,0,.13)}
-.post-card:hover{border-color:rgba(101,230,160,.32);transform:translateY(-1px);box-shadow:0 16px 36px rgba(0,0,0,.2)}
-.post-header{padding-bottom:15px;border-bottom:1px solid rgba(129,189,147,.09)}
-.post-avatar{border-radius:15px;box-shadow:0 5px 16px rgba(36,193,111,.12)}
-.post-user-info strong{font-size:14px;font-weight:850;color:#effff4}
-.post-user-info small{font-size:10px;color:#819989}
-.post-text{margin:17px 0 15px;font-size:14px;line-height:1.95;color:#e5f1e9}
-.post-media-image{width:100%;max-height:620px;object-fit:contain;margin:0 0 4px;border:1px solid rgba(116,197,145,.16);border-radius:17px;background:#030b06}
-.post-stats{padding:14px 2px 12px;color:#9ab0a0;font-size:11px;border-bottom-color:rgba(129,189,147,.12)}
-.post-actions{gap:7px;padding-top:12px}
-.post-actions button{min-height:42px;border:1px solid transparent;border-radius:12px;color:#a5b9aa;font-size:11px;font-weight:700}
-.post-actions button:hover{border-color:rgba(91,218,139,.12);background:rgba(53,139,82,.1)}
-.post-actions button.liked{color:#ff7b91;background:rgba(255,93,125,.07)}
-.post-actions button.saved{color:#80e8a7;background:rgba(78,198,121,.08)}
-.post-card .delete-content-button{width:38px;height:38px;border:1px solid rgba(255,255,255,.07);border-radius:12px;background:rgba(255,255,255,.025)}
-@media(max-width:700px){.community-welcome{gap:12px;min-height:100px;margin-top:18px;padding:17px 15px;border-radius:19px}.community-welcome-icon{width:42px;height:42px;flex-basis:42px;border-radius:14px}.community-welcome-copy h3{font-size:15px}.community-welcome-copy p{font-size:11px}.community-welcome-mark{width:41px;height:41px;flex-basis:41px;border-radius:14px;font-size:20px}.feed-heading{margin:27px 1px 15px;align-items:center}.feed-heading h2{font-size:21px}.feed-heading p{font-size:11px}.feed-heading .primary-button{min-height:43px;padding:0 12px;font-size:11px}.feed{gap:14px}.post-card{padding:16px;border-radius:19px}.post-text{font-size:13px;margin:15px 0}.post-actions{gap:3px}.post-actions button{gap:5px;min-height:40px;padding:0 5px;font-size:10px}.post-actions button svg{width:17px;height:17px}.post-media-image{max-height:520px;border-radius:14px}}
-
-/* Restore stories rail and highlight repost action */
-.stories-section:not(.community-welcome){margin-top:26px;padding:22px 23px;border:1px solid rgba(104,218,151,.19);border-radius:22px;background:radial-gradient(ellipse at 8% 0%,rgba(31,143,79,.12),transparent 42%),linear-gradient(145deg,rgba(11,30,18,.97),rgba(6,17,10,.98));box-shadow:0 13px 32px rgba(0,0,0,.13)}
-.stories-section:not(.community-welcome) .section-heading h3{font-size:19px;font-weight:850;color:#effff4}
-.stories-section:not(.community-welcome) .stories-row{gap:20px;margin-top:20px;padding:2px 1px 4px}
-.stories-section:not(.community-welcome) .story{min-width:65px;cursor:pointer}
-.stories-section:not(.community-welcome) .story-ring{width:65px;height:65px;padding:3px;background:linear-gradient(145deg,#b0ffd0,#37d887,#08713d);box-shadow:0 0 0 1px rgba(99,235,157,.12),0 5px 17px rgba(43,194,112,.13)}
-.stories-section:not(.community-welcome) .story-ring>span{border-color:#0b1b11;background:linear-gradient(145deg,#173c27,#0c2115);color:#b7f6cb;font-size:20px}
-.stories-section:not(.community-welcome) .story small{font-size:11px;color:#b3c8b9;font-weight:650}
-.post-actions button.reposted{color:#75e5a2;border-color:rgba(91,218,139,.17);background:rgba(53,160,91,.12)}
-@media(max-width:700px){.stories-section:not(.community-welcome){margin-top:18px;padding:18px 15px;border-radius:19px}.stories-section:not(.community-welcome) .stories-row{gap:16px;margin-top:17px}.stories-section:not(.community-welcome) .story-ring{width:59px;height:59px}.post-actions button.reposted{background:rgba(53,160,91,.14)}}
-
-/* LIVORA Stories — real member moments */
-.stories-section.stories-real{margin:24px 0 30px;padding:21px 22px 18px;border:1px solid rgba(105,222,151,.2);border-radius:23px;background:radial-gradient(ellipse at 92% 0%,rgba(33,166,91,.16),transparent 40%),linear-gradient(145deg,#0c2115 0%,#07130c 76%);box-shadow:0 14px 38px rgba(0,0,0,.17)}
-.stories-topline{display:flex;align-items:flex-start;justify-content:space-between;gap:14px;margin-bottom:18px}
-.stories-topline h3{margin:5px 0 3px;color:#effff4;font-size:20px;font-weight:900}
-.stories-topline p{margin:0;color:#829b8b;font-size:11px}
-.stories-topline .live-indicator{margin-top:8px}
-.stories-real .stories-row{display:flex;align-items:flex-start;gap:18px;overflow-x:auto;padding:2px 2px 7px;scrollbar-width:none}
-.stories-real .stories-row::-webkit-scrollbar{display:none}
-.stories-real .story{display:flex;flex:0 0 70px;flex-direction:column;align-items:center;gap:8px;min-width:70px;padding:0;border:0;background:transparent;cursor:pointer}
-.stories-real .story-ring{display:grid;place-items:center;width:68px;height:68px;padding:3px;border-radius:50%;background:linear-gradient(145deg,#b4ffd0 0%,#42dc91 48%,#087541 100%);box-shadow:0 0 0 1px rgba(112,240,166,.13),0 5px 18px rgba(35,197,111,.15);transition:transform .2s,box-shadow .2s}
-.stories-real .story:hover .story-ring{transform:translateY(-3px);box-shadow:0 0 0 2px rgba(130,245,175,.18),0 8px 22px rgba(35,197,111,.23)}
-.stories-real .story-ring>span{display:grid;place-items:center;width:100%;height:100%;overflow:hidden;border:2px solid #0a1a10;border-radius:50%;background:linear-gradient(145deg,#193c27,#0b1b11);color:#c4f6d4;font-size:21px;font-weight:850}
-.stories-real .story-photo-ring>span{background:#07120b}
-.stories-real .story-photo-ring img{width:100%;height:100%;object-fit:cover;border-radius:50%}
-.stories-real .story small{display:block;max-width:76px;overflow:hidden;color:#b7c9bd;font-size:10px;font-weight:650;text-overflow:ellipsis;white-space:nowrap}
-.stories-real .story-add .story-ring{background:linear-gradient(145deg,#a5f8c3,#39d889)}
-.stories-real .story-add-inner{color:#082616!important;background:linear-gradient(145deg,#e4ffed,#9af0bb)!important}
-.stories-empty{align-self:center;min-height:60px;display:flex;align-items:center;color:#809889;font-size:11px;line-height:1.7}
-.story-create-modal{width:min(520px,calc(100vw - 24px));padding:23px;border:1px solid rgba(110,224,153,.22);border-radius:24px;background:radial-gradient(ellipse at 90% 0%,rgba(36,165,91,.17),transparent 40%),#09170f;box-shadow:0 30px 100px rgba(0,0,0,.72);direction:rtl}
-.story-create-modal .modal-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid rgba(155,210,170,.12)}
-.story-create-modal .modal-header h3{margin:5px 0 0;color:#effff4;font-size:23px;font-weight:900}
-.story-upload-zone{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:160px;padding:20px;border:1px dashed rgba(107,228,153,.38);border-radius:18px;background:rgba(33,119,66,.09);color:#85e8a9;text-align:center;cursor:pointer}
-.story-upload-zone strong{color:#e8fff0;font-size:14px}
-.story-upload-zone small{color:#829b8b;font-size:11px}
-.story-upload-zone input{position:absolute;width:1px;height:1px;opacity:0}
-.story-upload-preview{display:block;width:100%;max-height:330px;object-fit:contain;margin-top:14px;border-radius:16px;background:#020904}
-.story-caption-input{box-sizing:border-box;width:100%;margin-top:14px;padding:14px 15px;border:1px solid rgba(129,196,148,.17);border-radius:13px;background:#06110a;color:#effff4;font:inherit;outline:none}
-.story-caption-input:focus{border-color:#55d98b;box-shadow:0 0 0 3px rgba(85,217,139,.09)}
-.story-modal-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px}
-.story-modal-footer small{color:#8aa391;font-size:10px;line-height:1.6}
-.story-modal-footer .primary-button{min-height:45px;padding:0 18px;border-radius:13px;font-weight:850}
-.story-viewer-backdrop{position:fixed;z-index:1200;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.88);backdrop-filter:blur(12px)}
-.story-viewer{position:relative;display:flex;flex-direction:column;width:min(430px,100%);height:min(780px,calc(100dvh - 36px));overflow:hidden;border:1px solid rgba(124,229,161,.22);border-radius:22px;background:#06100a;box-shadow:0 28px 90px rgba(0,0,0,.65)}
-.story-viewer-progress{height:3px;margin:10px 12px 0;border-radius:9px;background:rgba(255,255,255,.18)}
-.story-viewer-progress span{display:block;width:100%;height:100%;border-radius:9px;background:#7ae6a3}
-.story-viewer header{display:flex;align-items:center;gap:10px;padding:13px 15px;color:#f1fff5}
-.story-viewer-avatar{width:37px;height:37px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#1d5535;color:#d5ffe2;font-weight:850}
-.story-viewer-avatar img{width:100%;height:100%;object-fit:cover}
-.story-viewer header>div:nth-child(2){display:flex;flex-direction:column;gap:3px}
-.story-viewer header strong{font-size:12px}
-.story-viewer header small{font-size:10px;color:#93a99a}
-.story-viewer header button{margin-inline-start:auto;width:35px;height:35px;border:0;border-radius:11px;background:rgba(255,255,255,.07);color:white}
-.story-viewer-image{flex:1;min-height:0;width:100%;object-fit:contain;background:#020704}
-.story-viewer>p{margin:0;padding:14px 17px;color:#eaffef;font-size:13px;line-height:1.7}
-@media(max-width:600px){.stories-section.stories-real{margin:18px 0 24px;padding:18px 15px 15px;border-radius:20px}.stories-topline h3{font-size:18px}.stories-real .stories-row{gap:14px}.stories-real .story{flex-basis:64px;min-width:64px}.stories-real .story-ring{width:62px;height:62px}.story-create-modal{padding:18px 15px;border-radius:20px}.story-viewer{width:100%;height:calc(100dvh - 24px);border-radius:18px}}
-
-
-/* LIVORA profile refresh — emerald original palette */
-.profile-page{
-  max-width:900px;
-  margin:0 auto 34px;
-  overflow:hidden;
-  border:1px solid rgba(91,235,151,.18);
-  border-radius:26px;
-  background:linear-gradient(180deg,#07150e 0%,#030c08 100%);
-  box-shadow:0 18px 55px rgba(0,0,0,.28);
-}
-.profile-cover{
-  height:230px;
-  background-color:#06170e;
-  background-image:radial-gradient(ellipse at 78% 12%,rgba(51,231,137,.25),transparent 35%),linear-gradient(120deg,#06170e,#0b3822 55%,#04130b);
-}
-.profile-cover:before,.profile-cover:after{border-color:rgba(95,241,157,.2)}
-.profile-cover-mark{right:25px;bottom:25px;color:rgba(211,255,227,.7);font-size:12px;letter-spacing:5px}
-.profile-header-card{
-  padding:0 28px 26px;
-  background:linear-gradient(180deg,rgba(5,20,12,.98),rgba(3,12,8,.98));
-}
-.profile-identity{
-  min-height:0;
-  margin:-88px auto 0;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:12px;
-  text-align:center;
-}
-.profile-avatar-wrap{
-  width:154px;height:154px;flex:0 0 154px;
-  border:5px solid #06130b;
-  outline:3px solid #42e991;
-  box-shadow:0 0 0 9px rgba(47,232,132,.09),0 12px 34px rgba(0,0,0,.5);
-}
-.profile-online-dot{right:5px;bottom:7px;width:24px;height:24px;border:4px solid #06130b}
-.profile-name-block{padding:0;display:flex;flex-direction:column;align-items:center}
-.profile-name-block h2{justify-content:center;font-size:25px}
-.profile-name-block>span{margin-top:7px;font-size:14px}
-.profile-stats-row{
-  max-width:760px;
-  margin:27px auto 22px;
-  padding:0;
-  gap:12px;
-  border:0;
-}
-.profile-stats-row button{
-  min-height:94px;
-  justify-content:center;
-  gap:7px;
-  border:1px solid rgba(104,226,151,.17)!important;
-  border-radius:18px;
-  background:linear-gradient(145deg,rgba(16,43,27,.78),rgba(5,19,11,.9));
-  transition:transform .18s ease,border-color .18s ease;
-}
-.profile-stats-row button:active{transform:scale(.98)}
-.profile-stats-row button:last-child{border:1px solid rgba(104,226,151,.17)!important}
-.profile-stats-row strong{font-size:26px;color:#effff4}
-.profile-stats-row span{font-size:13px;color:#9ab4a3}
-.profile-action-buttons{max-width:760px;margin:0 auto;gap:12px}
-.profile-primary-action,.profile-secondary-action{min-height:58px;border-radius:17px;font-size:15px}
-.profile-primary-action{
-  background:linear-gradient(110deg,#9af8bd,#38df8d);
-  color:#032213;
-  box-shadow:0 7px 22px rgba(43,221,126,.16);
-}
-.profile-secondary-action{background:linear-gradient(145deg,#10271a,#09170f);border-color:rgba(113,226,157,.2)}
-.profile-bio{margin:22px auto 0;color:#c2d5c8;font-size:15px}
-.profile-extra-info{justify-content:center;gap:18px;margin-top:13px;color:#91b29d}
-.profile-tabs{
-  display:flex;
-  justify-content:space-between;
-  overflow-x:auto;
-  overscroll-behavior-x:contain;
-  scrollbar-width:none;
-  padding:0 8px;
-  background:#06130c;
-}
-.profile-tabs::-webkit-scrollbar{display:none}
-.profile-tabs button{
-  flex:0 0 auto;
-  min-width:90px;
-  padding:17px 12px 14px;
-  font-size:13px;
-  white-space:nowrap;
-}
-.profile-tabs button.active{color:#7af0a7;border-bottom-color:#48e78d}
-.profile-posts-list{padding:18px}
-.profile-post-card,.profile-follow-search{
-  border:1px solid rgba(104,226,151,.15);
-  border-radius:19px;
-  background:linear-gradient(145deg,#0b1d12,#07130c);
-}
-.profile-empty{color:#7deba5}
-.profile-about-panel{padding:22px}
-.profile-about-panel .privacy-setting-card{
-  border:1px solid rgba(104,226,151,.16);
-  border-radius:20px;
-  background:linear-gradient(145deg,#0c2115,#06120b);
-}
-@media(max-width:700px){
-  .profile-page{margin:0 auto 22px;border-radius:20px}
-  .profile-cover{height:185px}
-  .profile-header-card{padding:0 14px 20px}
-  .profile-identity{margin-top:-76px;gap:11px}
-  .profile-avatar-wrap{width:132px;height:132px;flex-basis:132px}
-  .profile-name-block h2{font-size:22px}
-  .profile-stats-row{gap:7px;margin:23px auto 17px}
-  .profile-stats-row button{min-height:82px;border-radius:14px}
-  .profile-stats-row strong{font-size:22px}
-  .profile-stats-row span{font-size:11px}
-  .profile-action-buttons{gap:8px}
-  .profile-primary-action,.profile-secondary-action{min-height:53px;padding:0 8px;font-size:13px;gap:6px}
-  .profile-bio{margin-top:17px;font-size:14px}
-  .profile-tabs{padding:0 3px}
-  .profile-tabs button{min-width:76px;padding:15px 8px 12px;font-size:12px}
-  .profile-posts-list{padding:12px}
-  .profile-about-panel{padding:15px}
-}
-
-.story-audio-toggle .story-audio-icon{position:relative;display:inline-flex;align-items:center;justify-content:center}.story-audio-toggle .story-audio-icon i{position:absolute;width:25px;height:2.5px;border-radius:3px;background:#ff7777;transform:rotate(-45deg);box-shadow:0 0 0 1px #06100a}.story-audio-toggle.is-muted{color:#ff9b9b!important;background:rgba(255,95,95,.13)!important}
-
-
-/* LIVORA profile refresh — Instagram-inspired responsive layout */
-.profile-page{max-width:980px;border-radius:24px;background:linear-gradient(180deg,#07160e 0%,#050e09 100%);box-shadow:0 18px 55px rgba(0,0,0,.22)}
-.profile-cover{height:260px!important}
-.profile-cover-mark{z-index:1}
-.profile-header-pro{padding:0 30px 26px!important}
-.profile-identity-pro{display:flex!important;flex-direction:column!important;align-items:center!important;gap:13px!important;margin-top:-86px!important;text-align:center}
-.profile-avatar-pro{width:148px!important;height:148px!important;flex-basis:148px!important;border:6px solid #07160e!important;outline:3px solid #4de995!important;box-shadow:0 0 0 8px rgba(66,226,137,.10),0 15px 35px #0009!important}
-.profile-name-pro{display:flex!important;flex-direction:column!important;align-items:center!important;padding:0!important}
-.profile-name-pro h2{font-size:25px!important;gap:8px}
-.profile-name-pro>span{font-size:14px!important;color:#91a99a!important}
-.profile-member-label{display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:6px 11px;border:1px solid rgba(89,232,151,.18);border-radius:30px;background:rgba(69,208,125,.08);color:#8feab1;font-size:11px}
-.profile-bio-pro{max-width:560px;margin:17px auto 0!important;font-size:15px!important}
-.profile-extra-pro{justify-content:center;margin-top:10px}
-.profile-stats-pro{max-width:600px!important;margin:24px auto 19px!important;padding:17px 0!important;border:1px solid rgba(130,190,150,.13)!important;border-radius:17px;background:rgba(13,37,23,.58)}
-.profile-stats-pro button{gap:7px}
-.profile-stats-pro strong{font-size:25px!important}
-.profile-stats-pro span{font-size:12px!important}
-.profile-actions-pro{max-width:600px;margin:0 auto;gap:10px}
-.profile-actions-pro .profile-primary-action,.profile-actions-pro .profile-secondary-action{min-height:49px;font-size:14px;border-radius:13px}
-.profile-actions-pro .profile-primary-action{box-shadow:0 8px 24px rgba(51,215,131,.14)}
-.profile-tabs-pro{position:sticky;top:0;z-index:5;justify-content:flex-start;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;background:rgba(5,17,10,.96);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);padding:0 10px}
-.profile-tabs-pro::-webkit-scrollbar{display:none}
-.profile-tabs-pro button{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;min-width:112px;padding:17px 13px 14px;font-size:13px;white-space:nowrap}
-.profile-posts-list{padding:18px 20px 24px}
-.profile-post-card{border-radius:19px;background:linear-gradient(145deg,#0b1c12,#07130c);border-color:rgba(130,190,150,.13);padding:19px}
-.profile-post-card>p{font-size:15px}
-.profile-post-stats{align-items:center;flex-wrap:wrap}
-.profile-empty{margin:18px;border:1px dashed rgba(110,220,150,.18);border-radius:20px;background:rgba(13,37,23,.25)}
-.profile-about-panel{padding:22px}
-.profile-editor-modal{max-height:min(88dvh,820px);overflow-y:auto;border:1px solid rgba(102,230,155,.2);box-shadow:0 25px 90px #000b}
-@media(max-width:700px){
- .profile-page{border-radius:18px;margin-inline:0}
- .profile-cover{height:190px!important}
- .profile-header-pro{padding:0 15px 20px!important}
- .profile-identity-pro{margin-top:-73px!important;gap:10px!important}
- .profile-avatar-pro{width:122px!important;height:122px!important;flex-basis:122px!important}
- .profile-name-pro h2{font-size:21px!important}
- .profile-bio-pro{font-size:14px!important;line-height:1.8}
- .profile-stats-pro{margin:19px auto 15px!important;padding:13px 0!important}
- .profile-stats-pro strong{font-size:21px!important}
- .profile-stats-pro span{font-size:11px!important}
- .profile-actions-pro{gap:8px}
- .profile-actions-pro .profile-primary-action,.profile-actions-pro .profile-secondary-action{min-height:46px;padding-inline:8px;font-size:12px;gap:6px}
- .profile-tabs-pro button{min-width:100px;padding:15px 10px 12px;font-size:12px}
- .profile-posts-list{padding:12px}
- .profile-post-card{padding:15px}
-}
-
-
-/* LIVORA profile — refined social profile layout */
-.profile-page{max-width:760px;border-radius:20px;background:#050f09;border:1px solid rgba(104,226,151,.15);box-shadow:0 16px 46px rgba(0,0,0,.24)}
-.profile-cover{height:205px!important}
-.profile-header-pro{padding:0 26px 24px!important}
-.profile-identity-pro{margin-top:-78px!important;gap:12px!important}
-.profile-avatar-pro{width:136px!important;height:136px!important;flex-basis:136px!important;border-width:5px!important;outline:2px solid #45e995!important;box-shadow:0 0 0 6px rgba(69,233,149,.08),0 12px 32px #0009!important}
-.profile-name-pro h2{font-size:23px!important;font-weight:850;letter-spacing:-.3px}
-.profile-member-label{margin-top:8px}
-.profile-bio-pro{max-width:520px;margin:16px auto 0!important;font-size:14px!important;line-height:1.8}
-.profile-extra-pro{display:flex;flex-wrap:wrap;justify-content:center;gap:15px;margin-top:10px;font-size:12px}
-.profile-stats-pro{max-width:560px!important;margin:22px auto 18px!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;display:flex;justify-content:space-around}
-.profile-stats-pro button{min-height:unset!important;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px 4px;border:0!important;border-inline-end:1px solid rgba(145,181,155,.16)!important;border-radius:0!important;background:transparent!important}
-.profile-stats-pro button:last-child{border-inline-end:0!important}
-.profile-stats-pro strong{font-size:22px!important;font-weight:850}
-.profile-stats-pro span{font-size:12px!important}
-.profile-actions-pro{max-width:560px!important;display:flex}
-.profile-actions-pro .profile-primary-action,.profile-actions-pro .profile-secondary-action{min-height:46px!important;border-radius:11px!important;font-size:13px!important}
-.profile-tabs-pro{border-top:1px solid rgba(145,181,155,.13);border-bottom:1px solid rgba(145,181,155,.13);justify-content:space-around!important;padding:0 5px!important}
-.profile-tabs-pro button{min-width:0!important;flex:1 0 auto!important;padding:15px 10px 12px!important;font-size:12px!important}
-.profile-posts-list{padding:16px!important}
-.profile-post-card{border-radius:15px!important;padding:16px!important}
-.profile-post-media{display:block;width:100%;max-height:560px;object-fit:contain;margin:12px 0 15px;border-radius:12px;background:#020704}
-.profile-media-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px}
-.profile-media-tile{position:relative;display:block;aspect-ratio:1/1;min-width:0;overflow:hidden;background:#0b1a11}
-.profile-media-tile img,.profile-media-tile video{display:block;width:100%;height:100%;object-fit:cover;transition:transform .22s ease}
-.profile-media-tile:active img,.profile-media-tile:active video{transform:scale(.97)}
-.profile-media-video{position:absolute;right:9px;top:9px;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:rgba(0,0,0,.58);color:white;backdrop-filter:blur(8px)}
-.profile-media-grid .profile-empty{grid-column:1/-1;margin:16px}
-.profile-empty{min-height:210px}
-.profile-about-panel{gap:13px}
-@media(max-width:700px){
- .profile-page{max-width:none;border-radius:16px;margin-inline:0}
- .profile-cover{height:175px!important}
- .profile-header-pro{padding:0 13px 18px!important}
- .profile-identity-pro{margin-top:-67px!important;gap:9px!important}
- .profile-avatar-pro{width:116px!important;height:116px!important;flex-basis:116px!important}
- .profile-name-pro h2{font-size:20px!important}
- .profile-member-label{font-size:10px;padding:5px 9px}
- .profile-bio-pro{font-size:13px!important;margin-top:13px!important}
- .profile-stats-pro{margin:18px auto 14px!important}
- .profile-stats-pro strong{font-size:20px!important}
- .profile-stats-pro span{font-size:11px!important}
- .profile-actions-pro{gap:7px!important}
- .profile-actions-pro .profile-primary-action,.profile-actions-pro .profile-secondary-action{min-height:43px!important;padding-inline:7px!important;font-size:11px!important}
- .profile-tabs-pro button{padding:14px 7px 11px!important;font-size:11px!important}
- .profile-posts-list{padding:10px!important}
- .profile-media-grid{gap:2px;padding:2px}
-}
-
-
-/* Instagram-native mobile profile composition */
-.profile-page{max-width:680px;margin:0 auto 24px;border:0;border-radius:0;background:#050e09;box-shadow:none;overflow:hidden}
-.profile-header-card.profile-header-pro{padding:18px 16px 15px!important;background:transparent}
-.profile-identity-pro{display:grid!important;grid-template-columns: minmax(112px,1fr) 2fr!important;align-items:center!important;justify-content:stretch!important;gap:12px!important;margin:0!important;text-align:initial!important}
-.profile-avatar-pro{width:104px!important;height:104px!important;flex-basis:104px!important;justify-self:start;border:3px solid #07150d!important;outline:2px solid #45df8d!important;box-shadow:0 0 0 3px rgba(69,223,141,.08)!important}
-.profile-stats-pro{display:flex!important;align-items:center;justify-content:space-around!important;gap:0!important;width:100%;max-width:none!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important}
-.profile-stats-pro button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:4px!important;min-height:58px!important;flex:1!important;padding:4px 2px!important;border:0!important;border-radius:0!important;background:transparent!important}
-.profile-stats-pro strong{font-size:19px!important;line-height:1.2;color:#f4fff7!important}
-.profile-stats-pro span{font-size:11px!important;color:#b5c5ba!important}
-.profile-name-pro{display:flex!important;flex-direction:column!important;align-items:flex-start!important;margin:13px 0 0!important;padding:0!important;text-align:start!important}
-.profile-name-pro h2{justify-content:flex-start!important;gap:6px!important;margin:0!important;font-size:15px!important;font-weight:800!important}
-.profile-name-pro>span{display:none!important}
-.profile-bio-pro{max-width:none!important;margin:4px 0 0!important;text-align:start!important;font-size:13px!important;line-height:1.55!important;color:#edf5ef!important}
-.profile-extra-pro{display:flex!important;justify-content:flex-start!important;gap:12px!important;margin-top:6px!important;font-size:12px!important}
-.profile-actions-pro{display:flex!important;max-width:none!important;gap:7px!important;margin:14px 0 0!important}
-.profile-actions-pro .profile-primary-action,.profile-actions-pro .profile-secondary-action{display:flex!important;align-items:center!important;justify-content:center!important;min-height:36px!important;flex:1!important;padding:0 9px!important;border-radius:8px!important;font-size:12px!important;font-weight:750!important;box-shadow:none!important}
-.profile-actions-pro .profile-primary-action{background:#173c27!important;color:#e8fff0!important}
-.profile-actions-pro .profile-secondary-action{background:#183321!important;border:0!important;color:#e8fff0!important}
-.profile-tabs-pro{position:sticky;top:0;z-index:5;display:flex!important;justify-content:space-around!important;gap:0!important;padding:0!important;border-top:1px solid rgba(190,220,198,.13);border-bottom:1px solid rgba(190,220,198,.13);background:#050e09!important}
-.profile-tabs-pro button{display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important;min-width:0!important;flex:1 1 0!important;padding:13px 3px!important;border:0!important;border-bottom:2px solid transparent!important;font-size:10px!important;color:#9aaba0!important}
-.profile-tabs-pro button.active{color:#eaffef!important;border-bottom-color:#45df8d!important}
-.profile-posts-list{padding:10px 0!important}
-.profile-post-card{margin:0 10px 10px!important;padding:13px!important;border-radius:12px!important;background:#09170f!important}
-.profile-post-media{max-height:560px;margin:10px 0 12px!important;border-radius:4px!important}
-.profile-media-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:2px!important;padding:2px!important}
-.profile-media-tile{aspect-ratio:1/1!important}
-.profile-empty{min-height:190px!important}
-@media(max-width:700px){
- .profile-page{width:100%;max-width:none;margin:0 0 18px!important;border-radius:0!important}
- .profile-header-card.profile-header-pro{padding:14px 13px 13px!important}
- .profile-avatar-pro{width:88px!important;height:88px!important;flex-basis:88px!important}
- .profile-identity-pro{grid-template-columns:100px minmax(0,1fr)!important;gap:8px!important}
- .profile-stats-pro strong{font-size:18px!important}
- .profile-stats-pro span{font-size:10px!important}
- .profile-name-pro{margin-top:11px!important}
- .profile-actions-pro .profile-primary-action,.profile-actions-pro .profile-secondary-action{min-height:35px!important;font-size:11px!important}
- .profile-tabs-pro button{font-size:9px!important;padding:12px 1px!important}
- .profile-post-card{margin-inline:8px!important}
-}
-
-
-/* Mobile settings shortcut: anchored below the left account badge */
-@media(max-width:700px){
- .topbar .mobile-menu-button{
-   position:fixed!important;
-   left:10px!important;
-   right:auto!important;
-   top:72px!important;
-   z-index:75!important;
-   width:34px!important;
-   height:34px!important;
-   display:grid!important;
-   flex:0 0 34px!important;
-   border-radius:10px!important;
-   color:#9df4bd!important;
-   background:rgba(8,27,16,.96)!important;
-   border:1px solid rgba(91,222,143,.28)!important;
-   box-shadow:0 5px 18px rgba(0,0,0,.25)!important;
- }
- .topbar{padding-inline:10px 10px}
- .mobile-menu-panel.settings-menu-panel{
-   top:116px!important;
-   left:10px!important;
-   right:auto!important;
-   width:min(285px,calc(100vw - 20px))!important;
-   padding:10px!important;
-   gap:4px!important;
-   border-radius:14px!important;
-   background:#08170e!important;
-   border:1px solid rgba(91,222,143,.22)!important;
- }
- .settings-menu-heading{
-   display:flex;align-items:center;gap:9px;
-   padding:9px 11px 12px;
-   margin-bottom:3px;
-   color:#a6f2c0;
-   border-bottom:1px solid rgba(190,220,198,.12);
-   font-size:14px;
- }
- .settings-menu-panel button{
-   min-height:45px!important;
-   display:flex!important;
-   align-items:center!important;
-   gap:11px!important;
-   padding:9px 11px!important;
-   border-radius:9px!important;
-   color:#e4f3e9!important;
-   font-size:12px!important;
-   text-align:start!important;
- }
- .settings-menu-panel button:disabled{opacity:.5}
- .settings-menu-value{
-   margin-inline-start:auto;
-   color:#82dba4;
-   font-size:10px;
- }
-}
-
-
-/* Dedicated LIVORA settings screen */
-.settings-page{width:min(760px,100%);margin:18px auto 30px;padding:clamp(16px,3vw,28px);border:1px solid rgba(117,213,151,.16);border-radius:20px;background:linear-gradient(160deg,rgba(10,29,17,.98),rgba(5,16,9,.98));box-shadow:0 18px 50px rgba(0,0,0,.2)}
-.settings-page-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;padding-bottom:20px;border-bottom:1px solid rgba(190,220,198,.12)}
-.settings-page-heading h2{margin:5px 0 4px;font-size:25px;font-weight:850;color:#effff3}
-.settings-page-heading p{margin:0;color:#91a99a;font-size:13px}
-.settings-back-button{display:flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid rgba(119,220,157,.2);border-radius:10px;background:#10291a;color:#c8f7d7;font-size:12px;font-weight:700;white-space:nowrap}
-.settings-page-list{display:grid;gap:9px;padding-top:17px}
-.settings-page-item{width:100%;min-height:82px;display:flex;align-items:center;gap:13px;padding:14px;border:1px solid rgba(164,205,177,.1);border-radius:13px;background:rgba(12,31,19,.72);color:#edf8f0;text-align:start;transition:border-color .18s,background .18s}
-.settings-page-item:active{background:#112d1b;border-color:rgba(84,222,137,.38)}
-.settings-page-item:disabled{opacity:.55}
-.settings-page-icon{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:12px;background:rgba(73,202,125,.11);color:#79e5a2}
-.settings-page-copy{display:grid;gap:5px;flex:1;min-width:0}
-.settings-page-copy strong{font-size:14px;font-weight:800}
-.settings-page-copy small{font-size:11px;color:#8fa797;line-height:1.5}
-.settings-page-value{font-size:11px;color:#7ee2a0;white-space:nowrap}
-.settings-page-chevron{flex:0 0 auto;color:#789584}
-.settings-status-pill{padding:5px 9px;border-radius:20px;background:rgba(190,200,190,.1);color:#aab9ae;font-size:10px;white-space:nowrap}
-.settings-status-pill.enabled{background:rgba(66,205,125,.12);color:#7be4a1}
-@media(max-width:700px){
- .settings-page{width:100%;margin:10px auto 24px;padding:16px 12px;border-radius:15px}
- .settings-page-heading{align-items:flex-start;padding-bottom:16px}
- .settings-page-heading h2{font-size:22px}
- .settings-page-heading p{font-size:11px;line-height:1.6}
- .settings-back-button{padding:8px 9px;font-size:10px}
- .settings-page-list{gap:8px;padding-top:13px}
- .settings-page-item{min-height:76px;padding:11px 10px;gap:10px;border-radius:11px}
- .settings-page-icon{width:39px;height:39px;flex-basis:39px}
- .settings-page-copy strong{font-size:12px}
- .settings-page-copy small{font-size:10px}
-}
-
-
-/* Instagram-style connections page */
-.follow-page{max-width:900px;margin:18px auto 30px;padding:22px 20px;border:1px solid rgba(125,190,145,.16);border-radius:20px;background:linear-gradient(145deg,rgba(9,28,17,.94),rgba(4,17,10,.96))}
-.follow-page-heading{margin-bottom:0}
-.follow-page-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:18px 0 8px;padding:5px;border:1px solid rgba(143,190,156,.12);border-radius:14px;background:rgba(0,0,0,.2)}
-.follow-page-tabs button{min-height:44px;padding:9px 7px;border:0;border-radius:10px;background:transparent;color:#91a99a;font:inherit;font-size:13px;font-weight:750;cursor:pointer;transition:background .18s,color .18s}
-.follow-page-tabs button span{margin-inline-start:5px;color:#75d99b;font-size:11px}
-.follow-page-tabs button.active{background:rgba(65,195,119,.15);color:#9af0b8;box-shadow:inset 0 0 0 1px rgba(83,216,135,.18)}
-.follow-page-list{display:grid;gap:0;min-height:170px}
-.follow-page-person{display:flex;align-items:center;gap:13px;min-height:78px;padding:12px 5px;border-bottom:1px solid rgba(145,190,155,.1)}
-.follow-page-person:last-child{border-bottom:0}
-.follow-page-avatar{width:49px;height:49px;flex:0 0 49px;display:grid;place-items:center;overflow:hidden;border-radius:15px;background:linear-gradient(145deg,#a1f4c1,#36c985);color:#062412;font-size:18px;font-weight:900}
-.follow-page-avatar img{width:100%;height:100%;object-fit:cover}
-.follow-page-person-name{display:grid;gap:5px;flex:1;min-width:0}
-.follow-page-person-name strong{overflow:hidden;color:#effaf2;font-size:14px;font-weight:800;text-overflow:ellipsis;white-space:nowrap}
-.follow-page-person-name small{color:#8da396;font-size:11px}
-.follow-page-action{min-width:104px;min-height:37px;padding:8px 12px;border:1px solid rgba(74,211,132,.32);border-radius:11px;background:linear-gradient(135deg,#168b58,#116b45);color:#f0fff5;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
-.follow-page-action.is-following{border-color:rgba(145,180,153,.2);background:rgba(125,160,135,.1);color:#b4c7ba}
-.follow-page-action:disabled{opacity:.55;cursor:wait}
-@media(max-width:700px){
- .follow-page{width:100%;margin:10px auto 24px;padding:16px 12px;border-radius:15px}
- .follow-page-tabs{margin-top:14px}
- .follow-page-tabs button{font-size:11px;min-height:42px}
- .follow-page-person{gap:10px;min-height:72px;padding:10px 2px}
- .follow-page-avatar{width:43px;height:43px;flex-basis:43px;border-radius:13px}
- .follow-page-person-name strong{font-size:12px}
- .follow-page-person-name small{font-size:10px}
- .follow-page-action{min-width:88px;min-height:34px;padding:7px 8px;font-size:10px}
-}
-
-
-.follow-page-person-identity{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:start;cursor:pointer}
-.follow-page-person-identity .follow-page-person-name{flex:1}
-.follow-page-person-identity:focus-visible{outline:2px solid #68dfa0;outline-offset:4px;border-radius:10px}
-
-
-.profile-avatar-pro{touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:zoom-in}
-.profile-avatar-pro .profile-avatar-image{-webkit-user-drag:none;pointer-events:none}
-.profile-image-preview-overlay{position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.88);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:24px;animation:profilePreviewFade .18s ease-out}
-.profile-image-preview-overlay>img{display:block;max-width:min(92vw,560px);max-height:82vh;width:auto;height:auto;object-fit:contain;border-radius:18px;box-shadow:0 18px 70px rgba(0,0,0,.5)}
-.profile-image-preview-close{position:absolute;top:max(22px,env(safe-area-inset-top));right:22px;width:44px;height:44px;border:1px solid rgba(255,255,255,.2);border-radius:50%;background:rgba(15,35,25,.85);color:#fff;display:grid;place-items:center;cursor:pointer}
-@keyframes profilePreviewFade{from{opacity:0}to{opacity:1}}
-
-
-/* Instagram-like profile photo viewer */
-.profile-image-preview-overlay{position:fixed;inset:0;z-index:10050;display:flex;align-items:stretch;justify-content:center;padding:0;background:rgba(8,12,18,.91);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);animation:profilePreviewFade .2s ease-out}
-.profile-image-preview-content{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;width:min(100%,680px);min-height:100%;padding:76px 20px 28px}
-.profile-image-preview-close{position:absolute;top:max(22px,env(safe-area-inset-top));right:20px;z-index:3;width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(20,27,34,.76);color:#fff;display:grid;place-items:center;cursor:pointer}
-.profile-image-preview-photo-wrap{position:relative;width:min(68vw,390px);aspect-ratio:1/1;overflow:hidden;border-radius:50%;background:#18211d;box-shadow:0 18px 65px rgba(0,0,0,.42)}
-.profile-image-preview-photo-wrap{isolation:isolate;background:#0b1710}
-.profile-image-preview-photo-wrap img{position:absolute;inset:0;width:100%;height:100%;border-radius:50%}
-
-.profile-image-preview-photo-wrap .profile-image-preview-backdrop{z-index:0;object-fit:cover;filter:blur(22px) brightness(.48);transform:scale(1.12)}
-.profile-image-preview-photo-wrap .profile-image-preview-foreground{z-index:1;object-fit:contain;object-position:center;background:transparent;border-radius:50%;transform-origin:center;will-change:transform;pointer-events:none}
-.profile-image-preview-edit{position:absolute;left:calc(50% - min(34vw,195px) + 12px);top:calc(50% + min(34vw,195px) - 78px);z-index:2;width:54px;height:54px;border:1px solid rgba(255,255,255,.16);border-radius:50%;background:#080d12;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 5px 20px rgba(0,0,0,.4)}
-.profile-image-preview-actions{position:absolute;left:18px;right:18px;bottom:max(28px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start}
-.profile-image-preview-actions button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:9px;min-width:0;padding:0 2px;border:0;background:transparent;color:#f4f7fa;font:inherit;cursor:pointer}
-.profile-image-preview-actions button span{width:62px;height:62px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.15);border-radius:50%;background:rgba(15,22,29,.62);color:#f7fbff}
-.profile-image-preview-actions button strong{max-width:100%;font-size:11px;line-height:1.4;font-weight:750;text-align:center;color:#f4f7fa}
-.profile-qr-overlay{position:fixed;inset:0;z-index:10060;display:grid;place-items:center;padding:22px;background:rgba(0,0,0,.82);backdrop-filter:blur(12px)}
-.profile-qr-card{position:relative;width:min(100%,340px);padding:34px 22px 24px;border:1px solid rgba(255,255,255,.13);border-radius:24px;background:#111a17;color:#f4fff7;text-align:center}
-.profile-qr-card h3{margin:8px 0 20px;font-size:17px}
-.profile-qr-card img{display:block;width:220px;height:220px;max-width:100%;margin:0 auto;padding:10px;border-radius:14px;background:#fff;object-fit:contain}
-.profile-qr-card p{margin:16px 0 0;color:#aabbb0;font-size:12px}
-@media(max-width:480px){
- .profile-image-preview-content{padding:70px 12px 24px}
- .profile-image-preview-photo-wrap{width:min(70vw,330px)}
- .profile-image-preview-edit{left:calc(50% - min(35vw,165px) + 8px);top:calc(50% + min(35vw,165px) - 68px);width:48px;height:48px}
- .profile-image-preview-actions{left:8px;right:8px;gap:2px}
- .profile-image-preview-actions button span{width:54px;height:54px}
- .profile-image-preview-actions button strong{font-size:10px}
-}
-
-
-/* Keep the profile viewer above every app layer and the mobile navigation */
-.profile-image-preview-overlay{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:2147483000!important;overflow:hidden;isolation:isolate}
-.profile-image-preview-content{width:100%;height:100%;min-height:100vh;min-height:100dvh;padding-top:max(76px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
-.profile-image-preview-actions{bottom:max(30px,env(safe-area-inset-bottom));z-index:4}
-.profile-image-preview-close{z-index:5}
-.profile-image-preview-edit{z-index:5}
-
-
-/* QR dialog must sit above profile tabs, app header and bottom navigation */
-.profile-qr-overlay{position:fixed!important;inset:0!important;width:100vw;height:100vh;height:100dvh;z-index:2147483600!important;isolation:isolate}
-.profile-qr-card{z-index:1}
-
-
-/* Friend profile photos in search, conversations and chat header */
-.chat-avatar img,.chat-contact-avatar img{width:100%;height:100%;display:block;object-fit:cover;border-radius:inherit}
-.chat-avatar,.chat-contact-avatar{overflow:hidden;padding:0}
-
-/* Circular crop editor: fill the circle, then allow drag/pinch framing */
-.profile-image-preview-photo-wrap{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
-.profile-image-preview-photo-wrap:active{cursor:grabbing}
-
-/* Post photos: 450px on mobile and 550px on desktop, fully visible */
-.post-media-image,
-.profile-post-media:not(video){
-  display:block!important;
-  width:min(100%,550px)!important;
-  height:auto!important;
-  max-width:550px!important;
-  max-height:550px!important;
-  object-fit:contain!important;
-  margin:14px auto 8px!important;
-  border-radius:15px!important;
-}
-@media(max-width:700px){
-  .post-media-image,
-  .profile-post-media:not(video){
-    width:min(100%,450px)!important;
-    max-width:450px!important;
-    max-height:450px!important;
-    margin:12px auto 8px!important;
-    border-radius:13px!important;
-  }
-}
-
-
-/* LIVORA Reels page */
-.reels-page{width:100%;max-width:920px;margin:0 auto;padding:8px 0 36px}
-.reels-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 22px}
-.reels-heading h2{margin:5px 0;font-size:clamp(24px,4vw,32px);font-weight:900}
-.reels-heading p{margin:0;color:var(--muted,#91a79b)}
-.reels-list{display:flex;flex-direction:column;align-items:center;gap:24px;scroll-snap-type:y proximity}
-.reel-card{width:min(100%,520px);scroll-snap-align:start;overflow:hidden;border:1px solid rgba(116,222,164,.16);border-radius:22px;background:rgba(7,25,17,.88);box-shadow:0 12px 34px rgba(0,0,0,.18)}
-.reel-video{display:block;width:100%;height:min(68dvh,680px);max-height:680px;aspect-ratio:9/14;background:#020805;object-fit:contain}
-.reel-details{padding:15px 17px 17px}
-.reel-author{display:flex;align-items:center;gap:10px}
-.reel-avatar{width:40px;height:40px;display:grid;place-items:center;flex:0 0 40px;border-radius:50%;background:linear-gradient(135deg,#9bf4c1,#27c98b);color:#07321f;font-weight:900}
-.reel-author strong,.reel-author small{display:block}
-.reel-author small{margin-top:3px;color:var(--muted,#91a79b);font-size:12px}
-.reel-details>p{margin:12px 0;color:#edf7f0;white-space:pre-wrap}
-.reel-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:13px}
-.reel-actions button{display:inline-flex;align-items:center;gap:6px;padding:9px 11px;border:1px solid rgba(127,215,164,.12);border-radius:12px;background:rgba(17,49,33,.62);color:#d9eee1;font:inherit;font-size:13px;cursor:pointer}
-.reel-actions button.liked{color:#ff6d91}
-.reel-actions button.reposted{color:#7fe0ad}
-.reels-empty{width:min(100%,520px);padding:46px 20px;border:1px dashed rgba(126,225,170,.24);border-radius:22px;text-align:center;color:#a9c4b3;background:rgba(7,25,17,.55)}
-.reels-empty>svg{color:#7ce5ad}
-.reels-empty h3{margin:12px 0 6px;color:#effaf2}
-.reels-empty p{margin:0 0 18px}
-@media(max-width:700px){
- .reels-page{padding-top:2px}
- .reels-heading{align-items:flex-start}
- .reels-heading .primary-button{white-space:nowrap;padding:10px 12px;font-size:13px}
- .reel-card{width:100%;border-radius:17px}
- .reel-video{height:62dvh;max-height:620px}
- .reel-details{padding:13px}
- .reel-actions{gap:6px}
- .reel-actions button{padding:8px 9px}
-}
-
-
-/* Publish exported editor video directly as a LIVORA Reel */
-.reel-publish-modal{width:min(94vw,560px);max-height:88dvh;overflow:auto}
-.reel-publish-preview{display:block;width:100%;max-height:48dvh;aspect-ratio:9/16;object-fit:contain;background:#020805;border-radius:16px;margin:4px 0 18px}
-.reel-publish-progress{margin:14px 0;color:#9ce9bd;font-size:13px}
-.reel-publish-progress>div{display:flex;justify-content:space-between;margin-bottom:8px}
-.reel-publish-progress>span{display:block;height:7px;border-radius:20px;background:rgba(125,220,165,.14);overflow:hidden}
-.reel-publish-progress i{display:block;height:100%;border-radius:20px;background:linear-gradient(90deg,#25b879,#8cf3b6);transition:width .2s}
-.reel-publish-modal .modal-footer{gap:12px;flex-wrap:wrap}
-.ve-publish-reel{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 16px;border:1px solid rgba(111,232,165,.3);border-radius:14px;background:linear-gradient(135deg,#29b77b,#68e5a8);color:#042b1a;font-weight:850;cursor:pointer}
-@media(max-width:700px){.reel-publish-modal{width:calc(100vw - 24px);padding:16px}.reel-publish-modal .modal-footer{align-items:stretch}.reel-publish-modal .modal-footer .primary-button{width:100%;justify-content:center}}
-
-
-/* LIVORA Reels — immersive, balanced mobile-first presentation */
-.reels-page{width:100%;max-width:760px;margin:0 auto;padding:12px 12px 120px}
-.reels-heading{max-width:560px;margin:0 auto 20px;padding:8px 2px 18px;border-bottom:1px solid rgba(133,205,160,.12)}
-.reels-heading h2{font-size:clamp(23px,4vw,30px);letter-spacing:-.6px}
-.reels-heading p{font-size:13px;margin-top:5px}
-.reels-heading .primary-button{min-height:46px;padding:0 17px;border-radius:15px;box-shadow:0 8px 22px rgba(46,208,132,.14)}
-.reels-list{gap:30px;padding:0 0 24px;scroll-padding-bottom:110px}
-.reel-card{width:min(100%,430px);border:1px solid rgba(135,220,170,.2);border-radius:24px;background:#06110b;box-shadow:0 20px 55px rgba(0,0,0,.3)}
-.reel-media-stage{position:relative;width:100%;overflow:hidden;isolation:isolate;background:#020805;border-radius:23px;aspect-ratio:9/16}
-.reel-video{position:absolute;inset:0;display:block;width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:contain;background:#020805}
-.reel-overlay-shade{position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.22),transparent 22%,transparent 58%,rgba(0,0,0,.72))}
-.reel-overlay-author{position:absolute;z-index:2;left:14px;right:14px;bottom:18px;display:flex;align-items:center;gap:10px;color:#fff;text-shadow:0 1px 8px #000}
-.reel-overlay-author>div{min-width:0;flex:1}
-.reel-overlay-author strong,.reel-overlay-author small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.reel-overlay-author strong{font-size:14px;font-weight:850}
-.reel-overlay-author small{font-size:11px;color:rgba(255,255,255,.75);margin-top:3px}
-.reel-avatar{width:38px;height:38px;flex-basis:38px;border:2px solid rgba(255,255,255,.85);box-shadow:0 3px 12px #0007}
-.reel-follow{padding:7px 11px;border:1px solid rgba(255,255,255,.5);border-radius:999px;background:rgba(6,22,13,.56);color:#fff;font-size:11px;font-weight:800;backdrop-filter:blur(12px)}
-.reel-overlay-caption{position:absolute;z-index:2;left:16px;right:72px;bottom:68px;color:#fff;text-shadow:0 1px 8px #000}
-.reel-overlay-caption p{margin:0;max-height:76px;overflow:hidden;font-size:13px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-.reel-overlay-actions{position:absolute;z-index:3;right:12px;bottom:76px;display:flex;flex-direction:column;align-items:center;gap:15px}
-.reel-overlay-actions button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:42px;padding:5px 3px;border:0;background:transparent;color:#fff;font:inherit;font-size:10px;font-weight:750;text-shadow:0 1px 8px #000;cursor:pointer;filter:drop-shadow(0 2px 5px rgba(0,0,0,.6))}
-.reel-overlay-actions button.liked{color:#ff6689}
-.reel-overlay-actions button.saved,.reel-overlay-actions button.reposted{color:#8af0b6}
-.reels-empty{margin:0 auto}
-@media(max-width:700px){
- .reels-page{padding:8px 12px calc(112px + env(safe-area-inset-bottom))}
- .reels-heading{margin-bottom:16px;padding-bottom:14px;gap:10px}
- .reels-heading h2{font-size:22px}
- .reels-heading p{font-size:11px}
- .reels-heading .primary-button{min-height:42px;padding:0 12px;font-size:11px}
- .reel-card{width:min(100%,420px);border-radius:21px}
- .reel-media-stage{border-radius:20px}
- .reel-overlay-actions{right:9px;bottom:72px;gap:13px}
- .reel-overlay-author{left:12px;right:12px;bottom:14px}
- .reel-overlay-caption{left:13px;right:66px;bottom:62px}
-}
-
-
-/* Immersive Instagram-style LIVORA Reels */
-.reels-topline{display:none}
-@media(max-width:700px){
-  .app:has(.reels-page){padding-bottom:0}
-  .reels-page{
-    position:fixed;z-index:45;top:62px;right:0;bottom:calc(max(72px,env(safe-area-inset-bottom)) + 65px);left:0;
-    width:100%;max-width:none;height:auto;margin:0;padding:0;overflow:hidden;background:#050709;
-  }
-  .reels-topline{
-    position:absolute;z-index:5;top:0;left:0;right:0;height:48px;padding:0 17px;
-    display:flex;align-items:center;justify-content:space-between;
-    color:#fff;background:linear-gradient(180deg,rgba(0,0,0,.52),transparent);pointer-events:none
-  }
-  .reels-topline strong{font-size:18px;font-weight:900;letter-spacing:.2px;text-shadow:0 1px 8px #000}
-  .reels-topline button{width:38px;height:38px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.35);border-radius:50%;background:rgba(0,0,0,.25);color:#fff;pointer-events:auto}
-  .reels-list{
-    width:100%;height:100%;min-height:0;margin:0;padding:0;gap:0;display:flex;flex-direction:column;
-    align-items:stretch;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;
-    scroll-snap-type:y mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;
-    touch-action:pan-y;
-  }
-  .reels-list::-webkit-scrollbar{display:none}
-  .reel-card{
-    position:relative;flex:0 0 100%;width:100%;height:100%;min-height:100%;margin:0;padding:0;
-    overflow:hidden;border:0;border-radius:0;background:#020304;box-shadow:none;scroll-snap-align:start;scroll-snap-stop:normal
-  }
-  .reel-media-stage{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;overflow:hidden;border:0;border-radius:0;background:#020304}
-  .reel-video{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;object-position:center;background:#020304}
-  .reel-overlay-shade{background:linear-gradient(180deg,rgba(0,0,0,.32),transparent 18%,transparent 55%,rgba(0,0,0,.78))}
-  .reel-overlay-author{left:16px;right:78px;bottom:17px;gap:10px;min-height:45px}
-  .reel-overlay-author strong{font-size:14px}
-  .reel-overlay-author small{font-size:11px}
-  .reel-avatar{width:42px;height:42px;flex:0 0 42px;border:2px solid #f7fff9;box-shadow:0 0 0 2px rgba(65,225,145,.5)}
-  .reel-follow{padding:7px 13px;border-color:rgba(255,255,255,.7);font-size:12px;font-weight:800}
-  .reel-overlay-caption{left:16px;right:78px;bottom:72px;max-width:calc(100% - 100px)}
-  .reel-overlay-caption p{max-height:66px;font-size:13px;line-height:1.55;-webkit-line-clamp:3}
-  .reel-overlay-actions{left:13px;right:auto;bottom:116px;gap:18px}
-  .reel-overlay-actions button{min-width:48px;gap:5px;color:#fff;text-shadow:0 1px 6px #000}
-  .reel-overlay-actions button svg{filter:drop-shadow(0 1px 5px #000)}
-  .reel-overlay-actions button span{font-size:10px;font-weight:800;color:#fff;text-shadow:0 1px 5px #000}
-  .reel-overlay-actions button.liked{color:#ff6685}
-  .reel-overlay-actions button.saved{color:#82efb0}
-  .reels-empty{width:calc(100% - 32px);margin:auto;align-self:center;border-radius:18px}
-  .mobile-nav{z-index:110}
-}
-@media(min-width:701px){
-  .reels-topline{display:none}
-}
-
-
-/* Reels finishing pass: balanced controls, desktop heading and sound control */
-.reels-topline{
-  display:flex;align-items:center;justify-content:space-between;
-  min-height:52px;margin:0 0 16px;color:var(--text,#effaf2)
-}
-.reels-topline strong{font-size:24px;font-weight:900}
-.reels-topline button{
-  width:42px;height:42px;display:grid;place-items:center;
-  border:1px solid rgba(126,225,170,.24);border-radius:50%;
-  background:rgba(15,43,29,.8);color:#8df0b6;cursor:pointer
-}
-.reels-topline .reels-sound-toggle{margin-inline-start:8px}
-@media(max-width:700px){
-  .reels-page{top:62px}
-  .reels-topline{
-    position:absolute;z-index:6;top:0;left:0;right:0;
-    height:52px;min-height:52px;margin:0;padding:0;
-    display:block;background:linear-gradient(180deg,rgba(0,0,0,.58),transparent);
-    pointer-events:none
-  }
-  .reels-topline strong{
-    position:absolute;top:13px;right:18px;left:auto;
-    font-size:19px;line-height:26px;color:#fff
-  }
-  .reels-topline button{
-    position:absolute;top:7px;left:17px;width:39px;height:39px;
-    border-color:rgba(255,255,255,.5);background:rgba(0,0,0,.28);
-    color:#fff;pointer-events:auto
-  }
-  .reels-topline .reels-sound-toggle{left:65px;margin:0}
-  /* Keep creator identity above the fixed bottom navigation while the video fills behind it. */
-  .reel-overlay-author{bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px + 16px);right:17px;left:16px}
-  .reel-overlay-caption{bottom:77px}
-  .reel-overlay-actions{bottom:100px;left:7px}
-}
-
-
-/* Use real creator profile photos in the Reels identity badge */
-.reel-avatar{overflow:hidden;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(135deg,#8df0b6,#16a66c);color:#062416;font-weight:900}
-.reel-avatar img{display:block;width:100%;height:100%;border-radius:inherit;object-fit:cover;object-position:center}
-
-.reel-avatar{padding:0;border:0;appearance:none;-webkit-appearance:none;cursor:pointer;flex:0 0 auto}
-.reel-avatar:focus-visible{outline:2px solid #8df0b6;outline-offset:3px}
-
-/* Instagram-style playback controls on Reels */
-.reels-topline .reels-sound-toggle{display:none!important}
-.reel-center-controls{position:absolute;z-index:5;left:50%;top:50%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:16px;pointer-events:none}
-.reel-center-controls button{display:grid;place-items:center;border:0;color:#fff;background:rgba(20,20,20,.58);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:50%;pointer-events:auto;cursor:pointer}
-.reel-mute-button{width:46px;height:46px}
-.reel-play-button{width:88px;height:88px}
-.reel-play-button svg{margin-left:2px}
-.reel-center-controls button:active{transform:scale(.94)}
-@media(max-width:600px){.reel-mute-button{width:44px;height:44px}.reel-play-button{width:82px;height:82px}}
-
-/* Double-tap like animation for Reels */
-.reel-double-tap-heart{position:absolute;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%) scale(.35);display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 5px 18px rgba(0,0,0,.35));animation:reel-heart-pop .85s ease-out forwards}
-@keyframes reel-heart-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}35%{transform:translate(-50%,-50%) scale(.96)}65%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.12)}}
-
-
-/* Reels content search */
-@media(max-width:700px){
-  .reels-topline{gap:10px;pointer-events:none}
-  .reels-topline-actions{position:absolute;left:17px;top:5px;display:flex!important;flex-direction:row!important;align-items:center;justify-content:flex-start;gap:10px;width:auto;height:38px;pointer-events:auto}
-  .reels-topline-actions button{position:relative!important;inset:auto!important;display:grid!important;flex:0 0 38px!important;width:38px!important;min-width:38px!important;height:38px!important;margin:0!important;padding:0!important;transform:none!important;opacity:1!important;visibility:visible!important;place-items:center;border:1px solid rgba(255,255,255,.38);border-radius:50%;background:rgba(0,0,0,.45);color:#fff;pointer-events:auto}
-  .reels-topline .reel-search-input{position:absolute;left:104px;top:6px;width:calc(100% - 166px);height:36px;padding:0 13px;border:1px solid rgba(125,230,170,.5);border-radius:22px;background:rgba(0,12,7,.92);color:#fff;font:inherit;font-size:13px;outline:none;pointer-events:auto}
-  .reels-topline .reel-search-input::placeholder{color:rgba(255,255,255,.68)}
-}
-
-
-/* Reels hashtag styling */
-.reel-hashtag{display:inline;border:0;padding:0;margin:0 2px;background:transparent;color:#79e6ad;font:inherit;font-weight:800;text-decoration:none;cursor:pointer;text-shadow:0 0 10px rgba(74,220,145,.18)}
-.reel-hashtag:active{opacity:.72}
-.reel-hashtag-hint{display:block;margin-top:7px;color:var(--muted,#91a79b);font-size:12px;line-height:1.6}
-
-
-/* Ensure Reel hashtags are actually tappable above the video layer */
-.reel-overlay-caption{z-index:7!important;pointer-events:auto!important}
-.reel-overlay-caption p{display:block!important;-webkit-line-clamp:unset!important;-webkit-box-orient:initial!important;overflow:visible!important;max-height:76px}
-.reel-overlay-caption .reel-hashtag{position:relative;z-index:8;display:inline!important;pointer-events:auto!important;touch-action:manipulation;color:#79e6ad!important;font-weight:900;text-decoration:underline;text-underline-offset:3px;text-shadow:0 1px 7px #000}
-
-
-/* Keep the Reel publishing dialog above the fixed mobile navigation */
-.reel-publish-backdrop{z-index:300!important;isolation:isolate;padding:12px 12px calc(12px + env(safe-area-inset-bottom))!important;overflow-y:auto;align-items:center}
-.reel-publish-backdrop .reel-publish-modal{position:relative;z-index:301;width:min(620px,calc(100vw - 24px));max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:auto}
-@media(max-width:700px){.reel-publish-backdrop{align-items:center!important}.reel-publish-backdrop .reel-publish-modal{max-height:calc(100dvh - 24px - env(safe-area-inset-bottom));padding:14px;border-radius:18px}.reel-publish-backdrop .reel-publish-preview{max-height:32dvh;object-fit:contain}}
-
-
-/* Dedicated Reels discovery screen */
-.reel-discovery-page{width:100%;max-width:760px;min-height:calc(100dvh - 190px);margin:0 auto;padding:18px 16px 120px;direction:rtl;color:#effaf3}
-.reel-discovery-header{display:flex;align-items:center;gap:14px;margin:4px 0 22px}
-.reel-discovery-header h2{margin:0;font-size:23px;font-weight:900}
-.reel-discovery-back{width:42px;height:42px;display:grid;place-items:center;border:1px solid rgba(126,225,170,.22);border-radius:50%;background:#10251a;color:#8af5b6}
-.reel-discovery-search{height:52px;display:flex;align-items:center;gap:11px;padding:0 16px;border:1px solid rgba(126,225,170,.35);border-radius:18px;background:#0b1a11;color:#8af5b6}
-.reel-discovery-search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:15px}
-.reel-discovery-search input::placeholder{color:#84998b}
-.reel-discovery-search button{display:grid;place-items:center;color:#a8c5b3}
-.reel-trending-tags,.reel-discovery-results{margin-top:25px}
-.reel-trending-tags h3,.reel-discovery-results h3{margin:0 0 13px;font-size:16px;font-weight:850}
-.reel-trending-tags>div{display:flex;flex-wrap:wrap;gap:9px}
-.reel-trending-tags button{padding:9px 13px;border:1px solid rgba(111,232,165,.2);border-radius:999px;background:rgba(28,92,57,.28);color:#8af5b6;font-weight:800}
-.reel-discovery-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.reel-discovery-tile{position:relative;min-width:0;aspect-ratio:3/4;overflow:hidden;border:1px solid rgba(126,225,170,.15);border-radius:12px;background:#08120c;text-align:right}
-.reel-discovery-tile video{width:100%;height:100%;object-fit:cover}
-.reel-discovery-tile span{position:absolute;inset:auto 0 0;padding:25px 8px 8px;overflow:hidden;color:#fff;font-size:11px;line-height:1.4;text-shadow:0 1px 6px #000;background:linear-gradient(transparent,rgba(0,0,0,.8));display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-@media(max-width:700px){.reel-discovery-page{padding:15px 13px calc(115px + env(safe-area-inset-bottom));min-height:calc(100dvh - 160px)}.reel-discovery-grid{gap:6px}.reel-discovery-tile{border-radius:9px}}
-
-
-.reel-search-history{margin-top:22px;padding:14px;border:1px solid rgba(126,225,170,.16);border-radius:16px;background:rgba(11,26,17,.72)}
-.reel-search-history-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
-.reel-search-history-heading h3{display:flex;align-items:center;gap:7px;margin:0;color:#eaf8ef;font-size:14px;font-weight:850}
-.reel-search-history-heading h3 svg{color:#86e8ae}
-.reel-search-history-heading>button{border:0;background:transparent;color:#86e8ae;font:inherit;font-size:12px;font-weight:750}
-.reel-search-history-list{display:flex;flex-direction:column}
-.reel-search-history-item{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;border-top:1px solid rgba(255,255,255,.055)}
-.reel-search-history-query{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:8px 2px;border:0;background:transparent;color:#d9e9df;text-align:right;font:inherit;font-size:13px}
-.reel-search-history-query svg{flex:0 0 auto;color:#829b8b}
-.reel-search-history-query span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.reel-search-history-remove{display:grid;place-items:center;width:30px;height:30px;border:0;border-radius:9px;background:rgba(255,255,255,.045);color:#9bb2a3}
-.reel-search-history-remove:active,.reel-search-history-heading>button:active{opacity:.65}
-
-
-/* Reels discovery layout inspired by the supplied two-column search reference */
-.reel-discovery-reference{max-width:100%;min-height:calc(100dvh - 70px);padding:22px 0 110px;background:#0b0e11}
-.reel-discovery-reference .reel-discovery-header{display:flex;align-items:center;gap:14px;margin:4px 18px 22px}
-.reel-discovery-reference .reel-discovery-back{flex:0 0 42px;border:0;background:transparent;color:#f4f7f5}
-.reel-discovery-reference .reel-discovery-search{height:54px;flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:0 16px;border:0;border-radius:15px;background:#24282e;color:#8b929b}
-.reel-discovery-reference .reel-discovery-search input{order:1;text-align:right;font-size:16px}
-.reel-discovery-reference .reel-discovery-search>svg{order:2;flex:0 0 auto}
-.reel-discovery-reference .reel-discovery-search button{order:3}
-.reel-discovery-tabs{height:68px;display:grid;grid-template-columns:repeat(4,1fr);align-items:stretch;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:30px}
-.reel-discovery-tabs button{position:relative;display:grid;place-items:center;border:0;background:transparent;color:#777e86}
-.reel-discovery-tabs button.active{color:#fff}
-.reel-discovery-tabs button.active:after{content:"";position:absolute;bottom:0;left:0;right:0;height:3px;background:#f4f6f5}
-.reel-discovery-reference .reel-discovery-results{margin:0}
-.reel-discovery-reference .reel-discovery-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
-.reel-discovery-reference .reel-discovery-tile{aspect-ratio:0.82;border:0;border-radius:0;background:#171a1e}
-.reel-discovery-reference .reel-discovery-tile video{object-fit:cover}
-.reel-discovery-reference .reel-discovery-tile span{font-size:12px}
-.reel-discovery-reference .reel-trending-tags,.reel-discovery-reference .reel-search-history{margin:0 14px 18px}
-.reel-discovery-reference .reel-trending-tags h3,.reel-discovery-reference .reel-discovery-results>h3{display:none}
-.reel-discovery-reference .reel-discovery-more{padding:0 16px 20px}
-.reel-discovery-reference .reel-discovery-more h3{margin:0 0 12px;font-size:15px}
-.reel-discovery-reference .reel-discovery-more>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.reel-discovery-reference .reel-discovery-more button{padding:14px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:#1b2025;color:#edf4ef;text-align:right;font:inherit}
-.reel-discovery-people{padding:0 16px}
-.reel-discovery-people>p{color:#a4adb5;text-align:center;padding:26px 8px}
-.reel-discovery-people>button{width:100%;display:flex;align-items:center;gap:12px;padding:12px 4px;border:0;border-bottom:1px solid rgba(255,255,255,.08);background:transparent;color:#f4f7f5;text-align:right}
-.reel-discovery-person-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#202a25;color:#8ce5b0}
-.reel-discovery-person-avatar img{width:100%;height:100%;object-fit:cover}
-.reel-discovery-people>button>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
-.reel-discovery-people small{color:#8d9b92}
-@media(max-width:700px){.reel-discovery-reference{padding-top:18px}.reel-discovery-reference .reel-discovery-header{margin:4px 13px 20px}.reel-discovery-tabs{margin-bottom:28px}.reel-discovery-reference .reel-discovery-grid{gap:3px}}
-
-
-.reel-overlay-actions .reel-delete-button{color:#ff7777!important}
-.reel-overlay-actions .reel-delete-button:active{transform:scale(.94);opacity:.8}
-
-
-.reel-more-wrap{position:relative;z-index:12;display:flex;flex-direction:column;align-items:center;pointer-events:auto}
-
-/* Fix mobile Reels action hit-area and stacking above captions/video */
-.reel-overlay-actions{z-index:30!important;pointer-events:auto!important;isolation:isolate}
-.reel-overlay-actions>*{position:relative;z-index:31;pointer-events:auto!important}
-.reel-overlay-actions .reel-more-wrap{z-index:40!important;pointer-events:auto!important;touch-action:manipulation}
-.reel-overlay-actions .reel-more-trigger{position:relative;z-index:41;min-width:52px;min-height:52px;pointer-events:auto!important;touch-action:manipulation;cursor:pointer}
-.reel-more-menu{z-index:10000!important;pointer-events:auto!important;touch-action:pan-y}
-.reel-more-menu button{pointer-events:auto!important;touch-action:manipulation}
-
-.reel-overlay-actions .reel-more-trigger{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:0;background:transparent;color:inherit;padding:4px 2px;font:inherit}
-.reel-more-trigger>span{font-size:11px;line-height:1.2}
-.reel-more-menu{position:absolute;right:calc(100% + 10px);bottom:0;z-index:1000;pointer-events:auto;min-width:176px;padding:6px;border:1px solid rgba(255,255,255,.13);border-radius:14px;background:rgba(17,22,20,.97);box-shadow:0 12px 34px rgba(0,0,0,.42);backdrop-filter:blur(16px);display:flex;flex-direction:column;gap:2px}
-.reel-more-menu button{width:100%;display:flex;align-items:center;gap:10px;padding:11px 10px;border:0;border-radius:9px;background:transparent;color:#eef7f0;text-align:right;font:inherit;font-size:13px;white-space:nowrap}
-.reel-more-menu button:active{background:rgba(255,255,255,.08)}
-.reel-more-menu button.saved{color:#8ce5b0}
-.reel-more-menu .reel-delete-menu-item{color:#ff7777}
-
-
-/* Reels More menu is rendered inside its own action rail (no portal/backdrop).
-   This avoids touch interception and stacking-context issues in mobile Pi Browser. */
-.reel-more-wrap{position:relative!important;z-index:60!important;overflow:visible!important}
-.reel-more-menu{position:absolute;left:calc(100% + 10px);right:auto;bottom:0;z-index:10000;min-width:190px;max-width:calc(100vw - 90px);max-height:55vh;overflow-y:auto;padding:8px;border:1px solid rgba(255,255,255,.16);border-radius:15px;background:rgba(9,18,13,.99);box-shadow:0 14px 40px rgba(0,0,0,.72);display:flex;flex-direction:column;gap:3px;pointer-events:auto;direction:rtl;overscroll-behavior:contain}
-.reel-more-menu button{width:100%;min-height:48px;display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#f2fff6;text-align:right;font-family:inherit;font-size:14px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
-.reel-more-menu button:active{background:rgba(255,255,255,.1)}
-.reel-more-menu button.saved{color:#8ce5b0}
-.reel-more-menu .reel-delete-menu-item{color:#ff7777}
-@media(max-width:700px){
-  .reel-more-menu{left:calc(100% + 8px);right:auto;bottom:0;min-width:190px;max-width:calc(100vw - 82px);max-height:48vh}
-}
-
-
-/* In-app Reels sharing with friends */
-.reel-friends-share-backdrop{position:fixed;inset:0;z-index:21000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px)}
-.reel-friends-share-modal{width:min(440px,100%);max-height:min(78dvh,620px);display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(128,231,169,.22);border-radius:20px;background:#09130d;color:#f2fff6;box-shadow:0 22px 70px rgba(0,0,0,.58)}
-.reel-friends-share-modal header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px;border-bottom:1px solid rgba(255,255,255,.09)}
-.reel-friends-share-modal header strong,.reel-friends-share-modal header small{display:block}
-.reel-friends-share-modal header strong{font-size:17px;font-weight:900}
-.reel-friends-share-modal header small{margin-top:4px;color:#9aafa1;font-size:12px}
-.reel-friends-share-modal header>button{width:36px;height:36px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.12);border-radius:50%;background:#14231a;color:#fff}
-.reel-friends-share-list{overflow:auto;padding:8px 12px 14px}
-.reel-friends-share-list>p{padding:24px 10px;text-align:center;color:#aabbb0;font-size:13px;line-height:1.8}
-.reel-friends-share-list>button{width:100%;display:flex;align-items:center;gap:12px;padding:12px 8px;border:0;border-bottom:1px solid rgba(255,255,255,.06);background:transparent;color:#f2fff6;text-align:inherit}
-.reel-friend-avatar{width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#17452c;color:#a5f2c1;font-weight:900}
-.reel-friend-avatar img{width:100%;height:100%;object-fit:cover}
-.reel-friend-name{min-width:0;flex:1}
-.reel-friend-name strong,.reel-friend-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.reel-friend-name small{margin-top:3px;color:#91a497;font-size:11px}
-.reel-friend-send{min-width:34px;display:flex;justify-content:center;color:#83e9ad;font-size:12px;font-weight:800}
-.reel-friends-share-list>button:disabled{opacity:.55}
-
-
-/* Premium friend-share action in the Reels rail */
-.reel-overlay-actions .reel-share-friends-action{
-  min-width:58px;gap:6px;padding:2px 0;background:transparent;
-  color:#eafff1;text-shadow:none;filter:none
-}
-.reel-share-icon{
-  width:43px;height:43px;display:grid;place-items:center;border-radius:50%;
-  color:#9af2bb;background:linear-gradient(145deg,rgba(27,77,49,.92),rgba(7,20,13,.94));
-  border:1px solid rgba(139,240,177,.55);
-  box-shadow:0 5px 18px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  transition:transform .18s ease,box-shadow .18s ease,background .18s ease
-}
-.reel-share-label{
-  min-width:52px;padding:4px 7px;border:1px solid rgba(154,242,187,.2);
-  border-radius:999px;background:rgba(4,15,9,.78);color:#d9f9e4;
-  font-size:10px!important;font-weight:800;line-height:1.2;
-  text-shadow:none!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
-}
-.reel-overlay-actions .reel-share-friends-action:active .reel-share-icon{
-  transform:scale(.92);background:linear-gradient(145deg,#28784b,#10291b);
-  box-shadow:0 0 0 4px rgba(139,240,177,.12),0 5px 18px rgba(0,0,0,.42)
-}
-
-
-/* Unified LIVORA black and green controls for the complete Reels action rail */
-.reel-overlay-actions{gap:13px!important;align-items:center}
-.reel-overlay-actions .reel-action-button{
-  width:58px;min-width:58px;min-height:58px;padding:0;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  border:0;background:transparent;color:#8ff0b4;text-shadow:none;filter:none;
-  font:inherit;cursor:pointer
-}
-.reel-action-icon{
-  width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;
-  border:1px solid rgba(105,224,151,.48);border-radius:50%;
-  color:#91efb4;background:linear-gradient(145deg,#102d1d 0%,#050b07 78%);
-  box-shadow:0 5px 18px rgba(0,0,0,.48),inset 0 1px 0 rgba(142,244,181,.13);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
-  transition:transform .18s ease,background .18s ease,border-color .18s ease,box-shadow .18s ease
-}
-.reel-action-label{
-  min-width:42px;max-width:66px;padding:4px 7px;border:1px solid rgba(105,224,151,.25);
-  border-radius:999px;background:rgba(3,13,7,.92);color:#a8edc1;
-  font-size:10px!important;font-weight:800;line-height:1.2;text-align:center;
-  text-shadow:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
-  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)
-}
-.reel-overlay-actions .reel-action-button:active .reel-action-icon{
-  transform:scale(.92);background:linear-gradient(145deg,#1b5734,#030805);
-  box-shadow:0 0 0 4px rgba(89,224,143,.16),0 5px 18px rgba(0,0,0,.48)
-}
-.reel-overlay-actions .reel-like-action.liked .reel-action-icon{
-  color:#9af2bb;border-color:rgba(105,240,159,.8);background:linear-gradient(145deg,#17683b,#06130b)
-}
-.reel-overlay-actions .reel-repost-action.reposted .reel-action-icon{
-  color:#b0f7c8;border-color:rgba(139,240,177,.8);background:linear-gradient(145deg,#17683b,#06130b)
-}
-.reel-overlay-actions .reel-share-friends-action .reel-share-icon{
-  color:#a4f4bf;border-color:rgba(105,240,159,.8);
-  background:linear-gradient(145deg,#17683b,#06130b)
-}
-.reel-overlay-actions .reel-share-friends-action .reel-share-label{
-  min-width:52px;border-color:rgba(105,224,151,.38);color:#b6f5cb;background:rgba(3,16,8,.96)
-}
-.reel-overlay-actions .reel-share-friends-action .reel-share-count{
-  color:#8fe6ad;font-weight:800
-}
-.reel-overlay-actions .reel-more-trigger{min-width:58px;min-height:58px;gap:5px;padding:0}
-.reel-overlay-actions .reel-more-trigger .reel-action-icon{color:#a4efbd}
-@media(max-width:700px){
-  /* Lift the complete action rail clear of the creator row and Follow button. */
-  .reel-overlay-actions{left:10px;right:auto;bottom:205px!important;gap:10px!important}
-}
-@media(min-width:701px){
-  .reel-overlay-actions{gap:12px!important}
-}
-
-
-/* LIVORA premium comments panel */
-.comments-overlay{padding:16px!important;align-items:center!important}
-.comments-dialog{border-color:rgba(105,224,151,.28)!important;background:linear-gradient(160deg,#07160e 0%,#030906 100%)!important;border-radius:24px!important;box-shadow:0 26px 90px rgba(0,0,0,.72),inset 0 1px 0 rgba(145,244,181,.06)!important}
-.comments-dialog-header{min-height:66px!important;background:linear-gradient(90deg,rgba(13,48,28,.72),rgba(4,15,9,.88));border-bottom:1px solid rgba(115,226,165,.15)!important}
-.comments-dialog-header strong{font-size:18px!important;font-weight:900;letter-spacing:.1px}
-.comments-dialog-header button{background:rgba(102,218,145,.12)!important;border:1px solid rgba(105,224,151,.18)!important;color:#a4f1bd!important;transition:transform .18s ease,background .18s ease}
-.comments-dialog-header button:active{transform:scale(.94);background:rgba(102,218,145,.22)!important}
-.comments-list-scroll{scrollbar-width:thin;scrollbar-color:rgba(105,224,151,.28) transparent;background:linear-gradient(180deg,rgba(7,25,15,.3),rgba(1,7,4,.12))}
-.comments-items{display:flex;flex-direction:column;gap:0}
-.comment-item{display:flex;align-items:flex-start;gap:12px;padding:16px 2px;border-bottom:1px solid rgba(125,205,153,.11)}
-.comment-author-avatar{width:42px!important;height:42px!important;min-width:42px;display:grid!important;place-items:center;border:1px solid rgba(105,224,151,.48)!important;background:linear-gradient(145deg,#1b6840,#071a0e)!important;color:#b6f5ca!important;font-weight:900;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.comment-item>div:nth-child(2){padding-top:2px}
-.comment-item>div:nth-child(2)>div strong{color:#a8efbf;font-size:13px}
-.comment-item>div:nth-child(2)>div small{font-size:10px;color:#718b7a!important}
-.comment-item>div:nth-child(2)>p{margin-top:7px!important;color:#effaf2!important;font-size:14px!important;line-height:1.75!important}
-.comment-item>button[aria-label="Like comment"],.comment-item>button[aria-label="Unlike comment"]{color:#8de8ad!important}
-.comment-item>button[aria-label="Like comment"]:active,.comment-item>button[aria-label="Unlike comment"]:active{transform:scale(.92)}
-.comments-composer{padding:13px 15px calc(13px + env(safe-area-inset-bottom))!important;background:linear-gradient(180deg,#07180e,#041008)!important;border-top:1px solid rgba(105,224,151,.18)!important}
-.comments-composer input{background:#0b2114!important;border-color:rgba(105,224,151,.3)!important;box-shadow:inset 0 1px 5px rgba(0,0,0,.22)}
-.comments-composer input:focus{border-color:#63d98f!important;box-shadow:0 0 0 3px rgba(99,217,143,.1)}
-.comments-composer button[type="submit"]{background:linear-gradient(145deg,#1d7544,#0b3a20)!important;color:#baf7cf!important;border:1px solid rgba(126,240,164,.35)!important;box-shadow:0 5px 16px rgba(0,0,0,.3)}
-@media(max-width:700px){.comments-overlay{padding:12px!important;align-items:flex-end!important}.comments-dialog{width:100%!important;max-width:none!important;height:min(76dvh,680px)!important;max-height:calc(100dvh - 100px);border-radius:24px 24px 18px 18px!important}.comments-list-scroll{padding:12px 16px!important}.comment-item{padding:14px 0}}
-
-
-/* Correct RTL comment row layout: avatar, content and reactions stay aligned */
-.comments-items{width:100%;direction:rtl}
-.comment-item{width:100%;display:grid!important;grid-template-columns:42px minmax(0,1fr) 36px;grid-template-rows:auto;column-gap:11px;row-gap:0;align-items:start;padding:16px 0!important;direction:rtl;text-align:right;box-sizing:border-box}
-.comment-item>.comment-author-avatar{grid-column:1;grid-row:1;width:42px!important;height:42px!important}
-.comment-item>.comment-content{grid-column:2;grid-row:1;min-width:0;width:100%;text-align:right;direction:rtl}
-.comment-item .comment-meta{display:flex!important;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;direction:rtl}
-.comment-item .comment-meta strong{font-size:13px!important;color:#b7f4cb!important}
-.comment-item .comment-meta small{font-size:10px!important;color:#7f9b89!important;white-space:normal}
-.comment-item .comment-content>p{margin:7px 0 0!important;text-align:right;line-height:1.8!important;overflow-wrap:anywhere}
-.comment-item>.comment-like-action{grid-column:3;grid-row:1;justify-self:center;align-self:center;min-width:32px!important;padding:4px!important;color:#8de8ad!important}
-.comment-item>.comment-delete-action{grid-column:3;grid-row:1;justify-self:center;align-self:start;width:30px!important;height:30px!important;margin-top:44px}
-.comment-item>.comment-delete-action+.comment-like-action{margin-top:78px}
-@media(max-width:700px){.comment-item{grid-template-columns:40px minmax(0,1fr) 34px;column-gap:9px}.comment-item>.comment-author-avatar{width:40px!important;height:40px!important;min-width:40px}}
-
-
-/* Real profile photos for every comment author */
-.comment-item>.comment-author-avatar{
-  appearance:none;-webkit-appearance:none;flex:0 0 42px;
-  padding:0!important;overflow:hidden!important;cursor:pointer;
-  border-radius:50%!important;line-height:1
-}
-.comment-author-avatar img{
-  display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit
-}
-.comment-author-avatar span{
-  display:grid;width:100%;height:100%;place-items:center;
-  font-size:15px;font-weight:900
-}
-@media(max-width:700px){
-  .comment-item>.comment-author-avatar{flex-basis:40px}
-}
-
-
-/* Comment author label, pin status and owner moderation actions */
-.comment-item{
-  grid-template-columns:42px minmax(0,1fr) 38px!important;
-  align-items:start!important;
-}
-.comment-item>.comment-content{grid-column:2!important;grid-row:1!important;min-width:0}
-.comment-item>.comment-side-actions{
-  grid-column:3!important;grid-row:1!important;
-  display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-  gap:7px;min-width:34px
-}
-.comment-side-actions button{
-  display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;
-  padding:0;border:0;border-radius:10px;background:transparent;
-  cursor:pointer;transition:transform .16s ease,background .16s ease
-}
-.comment-side-actions button:active{transform:scale(.92)}
-.comment-side-actions .comment-pin-action{
-  color:#9debb8;background:rgba(105,224,151,.10);
-  border:1px solid rgba(105,224,151,.16)
-}
-.comment-side-actions .comment-pin-action.active{
-  color:#06190d;background:linear-gradient(145deg,#9af0b8,#49c982);
-  box-shadow:0 3px 12px rgba(73,201,130,.2)
-}
-.comment-side-actions .comment-delete-action{
-  color:#ff8ca2;background:rgba(255,95,125,.10);
-  border:1px solid rgba(255,95,125,.12);margin:0!important
-}
-.comment-side-actions .comment-like-action{
-  display:flex;flex-direction:column;align-items:center;justify-content:center;
-  gap:2px;width:34px;height:auto;min-height:36px;padding:2px!important;
-  color:#8de8ad!important
-}
-.comment-author-badge,.comment-pinned-badge{
-  display:inline-flex;align-items:center;gap:4px;
-  padding:3px 7px;border-radius:999px;font-size:10px;font-weight:850;
-  line-height:1.3;white-space:nowrap
-}
-.comment-author-badge{
-  color:#9af0b8;background:rgba(57,168,103,.16);
-  border:1px solid rgba(105,224,151,.24)
-}
-.comment-pinned-badge{
-  color:#c5f6d5;background:rgba(105,224,151,.10);
-  border:1px solid rgba(105,224,151,.2)
-}
-@media(max-width:700px){
-  .comment-item{grid-template-columns:40px minmax(0,1fr) 36px!important;column-gap:9px!important}
-  .comment-item>.comment-side-actions{min-width:32px;gap:6px}
-  .comment-side-actions button{width:30px;height:30px;flex-basis:30px}
-}
-
-
-/* Compact overflow menu for comment moderation */
-.comment-side-actions{
-  position:relative;
-  display:flex!important;
-  flex-direction:column!important;
-  align-items:center!important;
-  gap:8px!important;
-}
-.comment-options-wrap{position:relative;z-index:12;display:flex;justify-content:center}
-.comment-side-actions .comment-options-trigger{
-  display:grid;place-items:center;width:32px;height:32px;flex:0 0 32px;
-  border:1px solid rgba(133,211,157,.2);border-radius:10px;
-  color:#a8eabb;background:rgba(105,224,151,.09);
-}
-.comment-side-actions .comment-options-trigger:hover,
-.comment-side-actions .comment-options-trigger[aria-expanded="true"]{
-  color:#d8ffe3;background:rgba(105,224,151,.19);
-  border-color:rgba(133,235,166,.4)
-}
-.comment-options-menu{
-  position:absolute;top:0;right:calc(100% + 8px);z-index:30;
-  min-width:158px;padding:6px;border-radius:13px;
-  background:linear-gradient(155deg,#102b1b,#06150c);
-  border:1px solid rgba(115,220,151,.28);
-  box-shadow:0 12px 32px rgba(0,0,0,.48);
-  display:flex;flex-direction:column;gap:3px;
-  direction:rtl;animation:commentMenuIn .14s ease-out;
-}
-.comment-options-menu button{
-  display:flex!important;align-items:center;justify-content:flex-start;
-  gap:9px;width:100%!important;height:38px!important;flex:0 0 38px!important;
-  padding:0 10px!important;border:0!important;border-radius:9px!important;
-  background:transparent!important;color:#dff5e6!important;
-  font-family:inherit;font-size:12px;font-weight:700;white-space:nowrap;
-  text-align:right;cursor:pointer
-}
-.comment-options-menu button:hover{background:rgba(111,220,150,.12)!important}
-.comment-options-menu .comment-menu-pin{color:#a9efbe!important}
-.comment-options-menu .comment-menu-delete{color:#ff9aaa!important}
-.comment-options-menu .comment-menu-delete:hover{background:rgba(255,95,125,.1)!important}
-@keyframes commentMenuIn{
-  from{opacity:0;transform:translateX(4px) scale(.97)}
-  to{opacity:1;transform:translateX(0) scale(1)}
-}
-@media(max-width:700px){
-  .comment-side-actions .comment-options-trigger{width:30px;height:30px;flex-basis:30px}
-  .comment-options-menu{min-width:148px;right:calc(100% + 6px)}
-}
-
-
-/* Keep comment overflow menu inside the comments panel on RTL mobile layouts */
-.comment-options-wrap{position:relative;overflow:visible!important}
-.comment-options-menu{
-  left:calc(100% + 8px)!important;
-  right:auto!important;
-  top:0!important;
-  max-width:min(190px,calc(100vw - 110px));
-  z-index:60!important;
-}
-.comment-side-actions{overflow:visible!important;position:relative;z-index:20}
-.comment-item{overflow:visible!important}
-.comments-items{overflow:visible!important}
-@media(max-width:700px){
-  .comment-options-menu{
-    left:calc(100% + 6px)!important;
-    right:auto!important;
-    min-width:145px;
-    max-width:calc(100vw - 105px);
-  }
-}
-
-
-/* Nested comment replies - LIVORA dark green theme */
-.comment-reply-trigger{
-  display:inline-flex;align-items:center;gap:6px;margin-top:9px;
-  padding:4px 8px;border:1px solid rgba(105,224,151,.16);
-  border-radius:8px;background:rgba(105,224,151,.06);
-  color:#9debb8;font-family:inherit;font-size:11px;font-weight:750;
-  cursor:pointer
-}
-.comment-reply-trigger:hover{background:rgba(105,224,151,.13)}
-.comment-reply-composer{
-  display:flex;align-items:center;gap:7px;margin-top:9px;
-  padding:5px 6px 5px 10px;border-radius:14px;
-  background:#07180e;border:1px solid rgba(105,224,151,.24)
-}
-.comment-reply-composer input{
-  flex:1;min-width:0;border:0!important;outline:0!important;
-  background:transparent!important;color:#e7f7ec!important;
-  font:inherit;font-size:12px;padding:7px 2px
-}
-.comment-reply-composer input::placeholder{color:#789383}
-.comment-reply-composer button{
-  display:grid;place-items:center;width:30px;height:30px;flex:0 0 30px;
-  border:0;border-radius:9px;background:linear-gradient(145deg,#25834e,#0c4827);
-  color:#d8ffe4;cursor:pointer
-}
-.comment-reply-composer button:disabled{opacity:.4;cursor:not-allowed}
-.comment-replies-list{
-  display:flex;flex-direction:column;gap:12px;margin-top:12px;
-  padding:10px 12px;border-right:2px solid rgba(105,224,151,.24);
-  border-radius:0 10px 10px 0;background:rgba(4,19,10,.48)
-}
-.comment-reply-item{display:flex;align-items:flex-start;gap:9px;min-width:0}
-.comment-reply-avatar{
-  display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;
-  overflow:hidden;padding:0;border:1px solid rgba(105,224,151,.34);
-  border-radius:50%;background:#12351f;color:#b9f5cb;
-  font-size:11px;font-weight:850;cursor:pointer
-}
-.comment-reply-avatar img{width:100%;height:100%;object-fit:cover}
-.comment-reply-body{flex:1;min-width:0}
-.comment-reply-meta{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.comment-reply-meta strong{font-size:11px;color:#b7f4cb}
-.comment-reply-meta small{font-size:9px;color:#789383}
-.comment-reply-body>p{
-  margin:4px 0 0;color:#e1eee5;font-size:12px;line-height:1.65;
-  overflow-wrap:anywhere
-}
-.comment-reply-actions{display:flex;align-items:center;gap:12px;margin-top:5px}
-.comment-reply-actions button{
-  display:inline-flex;align-items:center;gap:4px;padding:2px 0;
-  border:0;background:transparent;color:#8de8ad;font:inherit;
-  font-size:10px;cursor:pointer
-}
-.comment-reply-actions .comment-reply-delete{color:#ff9aaa}
-@media(max-width:700px){
-  .comment-replies-list{padding:9px 9px;margin-top:10px}
-  .comment-reply-composer{margin-top:8px}
-}
-
-
-/* Use actual profile photos in the comments post header and reply composer */
-.comments-post-avatar,
-.comments-current-user-avatar{
-  overflow:hidden!important;padding:0!important;
-  display:grid!important;place-items:center!important;flex:0 0 42px!important;
-  border-radius:50%!important
-}
-.comments-post-avatar img,
-.comments-current-user-avatar img{
-  display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit
-}
-.comments-current-user-avatar{width:42px;height:42px}
-
-
-/* Precise sizing and RTL alignment for the comments post preview and composer avatar */
-.comments-post-preview{
-  display:flex!important;flex-direction:row!important;align-items:center!important;
-  direction:rtl!important;gap:11px!important;
-  padding:12px 16px!important;min-height:66px;box-sizing:border-box;
-  border-bottom:1px solid rgba(255,255,255,.08)
-}
-.comments-post-preview>.comments-post-avatar{
-  display:flex!important;align-items:center!important;justify-content:center!important;
-  position:relative!important;box-sizing:border-box!important;
-  width:42px!important;height:42px!important;min-width:42px!important;
-  max-width:42px!important;min-height:42px!important;max-height:42px!important;
-  flex:0 0 42px!important;padding:0!important;margin:0!important;
-  overflow:hidden!important;border-radius:50%!important;
-  border:1px solid rgba(112,231,157,.42)!important;
-  background:#0c2b19!important;box-shadow:0 2px 9px rgba(0,0,0,.22)!important
-}
-.comments-post-preview>.comments-post-avatar img{
-  position:absolute!important;inset:0!important;display:block!important;
-  width:100%!important;height:100%!important;min-width:100%!important;
-  max-width:100%!important;object-fit:cover!important;object-position:center!important;
-  border-radius:50%!important
-}
-.comments-post-preview-copy{
-  flex:1 1 auto!important;min-width:0!important;text-align:right!important;
-  direction:rtl!important;display:flex;flex-direction:column;gap:3px
-}
-.comments-post-preview-copy>strong{font-size:13px!important;line-height:1.35;color:#e9f8ee}
-.comments-post-preview-copy>p{
-  margin:0!important;font-size:12px!important;line-height:1.55!important;
-  overflow-wrap:anywhere;color:#c7d9ce
-}
-.comments-composer .comments-current-user-avatar{
-  position:relative!important;box-sizing:border-box!important;
-  width:42px!important;height:42px!important;min-width:42px!important;
-  max-width:42px!important;min-height:42px!important;max-height:42px!important;
-  flex:0 0 42px!important;margin:0!important;padding:0!important;
-  overflow:hidden!important;border-radius:50%!important
-}
-.comments-composer .comments-current-user-avatar img{
-  position:absolute!important;inset:0!important;display:block!important;
-  width:100%!important;height:100%!important;object-fit:cover!important;
-  border-radius:50%!important
-}
-@media(max-width:700px){
-  .comments-post-preview{padding:11px 14px!important;gap:10px!important;min-height:62px}
-  .comments-post-preview>.comments-post-avatar,
-  .comments-composer .comments-current-user-avatar{
-    width:40px!important;height:40px!important;min-width:40px!important;
-    max-width:40px!important;min-height:40px!important;max-height:40px!important;
-    flex-basis:40px!important
-  }
-}
-
-
-/* Smoother one-Reel-at-a-time mobile browsing */
-@media(max-width:700px){
-  .reels-list{
-    scroll-snap-type:y mandatory!important;
-    scroll-snap-stop:always!important;
-    scroll-behavior:auto!important;
-    overscroll-behavior-y:contain!important;
-    touch-action:pan-y!important;
-    -webkit-overflow-scrolling:touch;
-    scroll-padding-top:0!important
-  }
-  .reels-list>.reel-card{
-    scroll-snap-align:start!important;
-    scroll-snap-stop:always!important;
-    flex:0 0 100%!important;
-    min-height:100%!important;
-    height:100%!important
-  }
-  .reel-video{
-    backface-visibility:hidden;
-    transform:translateZ(0);
-  }
-}
-
-
-/* Repost counters */
-.reel-repost-count,
-.feed-repost-count{
-  display:inline-flex;align-items:center;justify-content:center;
-  min-width:14px;margin-top:1px;color:#a9b9ae;
-  font-size:10px;font-weight:750;line-height:1.2;
-  font-variant-numeric:tabular-nums
-}
-.reel-overlay-actions .reel-repost-action.reposted .reel-repost-count{
-  color:#8fe6ad
-}
-
-.profile-repost-count{
-  display:inline-flex;align-items:center;justify-content:center;
-  min-width:14px;color:#a9b9ae;font-size:10px;font-weight:750;
-  font-variant-numeric:tabular-nums
-}
-
-
-/* Rich playable video shares inside private messages */
-.chat-bubble.chat-video-share-bubble{
-  width:min(390px, min(76vw, 100%))!important;
-  max-width:min(390px, 76vw)!important;
-  padding:12px!important;
-  overflow:hidden!important;
-  background:linear-gradient(145deg,#10432b,#092719)!important;
-  border:1px solid rgba(111,230,157,.24)!important;
-}
-.chat-shared-video{display:flex;flex-direction:column;gap:9px;min-width:0}
-.chat-shared-video-heading{display:flex;align-items:center;gap:8px;color:#a9f0c1;font-size:13px}
-.chat-shared-video-heading strong{font-weight:850}
-.chat-shared-video-caption{margin:0!important;color:#e5f7eb;font-size:13px;line-height:1.6;overflow-wrap:anywhere}
-.chat-shared-video video{
-  display:block;width:100%;max-height:390px;aspect-ratio:9/16;
-  object-fit:contain;background:#020604;border-radius:12px;
-}
-.chat-video-share-bubble>small{display:block;margin-top:9px}
-@media(max-width:600px){
-  .chat-bubble.chat-video-share-bubble{width:min(78vw,340px)!important;max-width:78vw!important}
-  .chat-shared-video video{max-height:330px}
-}
-
-
-/* LIVORA premium shared-video preview */
-.chat-shared-video-player{
-  position:relative;isolation:isolate;overflow:hidden;width:100%;
-  aspect-ratio:9/14;max-height:420px;border-radius:15px;
-  background:radial-gradient(ellipse at 50% 38%,#183d2b 0%,#07120c 72%);
-  border:1px solid rgba(116,239,164,.18);
-  box-shadow:0 10px 28px rgba(0,0,0,.24);
-}
-.chat-shared-video-player video{
-  display:block;width:100%;height:100%;max-height:none!important;
-  object-fit:contain;background:#030805;border-radius:inherit;cursor:pointer;
-}
-.chat-shared-video-play{
-  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  width:68px;height:68px;border-radius:50%;display:grid;place-items:center;
-  padding-left:5px;border:1px solid rgba(210,255,226,.72);
-  color:#062516;background:linear-gradient(145deg,#a4f5c1,#43d98c);
-  box-shadow:0 0 0 9px rgba(85,226,145,.14),0 12px 32px rgba(0,0,0,.4);
-  cursor:pointer;transition:transform .2s,opacity .2s,background .2s;
-}
-.chat-shared-video-play:active{transform:translate(-50%,-50%) scale(.94)}
-.chat-shared-video-hint{
-  position:absolute;left:12px;right:12px;bottom:12px;text-align:center;
-  padding:8px 12px;border-radius:999px;color:#eafff1;font-size:11px;font-weight:800;
-  background:linear-gradient(90deg,transparent,rgba(2,16,9,.82),transparent);
-  text-shadow:0 1px 4px #000;
-  pointer-events:none;
-}
-.chat-shared-video-player.is-playing .chat-shared-video-play,
-.chat-shared-video-player.is-playing .chat-shared-video-hint{display:none}
-.chat-shared-video-player video[controls]{object-fit:contain}
-@media(max-width:600px){
-  .chat-shared-video-player{aspect-ratio:9/14;max-height:390px}
-  .chat-shared-video-play{width:62px;height:62px}
-}
-
-
-/* Reply-to-message UI */
-.chat-reply-action{
-  display:inline-flex;align-items:center;gap:4px;margin-top:5px;padding:3px 7px;
-  border:0;border-radius:8px;background:rgba(116,226,157,.08);
-  color:#9de8b8;font:inherit;font-size:10px;font-weight:800;cursor:pointer;
-}
-.chat-reply-action:active{background:rgba(116,226,157,.18)}
-.chat-quoted-message{
-  display:flex;flex-direction:column;gap:3px;margin:0 0 9px;padding:7px 10px;
-  border-inline-start:3px solid #55d98b;border-radius:8px;
-  background:rgba(2,13,7,.34);min-width:0;max-width:100%;
-}
-.chat-quoted-message strong{font-size:10px;color:#8ce8ad}
-.chat-quoted-message span{
-  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
-  overflow:hidden;overflow-wrap:anywhere;color:#c7e6d1;font-size:11px;line-height:1.5;
-}
-.chat-reply-preview{
-  flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
-  min-width:0;padding:8px 11px;border:1px solid rgba(106,224,151,.22);
-  border-inline-start:3px solid #55d98b;border-radius:12px;
-  background:rgba(20,67,39,.42);
-}
-.chat-reply-preview>div{display:flex;flex-direction:column;gap:3px;min-width:0}
-.chat-reply-preview strong{font-size:11px;color:#91eab0}
-.chat-reply-preview span{
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  color:#d8eee0;font-size:11px;max-width:70vw;
-}
-.chat-reply-preview>button{
-  flex:0 0 30px!important;width:30px;height:30px;min-height:30px!important;
-  display:grid;place-items:center;padding:0!important;border-radius:9px!important;
-  background:rgba(255,255,255,.07)!important;color:#d9f5e2!important;
-}
-.chat-page-conversation .chat-composer{flex-wrap:wrap}
-.chat-page-conversation .chat-reply-preview{order:0}
-.chat-page-conversation .chat-reply-preview+input{order:1}
-.chat-page-conversation .chat-reply-preview+input+button{order:2}
-
-
-/* Native-style swipe-left gesture for replying to chat messages */
-.chat-page-conversation .chat-bubble-row{
-  touch-action:pan-y;
-  -webkit-user-select:none;
-  user-select:none;
-}
-.chat-page-conversation .chat-bubble{
-  transition:transform .16s ease;
-}
-.chat-page-conversation .chat-bubble-row:active .chat-bubble{
-  transition-duration:.08s;
-}
-
-
-/* Keep the chat send button beside the message field; only wrap when replying */
-.chat-page-conversation .chat-composer:not(:has(.chat-reply-preview)){
-  flex-wrap:nowrap!important;
-}
-.chat-page-conversation .chat-composer:not(:has(.chat-reply-preview)) input{
-  flex:1 1 0!important;
-  width:0!important;
-  min-width:0!important;
-}
-.chat-page-conversation .chat-composer:not(:has(.chat-reply-preview))>button{
-  flex:0 0 48px!important;
-  width:48px!important;
-  min-width:48px!important;
-}
-
-
-/* Reply preview occupies its own line; input and send control stay together */
-.chat-page-conversation .chat-composer{
-  display:flex!important;
-  flex-direction:row!important;
-  flex-wrap:wrap!important;
-  align-items:center!important;
-  gap:10px!important;
-}
-.chat-page-conversation .chat-composer .chat-reply-preview{
-  order:0!important;
-  flex:0 0 100%!important;
-  width:100%!important;
-  min-width:100%!important;
-}
-.chat-page-conversation .chat-composer input{
-  order:1!important;
-  flex:1 1 0!important;
-  width:0!important;
-  min-width:0!important;
-}
-.chat-page-conversation .chat-composer>button{
-  order:2!important;
-  flex:0 0 48px!important;
-  width:48px!important;
-  min-width:48px!important;
-  height:48px!important;
-  align-self:center!important;
-}
-
-
-/* LIVORA privacy policy page */
-.privacy-page{width:100%;max-width:900px;margin:0 auto;padding:26px 24px 48px}
-.privacy-document{
-  margin-top:18px;padding:clamp(18px,3vw,30px);
-  border:1px solid rgba(111,220,150,.16);border-radius:20px;
-  background:linear-gradient(155deg,rgba(13,43,26,.82),rgba(5,17,10,.94));
-  color:#d5e8db;line-height:1.9;font-size:14px;
-  box-shadow:0 16px 42px rgba(0,0,0,.16)
-}
-.privacy-document .privacy-lead{
-  margin:0 0 22px;padding:14px 16px;border-inline-start:3px solid #55d98b;
-  border-radius:10px;background:rgba(84,218,137,.07);
-  color:#effff3;font-size:15px;font-weight:650
-}
-.privacy-document h3{
-  margin:24px 0 8px;color:#9be9b5;font-size:15px;font-weight:850
-}
-.privacy-document h3:first-of-type{margin-top:0}
-.privacy-document p{margin:0 0 13px}
-.privacy-document ul{margin:0 0 14px;padding-inline-start:22px}
-.privacy-document li{margin:7px 0;padding-inline-start:3px}
-.privacy-document strong{color:#f0fff4}
-.privacy-footer-link{
-  border:0;background:transparent;color:#8fe6ad;font:inherit;
-  font-size:11px;font-weight:750;cursor:pointer;padding:3px 0
-}
-.privacy-footer-link:hover{text-decoration:underline;color:#c4f7d3}
-@media(max-width:700px){
-  .privacy-page{padding:18px 12px 34px}
-  .privacy-document{padding:17px 15px;border-radius:16px;font-size:13px}
-  .privacy-document .privacy-lead{font-size:14px}
-  .privacy-document h3{font-size:14px}
-}
-
-
-/* Keep the create-post action clear of the fixed mobile navigation. */
-.create-post-backdrop {
-  box-sizing: border-box;
-  padding: 14px 12px calc(92px + env(safe-area-inset-bottom));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.create-post-backdrop .create-modal {
-  box-sizing: border-box;
-  max-height: calc(100dvh - 112px - env(safe-area-inset-bottom));
-  margin-block: auto;
-  display: flex;
-  flex-direction: column;
-}
-.create-post-backdrop .create-modal .modal-footer {
-  position: sticky;
-  bottom: 0;
-  flex: 0 0 auto;
-  padding-bottom: 3px;
-  background: linear-gradient(180deg, rgba(8, 20, 12, 0.94), #08140c 32%);
-}
-@media (max-width: 560px) {
-  .create-post-backdrop {
-    align-items: flex-start;
-    padding: 10px 9px calc(88px + env(safe-area-inset-bottom));
-  }
-  .create-post-backdrop .create-modal {
-    width: 100%;
-    max-height: calc(100dvh - 108px - env(safe-area-inset-bottom));
-    margin-block: auto;
-  }
-}
-
-
-/* Clear, live upload progress for story media and optional audio. */
-.story-upload-progress {
-  margin: 16px 0 12px;
-  padding: 14px 15px;
-  border: 1px solid rgba(91, 226, 151, .24);
-  border-radius: 15px;
-  background: linear-gradient(135deg, rgba(18, 67, 39, .72), rgba(5, 22, 13, .9));
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.025);
-}
-.story-upload-progress-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-  color: #dff9e8;
-  font-size: 12px;
-  font-weight: 750;
-}
-.story-upload-progress-heading strong {
-  color: #68e6a0;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-.story-upload-progress-track {
-  width: 100%;
-  height: 10px;
-  overflow: hidden;
-  border: 1px solid rgba(118, 222, 157, .16);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, .42);
-}
-.story-upload-progress-track span {
-  display: block;
-  height: 100%;
-  min-width: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #15945b, #45e99a, #9af4bd);
-  box-shadow: 0 0 14px rgba(69, 233, 154, .35);
-  transition: width .22s ease;
-}
-.story-upload-progress>small {
-  display: block;
-  margin-top: 8px;
-  color: #8cae99;
-  font-size: 10px;
-  line-height: 1.6;
-}
-@media(max-width:600px) {
-  .story-upload-progress { margin: 12px 0 9px; padding: 12px; }
-  .story-upload-progress-heading { font-size: 11px; }
-}
-
-/* Story media loading state */
-.story-viewer{position:relative}
-.story-media-loading{position:absolute;z-index:3;inset:52px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:linear-gradient(180deg,rgba(2,7,4,.58),rgba(2,7,4,.82));color:#eaffef;pointer-events:none}
-.story-media-loading small{font-size:12px;color:#b9d8c3}
-.story-media-spinner{width:30px;height:30px;border:3px solid rgba(255,255,255,.22);border-top-color:#7ae6a3;border-radius:50%;animation:story-media-spin .75s linear infinite}
-@keyframes story-media-spin{to{transform:rotate(360deg)}}
-
-/* Prevent the document pull-to-refresh bounce while the full-screen Reels feed is active. */
-@media(max-width:700px){
-  html:has(.reels-page),
-  body:has(.reels-page){
-    height:100%;
-    overflow:hidden!important;
-    overscroll-behavior-y:none!important;
-  }
-  .app:has(.reels-page){
-    height:100dvh;
-    min-height:100dvh;
-    overflow:hidden!important;
-    overscroll-behavior:none!important;
-  }
-  .reels-page{
-    overscroll-behavior:none!important;
-    touch-action:pan-y!important;
-  }
-  .reels-list{
-    overscroll-behavior-y:none!important;
-    scroll-snap-type:y mandatory!important;
-    scroll-snap-stop:always!important;
-    scroll-behavior:auto!important;
-    touch-action:pan-y!important;
-  }
-}
-
-
-/* Stable mobile Reels viewport: one fixed-height card per snap position. */
-@media (max-width:700px){
-  .reels-page{
-    position:fixed!important;
-    top:62px!important;
-    right:0!important;
-    bottom:0!important;
-    left:0!important;
-    width:100%!important;
-    height:auto!important;
-    min-height:0!important;
-    padding:0!important;
-    margin:0!important;
-    overflow:hidden!important;
-    box-sizing:border-box!important;
-  }
-  .reels-list{
-    position:relative!important;
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:stretch!important;
-    justify-content:flex-start!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:0!important;
-    max-height:100%!important;
-    margin:0!important;
-    padding:0!important;
-    gap:0!important;
-    overflow-x:hidden!important;
-    overflow-y:scroll!important;
-    overscroll-behavior-y:contain!important;
-    -webkit-overflow-scrolling:touch!important;
-    scroll-snap-type:y mandatory!important;
-    scroll-snap-stop:always!important;
-    scroll-padding:0!important;
-    touch-action:pan-y!important;
-    overflow-anchor:none!important;
-  }
-  .reels-list>.reel-card{
-    position:relative!important;
-    display:block!important;
-    flex:0 0 100%!important;
-    flex-shrink:0!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:0!important;
-    max-height:100%!important;
-    margin:0!important;
-    padding:0!important;
-    box-sizing:border-box!important;
-    overflow:hidden!important;
-    scroll-snap-align:start!important;
-    scroll-snap-stop:always!important;
-  }
-  .reel-media-stage,
-  .reel-video{
-    position:absolute!important;
-    inset:0!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:0!important;
-    max-height:none!important;
-  }
-}
-
-/* Keep Reel captions and hashtag links clear of the fixed bottom navigation. */
-@media(max-width:700px){
-  .reels-page .reel-overlay-caption{
-    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px + 54px)!important;
-    max-height:90px!important;
-    overflow:visible!important;
-    z-index:12!important;
-  }
-  .reels-page .reel-overlay-caption p{
-    max-height:90px!important;
-    overflow:visible!important;
-    display:block!important;
-    -webkit-line-clamp:unset!important;
-  }
-  .reels-page .reel-overlay-caption .reel-hashtag{
-    position:relative!important;
-    z-index:13!important;
-    pointer-events:auto!important;
-  }
-}
-
-/* Stack each Reel's hashtags immediately below the creator avatar. */
-.reel-avatar-stack{
-  display:flex;
-  flex:0 0 auto;
-  flex-direction:column;
-  align-items:center;
-  gap:7px;
-  min-width:0;
-  max-width:min(58vw,280px);
-}
-.reel-avatar-stack .reel-overlay-caption{
-  position:static!important;
-  inset:auto!important;
-  width:100%;
-  max-width:100%!important;
-  margin:0!important;
-  text-align:center;
-  overflow:visible!important;
-  z-index:12!important;
-}
-.reel-avatar-stack .reel-overlay-caption p{
-  display:block!important;
-  max-height:66px!important;
-  overflow:hidden!important;
-  font-size:11px!important;
-  line-height:1.4!important;
-  text-align:center;
-  overflow-wrap:anywhere;
-}
-.reel-author-details{min-width:0;flex:1}
-.reel-author-details strong,.reel-author-details small{
-  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
-}
-.reel-author-details strong{font-size:14px;font-weight:850}
-.reel-author-details small{margin-top:3px;color:rgba(255,255,255,.75);font-size:11px}
-@media(max-width:700px){
-  .reel-overlay-author{align-items:flex-end!important;gap:9px!important}
-  .reel-avatar-stack{max-width:min(54vw,240px);gap:6px}
-  .reel-avatar-stack .reel-overlay-caption p{font-size:10px!important;max-height:54px!important}
-  .reel-author-details{padding-bottom:3px}
-}
-
-/* Keep the hashtag stack the same width as the creator avatar, not the author row. */
-.reel-overlay-author>.reel-avatar-stack{
-  display:flex!important;
-  flex:0 0 76px!important;
-  width:76px!important;
-  min-width:76px!important;
-  max-width:76px!important;
-  align-self:flex-end!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  gap:6px!important;
-}
-.reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
-  display:block!important;
-  position:static!important;
-  flex:0 0 auto!important;
-  width:100%!important;
-  min-width:0!important;
-  max-width:100%!important;
-  margin:0!important;
-  text-align:center!important;
-}
-.reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
-  width:100%!important;
-  margin:0!important;
-  text-align:center!important;
-  overflow-wrap:anywhere!important;
-}
-.reel-overlay-author>.reel-avatar-stack .reel-avatar{
-  flex:0 0 42px!important;
-  width:42px!important;
-  height:42px!important;
-}
-@media(max-width:700px){
-  .reel-overlay-author>.reel-avatar-stack{
-    flex:0 0 76px!important;
-    width:76px!important;
-    min-width:76px!important;
-    max-width:76px!important;
-  }
-}
-
-
-/* Reels mobile layout — edge-to-edge reference treatment */
-@media (max-width:700px){
-  .app:has(.reels-page){
-    min-height:100dvh;
-    padding-bottom:0;
-    overflow:hidden;
-  }
-  .app:has(.reels-page)>.topbar{display:none!important}
-  .app:has(.reels-page)>.layout{
-    display:block;
-    width:100%;
-    max-width:none;
-    margin:0;
-    padding:0;
-  }
-  .app:has(.reels-page) .main-content{
-    width:100%;
-    min-width:0;
-    margin:0;
-    padding:0;
-  }
-  .app:has(.reels-page) .reels-page{
-    position:fixed;
-    z-index:45;
-    top:0;
-    right:0;
-    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px);
-    left:0;
-    width:100%;
-    max-width:none;
-    height:auto;
-    margin:0;
-    padding:0;
-    overflow:hidden;
-    background:#050709;
-  }
-  .app:has(.reels-page) .reels-topline{
-    position:absolute;
-    z-index:8;
-    top:0;
-    left:0;
-    right:0;
-    height:68px;
-    min-height:68px;
-    margin:0;
-    padding:env(safe-area-inset-top) 18px 0;
-    display:flex;
-    align-items:center;
-    justify-content:space-between;
-    gap:14px;
-    color:#fff;
-    background:linear-gradient(180deg,rgba(0,0,0,.52),rgba(0,0,0,.12) 72%,transparent);
-    pointer-events:none;
-    border:0;
-  }
-  .app:has(.reels-page) .reels-topline-community{
-    display:flex;
-    align-items:center;
-    justify-content:flex-start;
-    gap:14px;
-    min-width:0;
-    margin-inline-start:auto;
-    pointer-events:auto;
-  }
-  .app:has(.reels-page) .reels-topline-community>strong{
-    position:static;
-    inset:auto;
-    font-size:23px;
-    line-height:1;
-    font-weight:900;
-    color:#fff;
-    text-shadow:0 1px 8px #000;
-  }
-  .app:has(.reels-page) .reels-friends-button{
-    position:static;
-    width:auto;
-    height:42px;
-    min-width:0;
-    padding:0;
-    display:flex;
-    align-items:center;
-    gap:7px;
-    border:0;
-    border-radius:0;
-    background:transparent;
-    color:#fff;
-    font:inherit;
-    font-size:15px;
-    font-weight:800;
-    pointer-events:auto;
-  }
-  .app:has(.reels-page) .reels-friends-avatars{
-    display:flex;
-    align-items:center;
-    padding-inline-start:5px;
-  }
-  .app:has(.reels-page) .reels-friends-avatars>span{
-    width:25px;
-    height:25px;
-    margin-inline-start:-6px;
-    display:grid;
-    place-items:center;
-    overflow:hidden;
-    border:1.5px solid #fff;
-    border-radius:50%;
-    background:#16764d;
-    color:#fff;
-    font-size:10px;
-    font-weight:800;
-  }
-  .app:has(.reels-page) .reels-friends-avatars img{
-    width:100%;
-    height:100%;
-    object-fit:cover;
-  }
-  .app:has(.reels-page) .reels-topline .reels-create-button,
-  .app:has(.reels-page) .reels-topline .reels-search-button{
-    position:static;
-    flex:0 0 43px;
-    width:43px;
-    height:43px;
-    display:grid;
-    place-items:center;
-    border:0;
-    border-radius:50%;
-    background:transparent;
-    color:#fff;
-    pointer-events:auto;
-  }
-  .app:has(.reels-page) .reels-topline .reels-create-button{
-    border:1.5px solid rgba(255,255,255,.78);
-    background:rgba(0,0,0,.12);
-  }
-  .app:has(.reels-page) .reels-topline .reels-search-button{
-    display:none;
-  }
-  .app:has(.reels-page) .reels-list{
-    height:100%;
-    min-height:0;
-  }
-  .app:has(.reels-page) .reel-overlay-actions{
-    left:13px;
-    right:auto;
-    bottom:112px;
-    gap:17px;
-  }
-  .app:has(.reels-page) .reel-overlay-actions button{
-    min-width:42px;
-    padding:2px;
-    color:#fff;
-    text-shadow:0 1px 6px #000;
-  }
-  .app:has(.reels-page) .reel-overlay-actions .reel-action-icon svg{
-    width:25px;
-    height:25px;
-    stroke-width:1.9;
-  }
-  .app:has(.reels-page) .reel-overlay-actions .reel-action-label,
-  .app:has(.reels-page) .reel-overlay-actions .reel-repost-count{
-    color:#fff;
-    font-size:10px;
-    font-weight:750;
-  }
-  .app:has(.reels-page) .reel-overlay-author{
-    right:17px;
-    left:17px;
-    bottom:18px;
-  }
-  .app:has(.reels-page) .reel-overlay-caption{
-    left:17px;
-    right:18px;
-    bottom:75px;
-    max-width:calc(100% - 35px);
-  }
-  .app:has(.reels-page) .mobile-nav{
-    z-index:110;
-    bottom:max(48px,env(safe-area-inset-bottom));
-    min-height:65px;
-    background:rgba(5,10,12,.97);
-    border-top:1px solid rgba(255,255,255,.08);
-  }
-}
-
-
-/* FINAL MOBILE REELS OVERRIDES — win against legacy !important viewport rules */
-@media(max-width:700px){
-  .app:has(.reels-page) .reels-page{
-    position:fixed!important;
-    top:0!important;
-    right:0!important;
-    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px)!important;
-    left:0!important;
-    width:100%!important;
-    height:auto!important;
-    min-height:0!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:hidden!important;
-    box-sizing:border-box!important;
-  }
-  .app:has(.reels-page) .reels-list{
-    position:relative!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:0!important;
-    max-height:100%!important;
-    margin:0!important;
-    padding:0!important;
-    gap:0!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-  }
-  .app:has(.reels-page) .reels-list>.reel-card{
-    flex:0 0 100%!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:100%!important;
-    max-height:100%!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author{
-    position:absolute!important;
-    right:16px!important;
-    left:16px!important;
-    bottom:18px!important;
-    z-index:14!important;
-  }
-  .app:has(.reels-page) .reel-overlay-caption{
-    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px + 54px)!important;
-  }
-  .app:has(.reels-page) .reel-overlay-actions{
-    position:absolute!important;
-    left:12px!important;
-    right:auto!important;
-    bottom:112px!important;
-    gap:13px!important;
-    z-index:15!important;
-  }
-  /* Reference-style white line icons: remove the oversized green discs and pills. */
-  .app:has(.reels-page) .reel-overlay-actions .reel-action-button{
-    width:46px!important;
-    min-width:46px!important;
-    min-height:42px!important;
-    padding:0!important;
-    gap:3px!important;
-    color:#fff!important;
-    background:transparent!important;
-    border:0!important;
-    text-shadow:0 1px 5px #000!important;
-    filter:drop-shadow(0 1px 3px rgba(0,0,0,.65))!important;
-  }
-  .app:has(.reels-page) .reel-overlay-actions .reel-action-icon{
-    width:32px!important;
-    height:32px!important;
-    min-width:32px!important;
-    flex:0 0 32px!important;
-    border:0!important;
-    border-radius:0!important;
-    color:#fff!important;
-    background:transparent!important;
-    box-shadow:none!important;
-    backdrop-filter:none!important;
-    -webkit-backdrop-filter:none!important;
-  }
-  .app:has(.reels-page) .reel-overlay-actions .reel-action-icon svg{
-    width:26px!important;
-    height:26px!important;
-    stroke-width:1.9!important;
-  }
-  .app:has(.reels-page) .reel-overlay-actions .reel-action-label,
-  .app:has(.reels-page) .reel-overlay-actions .reel-repost-count{
-    min-width:0!important;
-    max-width:60px!important;
-    padding:0!important;
-    border:0!important;
-    border-radius:0!important;
-    color:#fff!important;
-    background:transparent!important;
-    box-shadow:none!important;
-    font-size:10px!important;
-    font-weight:750!important;
-    line-height:1.15!important;
-    text-shadow:0 1px 5px #000!important;
-    backdrop-filter:none!important;
-  }
-  .app:has(.reels-page) .reel-overlay-actions .reel-like-action.liked .reel-action-icon{
-    color:#ff6685!important;
-  }
-  .app:has(.reels-page) .reel-overlay-actions .reel-repost-action.reposted .reel-action-icon{
-    color:#8df0b6!important;
-  }
-  .app:has(.reels-page) .reel-overlay-actions .reel-share-friends-action .reel-share-icon{
-    color:#fff!important;
-    background:transparent!important;
-    border:0!important;
-  }
-  .app:has(.reels-page) .mobile-nav{
-    z-index:110!important;
-    bottom:max(48px,env(safe-area-inset-bottom))!important;
-  }
-}
-
-
-/* Creator information footer — clean, aligned and safely above mobile navigation */
-@media(max-width:700px){
-  .app:has(.reels-page) .reels-list>.reel-card .reel-media-stage{
-    --reel-footer-clearance:12px;
-  }
-  .app:has(.reels-page) .reel-overlay-author{
-    position:absolute!important;
-    right:12px!important;
-    left:12px!important;
-    bottom:12px!important;
-    z-index:18!important;
-    display:flex!important;
-    flex-direction:row!important;
-    align-items:center!important;
-    justify-content:space-between!important;
-    gap:10px!important;
-    min-height:76px!important;
-    padding:12px 10px 9px!important;
-    box-sizing:border-box!important;
-    border:1px solid rgba(255,255,255,.09)!important;
-    border-radius:18px!important;
-    background:linear-gradient(180deg,rgba(0,0,0,.06),rgba(0,0,0,.42))!important;
-    -webkit-backdrop-filter:blur(2px);
-    backdrop-filter:blur(2px);
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    order:3!important;
-    flex:0 0 76px!important;
-    width:76px!important;
-    min-width:76px!important;
-    max-width:76px!important;
-    align-items:center!important;
-    align-self:center!important;
-    gap:5px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar{
-    width:42px!important;
-    height:42px!important;
-    flex:0 0 42px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
-    position:static!important;
-    width:100%!important;
-    max-width:100%!important;
-    margin:0!important;
-    text-align:center!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
-    display:block!important;
-    max-height:38px!important;
-    margin:0!important;
-    overflow:hidden!important;
-    font-size:10px!important;
-    line-height:1.35!important;
-    text-align:center!important;
-    overflow-wrap:anywhere!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-author-details{
-    order:2!important;
-    flex:1 1 auto!important;
-    min-width:0!important;
-    padding:0!important;
-    text-align:right!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-author-details strong{
-    font-size:14px!important;
-    line-height:1.35!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-author-details small{
-    margin-top:4px!important;
-    font-size:10px!important;
-    line-height:1.35!important;
-    white-space:normal!important;
-    overflow-wrap:anywhere!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-follow{
-    order:1!important;
-    flex:0 0 auto!important;
-    min-height:38px!important;
-    padding:0 13px!important;
-    border:1px solid rgba(255,255,255,.72)!important;
-    border-radius:999px!important;
-    background:rgba(0,0,0,.28)!important;
-    color:#fff!important;
-    font-size:11px!important;
-    white-space:nowrap!important;
-  }
-}
-
-
-/* RTL creator footer: avatar and hashtags on the right, follow action on the left */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author{
-    direction:rtl!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    order:1!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-author-details{
-    order:2!important;
-    text-align:right!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-follow{
-    order:3!important;
-    margin-inline-start:auto!important;
-  }
-}
-
-
-/* Reel caption hashtags: single horizontal line with an explicit expand control */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    flex:0 0 150px!important;
-    width:150px!important;
-    min-width:150px!important;
-    max-width:150px!important;
-    gap:5px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
-    width:100%!important;
-    max-width:100%!important;
-    text-align:center!important;
-    overflow:hidden!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
-    display:block!important;
-    width:100%!important;
-    max-height:1.5em!important;
-    margin:0!important;
-    overflow:hidden!important;
-    white-space:nowrap!important;
-    text-overflow:ellipsis!important;
-    overflow-wrap:normal!important;
-    font-size:10px!important;
-    line-height:1.5!important;
-    text-align:center!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-overlay-caption .reel-hashtag{
-    display:inline!important;
-    white-space:nowrap!important;
-    font-size:10px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-caption-more{
-    display:inline-block!important;
-    max-width:100%!important;
-    margin-top:2px!important;
-    padding:0 3px!important;
-    border:0!important;
-    background:transparent!important;
-    color:#fff!important;
-    font-size:9px!important;
-    line-height:1.3!important;
-    font-weight:800!important;
-    text-decoration:underline!important;
-    text-underline-offset:2px!important;
-    cursor:pointer!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-overlay-caption.is-expanded p{
-    max-height:4.5em!important;
-    white-space:normal!important;
-    text-overflow:clip!important;
-    overflow-wrap:anywhere!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-overlay-caption.is-expanded{
-    overflow:visible!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    align-self:center!important;
-  }
-}
-
-
-/* Keep the creator name directly beside the avatar at the far-right edge */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author{
-    direction:rtl!important;
-    justify-content:flex-start!important;
-    gap:10px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    order:1!important;
-    margin:0!important;
-    flex:0 0 112px!important;
-    width:112px!important;
-    min-width:112px!important;
-    max-width:112px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-author-details{
-    order:2!important;
-    flex:0 1 auto!important;
-    width:max-content!important;
-    max-width:38vw!important;
-    min-width:0!important;
-    margin:0!important;
-    text-align:right!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-follow{
-    order:3!important;
-    margin-inline-start:auto!important;
-  }
-}
-
-
-/* Reels list scrolling fix: use a normal block flow so every full-screen reel remains reachable. */
-@media (max-width:700px){
-  .app:has(.reels-page) .reels-list{
-    display:block!important;
-    position:relative!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:0!important;
-    max-height:100%!important;
-    margin:0!important;
-    padding:0!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    overscroll-behavior-y:contain!important;
-    -webkit-overflow-scrolling:touch!important;
-    scroll-snap-type:y mandatory!important;
-    scroll-snap-stop:normal!important;
-    scroll-padding:0!important;
-    touch-action:pan-y!important;
-    overflow-anchor:none!important;
-  }
-  .app:has(.reels-page) .reels-list>.reel-card{
-    display:block!important;
-    position:relative!important;
-    width:100%!important;
-    height:100%!important;
-    min-height:100%!important;
-    max-height:none!important;
-    margin:0!important;
-    padding:0!important;
-    box-sizing:border-box!important;
-    overflow:hidden!important;
-    scroll-snap-align:start!important;
-    scroll-snap-stop:normal!important;
-  }
-}
-
-
-/* Align the creator's profile photo to the absolute right edge of the Reels footer. */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    align-items:flex-start!important;
-    justify-content:flex-start!important;
-    margin-right:0!important;
-    margin-left:0!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption,
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
-    text-align:right!important;
-  }
-}
-
-
-/* Keep the Reel caption and hashtags on one horizontal line under the avatar. */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    flex:0 0 230px!important;
-    width:230px!important;
-    min-width:230px!important;
-    max-width:min(62vw,230px)!important;
-    align-items:flex-start!important;
-    justify-content:flex-start!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
-    width:100%!important;
-    max-width:100%!important;
-    overflow:visible!important;
-    text-align:right!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
-    display:block!important;
-    width:100%!important;
-    max-width:100%!important;
-    white-space:nowrap!important;
-    overflow:hidden!important;
-    text-overflow:ellipsis!important;
-    overflow-wrap:normal!important;
-    text-align:right!important;
-  }
-}
-
-
-/* Reels: keep avatar at the far right, with hashtags in a separate one-line strip below it.
-   The caption is absolutely positioned so it does not push the creator name or timestamp. */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    position:relative!important;
-    flex:0 0 42px!important;
-    width:42px!important;
-    min-width:42px!important;
-    max-width:42px!important;
-    align-items:center!important;
-    overflow:visible!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar{
-    width:42px!important;
-    height:42px!important;
-    flex:0 0 42px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
-    position:absolute!important;
-    top:calc(100% + 5px)!important;
-    right:0!important;
-    left:auto!important;
-    bottom:auto!important;
-    width:min(220px,62vw)!important;
-    min-width:0!important;
-    max-width:min(220px,62vw)!important;
-    margin:0!important;
-    overflow:visible!important;
-    text-align:right!important;
-    z-index:20!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
-    display:block!important;
-    width:100%!important;
-    max-width:100%!important;
-    max-height:1.5em!important;
-    margin:0!important;
-    overflow:hidden!important;
-    white-space:nowrap!important;
-    text-overflow:ellipsis!important;
-    overflow-wrap:normal!important;
-    text-align:right!important;
-    font-size:10px!important;
-    line-height:1.5!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption .reel-caption-more{
-    display:inline-block!important;
-    margin-top:3px!important;
-  }
-}
-
-
-/* Final Reels caption layout: six hashtags per row, with the full caption and More control inside the footer. */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author{
-    min-height:116px!important;
-    align-items:flex-start!important;
-    padding:10px 10px 12px!important;
-    overflow:visible!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    position:relative!important;
-    flex:0 0 min(220px,62vw)!important;
-    width:min(220px,62vw)!important;
-    min-width:0!important;
-    max-width:min(220px,62vw)!important;
-    height:auto!important;
-    align-items:flex-end!important;
-    align-self:flex-start!important;
-    overflow:visible!important;
-    gap:5px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar{
-    width:42px!important;
-    height:42px!important;
-    flex:0 0 42px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
-    position:static!important;
-    inset:auto!important;
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    margin:0!important;
-    overflow:visible!important;
-    text-align:right!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
-    display:flex!important;
-    flex-wrap:wrap!important;
-    align-items:center!important;
-    justify-content:flex-start!important;
-    column-gap:5px!important;
-    row-gap:2px!important;
-    width:100%!important;
-    max-height:none!important;
-    margin:0!important;
-    overflow:visible!important;
-    white-space:normal!important;
-    text-overflow:clip!important;
-    text-align:right!important;
-    line-height:1.6!important;
-    overflow-wrap:normal!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-break{
-    display:block!important;
-    flex:0 0 100%!important;
-    width:100%!important;
-    height:0!important;
-    min-height:0!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-caption-more{
-    display:inline-block!important;
-    position:static!important;
-    margin:4px 0 0!important;
-    padding:2px 0!important;
-    color:#fff!important;
-    font-size:11px!important;
-    line-height:1.5!important;
-    text-decoration:underline!important;
-    z-index:25!important;
-  }
-}
-
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-group{display:contents!important}
-}
-
-
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author .reel-caption-more-inline{
-    display:inline-flex!important;
-    flex:0 0 auto!important;
-    align-items:center!important;
-    align-self:center!important;
-    width:auto!important;
-    min-width:max-content!important;
-    margin:0 4px!important;
-    padding:1px 0!important;
-    border:0!important;
-    background:transparent!important;
-    color:#fff!important;
-    font-size:11px!important;
-    font-weight:800!important;
-    line-height:1.5!important;
-    text-decoration:underline!important;
-    white-space:nowrap!important;
-    cursor:pointer!important;
-    z-index:30!important;
-  }
-}
-
-
-/* Restore the intended Reels footer: avatar pinned to the far right, hashtags below it. */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author{
-    position:absolute!important;
-    direction:rtl!important;
-    display:flex!important;
-    align-items:flex-start!important;
-    justify-content:flex-start!important;
-    min-height:112px!important;
-    padding:10px 10px 12px!important;
-    overflow:visible!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    position:absolute!important;
-    top:10px!important;
-    right:10px!important;
-    left:auto!important;
-    bottom:auto!important;
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:flex-end!important;
-    justify-content:flex-start!important;
-    flex:0 0 auto!important;
-    width:min(250px,68vw)!important;
-    min-width:0!important;
-    max-width:min(250px,68vw)!important;
-    height:auto!important;
-    margin:0!important;
-    gap:5px!important;
-    overflow:visible!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar{
-    display:inline-flex!important;
-    width:46px!important;
-    height:46px!important;
-    min-width:46px!important;
-    flex:0 0 46px!important;
-    border:2px solid #45d99a!important;
-    border-radius:50%!important;
-    overflow:hidden!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar img{
-    display:block!important;
-    width:100%!important;
-    height:100%!important;
-    object-fit:cover!important;
-    border-radius:50%!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
-    position:static!important;
-    inset:auto!important;
-    display:block!important;
-    width:100%!important;
-    min-width:0!important;
-    max-width:100%!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:visible!important;
-    direction:rtl!important;
-    text-align:right!important;
-    z-index:30!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
-    display:flex!important;
-    flex-direction:row!important;
-    flex-wrap:wrap!important;
-    align-items:center!important;
-    justify-content:flex-start!important;
-    column-gap:5px!important;
-    row-gap:3px!important;
-    width:100%!important;
-    max-height:none!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:visible!important;
-    white-space:normal!important;
-    direction:rtl!important;
-    text-align:right!important;
-    line-height:1.65!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-group{
-    display:contents!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author button.reel-hashtag{
-    display:inline!important;
-    flex:0 0 auto!important;
-    color:#79e6ad!important;
-    background:transparent!important;
-    border:0!important;
-    padding:0!important;
-    margin:0!important;
-    font:inherit!important;
-    font-size:11px!important;
-    font-weight:900!important;
-    text-decoration:underline!important;
-    text-decoration-color:#79e6ad!important;
-    text-underline-offset:3px!important;
-    white-space:nowrap!important;
-    text-shadow:0 1px 6px #000!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-break{
-    display:block!important;
-    flex:0 0 100%!important;
-    width:100%!important;
-    height:0!important;
-    min-height:0!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-caption-more-inline{
-    display:inline-flex!important;
-    flex:0 0 auto!important;
-    color:#fff!important;
-    background:transparent!important;
-    border:0!important;
-    padding:0!important;
-    margin:0 3px!important;
-    font-size:11px!important;
-    font-weight:900!important;
-    text-decoration:underline!important;
-    white-space:nowrap!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-author-details{
-    flex:1 1 auto!important;
-    width:auto!important;
-    max-width:calc(100% - 58px)!important;
-    min-width:0!important;
-    margin:0 58px 0 0!important;
-    padding:0!important;
-    text-align:right!important;
-    align-self:flex-start!important;
-  }
-}
-
-
-/* Stable mobile Reels footer layout: avatar fixed at right; caption spans below it. */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author{
-    position:absolute!important;
-    right:12px!important;
-    left:12px!important;
-    bottom:12px!important;
-    top:auto!important;
-    display:block!important;
-    min-height:142px!important;
-    height:auto!important;
-    padding:10px!important;
-    direction:rtl!important;
-    overflow:visible!important;
-    box-sizing:border-box!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack{
-    position:absolute!important;
-    top:10px!important;
-    right:10px!important;
-    left:auto!important;
-    bottom:auto!important;
-    display:flex!important;
-    flex-direction:column!important;
-    align-items:flex-end!important;
-    justify-content:flex-start!important;
-    width:46px!important;
-    min-width:46px!important;
-    max-width:46px!important;
-    height:auto!important;
-    margin:0!important;
-    padding:0!important;
-    gap:0!important;
-    overflow:visible!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar{
-    display:flex!important;
-    flex:0 0 46px!important;
-    width:46px!important;
-    min-width:46px!important;
-    height:46px!important;
-    border:2px solid #39d995!important;
-    border-radius:50%!important;
-    overflow:hidden!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-avatar img{
-    display:block!important;
-    width:100%!important;
-    height:100%!important;
-    object-fit:cover!important;
-    border-radius:50%!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption{
-    position:absolute!important;
-    top:54px!important;
-    right:0!important;
-    left:auto!important;
-    bottom:auto!important;
-    display:block!important;
-    width:calc(100vw - 88px)!important;
-    min-width:0!important;
-    max-width:calc(100vw - 88px)!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:visible!important;
-    direction:rtl!important;
-    text-align:right!important;
-    z-index:25!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-avatar-stack>.reel-overlay-caption p{
-    display:flex!important;
-    flex-direction:row!important;
-    flex-wrap:wrap!important;
-    align-items:center!important;
-    justify-content:flex-start!important;
-    column-gap:6px!important;
-    row-gap:4px!important;
-    width:100%!important;
-    max-height:none!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:visible!important;
-    white-space:normal!important;
-    direction:rtl!important;
-    text-align:right!important;
-    line-height:1.7!important;
-    overflow-wrap:normal!important;
-    font-size:11px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-group{
-    display:contents!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-hashtag{
-    display:inline!important;
-    flex:0 0 auto!important;
-    width:auto!important;
-    margin:0!important;
-    padding:0!important;
-    border:0!important;
-    background:transparent!important;
-    color:#79e6ad!important;
-    font-size:11px!important;
-    font-weight:900!important;
-    line-height:1.7!important;
-    text-decoration:underline!important;
-    text-decoration-color:#79e6ad!important;
-    text-underline-offset:3px!important;
-    white-space:nowrap!important;
-    text-shadow:0 1px 6px #000!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-caption-more-inline{
-    display:inline-flex!important;
-    flex:0 0 auto!important;
-    width:auto!important;
-    margin:0 3px!important;
-    padding:0!important;
-    border:0!important;
-    background:transparent!important;
-    color:#fff!important;
-    font-size:11px!important;
-    font-weight:900!important;
-    text-decoration:underline!important;
-    white-space:nowrap!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-hashtag-break{
-    display:block!important;
-    flex:0 0 100%!important;
-    width:100%!important;
-    height:0!important;
-    min-height:0!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-author-details{
-    position:absolute!important;
-    top:12px!important;
-    left:10px!important;
-    right:68px!important;
-    bottom:auto!important;
-    display:block!important;
-    width:auto!important;
-    max-width:none!important;
-    min-width:0!important;
-    margin:0!important;
-    padding:0!important;
-    text-align:right!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author>.reel-author-details strong,
-  .app:has(.reels-page) .reel-overlay-author>.reel-author-details small{
-    text-align:right!important;
-  }
-}
-
-
-/* Reels footer finishing touches: show Less after expansion and remove the blurred follow control. */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author>.reel-follow{
-    display:none!important;
-  }
-  .app:has(.reels-page) .reel-overlay-author .reel-caption-less-inline{
-    display:inline-flex!important;
-    align-items:center!important;
-    flex:0 0 auto!important;
-    width:auto!important;
-    margin:0 4px!important;
-    padding:0!important;
-    border:0!important;
-    background:transparent!important;
-    color:#fff!important;
-    font-size:11px!important;
-    font-weight:900!important;
-    line-height:1.7!important;
-    text-decoration:underline!important;
-    white-space:nowrap!important;
-    cursor:pointer!important;
-  }
-}
-
-
-/* Remove only the rounded translucent box behind the Reels creator footer. */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-author{
-    border:0!important;
-    border-radius:0!important;
-    background:transparent!important;
-    box-shadow:none!important;
-    -webkit-backdrop-filter:none!important;
-    backdrop-filter:none!important;
-  }
-}
-
-
-/* Expanded plain Reel descriptions: give the full text its own scrollable area above the bottom nav. */
-@media(max-width:700px){
-  .app:has(.reels-page) .reel-overlay-caption.is-expanded{
-    position:fixed!important;
-    top:auto!important;
-    right:16px!important;
-    left:78px!important;
-    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px + 12px)!important;
-    width:auto!important;
-    min-width:0!important;
-    max-width:none!important;
-    max-height:44dvh!important;
-    margin:0!important;
-    padding:0!important;
-    overflow-x:hidden!important;
-    overflow-y:auto!important;
-    overscroll-behavior:contain!important;
-    -webkit-overflow-scrolling:touch!important;
-    z-index:80!important;
-    direction:rtl!important;
-    text-align:right!important;
-    background:transparent!important;
-    border:0!important;
-    border-radius:0!important;
-    box-shadow:none!important;
-    -webkit-backdrop-filter:none!important;
-    backdrop-filter:none!important;
-  }
-  .app:has(.reels-page) .reel-overlay-caption.is-expanded p{
-    display:block!important;
-    width:100%!important;
-    max-height:none!important;
-    height:auto!important;
-    margin:0!important;
-    padding:0!important;
-    overflow:visible!important;
-    white-space:normal!important;
-    -webkit-line-clamp:unset!important;
-    line-clamp:unset!important;
-    overflow-wrap:anywhere!important;
-    word-break:normal!important;
-    direction:rtl!important;
-    text-align:right!important;
-    line-height:1.7!important;
-    font-size:13px!important;
-  }
-  .app:has(.reels-page) .reel-overlay-caption.is-expanded p>span:first-child{
-    display:block!important;
-    width:100%!important;
-    max-width:100%!important;
-    white-space:normal!important;
-    overflow:visible!important;
-  }
-  .app:has(.reels-page) .reel-overlay-caption.is-expanded .reel-caption-less-inline{
-    display:inline-flex!important;
-    position:static!important;
-    margin:8px 0 2px!important;
-    padding:2px 0!important;
-    color:#fff!important;
-    font-size:12px!important;
-    font-weight:900!important;
-    line-height:1.8!important;
-    text-decoration:underline!important;
-    white-space:nowrap!important;
-    z-index:90!important;
-  }
-}
-
-
-/* Full Reel caption inside comments: highlight hashtags in LIVORA green. */
-.comments-post-preview .comments-post-preview-copy p .comments-post-hashtag{
-  color:#79e6ad!important;
-  font-weight:800!important;
-  text-decoration:underline!important;
-  text-decoration-color:rgba(121,230,173,.75)!important;
-  text-underline-offset:3px!important;
-  overflow-wrap:anywhere!important;
-}
-.comments-post-preview .comments-post-preview-copy p{
-  white-space:pre-wrap!important;
-  overflow-wrap:anywhere!important;
-}
-
-
-/* LIVORA Reels top navigation: transparent over the video, no header frame */
-.reels-topline-tabs{direction:inherit;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.reels-topline-tabs .reels-top-tab{position:relative;inset:auto;width:auto;min-width:0;height:48px;flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0 4px;border:0!important;border-radius:0!important;background:transparent!important;color:#fff!important;font:inherit;box-shadow:none}
-.reels-topline-tabs .reels-top-tab svg{width:22px;height:22px;stroke-width:2.2}
-.reels-topline-tabs .reels-top-tab span{font-size:13px;font-weight:850;line-height:1.2;text-shadow:0 1px 8px #000}
-.reels-topline-tabs .reels-current-tab{color:#63e6a0!important}
-.reels-topline-tabs .reels-current-tab:after{content:"";position:absolute;bottom:0;left:18%;right:18%;height:3px;border-radius:4px;background:#4ce39a;box-shadow:0 0 10px #42df94}
-.reels-topline-tabs .reels-create-button{position:relative;inset:auto;flex:0 0 40px;width:40px;min-width:40px;height:40px;margin:0;border:1px solid rgba(255,255,255,.7)!important;border-radius:50%!important;background:transparent!important;color:#fff!important;box-shadow:none}
-.reels-topline-tabs .reels-create-button svg{width:24px;height:24px}
-.reels-topline-tabs .reels-top-tab:active,.reels-topline-tabs .reels-create-button:active{transform:scale(.94)}
-@media(max-width:700px){
-  .reels-topline-tabs{height:58px;min-height:58px;padding:0 13px;display:flex!important;align-items:center;justify-content:space-between;gap:7px;background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none}
-  .reels-topline-tabs .reels-top-tab{height:54px;pointer-events:auto}
-  .reels-topline-tabs .reels-create-button{pointer-events:auto}
-  .reels-topline-tabs .reels-top-tab span{font-size:12px}
-}
-@media(min-width:701px){
-  .reels-topline-tabs{display:none!important}
-}
-
-
-/* Native browser disclosure for Reels More: no React click-state dependency */
-/* Reels More: a real button owns the entire touch target. */
-.reel-overlay-actions .reel-more-native{
-  position:relative!important;z-index:100!important;display:flex!important;flex:0 0 76px!important;
-  align-items:center;justify-content:center;width:76px!important;min-width:76px!important;
-  height:82px!important;margin:-7px -9px -9px!important;padding:0!important;
-  overflow:visible!important;pointer-events:auto!important;touch-action:manipulation;
-}
-.reel-overlay-actions .reel-more-native>.reel-more-trigger{
-  position:absolute!important;inset:0!important;box-sizing:border-box!important;
-  display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;
-  gap:5px!important;width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
-  margin:0!important;padding:8px 4px!important;border:0!important;border-radius:14px!important;
-  background:transparent!important;color:#a4efbd!important;cursor:pointer!important;
-  font:inherit!important;list-style:none!important;pointer-events:auto!important;touch-action:manipulation!important;
-  user-select:none;-webkit-tap-highlight-color:transparent;
-}
-.reel-overlay-actions .reel-more-native>.reel-more-trigger>*{pointer-events:none!important}
-.reel-overlay-actions .reel-more-native>.reel-more-trigger:active{background:rgba(105,224,151,.13)!important}
-.reel-overlay-actions .reel-more-native.is-open>.reel-more-trigger{color:#8ff0b4!important}
-.reel-overlay-actions .reel-more-native>.reel-more-menu{display:flex!important;}
-/* Make the Reels More menu appear immediately on mobile */
-.reel-overlay-actions .reel-more-native>.reel-more-menu{
-  backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;
-  animation:none!important;
-  transition:none!important;
-  contain:layout paint;
-  background:#09120d!important;
-  box-shadow:0 8px 20px rgba(0,0,0,.45)!important;
-}
-
-
-/* LIVORA Reels menu: instant DOM toggle, polished compact surface */
-.reel-overlay-actions .reel-more-native>.reel-more-menu{
-  display:none!important;
-  position:absolute!important;
-  left:calc(100% + 12px)!important;
-  right:auto!important;
-  bottom:0!important;
-  z-index:10000!important;
-  width:max-content!important;
-  min-width:184px!important;
-  max-width:calc(100vw - 92px)!important;
-  max-height:52vh!important;
-  overflow-y:auto!important;
-  padding:8px!important;
-  gap:4px!important;
-  border:1px solid rgba(129,238,174,.22)!important;
-  border-radius:19px!important;
-  background:linear-gradient(155deg,rgba(9,25,17,.99),rgba(4,12,9,.99))!important;
-  box-shadow:0 16px 42px rgba(0,0,0,.58),0 0 0 1px rgba(255,255,255,.025) inset!important;
-  backdrop-filter:none!important;
-  -webkit-backdrop-filter:none!important;
-  animation:none!important;
-  transition:none!important;
-  contain:layout paint;
-}
-.reel-overlay-actions .reel-more-native.is-open>.reel-more-menu{display:flex!important}
-.reel-overlay-actions .reel-more-native>.reel-more-menu button{
-  min-height:48px!important;
-  padding:10px 12px!important;
-  gap:12px!important;
-  border:1px solid transparent!important;
-  border-radius:12px!important;
-  color:#f2fff6!important;
-  font-size:13px!important;
-  font-weight:700!important;
-  text-align:right!important;
-  background:transparent!important;
-}
-.reel-overlay-actions .reel-more-native>.reel-more-menu button:active{
-  background:rgba(94,220,145,.14)!important;
-  border-color:rgba(129,238,174,.2)!important;
-}
-.reel-overlay-actions .reel-more-native>.reel-more-menu button svg{
-  flex:0 0 19px!important;
-  color:#8ee8b0!important;
-}
-.reel-overlay-actions .reel-more-native>.reel-more-menu .reel-delete-menu-item,
-.reel-overlay-actions .reel-more-native>.reel-more-menu .reel-delete-menu-item svg{color:#ff8585!important}
-
-
-/* Compact Reels top navigation + dedicated search shortcut */
-@media(max-width:700px){
-  .reels-topline-tabs{
-    height:54px!important;
-    min-height:54px!important;
-    padding:0 10px!important;
-    gap:4px!important;
-  }
-  .reels-topline-tabs .reels-top-tab{
-    height:48px!important;
-    gap:1px!important;
-    padding:0 2px!important;
-  }
-  .reels-topline-tabs .reels-top-tab svg{
-    width:18px!important;
-    height:18px!important;
-    stroke-width:2!important;
-  }
-  .reels-topline-tabs .reels-top-tab span{
-    font-size:10px!important;
-    line-height:1.1!important;
-    font-weight:750!important;
-  }
-  .reels-topline-tabs .reels-create-button,
-  .reels-topline-tabs .reels-search-button{
-    position:relative!important;
-    inset:auto!important;
-    display:grid!important;
-    flex:0 0 34px!important;
-    width:34px!important;
-    min-width:34px!important;
-    height:34px!important;
-    margin:0!important;
-    padding:0!important;
-    place-items:center!important;
-    border:1px solid rgba(255,255,255,.48)!important;
-    border-radius:50%!important;
-    background:rgba(5,17,11,.5)!important;
-    color:#f4fff8!important;
-    box-shadow:0 2px 10px rgba(0,0,0,.18)!important;
-    pointer-events:auto!important;
-  }
-  .reels-topline-tabs .reels-create-button svg,
-  .reels-topline-tabs .reels-search-button svg{
-    width:19px!important;
-    height:19px!important;
-  }
-  .reels-topline-tabs .reels-search-button:active,
-  .reels-topline-tabs .reels-create-button:active{transform:scale(.94)}
-}
-
-
-/* Place Reels search and create controls on the left side */
-@media(max-width:700px){
-  .reels-topline-tabs{
-    direction:ltr!important;
-    justify-content:flex-start!important;
-  }
-  .reels-topline-tabs .reels-top-tab{
-    direction:rtl!important;
-  }
-  .reels-topline-tabs .reels-create-button{order:0!important}
-  .reels-topline-tabs .reels-search-button{order:1!important}
-  .reels-topline-tabs .reels-live-tab{order:2!important}
-  .reels-topline-tabs .reels-current-tab{order:3!important}
-  .reels-topline-tabs .reels-friends-tab{order:4!important}
-}
-
-
-/* Swap Live and Friends positions in the Reels top navigation */
-@media(max-width:700px){
-  .reels-topline-tabs .reels-live-tab{order:4!important}
-  .reels-topline-tabs .reels-friends-tab{order:2!important}
-}
-
-
-/* Swap the left-side Create and Search buttons */
-@media(max-width:700px){
-  .reels-topline-tabs .reels-search-button{order:0!important}
-  .reels-topline-tabs .reels-create-button{order:1!important}
-}
-
-
-/* Immersive Reels full-screen mode */
-.reel-fullscreen-toggle{
-  position:absolute!important;
-  top:calc(env(safe-area-inset-top, 0px) + 16px)!important;
-  right:16px!important;
-  z-index:100000!important;
-  display:grid!important;
-  place-items:center!important;
-  width:44px!important;
-  height:44px!important;
-  padding:0!important;
-  border:1px solid rgba(255,255,255,.28)!important;
-  border-radius:50%!important;
-  color:#fff!important;
-  background:rgba(5,15,10,.72)!important;
-  box-shadow:0 4px 18px rgba(0,0,0,.35)!important;
-  backdrop-filter:blur(8px);
-  -webkit-backdrop-filter:blur(8px);
-}
-.reel-fullscreen-toggle:active{transform:scale(.92)}
-.reel-card.reel-fullscreen-active{
-  position:fixed!important;
-  inset:0!important;
-  z-index:99990!important;
-  width:100vw!important;
-  height:100dvh!important;
-  min-height:100dvh!important;
-  margin:0!important;
-  padding:0!important;
-  border:0!important;
-  border-radius:0!important;
-  overflow:hidden!important;
-  background:#000!important;
-}
-.reel-fullscreen-active .reel-media-stage{
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  min-height:100%!important;
-  border-radius:0!important;
-  background:#000!important;
-}
-.reel-fullscreen-active .reel-video{
-  position:absolute!important;
-  inset:0!important;
-  width:100%!important;
-  height:100%!important;
-  object-fit:contain!important;
-  border-radius:0!important;
-}
-.reel-fullscreen-active .reel-overlay-shade,
-.reel-fullscreen-active .reel-overlay-actions,
-.reel-fullscreen-active .reel-overlay-author,
-.reel-fullscreen-active .reel-center-controls,
-.reel-fullscreen-active .reel-double-tap-heart{display:none!important}
-.reel-fullscreen-active .reel-fullscreen-toggle{
-  display:grid!important;
-  opacity:.9;
-}
-body:has(.reel-card.reel-fullscreen-active) .mobile-nav,
-body:has(.reel-card.reel-fullscreen-active) .reels-topline-tabs{
-  display:none!important;
-}
-body:has(.reel-card.reel-fullscreen-active){
-  overflow:hidden!important;
-}
-
-
-/* Pinch-to-zoom controls for immersive Reels; keep the exit button above video */
-.reel-fullscreen-active .reel-video{
-  touch-action:none!important;
-  will-change:transform;
-  transition:none!important;
-  transform-origin:center center;
-}
-.reel-fullscreen-active .reel-media-stage{touch-action:none!important}
-.reel-fullscreen-active .reel-fullscreen-toggle{
-  z-index:100010!important;
-  pointer-events:auto!important;
-}
-
-
-/* Premium multi-recipient Reels share composer */
-.reel-friends-share-modal{
-  width:min(460px,100%)!important;
-  max-height:min(82dvh,700px)!important;
-  border:1px solid rgba(117,229,157,.28)!important;
-  border-radius:24px!important;
-  background:linear-gradient(155deg,#0b1b12 0%,#06100b 75%)!important;
-  box-shadow:0 28px 90px rgba(0,0,0,.66),0 0 35px rgba(53,179,105,.08)!important;
-}
-.reel-friends-share-modal .reel-share-header{
-  justify-content:flex-start!important;
-  padding:18px 18px 16px!important;
-  gap:12px!important;
-}
-.reel-share-heading-icon{
-  width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;
-  border:1px solid rgba(127,237,169,.28);border-radius:15px;
-  color:#91efb2;background:linear-gradient(145deg,rgba(37,105,62,.38),rgba(8,26,15,.85));
-}
-.reel-friends-share-modal .reel-share-header>div:nth-child(2){flex:1;min-width:0}
-.reel-friends-share-modal .reel-share-compose{padding:14px 18px 8px}
-.reel-share-compose>label{display:block;margin-bottom:8px;color:#b5c9bb;font-size:12px;font-weight:800}
-.reel-share-compose textarea{
-  width:100%;min-height:66px;resize:vertical;box-sizing:border-box;
-  padding:12px 13px;border:1px solid rgba(133,218,159,.2);border-radius:14px;
-  outline:none;background:rgba(1,10,5,.58);color:#f2fff6;
-  font:inherit;font-size:13px;line-height:1.6;
-}
-.reel-share-compose textarea:focus{border-color:rgba(123,235,160,.65);box-shadow:0 0 0 3px rgba(87,205,127,.1)}
-.reel-share-compose textarea::placeholder{color:#718579}
-.reel-share-selection-line{display:flex;align-items:center;justify-content:space-between;margin-top:15px;color:#e8f7ed;font-size:13px}
-.reel-share-selection-line span{padding:4px 9px;border-radius:20px;background:rgba(101,224,145,.12);color:#8de9ae;font-size:11px;font-weight:800}
-.reel-friends-share-list{padding:4px 12px 12px!important;min-height:70px}
-.reel-friends-share-list>button{
-  min-height:66px;padding:10px 9px!important;border:1px solid transparent!important;
-  border-radius:14px;background:transparent!important;transition:background .14s,border-color .14s;
-}
-.reel-friends-share-list>button.selected{
-  border-color:rgba(115,231,154,.3)!important;background:rgba(61,159,93,.13)!important;
-}
-.reel-friend-check{
-  width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;
-  border:1.5px solid rgba(180,205,188,.38);border-radius:7px;color:#07130b;
-}
-.reel-friend-check.checked{border-color:#83e7a7;background:#83e7a7}
-.reel-friend-avatar{width:42px!important;height:42px!important;flex-basis:42px!important}
-.reel-share-footer{
-  padding:12px 18px max(14px,env(safe-area-inset-bottom));
-  border-top:1px solid rgba(255,255,255,.08);background:rgba(2,10,5,.42);
-}
-.reel-share-footer>button{
-  width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:9px;
-  border:1px solid rgba(140,241,174,.35);border-radius:14px;
-  background:linear-gradient(110deg,#278d50,#45bd75);color:#031108;
-  font-size:14px;font-weight:900;box-shadow:0 8px 22px rgba(29,155,78,.2);
-}
-.reel-share-footer>button:disabled{opacity:.42;box-shadow:none}
-@media(max-width:480px){
-  .reel-friends-share-backdrop{padding:12px!important}
-  .reel-friends-share-modal{max-height:84dvh!important;border-radius:21px!important}
-}
-
-
-
-/* Friend search field in the Reels share dialog */
-.reel-friend-search{
-  display:flex;align-items:center;gap:10px;margin:4px 18px 8px;padding:0 13px;
-  min-height:46px;border:1px solid rgba(133,218,159,.22);border-radius:13px;
-  background:rgba(1,10,5,.58);color:#8fe8ae;
-}
-.reel-friend-search:focus-within{
-  border-color:rgba(123,235,160,.65);box-shadow:0 0 0 3px rgba(87,205,127,.1)
-}
-.reel-friend-search input{
-  flex:1;min-width:0;height:44px;border:0;outline:0;background:transparent;
-  color:#f2fff6;font:inherit;font-size:13px;
-}
-.reel-friend-search input::placeholder{color:#718579}
-.reel-friend-search input::-webkit-search-cancel-button{-webkit-appearance:none}
-.reel-friend-search>button{
-  width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;
-  background:rgba(255,255,255,.07);color:#c9dfd0;
-}
-
-/* Distinct personal note above a shared Reel card */
-.chat-shared-video-heading{
-  display:flex;align-items:center;gap:8px;
-  padding:2px 0 10px;
-  border-bottom:1px solid rgba(128,231,169,.13);
-}
-.chat-shared-video-heading>span{
-  margin-inline-start:auto;padding:4px 8px;border-radius:999px;
-  color:#8cebb0;background:rgba(94,215,139,.12);
-  font-size:9px;font-weight:900;letter-spacing:.08em;
-}
-.chat-shared-personal-message{
-  margin:2px 0 3px;padding:11px 13px;
-  border:1px solid rgba(125,230,158,.2);
-  border-inline-start:3px solid #67d995;
-  border-radius:12px;
-  background:linear-gradient(120deg,rgba(39,115,68,.2),rgba(10,30,18,.55));
-}
-.chat-shared-personal-message>small{
-  display:block;margin-bottom:5px;color:#8de7ad;
-  font-size:10px;font-weight:850;
-}
-.chat-shared-personal-message>p{
-  margin:0;color:#f0fff4;font-size:13px;line-height:1.65;
-  white-space:pre-wrap;overflow-wrap:anywhere;
-}
-.chat-shared-video-caption{
-  padding:0 2px;color:#b9cfc0!important;
-  font-size:12px!important;line-height:1.55!important;
-}
-
-
-/* LIVORA inbox v2: premium conversation previews and controls */
-.chat-list-tabs{display:flex;gap:8px;align-items:center;margin:12px 4px 14px;padding:5px;border:1px solid rgba(115,207,148,.13);border-radius:15px;background:rgba(3,15,9,.55)}
-.chat-list-tabs button{flex:1;min-width:0;padding:10px 8px;border:0;border-radius:11px;background:transparent;color:#8da897;font:inherit;font-size:12px;font-weight:750;white-space:nowrap}
-.chat-list-tabs button.active{background:linear-gradient(145deg,rgba(47,160,94,.3),rgba(21,83,48,.38));color:#a7f0c2;box-shadow:inset 0 0 0 1px rgba(103,225,150,.2)}
-.chat-conversation-item{position:relative;display:flex;align-items:center;gap:4px;margin:0 0 9px;padding:5px;border:1px solid rgba(117,191,140,.11);border-radius:17px;background:linear-gradient(145deg,rgba(12,37,22,.86),rgba(5,20,11,.92));transition:border-color .18s,background .18s}
-.chat-conversation-item.has-unread{border-color:rgba(80,220,133,.32);background:linear-gradient(145deg,rgba(15,55,31,.92),rgba(6,25,14,.96))}
-.chat-conversation-item.is-pinned{box-shadow:inset 3px 0 0 rgba(111,231,157,.72)}
-.chat-conversation-open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:9px 8px;border:0;background:transparent;color:inherit;text-align:start;cursor:pointer}
-.chat-conversation-open .chat-avatar{flex:0 0 54px;width:54px;height:54px}
-.chat-conversation-meta{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
-.chat-conversation-meta>strong{display:flex;align-items:center;gap:6px;color:#eafff0;font-size:14px;font-weight:850}
-.chat-conversation-meta>strong svg{color:#7ce4a4}
-.chat-conversation-meta .chat-last-message-preview{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#91a99a;font-size:11px;line-height:1.5}
-.chat-conversation-item.has-unread .chat-last-message-preview{color:#c4e6cf;font-weight:700}
-.chat-conversation-side{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:7px;flex:0 0 auto;min-width:42px}
-.chat-conversation-side time{color:#7f9b89;font-size:10px;white-space:nowrap}
-.chat-conversation-side b{display:grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:linear-gradient(145deg,#79e9a8,#36c983);color:#062414;font-size:10px;font-weight:900}
-.chat-conversation-menu-trigger{display:grid;place-items:center;flex:0 0 34px;width:34px;height:38px;margin-inline-end:2px;border:1px solid rgba(134,203,153,.12);border-radius:11px;background:rgba(255,255,255,.025);color:#9cb9a5}
-.chat-conversation-actions{position:absolute;z-index:15;inset-inline-end:42px;top:48px;display:flex;flex-direction:column;gap:3px;min-width:154px;padding:7px;border:1px solid rgba(114,219,151,.23);border-radius:14px;background:linear-gradient(155deg,#10281a,#07130c);box-shadow:0 14px 35px rgba(0,0,0,.48)}
-.chat-conversation-actions button{display:flex;align-items:center;gap:9px;padding:10px;border:0;border-radius:9px;background:transparent;color:#d9eee0;text-align:start;font:inherit;font-size:12px}
-.chat-conversation-actions button:active{background:rgba(75,191,116,.16)}
-.chat-media-message{max-width:min(100%,340px)}
-.chat-media-message img{display:block;max-width:100%;max-height:340px;border-radius:13px;object-fit:contain}
-.chat-media-message .chat-video-attachment-wrap{display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:100%}
-.chat-media-message .chat-video-attachment{display:block;width:auto;max-width:100%;height:auto;max-height:min(70vh,520px);aspect-ratio:auto;object-fit:contain;background:#020805;border:1px solid rgba(126,220,155,.2);border-radius:13px}
-.chat-video-download{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:7px 12px;border:1px solid rgba(126,220,155,.25);border-radius:10px;background:rgba(8,57,31,.72);color:#a9efc1;font:inherit;font-size:12px;font-weight:700;cursor:pointer}
-.chat-video-download:active{transform:scale(.97);background:rgba(24,94,52,.88)}
-.chat-media-message audio{display:block;width:min(270px,100%);height:42px}
-.chat-file-download{display:flex;align-items:center;gap:9px;max-width:270px;padding:11px 13px;border:1px solid rgba(126,220,155,.18);border-radius:13px;background:rgba(2,15,8,.48);color:#b8f0ca;text-decoration:none}
-.chat-file-download span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
-.chat-file-download small{color:#89a997;font-size:10px}
-.chat-media-pending{color:#93b09d;font-size:12px}
-.chat-composer-tools{display:flex;align-items:center;gap:6px;flex:0 0 auto}
-.chat-page-conversation .chat-composer .chat-tool-button{display:grid;place-items:center;flex:0 0 40px;width:40px;min-width:40px;height:42px;padding:0;border:1px solid rgba(112,207,146,.2);border-radius:13px;background:rgba(15,53,30,.62);color:#9ce9b8;box-shadow:none}
-.chat-page-conversation .chat-composer .chat-tool-button.recording{background:rgba(166,52,52,.25);border-color:rgba(255,112,112,.55);color:#ff9b9b;animation:chat-record-pulse 1.1s infinite}
-@keyframes chat-record-pulse{50%{box-shadow:0 0 0 5px rgba(255,95,95,.12)}}
-.chat-attachment-preview{flex-basis:100%;width:100%}
-@media(max-width:480px){
- .chat-conversation-open{gap:9px;padding:8px 5px}
- .chat-conversation-open .chat-avatar{flex-basis:48px;width:48px;height:48px}
- .chat-conversation-meta>strong{font-size:13px}
- .chat-conversation-side{min-width:35px}
- .chat-conversation-menu-trigger{flex-basis:30px;width:30px}
- .chat-list-tabs button{font-size:11px;padding:9px 5px}
- .chat-composer-tools{gap:4px}
- .chat-page-conversation .chat-composer .chat-tool-button{flex-basis:36px;width:36px;min-width:36px;height:40px}
-}
-
-.chat-list-tabs{overflow-x:auto;scrollbar-width:none}
-.chat-list-tabs::-webkit-scrollbar{display:none}
-.chat-list-tabs button{flex:0 0 auto;min-width:0}
-.chat-list-tabs button i{display:inline-grid;place-items:center;min-width:17px;height:17px;margin-inline-start:5px;padding:0 4px;border-radius:99px;background:#6fe4a0;color:#052414;font-size:9px;font-style:normal;font-weight:900}
-
-
-/* LIVORA compact voice-note player */
-.chat-media-message:has(.chat-voice-player){width:min(238px,calc(100vw - 132px));max-width:238px}
-.chat-voice-player{
-  display:flex;align-items:center;gap:8px;width:100%;min-width:0;
-  padding:8px 9px;border:1px solid rgba(123,231,160,.24);border-radius:15px;
-  background:linear-gradient(145deg,rgba(21,91,52,.62),rgba(4,28,16,.88));
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
-}
-.chat-voice-player audio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden}
-.chat-voice-play:disabled{opacity:.72;cursor:wait}
-.chat-voice-play{
-  display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;
-  border:1px solid rgba(143,244,177,.32);border-radius:50%;
-  background:linear-gradient(145deg,#8af0b2,#51d58a);color:#062817;
-  box-shadow:0 4px 14px rgba(43,194,111,.2);
-}
-.chat-voice-play:active{transform:scale(.94)}
-.chat-voice-track{position:relative;flex:1;min-width:0}
-.chat-voice-wave{display:flex;align-items:center;justify-content:space-between;gap:2px;height:25px;min-width:0;overflow:hidden}
-.chat-voice-wave span{display:block;flex:1;min-width:2px;max-width:4px;border-radius:99px;background:#8debb1;transform:scaleY(.72);transition:opacity .12s}
-.chat-voice-time{display:flex;justify-content:space-between;margin-top:3px;color:#c0e5cd;font-size:9px;font-variant-numeric:tabular-nums}
-.chat-voice-seek{
-  position:absolute;inset:auto 0 0;width:100%;height:4px;margin:0;opacity:0;cursor:pointer;
-}
-.chat-voice-track:focus-within .chat-voice-seek{opacity:1}
-.chat-voice-seek:focus-visible{outline:2px solid #8debb1;outline-offset:4px}
-.chat-bubble-row.mine .chat-voice-player{background:linear-gradient(145deg,rgba(24,105,62,.72),rgba(5,42,23,.96))}
-.chat-bubble-row.theirs .chat-voice-player{background:linear-gradient(145deg,rgba(13,48,29,.92),rgba(5,24,14,.96))}
-.chat-message-actions{display:flex;justify-content:flex-end;height:17px;margin:-4px -3px 2px}
-.chat-message-delete{display:grid;place-items:center;width:23px;height:20px;padding:0;border:0;border-radius:6px;background:rgba(0,0,0,.16);color:#9bbba6;opacity:.72}
-.chat-message-delete:active{background:rgba(255,90,90,.18);color:#ff9c9c}
-.chat-delete-options{display:grid;grid-template-columns:1fr;gap:9px;margin-top:18px}
-.chat-delete-options button{min-height:44px;border-radius:12px;padding:10px 14px;font:inherit;font-size:13px;font-weight:750}
-.chat-delete-everyone{border:1px solid rgba(255,105,105,.32);background:rgba(145,38,38,.2);color:#ffaaaa}
-.chat-delete-me{border:1px solid rgba(116,221,153,.25);background:rgba(35,112,67,.2);color:#baf3cb}
-.chat-delete-options button:disabled{opacity:.55}
-.chat-delete-modal .delete-confirm-actions{display:none}
-@media(max-width:480px){
- .chat-media-message:has(.chat-voice-player){width:min(238px,calc(100vw - 132px))}
- .chat-voice-player{gap:7px;padding:7px 8px}
- .chat-voice-play{flex-basis:32px;width:32px;height:32px}
- .chat-voice-wave{gap:2px}
-}
-
-
-/* Keep the comments view focused by hiding the global app navigation. */
-.topbar.comments-mode-hidden,
-.mobile-nav.comments-mode-hidden{display:none!important}
-
-
-/* Full-screen one-to-one chat: hide global header and bottom navigation. */
-.topbar.chat-mode-hidden,
-.mobile-nav.chat-mode-hidden{display:none!important}
-
-/* Expand the open conversation into the space released by the hidden app bars. */
-.chat-page-conversation{
-  top:0!important;
-  bottom:0!important;
-  height:auto!important;
-}
-.chat-page-conversation .chat-window{
-  height:100%!important;
-  min-height:0!important;
-}
-@media(max-width:700px){
-  /* Compact, balanced conversation header aligned to the top edge. */
-  .chat-page-conversation .chat-contact{
-    box-sizing:border-box!important;
-    min-height:76px!important;
-    height:76px!important;
-    flex:0 0 76px!important;
-    padding:7px 14px!important;
-    gap:10px!important;
-    align-items:center!important;
-  }
-  .chat-page-conversation .chat-contact-back{
-    width:40px!important;
-    height:40px!important;
-    flex:0 0 40px!important;
-  }
-  .chat-page-conversation .chat-contact-avatar{
-    width:42px!important;
-    height:42px!important;
-    flex:0 0 42px!important;
-  }
-  .chat-page-conversation .chat-contact-identity{
-    gap:2px!important;
-    justify-content:center!important;
-  }
-  .chat-page-conversation .chat-contact-identity strong{
-    line-height:1.25!important;
-  }
-  .chat-page-conversation .chat-contact-identity>small{
-    line-height:1.2!important;
-  }
-}
-@media(max-width:700px){
-  .chat-page-conversation{
-    top:0!important;
-    bottom:0!important;
-    padding-top:env(safe-area-inset-top,0px)!important;
-    padding-bottom:env(safe-area-inset-bottom,0px)!important;
-  }
-  .chat-page-conversation .chat-contact{
-    padding-top:max(12px,env(safe-area-inset-top,0px))!important;
-  }
-  .chat-page-conversation .chat-composer{
-    padding-bottom:max(37px,calc(env(safe-area-inset-bottom,0px) + 24px))!important;
-  }
-}
-
-/* In an open chat, slide the global bars fully beyond the viewport edges. */
-.topbar.chat-mode-hidden{
-  transform:translateY(-110%)!important;
-  margin-top:calc(-1 * var(--topbar-height, 72px))!important;
-  opacity:0!important;
-  pointer-events:none!important;
-}
-.mobile-nav.chat-mode-hidden{
-  transform:translateY(110%)!important;
-  margin-bottom:calc(-1 * var(--mobile-nav-height, 76px))!important;
-  opacity:0!important;
-  pointer-events:none!important;
-}
-
-
-/* Realtime typing indicator in the conversation header. */
-.chat-contact-identity .chat-typing-status{
-  display:flex!important;
-  align-items:center;
-  gap:6px;
-  color:#79e5a5!important;
-  font-size:12px;
-  font-weight:700;
-  line-height:1.25;
-}
-.chat-typing-dots{display:inline-flex;align-items:center;gap:3px;height:12px}
-.chat-typing-dots i{
-  display:block;
-  width:4px;height:4px;border-radius:50%;
-  background:#79e5a5;
-  animation:livoraTypingPulse 1s ease-in-out infinite;
-}
-.chat-typing-dots i:nth-child(2){animation-delay:.15s}
-.chat-typing-dots i:nth-child(3){animation-delay:.3s}
-@keyframes livoraTypingPulse{
-  0%,60%,100%{opacity:.35;transform:translateY(0)}
-  30%{opacity:1;transform:translateY(-3px)}
-}
-
-
-/* Reply quote navigation and original-message focus */
-.chat-quoted-message{
-  width:100%;box-sizing:border-box;text-align:start;font:inherit;
-  color:inherit;border:0;cursor:pointer;
-}
-.chat-quoted-message:active{background:rgba(73,220,139,.18)}
-.chat-quoted-message small{
-  margin-top:2px;color:#79d99e;font-size:9px;font-weight:700;
-}
-.chat-message-jump-highlight .chat-bubble{
-  animation:livora-chat-reply-focus 1.8s ease;
-}
-@keyframes livora-chat-reply-focus{
-  0%,100%{box-shadow:0 0 0 0 rgba(91,235,153,0)}
-  22%,65%{box-shadow:0 0 0 3px rgba(91,235,153,.78),0 0 22px rgba(91,235,153,.25)}
-}
-
-.chat-return-to-reply{
-  position:sticky;top:8px;z-index:8;align-self:center;
-  display:inline-flex;align-items:center;justify-content:center;gap:8px;
-  min-height:36px;margin:0 auto 10px;padding:7px 14px;
-  border:1px solid rgba(105,231,157,.38);border-radius:999px;
-  background:rgba(8,35,21,.96);color:#baf5ce;
-  box-shadow:0 5px 18px rgba(0,0,0,.28);
-  font:inherit;font-size:12px;font-weight:800;cursor:pointer;
-}
-.chat-return-to-reply span{font-size:17px;line-height:1}
-.chat-return-to-reply:active{transform:scale(.97);background:#17452d}
-
-
-/* Keep inbox action menus fully visible on short mobile screens. */
-.chat-page:not(.chat-page-conversation) .chat-layout{overflow:visible}
-.chat-page:not(.chat-page-conversation) .chat-conversation-actions{top:auto;bottom:48px}
-
-
-.chat-selection-toolbar{flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 12px;background:rgba(5,31,21,.96);border-bottom:1px solid rgba(116,220,165,.16);color:#dfffea}
-.chat-selection-toolbar strong{font-size:13px;margin-inline:auto;color:#ccebd9}
-.chat-selection-toolbar button{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:34px;padding:6px 10px;border:1px solid rgba(116,220,165,.2);border-radius:10px;background:rgba(255,255,255,.045);color:#dfffea;font-size:12px;font-weight:600}
-.chat-selection-toolbar .chat-selection-delete,.chat-selection-toolbar .chat-selection-delete-everyone{background:rgba(140,42,38,.18);border-color:rgba(255,140,130,.28);color:#ffc0b9}
-.chat-selection-toolbar button:disabled{opacity:.45}
-.chat-message-selected .chat-bubble{outline:2px solid #75dca5;outline-offset:3px;filter:brightness(1.15)}
-.chat-message-selected::before{content:"✓";display:grid;place-items:center;position:absolute;z-index:5;inset-inline-start:-8px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;background:#75dca5;color:#062516;font-size:13px;font-weight:800;box-shadow:0 2px 8px #0008}
-.chat-bubble-row{position:relative}
-/* Temporary unread boundary shown only while opening the conversation. */
-.chat-unread-divider{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin:18px 0 22px;padding:0 12px;pointer-events:none}
-.chat-unread-divider::before,.chat-unread-divider::after{content:"";height:1px;flex:1;min-width:18px;background:linear-gradient(90deg,transparent,rgba(151,169,159,.62))}
-.chat-unread-divider::after{background:linear-gradient(90deg,rgba(151,169,159,.62),transparent)}
-.chat-unread-divider span{flex:0 0 auto;padding:5px 13px;border:1px solid rgba(151,169,159,.18);border-radius:999px;background:rgba(35,39,37,.82);color:#d5ddd8;font-size:13px;font-weight:600;line-height:1.4;white-space:nowrap;box-shadow:0 3px 12px rgba(0,0,0,.16)}
-
-/* Chat image viewer with an always-visible close control. */
-.chat-image-preview-trigger{display:block;padding:0;border:0;background:transparent;cursor:zoom-in;max-width:100%}
-.chat-image-preview-trigger img{display:block;max-width:100%;height:auto;border-radius:12px}
-.chat-image-lightbox{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:64px 14px 24px;background:rgba(0,0,0,.94);overflow:hidden}
-.chat-image-zoom-viewport{position:absolute;inset:64px 12px 24px;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;overscroll-behavior:contain}
-.chat-image-zoom-target{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border-radius:8px;transform-origin:center center;will-change:transform;user-select:none;-webkit-user-drag:none}
-.chat-image-lightbox-close{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px;z-index:3;width:44px;height:44px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.28);border-radius:50%;background:rgba(8,28,19,.9);color:#eafff1;box-shadow:0 4px 18px rgba(0,0,0,.35)}
-.chat-image-lightbox-download{position:absolute;left:18px;right:auto;top:max(14px,env(safe-area-inset-top));bottom:auto;z-index:3;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 13px;border:1px solid rgba(116,220,165,.28);border-radius:999px;background:rgba(10,35,25,.72);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#dfffea;font-size:13px;font-weight:600;box-shadow:0 4px 16px rgba(0,0,0,.22);white-space:nowrap;transition:background .18s ease,border-color .18s ease,transform .18s ease}
-.chat-image-lightbox-download:active{transform:scale(.96);background:rgba(18,70,46,.9)}
-.chat-image-lightbox-download:disabled{opacity:.65}
