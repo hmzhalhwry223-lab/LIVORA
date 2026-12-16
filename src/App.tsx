@@ -2181,7 +2181,14 @@ export default function App() {
           : `Could not save Reel activity: ${error.message}`);
       } else {
         reelTrackingNoticeShownRef.current = false;
-        console.debug("LIVORA reel recommendation event saved.", eventContext);
+        const savedEvent = {
+          post_id: postId,
+          event_type: eventType,
+          watch_ms: Math.max(0, Math.round(watchMs)),
+          created_at: new Date().toISOString(),
+        };
+        setReelRecommendationEvents((current) => [savedEvent, ...current].slice(0, 1500));
+        console.debug("LIVORA reel recommendation event saved and applied to the active feed.", eventContext);
       }
     } catch (error) {
       console.error("LIVORA reel recommendation tracking crashed.", { ...eventContext, error });
