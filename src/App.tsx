@@ -74,6 +74,7 @@ type Post = {
   avatarUrl?: string | null;
   time: string;
   text: string;
+  recommendationTopics?: string[];
   likes: number;
   comments: number;
   liked: boolean;
