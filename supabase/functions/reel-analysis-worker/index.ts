@@ -99,15 +99,20 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!supabaseUrl || !serviceRoleKey || !geminiKey) {
+  const workerSecret = Deno.env.get("REEL_WORKER_SECRET");
+  if (!supabaseUrl || !serviceRoleKey || !geminiKey || !workerSecret) {
     return json({ error: "Worker secrets are not configured" }, 503);
   }
 
-  // Require the service-role bearer for internal invocation.
-  // Never replace this with the public anon/publishable key.
-  if (req.headers.get("Authorization") !== `Bearer ${serviceRoleKey}`) {
-    return json({ error: "Unauthorized" }, 401);
+  // The Edge Gateway JWT check is disabled for this function; authenticate
+  // every invocation here with a dedicated high-entropy server-only secret.
+  const suppliedSecret = req.headers.get("x-livora-worker-secret") || "";
+  let mismatch = suppliedSecret.length ^ workerSecret.length;
+  const compareLength = Math.max(suppliedSecret.length, workerSecret.length);
+  for (let i = 0; i < compareLength; i++) {
+    mismatch |= (suppliedSecret.charCodeAt(i) || 0) ^ (workerSecret.charCodeAt(i) || 0);
   }
+  if (mismatch !== 0) return json({ error: "Unauthorized" }, 401);
 
   const admin = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
