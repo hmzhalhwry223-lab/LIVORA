@@ -38,7 +38,7 @@ function toBase64(bytes: Uint8Array): string {
 
 async function analyzeVideo(apiKey: string, bytes: Uint8Array | null, mimeType: string, fileUri?: string, model = "gemini-3.5-flash-lite") {
   const prompt = [
-    "Analyze this short social video using both its visual content and audio when present.",
+    "Analyze this entire social video from beginning to end using both its visual content and audio when present. Preserve the original video; this request changes analysis sampling only.",
     "Classify the main subject and viewer-relevant themes. Ignore unrelated metadata.",
     "Return JSON only with keys: topics (array), summary (short string), confidence (number from 0 to 1).",
     "topics must contain only these labels: " + allowedTopics.join(", ") + ".",
@@ -57,8 +57,14 @@ async function analyzeVideo(apiKey: string, bytes: Uint8Array | null, mimeType: 
           parts: [
             { text: prompt },
             ...(fileUri
-              ? [{ file_data: { mime_type: mimeType, file_uri: fileUri } }]
-              : [{ inline_data: { mime_type: mimeType, data: toBase64(bytes!) } }]),
+              ? [{
+                  file_data: { mime_type: mimeType, file_uri: fileUri },
+                  ...(model === "gemini-3.5-flash-lite" ? { mediaProcessing: "AGENTIC" } : {}),
+                }]
+              : [{
+                  inline_data: { mime_type: mimeType, data: toBase64(bytes!) },
+                  ...(model === "gemini-3.5-flash-lite" ? { mediaProcessing: "AGENTIC" } : {}),
+                }]),
           ],
         }],
         generationConfig: {
