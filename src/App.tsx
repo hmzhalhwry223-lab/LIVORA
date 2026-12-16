@@ -2254,7 +2254,7 @@ export default function App() {
     };
   }, []);
 
-  async function recordReelRecommendationEvent(postId: string | number, eventType: "play" | "watch" | "complete" | "rewatch" | "skip" | "not_interested", watchMs = 0) {
+  async function recordReelRecommendationEvent(postId: string | number, eventType: "play" | "watch" | "complete" | "rewatch" | "skip" | "not_interested" | "like" | "unlike" | "save" | "unsave" | "share" | "comment", watchMs = 0) {
     const eventContext = { postId, eventType, watchMs, appUserId: piUser?.id || null, postIdType: typeof postId };
     const reportTrackingFailure = (message: string) => {
       if (reelTrackingNoticeShownRef.current) return;
@@ -2382,6 +2382,12 @@ export default function App() {
       };
     }));
 
+    if (typeof id === "string" && post?.mediaUrl && /\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl)) {
+      const eventType = field === "liked"
+        ? (isAdding ? "like" : "unlike")
+        : (isAdding ? "save" : "unsave");
+      void recordReelRecommendationEvent(id, eventType);
+    }
   }
 
   async function publishStory() {
