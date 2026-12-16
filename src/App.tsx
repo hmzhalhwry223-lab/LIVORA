@@ -3236,6 +3236,7 @@ export default function App() {
     const channel = supabase
       .channel(`livora-chat-${activeConversation.id}`, { config: { broadcast: { self: false } } })
       .on("broadcast", { event: "typing" }, ({ payload }) => {
+        if (activeChatContextRef.current.conversationId !== activeConversation.id) return;
         if (payload?.user_id === piUser.id) return;
         setOtherUserTyping(Boolean(payload?.is_typing));
         if (chatTypingExpiryRef.current) clearTimeout(chatTypingExpiryRef.current);
@@ -3249,7 +3250,9 @@ export default function App() {
         table: "messages",
         filter: `conversation_id=eq.${activeConversation.id}`,
       }, (payload) => {
+        if (activeChatContextRef.current.conversationId !== activeConversation.id) return;
         const message = payload.new as ChatMessage;
+        if (message.conversation_id !== activeConversation.id) return;
         setChatMessages((current) => current.some((item) => item.id === message.id) ? current : [...current, message]);
         setChatLastMessages((current) => ({ ...current, [message.conversation_id]: message }));
         if (message.sender_id !== piUser.id) {
@@ -3266,8 +3269,9 @@ export default function App() {
         table: "messages",
         filter: `conversation_id=eq.${activeConversation.id}`,
       }, (payload) => {
+        if (activeChatContextRef.current.conversationId !== activeConversation.id) return;
         const updatedMessage = payload.new as ChatMessage;
-        if (!updatedMessage?.id) return;
+        if (!updatedMessage?.id || updatedMessage.conversation_id !== activeConversation.id) return;
         setChatMessages((current) => current.map((item) =>
           item.id === updatedMessage.id
             ? { ...item, ...updatedMessage, read_at: updatedMessage.read_at ?? item.read_at }
@@ -3285,6 +3289,7 @@ export default function App() {
         schema: "public",
         table: "messages",
       }, (payload) => {
+        if (activeChatContextRef.current.conversationId !== activeConversation.id) return;
         // Supabase DELETE payloads expose the old primary key only by default.
         // A conversation_id filter cannot match that payload, so listen to
         // deletes globally and remove only IDs present in this open chat.
