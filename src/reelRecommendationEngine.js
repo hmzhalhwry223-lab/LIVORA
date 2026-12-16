@@ -1,0 +1,60 @@
+/**
+ * Shared Reel ranking engine. Kept independent of React so production rules
+ * can be exercised with deterministic Node tests.
+ */
+export function rankReelRecommendations({ videoPosts, allPosts, events, followingIds = [], getTopics, now = Date.now() }) {
+  const creatorInterest = new Map();
+  const postInterest = new Map();
+  const topicInterest = new Map();
+  const postById = new Map(allPosts.map((post) => [String(post.id), post]));
+  for (const event of events) {
+    const ageDays = Math.max(0, (now - new Date(event.created_at).getTime()) / 86400000);
+    const recencyWeight = Math.max(0.25, 1 - ageDays / 90);
+    const seconds = Math.max(0, Number(event.watch_ms) || 0) / 1000;
+    const weight = event.event_type === "complete" ? 5
+      : event.event_type === "rewatch" ? 6
+      : event.event_type === "watch" ? Math.min(4, Math.max(0.5, seconds * 0.35))
+      : event.event_type === "play" ? 1
+      : event.event_type === "skip" ? -2
+      : event.event_type === "not_interested" ? -12 : 0;
+    const score = weight * recencyWeight;
+    const id = String(event.post_id);
+    postInterest.set(id, (postInterest.get(id) || 0) + score);
+    const sourcePost = postById.get(id);
+    if (sourcePost?.ownerId) creatorInterest.set(sourcePost.ownerId, (creatorInterest.get(sourcePost.ownerId) || 0) + score);
+    if (sourcePost) for (const topic of getTopics(sourcePost.text)) {
+      topicInterest.set(topic, (topicInterest.get(topic) || 0) + score);
+    }
+  }
+  const rankedPosts = [...videoPosts].map((post, index) => {
+    const creatorRaw = post.ownerId ? (creatorInterest.get(post.ownerId) || 0) : 0;
+    // Cap publisher affinity so repeated views of one account cannot dominate the feed.
+    const creator = Math.max(-8, Math.min(8, creatorRaw));
+    const direct = postInterest.get(String(post.id)) || 0;
+    const topics = getTopics(post.text);
+    const topic = topics.reduce((total, key) => total + (topicInterest.get(key) || 0), 0);
+    const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
+    const liked = post.liked ? 2 : 0;
+    const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
+    return { post, index, score: direct * 1.5 + creator * 0.25 + topic * 2.2 + followed + liked + popularity, primaryTopic: topics[0] || null };
+  }).sort((a, b) => b.score - a.score || a.index - b.index);
+
+  const openingSelection = [];
+  const deferredOpeningPosts = [];
+  const openingTopicCounts = new Map();
+  const openingCreatorCounts = new Map();
+  for (const candidate of rankedPosts) {
+    const topicCount = candidate.primaryTopic ? (openingTopicCounts.get(candidate.primaryTopic) || 0) : 0;
+    const creatorCount = candidate.post.ownerId ? (openingCreatorCounts.get(candidate.post.ownerId) || 0) : 0;
+    if (openingSelection.length < 5 && ((candidate.primaryTopic && topicCount >= 3) || (candidate.post.ownerId && creatorCount >= 2))) {
+      deferredOpeningPosts.push(candidate);
+      continue;
+    }
+    if (openingSelection.length < 5) {
+      openingSelection.push(candidate);
+      if (candidate.primaryTopic) openingTopicCounts.set(candidate.primaryTopic, topicCount + 1);
+      if (candidate.post.ownerId) openingCreatorCounts.set(candidate.post.ownerId, creatorCount + 1);
+    } else deferredOpeningPosts.push(candidate);
+  }
+  return [...openingSelection, ...deferredOpeningPosts].map((item) => item.post);
+}
