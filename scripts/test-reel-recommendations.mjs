@@ -38,6 +38,25 @@ assert.ok(positive.findIndex(p=>p.id==="c2") < negative.findIndex(p=>p.id==="c2"
 const repeated=run(Array.from({length:20},()=>event("c1","rewatch")));
 assert.ok(repeated.slice(0,5).filter(p=>p.ownerId==="creator1").length<=2,"one creator must not occupy over two of opening five when alternatives exist");
 assert.equal(new Set(repeated.map(p=>p.id)).size,posts.length,"diversification must not remove or duplicate reels");
+const longFeed = [
+ ...Array.from({length:10},(_,i)=>({id:`car${i}`,ownerId:`carCreator${i}`,text:"#cars sports car",recommendationTopics:["cars"],recommendationSummary:"A sports car driving on a road",likes:1000})),
+ ...Array.from({length:3},(_,i)=>({id:`game${i}`,ownerId:`gameCreator${i}`,text:"#gaming",recommendationTopics:["gaming"],recommendationSummary:"A video game scene",likes:1})),
+ ...Array.from({length:3},(_,i)=>({id:`food${i}`,ownerId:`foodCreator${i}`,text:"#food",recommendationTopics:["food"],recommendationSummary:"A chef cooking food",likes:1})),
+];
+const longFeedRanked = rankReelRecommendations({
+ videoPosts:longFeed,allPosts:longFeed,
+ events:[...Array.from({length:20},()=>event("car0","rewatch"))],
+ getTopics,now,
+});
+let carStreak = 0;
+let previousTopic = null;
+for (const post of longFeedRanked) {
+ const topic = post.recommendationTopics?.[0] || getTopics(post.text)[0] || null;
+ carStreak = topic === "cars" ? (previousTopic === "cars" ? carStreak + 1 : 1) : 0;
+ assert.ok(carStreak <= 3,"the full feed must interleave other topics when alternatives exist");
+ previousTopic = topic;
+}
+assert.equal(new Set(longFeedRanked.map(p=>p.id)).size,longFeed.length,"full-feed diversification must preserve every reel");
 const visualPositive=runVisual([event("visual1","rewatch")]);
 assert.ok(visualPositive.findIndex(p=>p.id==="visual2") < visualPositive.findIndex(p=>p.id==="plain1"),"visual analysis topics must transfer interest to reels with no caption or hashtag");
 assert.equal(visualPositive.length,visualPosts.length,"visual-topic ranking must preserve every reel");
