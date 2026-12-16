@@ -86,3 +86,66 @@ console.log("PASS: creator weighting is capped and opening feed diversified");
 console.log("PASS: visual-analysis topics personalize captionless reels");
 
 console.log("PASS: AI summary terms personalize captionless reels");
+
+
+// End-to-end style simulation: mixed interests, captionless reels, and diverse feed.
+// The only source of content labels here is simulated visual-analysis metadata.
+const simulationPosts = [
+  ...Array.from({length:6},(_,i)=>({id:`sim-car-${i}`,ownerId:`car-creator-${i}`,text:"",recommendationTopics:["cars"],recommendationSummary:"",likes:5})),
+  ...Array.from({length:5},(_,i)=>({id:`sim-music-${i}`,ownerId:`music-creator-${i}`,text:"",recommendationTopics:["music"],recommendationSummary:"",likes:5})),
+  ...Array.from({length:5},(_,i)=>({id:`sim-game-${i}`,ownerId:`game-creator-${i}`,text:"",recommendationTopics:["gaming"],recommendationSummary:"",likes:5})),
+  ...Array.from({length:4},(_,i)=>({id:`sim-tech-${i}`,ownerId:`tech-creator-${i}`,text:"",recommendationTopics:["technology"],recommendationSummary:"",likes:5})),
+  ...Array.from({length:4},(_,i)=>({id:`sim-travel-${i}`,ownerId:`travel-creator-${i}`,text:"",recommendationTopics:["travel"],recommendationSummary:"",likes:5})),
+];
+const simulationEvents = [
+  event("sim-car-0","play"),
+  event("sim-car-0","watch",9000),
+  event("sim-car-0","complete"),
+  event("sim-car-0","rewatch"),
+  event("sim-car-0","like"),
+  event("sim-car-0","save"),
+  event("sim-car-1","watch",7000),
+  event("sim-car-1","complete"),
+  event("sim-car-2","like"),
+  event("sim-game-0","watch",5000),
+  event("sim-game-0","complete"),
+  event("sim-tech-0","watch",3000),
+  event("sim-music-0","play"),
+  event("sim-music-0","skip",900),
+  event("sim-music-1","play"),
+  event("sim-music-1","skip",700),
+];
+const simulationRanked = rankReelRecommendations({
+  videoPosts:simulationPosts,
+  allPosts:simulationPosts,
+  events:simulationEvents,
+  getTopics:() => [],
+  now,
+});
+const simulationTopFive = simulationRanked.slice(0,5);
+const topicOf = post => post.recommendationTopics[0];
+assert.equal(simulationRanked.length,simulationPosts.length,"simulation must preserve all eligible reels");
+assert.equal(new Set(simulationRanked.map(post=>post.id)).size,simulationPosts.length,"simulation must not duplicate reels");
+assert.ok(simulationTopFive.filter(post=>topicOf(post)==="cars").length >= 2,"strong positive car behavior should place multiple car reels in the opening five");
+assert.ok(simulationTopFive.some(post=>topicOf(post)==="gaming"),"a secondary positive interest should remain represented");
+assert.ok(!simulationTopFive.every(post=>topicOf(post)==="cars"),"topic diversification should prevent a single-topic opening feed");
+let simStreak=0;
+let simPrevious=null;
+for (const post of simulationRanked) {
+  const topic=topicOf(post);
+  simStreak=topic===simPrevious?simStreak+1:1;
+  assert.ok(simStreak<=2,"simulation should avoid long consecutive runs of one topic when alternatives exist");
+  simPrevious=topic;
+}
+const musicDisinterest = rankReelRecommendations({
+  videoPosts:simulationPosts,
+  allPosts:simulationPosts,
+  events:[event("sim-music-0","not_interested")],
+  getTopics:() => [],
+  now,
+});
+assert.ok(!musicDisinterest.some(post=>post.id==="sim-music-0"),"not interested must exclude the selected reel");
+assert.ok(musicDisinterest.findIndex(post=>topicOf(post)==="music") > musicDisinterest.findIndex(post=>topicOf(post)==="cars"),"not interested should demote similar music-topic reels");
+console.log("PASS: mixed-interest simulation with AI topics and no hashtags");
+console.log("PASS: strong interests rise while secondary interests and diversity remain");
+console.log("PASS: negative feedback removes the selected reel and demotes similar content");
