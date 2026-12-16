@@ -239,13 +239,13 @@ async function extractReelAnalysisFrames(file: File): Promise<Array<{ mimeType: 
   video.preload = "auto";
   video.muted = true;
   video.playsInline = true;
-  video.src = objectUrl;
 
   try {
     await new Promise<void>((resolve, reject) => {
       const timeout = window.setTimeout(() => reject(new Error("Video frame preparation timed out")), 15000);
       video.onloadedmetadata = () => { window.clearTimeout(timeout); resolve(); };
       video.onerror = () => { window.clearTimeout(timeout); reject(new Error("Could not read the uploaded video")); };
+      video.src = objectUrl;
     });
 
     if (!Number.isFinite(video.duration) || video.duration <= 0) {
