@@ -103,11 +103,9 @@ Deno.serve(async (req: Request) => {
     return json({ error: "Worker secrets are not configured" }, 503);
   }
 
-  // The Edge gateway validates this project's legacy anon JWT (verify_jwt stays enabled).
-  // The anon key is public; privileged database access remains server-side via
-  // SUPABASE_SERVICE_ROLE_KEY and is never accepted from the caller.
-  const anonKey = Deno.env.get("SUPABASE_ANON_KEY");
-  if (!anonKey || req.headers.get("Authorization") !== `Bearer ${anonKey}`) {
+  // Require the service-role bearer for internal invocation.
+  // Never replace this with the public anon/publishable key.
+  if (req.headers.get("Authorization") !== `Bearer ${serviceRoleKey}`) {
     return json({ error: "Unauthorized" }, 401);
   }
 
