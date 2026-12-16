@@ -28,6 +28,12 @@ export function rankReelRecommendations({ videoPosts, allPosts, events, followin
     const weight = event.event_type === "complete" ? 5
       : event.event_type === "rewatch" ? 6
       : event.event_type === "watch" ? Math.min(4, Math.max(0.5, seconds * 0.35))
+      : event.event_type === "like" ? 4
+      : event.event_type === "save" ? 5
+      : event.event_type === "unsave" ? -1
+      : event.event_type === "unlike" ? -1
+      : event.event_type === "share" ? 6
+      : event.event_type === "comment" ? 3
       : event.event_type === "play" ? 1
       : event.event_type === "skip" ? -2
       : event.event_type === "not_interested" ? -12 : 0;
