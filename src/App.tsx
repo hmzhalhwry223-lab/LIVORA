@@ -5035,6 +5035,40 @@ export default function App() {
                 </div>
               )}
             </section>
+          ) : activePage === "accountPrivacy" ? (
+            <section className="settings-page account-privacy-page">
+              <div className="settings-page-heading">
+                <div><span className="section-kicker">LIVORA ACCOUNT</span><h2>{language === "ar" ? "الحساب والخصوصية" : "Account & privacy"}</h2><p>{language === "ar" ? "تحكم بمعلومات حسابك وخصوصيتك ونشاطك." : "Manage your account information, privacy and activity."}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+              </div>
+              <div className="settings-page-list">
+                <button type="button" className="settings-page-item" onClick={() => { void changePage("profile"); setProfileTab("about"); }}>
+                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "معلومات الحساب" : "Account information"}</strong><small>{language === "ar" ? "عرض معلومات ملفك الشخصي وتعديلها" : "View and edit your profile information"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item settings-page-toggle-item" onClick={() => void updatePrivateAccount(!isPrivateAccount)} disabled={!piUser || privateAccountSaving} role="switch" aria-checked={isPrivateAccount} aria-label={language === "ar" ? "الحساب الخاص" : "Private account"}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب الخاص" : "Private account"}</strong><small>{language === "ar" ? "المتابعون المقبولون فقط يمكنهم رؤية منشوراتك وقصصك" : "Only approved followers can see your posts and stories"}</small></span><span className={"settings-toggle-switch " + (isPrivateAccount ? "is-on" : "")} aria-hidden="true"><i/></span>
+                </button>
+                {incomingFollowRequests.length > 0 && <div className="settings-page-item account-follow-requests" style={{display:"block",cursor:"default"}}>
+                  <strong>{language === "ar" ? "طلبات المتابعة" : "Follow requests"} ({incomingFollowRequests.length})</strong>
+                  {incomingFollowRequests.map((request) => <div key={request.id} className="account-follow-request-row">
+                    <span>{request.profile?.display_name || request.profile?.username || (language === "ar" ? "مستخدم" : "User")}</span>
+                    <span className="account-follow-request-actions"><button type="button" onClick={() => void respondToFollowRequest(request.id,true)}>{language === "ar" ? "قبول" : "Accept"}</button><button type="button" onClick={() => void respondToFollowRequest(request.id,false)}>{language === "ar" ? "رفض" : "Decline"}</button></span>
+                  </div>)}
+                </div>}
+                <button type="button" className="settings-page-item settings-page-toggle-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving} role="switch" aria-checked={showActivity} aria-label={language === "ar" ? "حالة النشاط" : "Activity status"}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-toggle-switch " + (showActivity ? "is-on" : "")} aria-hidden="true"><i/></span>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => void changePage("blocked")}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحسابات المحظورة" : "Blocked accounts"}</strong><small>{language === "ar" ? "إدارة الحسابات التي حظرتها" : "Manage accounts you have blocked"}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => void changePage("privacy")}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "سياسة الخصوصية" : "Privacy policy"}</strong><small>{language === "ar" ? "كيف نتعامل مع معلوماتك وبياناتك" : "How we handle your information and data"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                {piUser && <button type="button" className="settings-page-item account-delete-setting" onClick={() => setShowDeleteAccountConfirm(true)} disabled={accountDeleting}>
+                  <span className="settings-page-icon"><Trash2 size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "طلب حذف الحساب" : "Request account deletion"}</strong><small>{language === "ar" ? "تعليق الحساب 30 يوماً قبل الحذف النهائي" : "30-day suspension before permanent deletion"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>}
+              </div>
+            </section>
           ) : activePage === "settings" ? (
             <section className="settings-page">
               <div className="settings-page-heading">
@@ -5042,8 +5076,8 @@ export default function App() {
                 <button type="button" className="settings-back-button" onClick={() => changePage("profile")}><ArrowRight size={18}/>{language === "ar" ? "الملف الشخصي" : "Profile"}</button>
               </div>
               <div className="settings-page-list">
-                <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("about"); }}>
-                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب والخصوصية" : "Account & privacy"}</strong><small>{language === "ar" ? "معلومات الحساب وإعدادات الخصوصية" : "Account information and privacy controls"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                <button type="button" className="settings-page-item" onClick={() => void changePage("accountPrivacy")}>
+                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب والخصوصية" : "Account & privacy"}</strong><small>{language === "ar" ? "معلومات الحساب والتحكم بخصوصيتك" : "Account information and privacy controls"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => setShowLanguageMenu(true)}>
                   <span className="settings-page-icon"><Globe size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "لغة التطبيق" : "App language"}</strong><small>{language === "ar" ? "تغيير لغة واجهة LIVORA" : "Change the LIVORA interface language"}</small></span><span className="settings-page-value">{languages.find((item) => item.code === language)?.name}</span><ArrowRight size={18} className="settings-page-chevron"/>
@@ -5065,32 +5099,16 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("saved"); }}>
                   <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "المحفوظات" : "Saved posts"}</strong><small>{language === "ar" ? "المنشورات التي حفظتها" : "Posts you saved"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
-                <button type="button" className="settings-page-item settings-page-toggle-item" onClick={() => void updatePrivateAccount(!isPrivateAccount)} disabled={!piUser || privateAccountSaving} role="switch" aria-checked={isPrivateAccount} aria-label={language === "ar" ? "الحساب الخاص" : "Private account"}>
-                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب الخاص" : "Private account"}</strong><small>{language === "ar" ? "المتابعون المقبولون فقط يمكنهم رؤية منشوراتك وقصصك" : "Only approved followers can see your posts and stories"}</small></span><span className={"settings-toggle-switch " + (isPrivateAccount ? "is-on" : "")} aria-hidden="true"><i/></span>
-                </button>
-                {incomingFollowRequests.length > 0 && <div className="settings-page-item" style={{display:"block",cursor:"default"}}>
-                  <strong>{language === "ar" ? "طلبات المتابعة" : "Follow requests"} ({incomingFollowRequests.length})</strong>
-                  {incomingFollowRequests.map((request) => <div key={request.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"10px 0"}}>
-                    <span>{request.profile?.display_name || request.profile?.username || (language === "ar" ? "مستخدم" : "User")}</span>
-                    <span style={{display:"flex",gap:8}}><button type="button" onClick={() => void respondToFollowRequest(request.id,true)}>{language === "ar" ? "قبول" : "Accept"}</button><button type="button" onClick={() => void respondToFollowRequest(request.id,false)}>{language === "ar" ? "رفض" : "Decline"}</button></span>
-                  </div>)}
-                </div>}
-                <button type="button" className="settings-page-item settings-page-toggle-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving} role="switch" aria-checked={showActivity} aria-label={language === "ar" ? "حالة النشاط" : "Activity status"}>
-                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-toggle-switch " + (showActivity ? "is-on" : "")} aria-hidden="true"><i/></span>
-                </button>
+
+
+
                 <button type="button" className="settings-page-item" onClick={() => changePage("privacy")}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "سياسة الخصوصية" : "Privacy policy"}</strong><small>{language === "ar" ? "كيف نتعامل مع معلوماتك وبياناتك" : "How we handle your information and data"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => changePage("notifications")}>
                   <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong><small>{language === "ar" ? "عرض وإدارة تنبيهاتك" : "View and manage your alerts"}</small></span>{unreadCount > 0 && <span className="settings-page-value">{unreadCount}</span>}<ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
-                {piUser && (
-                  <button type="button" className="settings-page-item" onClick={() => setShowDeleteAccountConfirm(true)} disabled={accountDeleting} style={{ borderColor: "rgba(239, 68, 68, .28)", opacity: accountDeleting ? .65 : 1 }}>
-                    <span className="settings-page-icon" style={{ color: "#ef4444", background: "rgba(239, 68, 68, .10)" }}><Trash2 size={21}/></span>
-                    <span className="settings-page-copy"><strong style={{ color: "#ef4444" }}>{accountDeleting ? (language === "ar" ? "جارٍ حذف الحساب..." : "Deleting account...") : (language === "ar" ? "طلب حذف الحساب" : "Request account deletion")}</strong><small>{language === "ar" ? "تعليق الحساب 30 يوماً قبل الحذف النهائي" : "30-day suspension before permanent deletion"}</small></span>
-                    <ArrowRight size={18} className="settings-page-chevron"/>
-                  </button>
-                )}
+
               </div>
             </section>
           ) : activePage === "notifications" ? (
