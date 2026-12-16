@@ -6517,3 +6517,62 @@ body:has(.reel-card.reel-fullscreen-active){
   .settings-toggle-switch.is-on i{transform:translateX(18px)}
   [dir="rtl"] .settings-toggle-switch.is-on i{transform:translateX(-18px)}
 }
+
+
+/* Dedicated account and privacy settings page */
+.account-privacy-page .settings-page-heading{
+  border-bottom:1px solid rgba(116,203,147,.14);
+  padding-bottom:20px;
+  margin-bottom:18px;
+}
+.account-privacy-page .settings-page-list{gap:11px}
+.account-privacy-page .settings-page-item{
+  min-height:88px;
+  border-radius:17px;
+  background:linear-gradient(145deg,rgba(12,39,23,.91),rgba(5,20,12,.96));
+  border-color:rgba(119,202,148,.15);
+  box-shadow:0 7px 19px rgba(0,0,0,.12),inset 0 1px 0 rgba(220,255,231,.025);
+}
+.account-privacy-page .settings-page-item:active{
+  border-color:rgba(103,221,147,.34);
+  background:linear-gradient(145deg,rgba(17,53,31,.94),rgba(7,26,15,.98));
+}
+.account-privacy-page .account-follow-requests{
+  min-height:unset;
+  padding:16px;
+}
+.account-follow-request-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:12px 0 2px;
+  border-top:1px solid rgba(125,198,148,.12);
+  margin-top:10px;
+  color:#e2f4e8;
+  font-size:13px;
+}
+.account-follow-request-actions{display:flex;gap:8px}
+.account-follow-request-actions button{
+  min-height:34px;
+  padding:6px 13px;
+  border:1px solid rgba(105,220,147,.22);
+  border-radius:10px;
+  background:rgba(44,139,79,.17);
+  color:#a4eabd;
+  font-size:11px;
+  font-weight:800;
+}
+.account-follow-request-actions button+button{
+  border-color:rgba(214,130,130,.2);
+  background:rgba(139,54,54,.12);
+  color:#e5aaaa;
+}
+.account-privacy-page .account-delete-setting{
+  border-color:rgba(218,105,105,.2);
+}
+.account-privacy-page .account-delete-setting .settings-page-icon{
+  color:#e58d8d;
+  background:rgba(151,55,55,.13);
+}
+.account-privacy-page .account-delete-setting .settings-page-copy strong{color:#e9a0a0}
