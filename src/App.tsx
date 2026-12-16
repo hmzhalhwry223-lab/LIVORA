@@ -53,6 +53,10 @@ const REEL_TOPIC_KEYWORDS: Record<ReelTopic, RegExp> = {
   comedy: /\b(comedy|funny|humor|jokes|prank|memes)\b|كوميديا|مضحك|مضحكة|ضحك|نكت|مقالب|ميمز/i,
   education: /\b(education|learning|tutorial|lesson|science|history|facts|explained)\b|تعليم|تعلم|شرح|درس|علوم|تاريخ|معلومات|حقائق/i,
   music: /\b(music|song|songs|singing|singer|dance|dancing)\b|موسيقى|اغاني|أغاني|غناء|مغني|رقص/i,
+  motivation: /\b(motivation|motivational|inspiration|inspirational|success|mindset|self improvement|life advice)\b|تحفيز|تحفيزي|تحفيزية|طموح|نجاح|النجاح|تطوير الذات|اقتباس|حكم|نصائح للحياة/i,
+  nature: /\b(nature|trees|forest|sky|landscape|plants|river|sunset|sunrise|wildlife)\b|طبيعة|اشجار|أشجار|شجر|سماء|غابة|غابات|مناظر طبيعية|نباتات|نهر|غروب|شروق/i,
+  lifestyle: /\b(lifestyle|daily routine|daily life|vlog|routine)\b|نمط حياة|روتين يومي|حياة يومية|فلوق|يومياتي/i,
+  art: /\b(art|drawing|painting|design|illustration|craft)\b|فن|رسم|لوحة|تصميم|اشغال يدوية|أشغال يدوية/i,
 };
 
 function getReelTopics(text: string): ReelTopic[] {
