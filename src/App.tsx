@@ -1753,7 +1753,7 @@ export default function App() {
         const followed = post.ownerId && followingIds.includes(post.ownerId) ? 2.5 : 0;
         const liked = post.liked ? 2 : 0;
         const popularity = Math.min(2, Math.log1p(Math.max(0, post.likes)) * 0.35);
-        return direct * 1.5 + creator * 0.65 + topic * 0.8 + followed + liked + popularity;
+        return direct * 1.5 + creator * 0.65 + topic * 2.2 + followed + liked + popularity;
       };
       return score(b) - score(a);
     });
