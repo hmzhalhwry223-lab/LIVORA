@@ -41,7 +41,7 @@ type ReelTopic = "gaming" | "cars" | "sports" | "food" | "technology" | "travel"
 
 const REEL_TOPIC_KEYWORDS: Record<ReelTopic, RegExp> = {
   gaming: /\b(gaming|gamer|gameplay|games|video games|playstation|xbox|minecraft|fortnite|pubg|free fire|roblox|gta|resident evil)\b|العاب|ألعاب|لعبة|قيمر|قيمز|ببجي|فورتنايت|ماينكرافت|روبلوكس|بلايستيشن|اكس بوكس|إكس بوكس|قراند/i,
-  cars: /\b(car|cars|automotive|supercar|sports car|engine|drifting|racing|motorcycle|bike)\b|سيارات|سيارة|مركبات|محركات|درفت|تفحيط|سباق|دراجات نارية|دراجة نارية/i,
+  cars: /\b(car|cars|automotive|supercar|sports car|engine|drifting|racing|motorcycle|bike|bmw|mercedes(?:-benz)?|benz|amg|audi|porsche|ferrari|lamborghini|mclaren|bugatti|toyota|honda|nissan|ford|chevrolet|dodge|tesla|lexus|range rover|land rover|jeep|kia|hyundai|volkswagen|vw)\b|سيارات|سيارة|مركبات|محركات|درفت|تفحيط|سباق|دراجات نارية|دراجة نارية|مرسيدس|بي ام دبليو|بي إم دبليو|اودي|أودي|بورش|فيراري|لامبورغيني|تويوتا|هوندا|نيسان|فورد|تسلا|لكزس|جيب|كيا|هيونداي/i,
   sports: /\b(football|soccer|basketball|tennis|fitness|workout|gym|training|match|goal)\b|كرة القدم|كورة|رياضة|رياضي|تمارين|لياقة|جيم|مباراة|هدف|كرة سلة/i,
   food: /\b(food|cooking|recipe|recipes|restaurant|dessert|baking)\b|طبخ|مطبخ|وصفة|وصفات|طعام|اكل|أكل|حلويات|مطعم/i,
   technology: /\b(technology|tech|phone|smartphone|computer|laptop|software|ai|artificial intelligence|programming|coding)\b|تقنية|تكنولوجيا|هاتف|موبايل|كمبيوتر|حاسوب|برمجة|ذكاء اصطناعي/i,
