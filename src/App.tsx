@@ -1,5 +1,5 @@
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
 import { supabase, supabasePublishableKey } from "./lib/supabase";
@@ -5240,7 +5240,7 @@ export default function App() {
                           const sharedPersonalMessage = reelShareData?.message || "";
                           const sharedVideoCaption = reelShareData?.caption || (isStructuredReelShare ? "" : messageText.split("\n").slice(1).join("\n").trim());
                           return (
-                            <React.Fragment key={message.id}>
+                            <Fragment key={message.id}>
                             {chatUnreadDivider?.conversationId === activeConversation.id && chatUnreadDivider.firstMessageId === message.id && (
                               <div className="chat-unread-divider" role="separator" aria-label={language === "ar" ? `${chatUnreadDivider.count} رسائل جديدة` : `${chatUnreadDivider.count} new messages`}>
                                 <span>{language === "ar" ? `${chatUnreadDivider.count} رسائل جديدة` : `${chatUnreadDivider.count} new messages`}</span>
@@ -5278,7 +5278,7 @@ export default function App() {
                                 <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}{message.edited_at && <span className="chat-message-edited">{language === "ar" ? " · تم التعديل" : " · edited"}</span>}</small>
                               </div>
                             </div>
-                            </React.Fragment>
+                            </Fragment>
                           );
                         })}
                       </div>
