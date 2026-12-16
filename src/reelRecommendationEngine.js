@@ -5,7 +5,7 @@
 const SUMMARY_STOP_WORDS = new Set(["the","and","for","with","from","this","that","are","was","were","you","your","his","her","their","about","into","onto","then","than","when","what","where","who","how","has","have","had","its","not","but","all","one","two","في","من","على","الى","إلى","عن","هذا","هذه","ذلك","التي","الذي","مع","كان","كانت","هو","هي","هم","هن","ثم","كما","بعد","قبل","بين","عند","هناك","هنا","كل","بعض","تم","يتم","لدى","انه","إنه","أن","او","أو"]);
 
 function summaryTerms(summary) {
-  return [...new Set(String(summary || "").toLowerCase().match(/[\\p{L}\\p{N}]{3,}/gu) || [])]
+  return [...new Set(String(summary || "").toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) || [])]
     .filter((term) => !SUMMARY_STOP_WORDS.has(term));
 }
 
