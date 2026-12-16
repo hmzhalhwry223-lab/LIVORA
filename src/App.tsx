@@ -470,6 +470,7 @@ export default function App() {
   const [reelRecommendationEvents, setReelRecommendationEvents] = useState<Array<{ post_id: string; event_type: string; watch_ms: number; created_at: string }>>([]);
   const reelTrackingNoticeShownRef = useRef(false);
   const reelBackfillAttemptedRef = useRef<Set<string>>(new Set());
+  const reelBackfillRetryCountRef = useRef<Map<string, number>>(new Map());
   useEffect(() => {
     if (fullscreenReelId === null) return;
     const exitOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setFullscreenReelId(null); };
@@ -2153,7 +2154,8 @@ export default function App() {
       ]));
       const pending = videoRows.filter((row: any) => {
         const id = String(row.id);
-        return !reelBackfillAttemptedRef.current.has(id) &&
+        const retryCount = reelBackfillRetryCountRef.current.get(id) || 0;
+        return !reelBackfillAttemptedRef.current.has(id) && retryCount < 3 &&
           (!analyzed.has(id) || analyzed.get(id)!.length === 0);
       }).slice(0, 2);
 
@@ -2196,7 +2198,23 @@ export default function App() {
             confidence: analysis?.confidence ?? 0,
           });
         } catch (backfillError) {
-          console.warn("LIVORA older Reel backfill skipped for this session:", backfillError);
+          const retryCount = (reelBackfillRetryCountRef.current.get(id) || 0) + 1;
+          reelBackfillRetryCountRef.current.set(id, retryCount);
+          if (retryCount < 3) {
+            reelBackfillAttemptedRef.current.delete(id);
+            console.warn("LIVORA older Reel backfill will retry:", {
+              postId: id,
+              attempt: retryCount,
+              maxAttempts: 3,
+              error: backfillError,
+            });
+          } else {
+            console.warn("LIVORA older Reel backfill reached its session retry limit:", {
+              postId: id,
+              attempts: retryCount,
+              error: backfillError,
+            });
+          }
         }
       }
 
