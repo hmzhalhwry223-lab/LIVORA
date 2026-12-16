@@ -470,6 +470,7 @@ export default function App() {
   const [reelRecommendationEvents, setReelRecommendationEvents] = useState<Array<{ post_id: string; event_type: string; watch_ms: number; created_at: string }>>([]);
   const reelTrackingNoticeShownRef = useRef(false);
   const reelBackfillAttemptedRef = useRef<Set<string>>(new Set());
+  const [reelBackfillBatch, setReelBackfillBatch] = useState(0);
   useEffect(() => {
     if (fullscreenReelId === null) return;
     const exitOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setFullscreenReelId(null); };
@@ -2194,14 +2195,19 @@ export default function App() {
           }
         }
 
-        // Brief pause between batches to keep browser/network usage controlled.
-        if (!cancelled) await new Promise((resolve) => window.setTimeout(resolve, 1500));
+        // Yield control after each small batch. The next batch starts from a fresh
+        // effect run, so a long-running loop cannot silently stall in the browser.
+        if (!cancelled) {
+          await new Promise((resolve) => window.setTimeout(resolve, 1500));
+          if (!cancelled) setReelBackfillBatch((current) => current + 1);
+        }
+        return;
       }
     };
 
     void runBackfill();
     return () => { cancelled = true; };
-  }, [authReady, piUser?.id]);
+  }, [authReady, piUser?.id, reelBackfillBatch]);
 
   async function signInWithPi() {
     if (piLoginLoading || piUser) return;
