@@ -297,16 +297,31 @@ async function extractReelAnalysisFrames(file: File): Promise<Array<{ mimeType: 
 
 function getLivoraMediaPath(value: string | null | undefined): string | null {
   if (!value) return null;
-  if (!value.startsWith("http://") && !value.startsWith("https://")) return value.startsWith("/") ? value.slice(1) : value;
   try {
-    const pathname = new URL(value).pathname;
-    const markers = ["/object/public/livora-post-media/", "/object/sign/livora-post-media/"];
-    const marker = markers.find((candidate) => pathname.includes(candidate));
-    if (!marker) return null;
-    const index = pathname.indexOf(marker);
-    return decodeURIComponent(pathname.slice(index + marker.length));
+    const pathname = /^https?:\/\//i.test(value) ? new URL(value).pathname : value.split(/[?#]/, 1)[0];
+    const bucketMarker = "/livora-post-media/";
+    const markerIndex = pathname.indexOf(bucketMarker);
+    const rawPath = markerIndex >= 0
+      ? pathname.slice(markerIndex + bucketMarker.length)
+      : pathname.replace(/^\/+/, "");
+    if (!rawPath) return null;
+    try {
+      return decodeURIComponent(rawPath);
+    } catch {
+      return rawPath;
+    }
   } catch {
     return null;
+  }
+}
+
+function isLivoraVideoMedia(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    const pathname = /^https?:\/\//i.test(value) ? new URL(value).pathname : value.split(/[?#]/, 1)[0];
+    return /\.(mp4|webm|mov|m4v)$/i.test(pathname);
+  } catch {
+    return false;
   }
 }
 
@@ -2137,10 +2152,9 @@ export default function App() {
             return;
           }
 
-          const videoRows = rows.filter((row: any) => {
-            const path = getLivoraMediaPath(row.media_url);
-            return !!path && /\.(mp4|webm|mov|m4v)$/i.test(path);
-          });
+          const videoRows = rows.filter((row: any) =>
+            isLivoraVideoMedia(row.media_url) && !!getLivoraMediaPath(row.media_url)
+          );
           if (!videoRows.length) {
             console.info("LIVORA Reel backfill: no owned video rows found.", { ownedPosts: rows.length });
             return;
