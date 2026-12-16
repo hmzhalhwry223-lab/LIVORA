@@ -75,6 +75,7 @@ type Post = {
   time: string;
   text: string;
   recommendationTopics?: string[];
+  recommendationSummary?: string;
   likes: number;
   comments: number;
   liked: boolean;
