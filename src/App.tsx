@@ -692,6 +692,7 @@ export default function App() {
   const chatFileInputRef = useRef<HTMLInputElement | null>(null);
   const chatScrollPositions = useRef<Record<string, number>>({});
   const chatListRef = useRef<HTMLDivElement | null>(null);
+  const chatOpenRequestRef = useRef(0);
   const activeChatContextRef = useRef({ page: activePage, conversationId: activeConversation?.id || null });
   activeChatContextRef.current = { page: activePage, conversationId: activeConversation?.id || null };
   useLayoutEffect(() => {
@@ -3020,6 +3021,7 @@ export default function App() {
 
   async function startChatWith(profile: ChatProfile) {
     if (!piUser) return;
+    const requestId = ++chatOpenRequestRef.current;
     const isBlockedWithProfile = blockedUserIds.includes(profile.id) || blockedByUserIds.includes(profile.id);
     const [participant_1, participant_2] = [piUser.id, profile.id].sort();
     const { data: existing, error: findError } = await supabase
@@ -3084,7 +3086,7 @@ export default function App() {
       }
       await loadChatConversations();
     } finally {
-      setChatMessagesLoading(false);
+      if (requestId === chatOpenRequestRef.current) setChatMessagesLoading(false);
     }
   }
 
