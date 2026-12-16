@@ -117,12 +117,27 @@ Deno.serve(async (req: Request) => {
       ? [...new Set(parsed.topics.filter((topic: string) => allowedTopics.includes(topic)))].slice(0, 3)
       : [];
 
-    return jsonResponse({
-      postId,
-      topics,
-      summary: String(parsed.summary || "").slice(0, 240),
-      confidence: Math.max(0, Math.min(1, Number(parsed.confidence) || 0)),
-    });
+    const summary = String(parsed.summary || "").slice(0, 240);
+    const confidence = Math.max(0, Math.min(1, Number(parsed.confidence) || 0));
+
+    const { error: saveError } = await supabase
+      .from("reel_content_analysis")
+      .upsert({
+        post_id: postId,
+        user_id: authData.user.id,
+        topics,
+        summary,
+        confidence,
+        model: "gemini-2.5-flash",
+        analyzed_at: new Date().toISOString(),
+      }, { onConflict: "post_id" });
+
+    if (saveError) {
+      console.error("Could not save reel content analysis", saveError);
+      return jsonResponse({ error: "Analysis completed but could not be saved" }, 500);
+    }
+
+    return jsonResponse({ postId, topics, summary, confidence });
   } catch (error) {
     console.error("analyze-reel error", error);
     return jsonResponse({ error: "Unexpected video analysis error" }, 500);
