@@ -671,6 +671,9 @@ export default function App() {
   const [hiddenChatMessageIds, setHiddenChatMessageIds] = useState<string[]>([]);
   const [chatDeleteTarget, setChatDeleteTarget] = useState<ChatMessage | null>(null);
   const [openChatMessageMenuId, setOpenChatMessageMenuId] = useState<string | null>(null);
+  const [chatSelectionMode, setChatSelectionMode] = useState(false);
+  const [selectedChatMessageIds, setSelectedChatMessageIds] = useState<string[]>([]);
+  const [chatBulkDeleting, setChatBulkDeleting] = useState(false);
   const chatLongPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const chatLongPressStartRef = useRef<{x:number;y:number}|null>(null);
   const [editingChatMessageId, setEditingChatMessageId] = useState<string | null>(null);
@@ -3010,6 +3013,46 @@ export default function App() {
     } finally { setChatDeleting(false); }
   }
 
+  async function deleteSelectedChatMessages(mode: "me" | "everyone") {
+    if (!piUser || !activeConversation || !selectedChatMessageIds.length || chatBulkDeleting) return;
+    const selected = chatMessages.filter(message => selectedChatMessageIds.includes(message.id) && !hiddenChatMessageIds.includes(message.id));
+    if (!selected.length) return;
+    if (mode === "everyone" && selected.some(message => message.sender_id !== piUser.id)) {
+      showMessage(language === "ar" ? "يمكن حذف رسائلك فقط لدى الجميع." : "You can only delete your own messages for everyone.");
+      return;
+    }
+    setChatBulkDeleting(true);
+    try {
+      if (mode === "me") {
+        const rows = selected.map(message => ({ message_id: message.id, conversation_id: message.conversation_id, user_id: piUser.id }));
+        const { error } = await supabase.from("chat_message_hidden").upsert(rows, { onConflict: "message_id,user_id", ignoreDuplicates: true });
+        if (error) throw error;
+        setHiddenChatMessageIds(current => Array.from(new Set([...current, ...selected.map(message => message.id)])));
+      } else {
+        const { error } = await supabase.from("messages").delete().in("id", selected.map(message => message.id)).eq("conversation_id", activeConversation.id).eq("sender_id", piUser.id);
+        if (error) throw error;
+        const mediaPaths = selected.flatMap(message => {
+          if (!message.content.startsWith("LIVORA_CHAT_MEDIA::")) return [];
+          try { const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload; return payload.path ? [payload.path] : []; } catch { return []; }
+        });
+        if (mediaPaths.length) {
+          const { error: storageError } = await supabase.storage.from("livora-chat-media").remove(mediaPaths);
+          if (storageError) console.warn("LIVORA bulk chat media cleanup failed:", storageError);
+        }
+        setChatMessages(current => current.filter(message => !selectedChatMessageIds.includes(message.id)));
+        setChatMediaUrls(current => { const next = { ...current }; selectedChatMessageIds.forEach(id => delete next[id]); return next; });
+        void loadChatConversations();
+      }
+      setChatSelectionMode(false);
+      setSelectedChatMessageIds([]);
+      setOpenChatMessageMenuId(null);
+      showMessage(language === "ar" ? `تم حذف ${selected.length} رسائل.` : `Deleted ${selected.length} messages.`);
+    } catch (error) {
+      console.error("LIVORA bulk chat deletion failed:", error);
+      showMessage(language === "ar" ? "تعذر حذف الرسائل المحددة. حاول مرة أخرى." : "Could not delete selected messages. Please try again.");
+    } finally { setChatBulkDeleting(false); }
+  }
+
   async function searchChatUsers(value: string) {
     setChatSearch(value);
     if (!piUser || value.trim().length < 2) {
@@ -3031,7 +3074,11 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (activePage !== "messages" || !activeConversation) setChatUnreadDivider(null);
+    if (activePage !== "messages" || !activeConversation) {
+      setChatUnreadDivider(null);
+      setChatSelectionMode(false);
+      setSelectedChatMessageIds([]);
+    }
   }, [activePage, activeConversation?.id]);
 
   async function startChatWith(profile: ChatProfile) {
@@ -3074,6 +3121,8 @@ export default function App() {
     const selected: ChatConversation = { ...conversation, other: profile };
     setActiveConversation(selected);
     setChatUnreadDivider(null);
+    setChatSelectionMode(false);
+    setSelectedChatMessageIds([]);
     setChatMediaUrls({});
     setChatResults([]);
     setChatSearch("");
@@ -5214,7 +5263,14 @@ export default function App() {
                     <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "سجّل الدخول أولاً" : "Sign in first"}</h3><p>{language === "ar" ? "سجّل الدخول بحساب Pi لبدء المحادثات." : "Sign in with Pi to start messaging."}</p></div>
                   ) : activeConversation ? (
                     <div className="chat-window">
-                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => { setChatUnreadDivider(null); setActiveConversation(null); }} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={otherUserTyping ? "chat-typing-status" : (isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline")}>{otherUserTyping ? <><span>{language === "ar" ? "يكتب الآن" : "Typing"}</span><span className="chat-typing-dots" aria-hidden="true"><i/><i/><i/></span></> : <><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</>}</small></div></div>
+                      <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => { setChatUnreadDivider(null); setChatSelectionMode(false); setSelectedChatMessageIds([]); setActiveConversation(null); }} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><div className="chat-contact-identity"><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={otherUserTyping ? "chat-typing-status" : (isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline")}>{otherUserTyping ? <><span>{language === "ar" ? "يكتب الآن" : "Typing"}</span><span className="chat-typing-dots" aria-hidden="true"><i/><i/><i/></span></> : <><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</>}</small></div></div>
+                      {chatSelectionMode && <div className="chat-selection-toolbar">
+                        <button type="button" className="chat-selection-cancel" onClick={() => { setChatSelectionMode(false); setSelectedChatMessageIds([]); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+                        <strong>{language === "ar" ? `تم تحديد ${selectedChatMessageIds.length}` : `${selectedChatMessageIds.length} selected`}</strong>
+                        <button type="button" onClick={() => { const visible = chatMessages.filter(message => !hiddenChatMessageIds.includes(message.id)).map(message => message.id); setSelectedChatMessageIds(selectedChatMessageIds.length === visible.length ? [] : visible); }}>{selectedChatMessageIds.length === chatMessages.filter(message => !hiddenChatMessageIds.includes(message.id)).length ? (language === "ar" ? "إلغاء الكل" : "Deselect all") : (language === "ar" ? "تحديد الكل" : "Select all")}</button>
+                        <button type="button" className="chat-selection-delete" disabled={!selectedChatMessageIds.length || chatBulkDeleting} onClick={() => void deleteSelectedChatMessages("me")}>{chatBulkDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : <><Trash2 size={16}/>{language === "ar" ? "حذف المحدد" : "Delete selected"}</>}</button>
+                        {selectedChatMessageIds.length > 0 && chatMessages.filter(message => selectedChatMessageIds.includes(message.id)).every(message => message.sender_id === piUser.id) && <button type="button" className="chat-selection-delete-everyone" disabled={chatBulkDeleting} onClick={() => void deleteSelectedChatMessages("everyone")}>{language === "ar" ? "لدى الجميع" : "For everyone"}</button>}
+                      </div>}
                       <div className="chat-message-list" ref={chatListRef} onScroll={(event) => {
                         if (activeConversation) {
                           const top = event.currentTarget.scrollTop;
@@ -5246,8 +5302,8 @@ export default function App() {
                                 <span>{language === "ar" ? `${chatUnreadDivider.count} رسائل جديدة` : `${chatUnreadDivider.count} new messages`}</span>
                               </div>
                             )}
-                            <div id={`chat-message-${message.id}`} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"}`} onPointerDown={(event) => { if (event.pointerType === "mouse" && event.button !== 0) return; chatLongPressStartRef.current = {x:event.clientX,y:event.clientY}; if (chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current = setTimeout(() => { setOpenChatMessageMenuId(message.id); chatLongPressTimerRef.current = null; }, 550); }} onPointerMove={(event) => { const start=chatLongPressStartRef.current; if(start && Math.hypot(event.clientX-start.x,event.clientY-start.y)>12){ if(chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current=null; chatLongPressStartRef.current=null; } }} onPointerUp={() => { if(chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current=null; chatLongPressStartRef.current=null; }} onPointerCancel={() => { if(chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current=null; chatLongPressStartRef.current=null; }} onContextMenu={(event) => { event.preventDefault(); setOpenChatMessageMenuId(message.id); }} onTouchStart={(event) => { const touch = event.touches[0]; chatSwipeStart.current = { x: touch.clientX, y: touch.clientY, row: event.currentTarget, dragging: false }; }} onTouchMove={(event) => { const start = chatSwipeStart.current; if (!start?.row) return; const touch = event.touches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; if (deltaX < -8 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) { start.dragging = true; const bubble = start.row.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "none"; bubble.style.transform = "translateX(" + Math.max(-88, deltaX) + "px)"; } } }} onTouchEnd={(event) => { const start = chatSwipeStart.current; chatSwipeStart.current = null; if (!start) return; const touch = event.changedTouches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; const bubble = start.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } if (deltaX < -65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) setReplyingToMessage(message); }} onTouchCancel={() => { const start = chatSwipeStart.current; const bubble = start?.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } chatSwipeStart.current = null; }}>
-                              <div className={`chat-bubble ${sharedVideoUrl ? "chat-video-share-bubble" : ""}`} style={{position:"relative"}}>{openChatMessageMenuId === message.id && <div role="menu" style={{position:"absolute",zIndex:80,top:-8,left:message.sender_id===piUser.id?8:undefined,right:message.sender_id===piUser.id?undefined:8,transform:"translateY(-100%)",minWidth:154,padding:6,borderRadius:14,background:"#09251a",border:"1px solid rgba(116,220,165,.28)",boxShadow:"0 12px 32px rgba(0,0,0,.4)",display:"grid",gap:4}} onPointerDown={(event)=>event.stopPropagation()}><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(message.content);showMessage(language==="ar"?"تم نسخ الرسالة":"Message copied");}catch{showMessage(language==="ar"?"تعذر نسخ الرسالة":"Could not copy message");}setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#d9f5e5",textAlign:"start"}}>{language==="ar"?"نسخ الرسالة":"Copy message"}</button>{message.sender_id===piUser.id && !isChatMedia && !isStructuredReelShare && <button type="button" onClick={()=>{setEditingChatMessageId(message.id);setEditingChatMessageDraft(message.content);setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#d9f5e5",textAlign:"start"}}>{language==="ar"?"تعديل الرسالة":"Edit message"}</button>}<button type="button" onClick={()=>{setChatDeleteTarget(message);setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#ffb5ad",textAlign:"start"}}>{language==="ar"?"حذف الرسالة":"Delete message"}</button><button type="button" onClick={()=>setOpenChatMessageMenuId(null)} style={{padding:"8px 12px",border:0,borderRadius:9,background:"transparent",color:"#9cb8a8",textAlign:"start"}}>{language==="ar"?"إغلاق":"Close"}</button></div>}
+                            <div id={`chat-message-${message.id}`} className={`chat-bubble-row ${message.sender_id === piUser.id ? "mine" : "theirs"} ${selectedChatMessageIds.includes(message.id) ? "chat-message-selected" : ""}`} onClickCapture={(event) => { if (chatSelectionMode) { event.preventDefault(); event.stopPropagation(); setSelectedChatMessageIds(current => current.includes(message.id) ? current.filter(id => id !== message.id) : [...current, message.id]); } }} onPointerDown={(event) => { if (event.pointerType === "mouse" && event.button !== 0) return; chatLongPressStartRef.current = {x:event.clientX,y:event.clientY}; if (chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current = setTimeout(() => { setOpenChatMessageMenuId(message.id); chatLongPressTimerRef.current = null; }, 550); }} onPointerMove={(event) => { const start=chatLongPressStartRef.current; if(start && Math.hypot(event.clientX-start.x,event.clientY-start.y)>12){ if(chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current=null; chatLongPressStartRef.current=null; } }} onPointerUp={() => { if(chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current=null; chatLongPressStartRef.current=null; }} onPointerCancel={() => { if(chatLongPressTimerRef.current) clearTimeout(chatLongPressTimerRef.current); chatLongPressTimerRef.current=null; chatLongPressStartRef.current=null; }} onContextMenu={(event) => { event.preventDefault(); setOpenChatMessageMenuId(message.id); }} onTouchStart={(event) => { const touch = event.touches[0]; chatSwipeStart.current = { x: touch.clientX, y: touch.clientY, row: event.currentTarget, dragging: false }; }} onTouchMove={(event) => { const start = chatSwipeStart.current; if (!start?.row) return; const touch = event.touches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; if (deltaX < -8 && Math.abs(deltaX) > Math.abs(deltaY) * 1.15) { start.dragging = true; const bubble = start.row.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "none"; bubble.style.transform = "translateX(" + Math.max(-88, deltaX) + "px)"; } } }} onTouchEnd={(event) => { const start = chatSwipeStart.current; chatSwipeStart.current = null; if (!start) return; const touch = event.changedTouches[0]; const deltaX = touch.clientX - start.x; const deltaY = touch.clientY - start.y; const bubble = start.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } if (deltaX < -65 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) setReplyingToMessage(message); }} onTouchCancel={() => { const start = chatSwipeStart.current; const bubble = start?.row?.querySelector(".chat-bubble") as HTMLDivElement | null; if (bubble) { bubble.style.transition = "transform .2s ease"; bubble.style.transform = "translateX(0)"; } chatSwipeStart.current = null; }}>
+                              <div className={`chat-bubble ${sharedVideoUrl ? "chat-video-share-bubble" : ""}`} style={{position:"relative"}}>{openChatMessageMenuId === message.id && <div role="menu" style={{position:"absolute",zIndex:80,top:-8,left:message.sender_id===piUser.id?8:undefined,right:message.sender_id===piUser.id?undefined:8,transform:"translateY(-100%)",minWidth:154,padding:6,borderRadius:14,background:"#09251a",border:"1px solid rgba(116,220,165,.28)",boxShadow:"0 12px 32px rgba(0,0,0,.4)",display:"grid",gap:4}} onPointerDown={(event)=>event.stopPropagation()}><button type="button" onClick={async()=>{try{await navigator.clipboard.writeText(message.content);showMessage(language==="ar"?"تم نسخ الرسالة":"Message copied");}catch{showMessage(language==="ar"?"تعذر نسخ الرسالة":"Could not copy message");}setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#d9f5e5",textAlign:"start"}}>{language==="ar"?"نسخ الرسالة":"Copy message"}</button><button type="button" onClick={()=>{setChatSelectionMode(true);setSelectedChatMessageIds([message.id]);setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#d9f5e5",textAlign:"start"}}>{language==="ar"?"تحديد الرسائل":"Select messages"}</button>{message.sender_id===piUser.id && !isChatMedia && !isStructuredReelShare && <button type="button" onClick={()=>{setEditingChatMessageId(message.id);setEditingChatMessageDraft(message.content);setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#d9f5e5",textAlign:"start"}}>{language==="ar"?"تعديل الرسالة":"Edit message"}</button>}<button type="button" onClick={()=>{setChatDeleteTarget(message);setOpenChatMessageMenuId(null);}} style={{padding:"10px 12px",border:0,borderRadius:9,background:"transparent",color:"#ffb5ad",textAlign:"start"}}>{language==="ar"?"حذف الرسالة":"Delete message"}</button><button type="button" onClick={()=>setOpenChatMessageMenuId(null)} style={{padding:"8px 12px",border:0,borderRadius:9,background:"transparent",color:"#9cb8a8",textAlign:"start"}}>{language==="ar"?"إغلاق":"Close"}</button></div>}
                                 
                                 {message.reply_to_message_id && (() => { const quoted = chatMessages.find((item) => item.id === message.reply_to_message_id); return quoted ? <button type="button" className="chat-quoted-message" onClick={() => { setReturnToChatMessageId(message.id); jumpToQuotedChatMessage(quoted.id); }} aria-label={language === "ar" ? "الانتقال إلى الرسالة الأصلية" : "Jump to original message"}><strong>{quoted.sender_id === piUser.id ? (language === "ar" ? "أنت" : "You") : (activeConversation.other.display_name || activeConversation.other.username)}</strong><span>{getChatReplyPreviewText(quoted.content)}</span><small>{language === "ar" ? "اضغط للانتقال إلى الرسالة" : "Tap to view original message"}</small></button> : <div className="chat-quoted-message"><strong>{language === "ar" ? "رسالة" : "Message"}</strong><span>{language === "ar" ? "تم الرد على رسالة سابقة" : "Reply to an earlier message"}</span></div>; })()}
                                 {sharedVideoUrl ? (
