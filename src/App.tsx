@@ -2087,27 +2087,48 @@ export default function App() {
     };
   }, [authReady, language, piUser?.id]);
 
-  // Gradually analyze older Reels owned by the signed-in user. Keep this
-  // deliberately small so opening the app does not trigger a burst of AI cost
-  // or large mobile downloads.
+  // Gradually analyze older Reels directly from the authenticated user's
+  // database rows. Do not depend on the community feed's signed URLs or owner mapping.
   useEffect(() => {
-    if (!piUser?.id || posts.length === 0) return;
+    if (!authReady || !piUser?.id) return;
     let cancelled = false;
-    const ownedVideoPosts = posts.filter((post) =>
-      post.ownerId === piUser.id &&
-      !!post.mediaUrl &&
-      /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || "")
-    );
-    if (!ownedVideoPosts.length) return;
 
     const runBackfill = async () => {
-      const postIds = ownedVideoPosts.map((post) => String(post.id));
-      const { data: existingRows, error } = await supabase
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (sessionError || !sessionData.session?.user?.id) {
+        console.warn("LIVORA Reel backfill: authenticated session unavailable.");
+        return;
+      }
+      const userId = sessionData.session.user.id;
+      const { data: rows, error: postsError } = await supabase
+        .from("posts")
+        .select("id, media_url")
+        .eq("user_id", userId)
+        .not("media_url", "is", null)
+        .order("created_at", { ascending: false })
+        .limit(100);
+      if (postsError) {
+        console.warn("LIVORA Reel backfill posts lookup failed:", postsError.message);
+        return;
+      }
+      if (cancelled || !rows?.length) return;
+
+      const videoRows = rows.filter((row: any) => {
+        const path = getLivoraMediaPath(row.media_url);
+        return !!path && /\.(mp4|webm|mov|m4v)$/i.test(path);
+      });
+      if (!videoRows.length) {
+        console.info("LIVORA Reel backfill: no owned video rows found.", { ownedPosts: rows.length });
+        return;
+      }
+
+      const postIds = videoRows.map((row: any) => String(row.id));
+      const { data: existingRows, error: analysisLookupError } = await supabase
         .from("reel_content_analysis")
         .select("post_id, topics")
         .in("post_id", postIds);
-      if (error) {
-        console.warn("LIVORA Reel backfill lookup failed:", error.message);
+      if (analysisLookupError) {
+        console.warn("LIVORA Reel backfill analysis lookup failed:", analysisLookupError.message);
         return;
       }
       if (cancelled) return;
@@ -2116,31 +2137,38 @@ export default function App() {
         String(row.post_id),
         Array.isArray(row.topics) ? row.topics : [],
       ]));
-      const pending = ownedVideoPosts.filter((post) => {
-        const id = String(post.id);
+      const pending = videoRows.filter((row: any) => {
+        const id = String(row.id);
         return !reelBackfillAttemptedRef.current.has(id) &&
           (!analyzed.has(id) || analyzed.get(id)!.length === 0);
       }).slice(0, 2);
 
-      for (const post of pending) {
-        const id = String(post.id);
-        reelBackfillAttemptedRef.current.add(id);
+      console.info("LIVORA Reel backfill candidates:", {
+        ownedVideos: videoRows.length,
+        pendingBatch: pending.length,
+      });
+
+      for (const row of pending) {
+        const id = String(row.id);
         if (cancelled) return;
         try {
-          const response = await fetch(post.mediaUrl!, { method: "GET", cache: "force-cache" });
+          const mediaUrl = await createLivoraMediaUrl(row.media_url);
+          if (!mediaUrl) throw new Error("Could not create a signed media URL");
+          const response = await fetch(mediaUrl, { method: "GET", cache: "no-store" });
           if (!response.ok) throw new Error(`Media download failed: ${response.status}`);
           const blob = await response.blob();
           if (!blob.size || blob.size > 50 * 1024 * 1024) {
             throw new Error("Reel is empty or larger than the 50 MB backfill limit");
           }
           const mimeType = blob.type.startsWith("video/") ? blob.type : "video/mp4";
-          const file = new File([blob], `livora-reel-${id}.mp4`, { type: mimeType });
+          const file = new File([blob], `livora-reel-${id}.webm`, { type: mimeType });
           const frames = await extractReelAnalysisFrames(file);
           if (cancelled) return;
           const { data: analysis, error: analysisError } = await supabase.functions.invoke("analyze-reel", {
             body: { postId: id, frames },
           });
           if (analysisError) throw analysisError;
+          reelBackfillAttemptedRef.current.add(id);
           console.info("LIVORA older Reel analysis saved:", {
             topics: analysis?.topics || [],
             confidence: analysis?.confidence ?? 0,
@@ -2153,7 +2181,7 @@ export default function App() {
 
     void runBackfill();
     return () => { cancelled = true; };
-  }, [posts, piUser?.id]);
+  }, [authReady, piUser?.id]);
 
   async function signInWithPi() {
     if (piLoginLoading || piUser) return;
