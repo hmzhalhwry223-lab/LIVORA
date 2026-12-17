@@ -3877,13 +3877,16 @@ export default function App() {
     if (!piUser || !shareReelPost || !selectedReelRecipients.length || sharingReelTo) return;
     setSharingReelTo("sending");
     const reelUrl = shareReelPost.mediaUrl || "";
-    const messageContent = "LIVORA_REEL_SHARE::" + JSON.stringify({
-      message: reelShareMessage.trim(),
-      caption: shareReelPost.text.trim(),
-      videoUrl: reelUrl,
-      postId: shareReelPost.id,
-      title: language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA",
-    });
+    const isTextPost = !reelUrl;
+    const messageContent = isTextPost
+      ? [reelShareMessage.trim(), language === "ar" ? "منشور من LIVORA:" : "A post from LIVORA:", shareReelPost.text.trim()].filter(Boolean).join("\n\n")
+      : "LIVORA_REEL_SHARE::" + JSON.stringify({
+          message: reelShareMessage.trim(),
+          caption: shareReelPost.text.trim(),
+          videoUrl: reelUrl,
+          postId: shareReelPost.id,
+          title: language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA",
+        });
     const recipients = chatConversations.filter((conversation) => selectedReelRecipients.includes(conversation.id));
     let sent = 0;
     for (const conversation of recipients) {
@@ -5560,7 +5563,7 @@ export default function App() {
                           <button onClick={() => setActiveCommentPost(post.id)} type="button" aria-label={t[10]} title={t[10]}>
                             <MessageCircle size={21} />
                           </button>
-                          <button onClick={() => void sharePost(post)} type="button" aria-label={t[11]} title={t[11]}>
+                          <button onClick={() => { setShareReelPost(post); setSelectedReelRecipients([]); setReelShareMessage(""); setReelFriendSearch(""); if (!chatConversations.length) void loadChatConversations(); }} type="button" aria-label={t[11]} title={t[11]}>
                             <Send size={21} />
                           </button>
                           <button className={post.reposted ? "reposted" : ""} onClick={() => void toggleRepost(post)} type="button" aria-label={language === "ar" ? "إعادة النشر" : "Repost"} title={language === "ar" ? "إعادة النشر" : "Repost"}>
@@ -6594,11 +6597,11 @@ export default function App() {
           <section className="reel-friends-share-modal" dir={rtl ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}>
             <header className="reel-share-header">
               <div className="reel-share-heading-icon"><Send size={21}/></div>
-              <div><strong>{language === "ar" ? "مشاركة المقطع" : "Share video"}</strong><small>{language === "ar" ? "اختر شخصاً أو أكثر وأضف رسالة اختيارية" : "Select one or more people and add an optional message"}</small></div>
+              <div><strong>{shareReelPost.mediaUrl ? (language === "ar" ? "مشاركة المقطع" : "Share video") : (language === "ar" ? "مشاركة المنشور" : "Share post")}</strong><small>{language === "ar" ? "اختر صديقاً أو أكثر لإرسال المنشور" : "Select one or more friends to send this post"}</small></div>
               <button type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => { if (!sharingReelTo) { setShareReelPost(null); setSelectedReelRecipients([]); setReelShareMessage(""); } }}><X size={20}/></button>
             </header>
             <div className="reel-share-compose">
-              <label>{language === "ar" ? "رسالة مع المقطع" : "Message with video"}</label>
+              <label>{shareReelPost.mediaUrl ? (language === "ar" ? "رسالة مع المقطع" : "Message with video") : (language === "ar" ? "رسالة مع المنشور" : "Message with post")}</label>
               <textarea value={reelShareMessage} onChange={(event) => setReelShareMessage(event.target.value)} placeholder={language === "ar" ? "اكتب رسالة... (اختياري)" : "Write a message... (optional)"} rows={2} disabled={!!sharingReelTo}/>
               <div className="reel-share-selection-line"><strong>{language === "ar" ? "الأصدقاء" : "Friends"}</strong><span>{selectedReelRecipients.length} {language === "ar" ? "محدد" : "selected"}</span></div>
             </div>
