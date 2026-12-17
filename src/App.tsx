@@ -7,7 +7,7 @@ import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import { rankReelRecommendations } from "./reelRecommendationEngine.js";
 import {
-  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Users, Paperclip, Mic, Archive,
+  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Paperclip, Mic, Archive,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, ThumbsDown, Pin, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
