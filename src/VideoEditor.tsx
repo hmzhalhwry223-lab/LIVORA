@@ -149,6 +149,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   };
   const exportPreview=async(sendToStory=false)=>{
     if(!selectedClip||!videoRef.current){notify("أضف مقطع فيديو أولاً");return;}
+    const video=videoRef.current;
     if(!selectedClip.file.type.startsWith("video/")){notify("التصدير التجريبي يحتاج مقطع فيديو");return;}
     const clipStart=selectedClip.start;
     const clipEnd=Math.min(selectedClip.end||selectedClip.duration,selectedClip.duration);
