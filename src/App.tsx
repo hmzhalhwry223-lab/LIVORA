@@ -355,6 +355,7 @@ const translations: Record<Language, string[]> = {
 };
 
 export default function App() {
+  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [language, setLanguage] = useState<Language>(() => {
     try {
       const saved = localStorage.getItem("livora-language") as Language | null;
