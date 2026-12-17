@@ -6,7 +6,7 @@ import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
-  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, FileText, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Paperclip, Mic, Archive,
+  ArrowRight, Bell, Bookmark, Copy, Clock3, Film, FileText, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Paperclip, Mic, Archive,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
@@ -364,7 +364,6 @@ export default function App() {
   useEffect(() => {
     try { localStorage.setItem("livora-language", language); } catch (error) { console.warn("Could not save language preference:", error); }
   }, [language]);
-  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [activePage, setActivePage] = useState("home");
   const [posts, setPosts] = useState<Post[]>([]);
   const [postsLoading, setPostsLoading] = useState(true);
