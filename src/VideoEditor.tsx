@@ -235,7 +235,8 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
             try{
               if(video.currentTime>=clipEnd||metadata.mediaTime>=clipEnd){stopped=true;resolveFrames();return;}
               drawFrame();
-              await videoSource!.add(frameIndex/60,1/60);
+              const frameTimestamp=Math.max(0,metadata.mediaTime-selectedClip.start);
+              await videoSource!.add(frameTimestamp,1/60);
               frameIndex++;
               const remaining=Math.max(0,Math.ceil(clipEnd-video.currentTime));
               setExportRemaining(remaining);
