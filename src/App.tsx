@@ -1626,7 +1626,7 @@ export default function App() {
         .select("id, type, message, post_id, comment_id, actor_id, conversation_id, is_read, created_at")
         .eq("user_id", piUser.id)
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(30);
       if (!active) return;
       if (error) {
         console.error("LIVORA notifications load failed:", error);
@@ -1947,7 +1947,7 @@ export default function App() {
         piUser && postIds.length
           ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds)
           : Promise.resolve({ data: [] as any[] }),
-        postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id").in("post_id", postIds).order("created_at", { ascending: true }) : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id").in("post_id", postIds).order("created_at", { ascending: true }).limit(200) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
