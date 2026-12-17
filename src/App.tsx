@@ -54,6 +54,7 @@ type Post = {
   reposted?: boolean;
   reposts?: number;
   shares?: number;
+  likerAvatars?: Array<{ id: string; url: string | null; initial: string }>;
 };
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
@@ -1975,6 +1976,11 @@ export default function App() {
       );
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
+      const likerIds = [...new Set(likeRows.map((like: any) => like.user_id))];
+      const { data: likerProfiles } = likerIds.length
+        ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", likerIds)
+        : { data: [] as any[] };
+      const likerProfileMap = new Map((likerProfiles || []).map((profile: any) => [profile.id, profile]));
       const bookmarkedIds = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
       const repostCountMap = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
       const myRepostedIds = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
@@ -1992,10 +1998,15 @@ export default function App() {
           handle: `@${username}`,
           avatar: username.slice(0, 1).toUpperCase(),
           avatarUrl: profile?.avatar_url || null,
-          time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+          time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
           text: row.content,
           mediaUrl: mediaPath ? signedMediaUrlMap.get(mediaPath) || null : null,
           likes: postLikes.length,
+          likerAvatars: postLikes.slice(0, 3).map((like: any) => {
+            const profile: any = likerProfileMap.get(like.user_id);
+            const name = profile?.display_name || profile?.username || "L";
+            return { id: String(like.user_id), url: profile?.avatar_url || null, initial: String(name).slice(0, 1).toUpperCase() };
+          }),
           comments: 0,
           liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
           saved: bookmarkedIds.has(row.id),
@@ -5540,7 +5551,7 @@ export default function App() {
                             <div className="post-avatar">{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} loading="lazy" /> : post.avatar}</div>
                             <div className="post-user-info">
                               <strong>{post.name}</strong>
-                              <small>{post.handle} <span>·</span> {post.time}</small>
+                              <small><span className="post-timestamp">{post.time}</span></small>
                             </div>
                           </div>
                           {piUser && post.ownerId === piUser.id && (
@@ -5550,7 +5561,7 @@ export default function App() {
                           )}
                         </div>
 
-                        <p className="post-text">{post.text}</p>
+                        <div className="post-text-wrap"><span className="post-type-label"><FileText size={12}/>{language === "ar" ? "منشور نصي" : "TEXT POST"}</span><p className="post-text">{post.text}</p></div>
                         {post.mediaUrl && (/\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl) ? (
                           <video className="post-media-image" src={post.mediaUrl} controls playsInline preload="none" style={{ objectFit: "contain", background: "#020805" }} aria-label={language === "ar" ? "فيديو المنشور" : "Post video"} />
                         ) : (
@@ -5558,9 +5569,12 @@ export default function App() {
                         ))}
 
                         <div className="post-stats">
-                          <span>{post.likes.toLocaleString()} ♥</span>
-                          <button type="button" onClick={() => void openComments(post.id)}>
-                            {post.comments} {t[10]}
+                          <div className="post-reaction-preview">
+                            {!!post.likerAvatars?.length && <div className="post-liker-avatars">{post.likerAvatars.map((liker) => <span className="post-liker-avatar" key={liker.id}>{liker.url ? <img src={liker.url} alt="" loading="lazy"/> : liker.initial}</span>)}</div>}
+                            <span className="post-like-total"><Heart size={14} fill="currentColor"/>{post.likes.toLocaleString()}</span>
+                          </div>
+                          <button type="button" className="post-comment-total" onClick={() => void openComments(post.id)}>
+                            <MessageCircle size={14}/>{post.comments.toLocaleString()} {t[10]}
                           </button>
                         </div>
 
