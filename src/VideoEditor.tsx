@@ -14,9 +14,10 @@ type Props = { onClose: () => void; onUseAsStory?: (file: File) => void; onPubli
 
 const uid = () => Math.random().toString(36).slice(2, 10);
 const tools: { id: Tool; label: string; icon: typeof Music2 }[] = [
-  { id: "timeline", label: "القص والخط", icon: Scissors }, { id: "audio", label: "الصوت", icon: Music2 }, { id: "text", label: "نصوص", icon: Type },
-  { id: "overlay", label: "تراكب", icon: Layers }, { id: "filter", label: "فلترة", icon: Sparkles },
-  { id: "adjust", label: "تعديل", icon: SlidersHorizontal }, { id: "ratio", label: "النسبة", icon: Crop }
+  { id: "timeline", label: "قص الفيديو", icon: Scissors },
+  { id: "audio", label: "الصوت", icon: Music2 },
+  { id: "text", label: "نص", icon: Type },
+  { id: "ratio", label: "الأبعاد", icon: Crop }
 ];
 
 export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, language = "ar" }: Props) {
@@ -362,7 +363,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         {tool==="overlay"&&<><h3><Layers/> {tr("التراكب")}</h3><label><ImagePlus/> {tr("إضافة صورة فوق الفيديو")}<input type="file" accept="image/*" onChange={e=>{const f=e.target.files?.[0];if(f){setOverlayUrl(URL.createObjectURL(f));}}}/></label><label>{tr("الشفافية")}<input type="range" min="0" max="100" value={overlayOpacity} onChange={e=>setOverlayOpacity(Number(e.target.value))}/></label><small>تحريك وتدوير التراكب وأنماط الدمج وإزالة الخلفية والأقنعة تحتاج طبقة تركيب متقدمة.</small></>}
         {tool==="filter"&&<><h3><Sparkles/> {tr("الفلاتر")}</h3><div className="ve-actions">{[{id:"none",name:tr("أصلي")},{id:"warm",name:tr("دافئ")},{id:"mono",name:tr("أبيض وأسود")},{id:"vivid",name:tr("حيوي")},{id:"cinema",name:tr("سينمائي")}].map(f=><button type="button" className={filter===f.id?"active":""} key={f.id} onClick={()=>setFilter(f.id)}>{f.name}</button>)}</div><label>{tr("شدة الفلتر")}<input type="range" min="0" max="100" value={filterStrength} onChange={e=>setFilterStrength(Number(e.target.value))}/></label><small>المعاينة المباشرة متاحة؛ تطبيق الفلتر على كل المقاطع أثناء التصدير قيد التطوير.</small></>}
         {tool==="adjust"&&<><h3><SlidersHorizontal/> {tr("ضبط الصورة")}</h3>{[[tr("السطوع"),brightness,setBrightness],[tr("التباين"),contrast,setContrast],[tr("التشبع"),saturation,setSaturation]].map(([label,value,setter]:any)=><label key={label}>{label}<input type="range" min="0" max="200" value={value} onChange={e=>setter(Number(e.target.value))}/></label>)}<button type="button" onClick={()=>{setBrightness(100);setContrast(100);setSaturation(100);setFilter("none");}}>{tr("إعادة ضبط")}</button><small>التعريض والحرارة والحدة والظلال والإضاءات والحبيبات ستضاف في مرحلة ضبط متقدمة.</small></>}
-        {tool==="ratio"&&<><h3><Crop/> {tr("أبعاد الفيديو والخلفية")}</h3><div className="ve-actions">{["9:16","1:1","4:5","16:9"].map(r=><button type="button" key={r} className={ratio===r?"active":""} onClick={()=>setRatio(r)}>{r}</button>)}</div><div className="ve-actions">{["blur","black","white"].map(v=><button type="button" key={v} className={background===v?"active":""} onClick={()=>setBackground(v)}>{v==="blur"?tr("تمويه"):v==="black"?tr("أسود"):tr("أبيض")}</button>)}</div><small>التكبير والتحريك داخل الإطار متاحان ضمن إعدادات المقطع لاحقاً.</small></>}
+        {tool==="ratio"&&<><h3><Crop/> {tr("أبعاد الفيديو والخلفية")}</h3><div className="ve-actions">{["9:16","1:1","4:5","16:9"].map(r=><button type="button" key={r} className={ratio===r?"active":""} onClick={()=>setRatio(r)}>{r}</button>)}</div><small>التكبير والتحريك داخل الإطار متاحان ضمن إعدادات المقطع لاحقاً.</small></>}
       </section>}
     </main>
 
