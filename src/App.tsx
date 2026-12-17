@@ -3923,6 +3923,20 @@ export default function App() {
     }
   }
 
+  function openSharedPostInFeed(postId: string | number) {
+    setActivePage("home");
+    window.setTimeout(() => {
+      const card = document.querySelector('[data-feed-post-id="' + String(postId) + '"]');
+      if (card instanceof HTMLElement) {
+        card.scrollIntoView({ behavior: "smooth", block: "center" });
+        card.classList.add("shared-post-highlight");
+        window.setTimeout(() => card.classList.remove("shared-post-highlight"), 1800);
+      } else {
+        showMessage(language === "ar" ? "المنشور غير متاح حالياً في آخر المنشورات." : "This post is not currently available in the feed.");
+      }
+    }, 260);
+  }
+
   function openSharedReelInFeed(postId: string | number) {
     document.querySelectorAll(".chat-shared-video-player video").forEach((video) => (video as HTMLVideoElement).pause());
     setShowReelDiscovery(false);
@@ -5513,7 +5527,7 @@ export default function App() {
                   <section className="feed">
                     {postsLoading && filteredPosts.length === 0 && <div className="empty-state"><span className="feed-loading-spinner"/><p>{language === "ar" ? "جارٍ تحميل المنشورات..." : "Loading posts..."}</p></div>}
                     {filteredPosts.map((post) => (
-                      <article className="post-card" key={post.id}>
+                      <article className="post-card" data-feed-post-id={String(post.id)} key={post.id}>
                         <div className="post-header">
                           <div className="post-user">
                             <div className="post-avatar">{post.avatar}</div>
@@ -5635,7 +5649,7 @@ export default function App() {
                                   <div className="chat-shared-post">
                                     <div className="chat-shared-post-heading"><FileText size={18}/><strong>{postShareData.title || (language === "ar" ? "منشور من LIVORA" : "Post from LIVORA")}</strong><span>{language === "ar" ? "منشور" : "POST"}</span></div>
                                     {sharedPersonalMessage && <div className="chat-shared-personal-message"><small>{language === "ar" ? "رسالة من صديقك" : "A message for you"}</small><p>{sharedPersonalMessage}</p></div>}
-                                    <div className="chat-shared-post-content">{postShareData.content}</div>
+                                    <button type="button" className="chat-shared-post-content chat-shared-post-open" onClick={() => { if (postShareData?.postId) openSharedPostInFeed(postShareData.postId); }} aria-label={language === "ar" ? "الانتقال إلى المنشور" : "Open original post"}>{postShareData.content}</button>
                                     <div className="chat-shared-post-footer"><span><Sparkles size={14}/> LIVORA</span><small>{language === "ar" ? "منشور نصي" : "Text post"}</small></div>
                                   </div>
                                 ) : sharedVideoUrl ? (
