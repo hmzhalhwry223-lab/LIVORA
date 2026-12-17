@@ -1928,7 +1928,7 @@ export default function App() {
         .from("posts")
         .select("id, user_id, content, media_url, created_at")
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(20);
 
       if (error) {
         console.error("Could not load LIVORA posts:", error.message);
@@ -1968,17 +1968,19 @@ export default function App() {
       const shareCountMap = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
       if (active) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
       const commentIds = commentRows.map((comment: any) => comment.id);
-      const commentLikesResult = commentIds.length
-        ? await supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds)
-        : { data: [] as any[], error: null };
+      const commentUserIds = [...new Set(commentRows.map((comment: any) => comment.user_id))];
+      const [commentLikesResult, commentProfilesResult] = await Promise.all([
+        commentIds.length
+          ? supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds)
+          : Promise.resolve({ data: [] as any[], error: null }),
+        commentUserIds.length
+          ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", commentUserIds)
+          : Promise.resolve({ data: [] as any[], error: null }),
+      ]);
       if (commentLikesResult.error) {
         console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
       }
       const commentLikeRows = commentLikesResult.data || [];
-      const commentUserIds = [...new Set(commentRows.map((comment: any) => comment.user_id))];
-      const commentProfilesResult = commentUserIds.length
-        ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", commentUserIds)
-        : { data: [] as any[], error: null };
       if (commentProfilesResult.error) {
         console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
       }
@@ -2017,10 +2019,18 @@ export default function App() {
       Object.values(groupedComments).forEach((items) => items.sort((left, right) => Number(!!right.isPinned) - Number(!!left.isPinned)));
       if (active) setCommentsByPost(groupedComments);
 
-      const savedPosts: Post[] = await Promise.all(data.map(async (row) => {
+      const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
+      const { data: signedMediaResult, error: signedMediaError } = mediaPaths.length
+        ? await supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900)
+        : { data: [], error: null };
+      if (signedMediaError) console.error("Could not authorize community post media:", signedMediaError.message);
+      const signedMediaUrlMap = new Map((signedMediaResult?.signedUrls || []).filter((item: any) => !!item.signedUrl).map((item: any) => [item.path, item.signedUrl]));
+
+      const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
         const username = profile?.username || profile?.display_name || "Pi Pioneer";
         const postLikes = likeRows.filter((like: any) => like.post_id === row.id);
+        const mediaPath = getLivoraMediaPath(row.media_url);
         return {
           id: row.id,
           ownerId: row.user_id,
@@ -2032,7 +2042,7 @@ export default function App() {
           text: row.content,
           recommendationTopics: analyzedTopicsByPost.get(String(row.id)) || [],
           recommendationSummary: analyzedSummaryByPost.get(String(row.id)) || "",
-          mediaUrl: await createLivoraMediaUrl(row.media_url),
+          mediaUrl: mediaPath ? signedMediaUrlMap.get(mediaPath) || null : null,
           likes: postLikes.length,
           comments: commentRows.filter((comment: any) => comment.post_id === row.id && !comment.parent_comment_id).length,
           liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
@@ -2041,7 +2051,7 @@ export default function App() {
           reposts: repostCountMap.get(String(row.id)) || 0,
           shares: shareCountMap.get(String(row.id)) || 0,
         };
-      }));
+      });
 
       setPosts(savedPosts);
       setPostsLoading(false);
