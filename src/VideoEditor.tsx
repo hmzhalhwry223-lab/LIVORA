@@ -224,6 +224,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         if(mixedAudioTrack){audioStopTimer=window.setTimeout(()=>{mixedAudioTrack?.stop();},Math.ceil(clipLength*1000));}
         await video.play();
         let frameIndex=0;
+        let lastFrameTimestamp=-1;
         let stopped=false;
         let resolveFrames!:()=>void;
         let rejectFrames!:(error:unknown)=>void;
@@ -233,17 +234,21 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
           if(stopped)return;
           video.requestVideoFrameCallback((_now,metadata)=>{
             if(stopped)return;
-            if(video.currentTime>=clipEnd||metadata.mediaTime>=clipEnd){stopped=true;resolveFrames();return;}
+            const sourceTime=metadata.mediaTime;
+            if(video.currentTime>=clipEnd||sourceTime>=clipEnd){stopped=true;resolveFrames();return;}
             try{
-              drawFrame();
-              const frameTimestamp=frameIndex/60;
-              frameIndex++;
-              const write=videoSource!.add(frameTimestamp,1/60);
-              pendingFrameWrites.add(write);
-              void write.then(()=>pendingFrameWrites.delete(write),error=>{
-                pendingFrameWrites.delete(write);
-                if(!stopped){stopped=true;rejectFrames(error);}
-              });
+              const frameTimestamp=Math.max(0,sourceTime-selectedClip.start);
+              if(frameTimestamp>lastFrameTimestamp+0.000001){
+                drawFrame();
+                lastFrameTimestamp=frameTimestamp;
+                frameIndex++;
+                const write=videoSource!.add(frameTimestamp,1/60);
+                pendingFrameWrites.add(write);
+                void write.then(()=>pendingFrameWrites.delete(write),error=>{
+                  pendingFrameWrites.delete(write);
+                  if(!stopped){stopped=true;rejectFrames(error);}
+                });
+              }
               const remaining=Math.max(0,Math.ceil(clipEnd-video.currentTime));
               setExportRemaining(remaining);
               setExportProgress(Math.min(100,Math.max(0,Math.round((video.currentTime-selectedClip.start)/clipLength*100))));
