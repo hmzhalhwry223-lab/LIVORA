@@ -60,7 +60,6 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   const [overlayUrl, setOverlayUrl] = useState("");
   const [overlayOpacity, setOverlayOpacity] = useState(75);
   const [exporting, setExporting] = useState(false);
-  const [exportRemaining, setExportRemaining] = useState(0);
   const [exportProgress, setExportProgress] = useState(0);
   const [exportUrl, setExportUrl] = useState("");
   const [exportFile, setExportFile] = useState<File | null>(null);
