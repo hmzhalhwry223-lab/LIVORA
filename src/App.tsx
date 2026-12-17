@@ -748,6 +748,7 @@ export default function App() {
   const [storyUploadProgress, setStoryUploadProgress] = useState(0);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
   const [storyReplyDraft, setStoryReplyDraft] = useState("");
+  const [storyReplySending, setStoryReplySending] = useState(false);
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
   const [storyMediaReady, setStoryMediaReady] = useState(false);
   const [storyPaused, setStoryPaused] = useState(false);
@@ -6186,7 +6187,9 @@ export default function App() {
   <form className="story-reply-bar" dir={rtl ? "rtl" : "ltr"} onSubmit={async (event) => {
     event.preventDefault();
     const reply = storyReplyDraft.trim();
+    if (storyReplySending) return;
     if (!reply || !piUser) { if (!piUser) showMessage(language === "ar" ? "سجّل الدخول عبر Pi للرد على القصة." : "Sign in with Pi to reply."); return; }
+    setStoryReplySending(true);
     try {
       const [participant_1, participant_2] = [piUser.id, activeStory.user_id].sort();
       let { data: conversation, error: conversationError } = await supabase.from("conversations").select("id").eq("participant_1", participant_1).eq("participant_2", participant_2).maybeSingle();
@@ -6202,6 +6205,7 @@ export default function App() {
       setStoryReplyDraft("");
       showMessage(language === "ar" ? "تم إرسال ردك على القصة." : "Story reply sent.");
     } catch (error) { console.error("Story reply failed:", error); showMessage(language === "ar" ? "تعذر إرسال الرد. حاول مرة ثانية." : "Could not send reply. Try again."); }
+    finally { setStoryReplySending(false); }
   }}>
     <input value={storyReplyDraft} onChange={(event) => setStoryReplyDraft(event.target.value)} placeholder={language === "ar" ? "الرد على القصة..." : "Reply to story..."} aria-label={language === "ar" ? "الرد على القصة" : "Reply to story"} />
     <button className="story-reply-heart" type="button" aria-label={language === "ar" ? "إرسال قلب" : "Send heart"} onClick={async () => {
@@ -6215,7 +6219,7 @@ export default function App() {
         showMessage(language === "ar" ? "أرسلت ❤️ على القصة." : "❤️ sent to story.");
       } catch (error) { console.error("Story reaction failed:", error); showMessage(language === "ar" ? "تعذر إرسال التفاعل." : "Could not send reaction."); }
     }}><Heart size={21} fill="currentColor"/></button>
-    <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim()} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"} onClick={(event) => { event.stopPropagation(); }}><Send size={18}/></button>
+    <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim() || storyReplySending} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"} onClick={(event) => { event.stopPropagation(); }}>{storyReplySending ? <span className="story-reply-spinner"/> : <Send size={18}/>}</button>
   </form>
 )}
 <button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); else setActiveStory(null); }}/>
