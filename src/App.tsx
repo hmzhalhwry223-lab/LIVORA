@@ -516,19 +516,32 @@ export default function App() {
       const nextActive = activeItem?.video || null;
 
       const currentVideoReady = !!nextActive && nextActive.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+      // HAVE_FUTURE_DATA only guarantees a small playback cushion. Measure the
+      // actual buffered seconds ahead so loading another Reel cannot steal the
+      // bandwidth needed by the video currently on screen.
+      let currentBufferedAhead = 0;
+      if (nextActive && Number.isFinite(nextActive.currentTime)) {
+        const ranges = nextActive.buffered;
+        for (let rangeIndex = 0; rangeIndex < ranges.length; rangeIndex += 1) {
+          const rangeStart = ranges.start(rangeIndex);
+          const rangeEnd = ranges.end(rangeIndex);
+          if (nextActive.currentTime >= rangeStart && nextActive.currentTime <= rangeEnd) {
+            currentBufferedAhead = Math.max(0, rangeEnd - nextActive.currentTime);
+            break;
+          }
+        }
+      }
       const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
       const reducedDataMode = !!connection?.saveData || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType || "");
+      const canWarmNext = !reducedDataMode && currentVideoReady && currentBufferedAhead >= 6;
       visibility.forEach(({ video, index }) => {
         const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
         const isCurrentReel = distance === 0;
         const isNextReel = !!activeItem && index === activeItem.index + 1;
-        const isThirdReel = !!activeItem && index === activeItem.index + 2;
-        // Keep media sources detached from distant cards so they cannot open
-        // background requests. Buffer the current and next Reel; fetch only
-        // metadata for the third Reel after the current one has playable data.
-        const canWarmNext = !reducedDataMode && currentVideoReady;
-        const shouldAttachSource = isCurrentReel || (canWarmNext && (isNextReel || isThirdReel));
-        const preload = isCurrentReel ? "auto" : canWarmNext && isNextReel ? "auto" : canWarmNext && isThirdReel ? "metadata" : "none";
+        // Only prepare the immediately following Reel, and only after the
+        // current Reel has a meaningful buffer. Never prefetch a third video.
+        const shouldAttachSource = isCurrentReel || (canWarmNext && isNextReel);
+        const preload = isCurrentReel ? "auto" : canWarmNext && isNextReel ? "metadata" : "none";
         if (video.preload !== preload) video.preload = preload;
         const desiredSource = shouldAttachSource ? video.dataset.reelSrc || "" : "";
         const currentSource = video.getAttribute("src") || "";
