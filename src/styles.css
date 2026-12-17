@@ -6965,3 +6965,22 @@ body:has(.reel-card.reel-fullscreen-active){
 .trending-meta{display:flex;align-items:center;gap:10px;color:#8ba897;font-size:10px;white-space:nowrap}
 .trending-meta span:first-child{overflow:hidden;text-overflow:ellipsis;max-width:95px;margin-inline-end:auto}
 @media(max-width:700px){.trending-section{margin-bottom:19px}.trending-heading h3{font-size:18px}.trending-card{flex-basis:72%;min-height:106px}}
+
+
+/* Compact trending entry and dedicated trending feed page */
+.trending-entry{width:100%;display:flex;align-items:center;gap:12px;margin:0 0 20px;padding:13px 15px;border:1px solid rgba(101,230,160,.2);border-radius:16px;background:linear-gradient(110deg,rgba(17,53,34,.9),rgba(7,22,14,.96));color:#eaffef;text-align:start;cursor:pointer}
+.trending-entry-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:rgba(72,190,125,.13);font-size:22px}
+.trending-entry-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:4px}
+.trending-entry-copy strong{font-size:14px;font-weight:900}
+.trending-entry-copy small{color:#8ba897;font-size:11px;line-height:1.45}
+.trending-entry-arrow{flex:0 0 auto;color:#7ce6a8}
+.trending-page{min-width:0}
+.trending-page-header{margin:0 0 18px;padding:4px 2px 16px;border-bottom:1px solid rgba(101,230,160,.13)}
+.trending-page-back{display:inline-flex;align-items:center;gap:7px;margin-bottom:18px;padding:8px 11px;border:1px solid rgba(101,230,160,.18);border-radius:11px;background:rgba(15,43,28,.75);color:#a8dabb;font:inherit;font-size:12px}
+.trending-page-header h2{margin:5px 0;color:#effff4;font-size:23px;font-weight:950}
+.trending-page-header p{margin:0;color:#8ba897;font-size:12px}
+.trending-page-feed{display:flex;flex-direction:column;gap:14px}
+.trending-full-post{padding:15px}
+.trending-full-rank{margin-bottom:12px;color:#79e7a8;font-size:11px;font-weight:900}
+.trending-full-stats{display:flex;gap:16px;margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.07);color:#9ab7a4;font-size:12px}
+.trending-open-original{display:flex;align-items:center;gap:7px;margin-top:12px;padding:8px 0 0;border:0;background:transparent;color:#79e7a8;font:inherit;font-size:12px;font-weight:800}
