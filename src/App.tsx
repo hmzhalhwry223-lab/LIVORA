@@ -3957,24 +3957,6 @@ export default function App() {
     }
   }
 
-  async function sharePost(post: Post) {
-    const text = [post.text, post.mediaUrl || ""].filter(Boolean).join("\n");
-    try {
-      if (navigator.share) {
-        await navigator.share({ text });
-        await recordPostShare(post);
-      } else if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(text);
-        await recordPostShare(post);
-        showMessage(language === "ar" ? "تم نسخ المنشور" : "Post copied");
-      } else {
-        showMessage(language === "ar" ? "المشاركة غير متاحة في هذا المتصفح" : "Sharing is unavailable");
-      }
-    } catch {
-      // User cancelled sharing.
-    }
-  }
-
   return (
     <div className="app" dir={rtl ? "rtl" : "ltr"} lang={language}>
       <style>{`
