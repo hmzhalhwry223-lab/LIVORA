@@ -540,7 +540,7 @@ export default function App() {
       if (nextActive && (nextActive !== activeVideo || nextActive.paused)) {
         activeVideo = nextActive;
         void nextActive.play().catch(() => {
-          if (activeVideo === nextActive) activeVideo = null;
+          // Keep the active element selected; canplay will retry when media data arrives.
         });
       } else if (!nextActive) {
         activeVideo = null;
@@ -559,7 +559,16 @@ export default function App() {
         if (!nextSet.has(video)) video.pause();
       });
       nextVideos.forEach((video) => {
-        if (!previousSet.has(video)) video.preload = "none";
+        if (!previousSet.has(video)) {
+          video.preload = "none";
+          const retryActivePlayback = () => {
+            if (video === activeVideo && video.paused) {
+              void video.play().catch(() => {});
+            }
+          };
+          video.addEventListener("loadeddata", retryActivePlayback);
+          video.addEventListener("canplay", retryActivePlayback);
+        }
       });
       reelVideos = nextVideos;
       scheduleSync();
