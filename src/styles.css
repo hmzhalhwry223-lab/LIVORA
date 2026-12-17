@@ -6923,3 +6923,28 @@ body:has(.reel-card.reel-fullscreen-active){
     font-size:11px!important;font-weight:800!important;letter-spacing:.1px;
   }
 }
+
+
+/* Language selector expands the header in normal flow instead of covering the feed */
+@media(max-width:700px){
+  .topbar:has(.language-menu){
+    height:auto!important;min-height:62px!important;
+    align-items:flex-start!important;flex-wrap:wrap!important;
+    padding-top:14px!important;padding-bottom:12px!important;
+  }
+  .topbar:has(.language-menu) .top-actions-reordered{
+    height:auto!important;flex-wrap:wrap!important;align-items:flex-start!important;
+  }
+  .topbar:has(.language-menu) .language-picker:has(.language-menu){
+    position:static!important;height:auto!important;flex:0 0 100%!important;
+    display:flex!important;flex-direction:column!important;align-items:stretch!important;
+    order:4!important;
+  }
+  .topbar:has(.language-menu) .language-menu{
+    position:static!important;inset:auto!important;z-index:1!important;
+    width:min(100%,340px)!important;max-height:min(52dvh,390px)!important;
+    margin:10px 0 0!important;box-sizing:border-box!important;
+  }
+  .topbar:has(.language-menu) .language-menu-dismiss{display:none!important}
+  .topbar:has(.language-menu) .topbar-wordmark{top:31px!important}
+}
