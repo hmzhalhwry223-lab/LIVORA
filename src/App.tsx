@@ -515,13 +515,14 @@ export default function App() {
     const prefetchedObjectUrls = new Map<HTMLVideoElement, string>();
 
     const prefetchNextReel = (video: HTMLVideoElement | null) => {
-      if (!video || prefetchedObjectUrls.has(video) || prefetchTarget === video) return;
-      if (prefetchController) prefetchController.abort();
+      // Finish the in-flight download instead of cancelling it when the user
+      // swipes; the target may now be the active Reel.
+      if (!video || prefetchedObjectUrls.has(video) || prefetchTarget) return;
+      const source = video.dataset.originalReelSrc || video.getAttribute("src") || video.currentSrc;
+      if (!source || source.startsWith("blob:")) return;
       prefetchTarget = video;
       const controller = new AbortController();
       prefetchController = controller;
-      const source = video.dataset.originalReelSrc || video.getAttribute("src") || video.currentSrc;
-      if (!source || source.startsWith("blob:")) return;
       void fetch(source, { signal: controller.signal, cache: "force-cache" })
         .then((response) => {
           if (!response.ok) throw new Error(`Reel prefetch failed: ${response.status}`);
@@ -532,8 +533,11 @@ export default function App() {
           const objectUrl = URL.createObjectURL(blob);
           prefetchedObjectUrls.set(video, objectUrl);
           video.dataset.originalReelSrc = source;
-          video.src = objectUrl;
-          video.load();
+          // Do not replace src while this Reel is already playing.
+          if (video !== activeVideo) {
+            video.src = objectUrl;
+            video.load();
+          }
         })
         .catch((error) => {
           if (error?.name !== "AbortError") console.warn("LIVORA next Reel prefetch failed:", error);
@@ -543,6 +547,7 @@ export default function App() {
             prefetchController = null;
             prefetchTarget = null;
           }
+          scheduleSync();
         });
     };
 
@@ -582,6 +587,11 @@ export default function App() {
         if (video !== nextActive && !video.paused) video.pause();
       });
       if (nextActive !== activeVideo) userPausedVideoRef.current = null;
+      const readyObjectUrl = nextActive ? prefetchedObjectUrls.get(nextActive) : undefined;
+      if (nextActive && readyObjectUrl && nextActive.src !== readyObjectUrl && nextActive !== activeVideo) {
+        nextActive.src = readyObjectUrl;
+        nextActive.load();
+      }
       if (nextActive && nextActive !== userPausedVideoRef.current && (nextActive !== activeVideo || nextActive.paused)) {
         activeVideo = nextActive;
         void nextActive.play().catch(() => {
