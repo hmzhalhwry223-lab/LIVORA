@@ -2661,7 +2661,7 @@ export default function App() {
 
   async function publishPost() {
     const content = draft.trim();
-    if ((!content && !postImage) || publishing) return;
+    if (!content || publishing) return;
 
     setPublishing(true);
     let uploadedPostPath: string | null = null;
@@ -2690,16 +2690,7 @@ export default function App() {
         });
       }
 
-      let mediaUrl: string | null = null;
-      if (postImage) {
-        const extension = postImage.type === "image/png" ? "png" : postImage.type === "image/webp" ? "webp" : "jpg";
-        const mediaPath = session.user.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + extension;
-        const { error: mediaError } = await supabase.storage.from("livora-post-media").upload(mediaPath, postImage, { upsert: false, contentType: postImage.type });
-        if (mediaError) { console.error("LIVORA post image upload failed:", mediaError); showMessage((language === "ar" ? "تعذر رفع الصورة: " : "Could not upload image: ") + mediaError.message); return; }
-        uploadedPostPath = mediaPath;
-        mediaUrl = await createLivoraMediaUrl(mediaPath);
-        if (!mediaUrl) throw new Error("Could not create an authorized post media URL.");
-      }
+      const mediaUrl: string | null = null;
       const { data, error } = await supabase.from("posts").insert({ user_id: session.user.id, content: content || " ", media_url: mediaUrl }).select("id, user_id, content, media_url, created_at").single();
 
       if (error || !data) {
@@ -6192,14 +6183,9 @@ export default function App() {
               <span className="composer-privacy"><ShieldCheck size={14}/>{language === "ar" ? "منشور عام" : "Public post"}</span>
             </div>
             <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t[7]} autoFocus />
-            {postImagePreview && <div className="post-image-preview"><img src={postImagePreview} alt={language === "ar" ? "معاينة الصورة" : "Image preview"}/><button type="button" onClick={() => setPostImage(null)} aria-label={language === "ar" ? "إزالة الصورة" : "Remove image"}><X size={17}/></button></div>}
-            <div className="composer-tools">
-              <label className="composer-image-picker"><ImagePlus size={19}/><span>{language === "ar" ? "إضافة صورة" : "Add photo"}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) { if (file.size > 10 * 1024 * 1024) showMessage(language === "ar" ? "حجم الصورة يجب ألا يتجاوز 10 ميغابايت." : "Image must be 10 MB or smaller."); else setPostImage(file); } event.currentTarget.value = ""; }}/></label>
-              <small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 10MB" : "JPG, PNG or WebP · up to 10MB"}</small>
-            </div>
             <div className="modal-footer">
               <span><Sparkles size={17}/> LIVORA</span>
-              <button className="primary-button" disabled={(!draft.trim() && !postImage) || publishing} onClick={() => void publishPost()} type="button">
+              <button className="primary-button" disabled={!draft.trim() || publishing} onClick={() => void publishPost()} type="button">
                 <Plus size={17} />{publishing ? (language === "ar" ? "جارٍ النشر..." : "Publishing...") : t[8]}
               </button>
             </div>
