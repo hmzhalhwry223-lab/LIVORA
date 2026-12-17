@@ -1939,97 +1939,35 @@ export default function App() {
 
       const postIds = data.map((row) => row.id);
       const userIds = [...new Set(data.map((row) => row.user_id))];
-      const [profileResult, likesResult, bookmarksResult, commentsResult, repostCountsResult, myRepostsResult, shareCountsResult, reelAnalysisResult] = await Promise.all([
-        userIds.length
-          ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds)
-          : Promise.resolve({ data: [] as any[] }),
+      const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
+
+      // Load only data needed to paint the first feed immediately. Comments are deferred.
+      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, reelAnalysisResult, signedMediaResponse] = await Promise.all([
+        userIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
-        piUser && postIds.length
-          ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds)
-          : Promise.resolve({ data: [] as any[] }),
-        postIds.length ? supabase.from("comments").select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id").in("post_id", postIds).order("created_at", { ascending: true }).limit(200) : Promise.resolve({ data: [] as any[] }),
+        piUser && postIds.length ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("reel_content_analysis").select("post_id, topics, summary").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
+        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900) : Promise.resolve({ data: [], error: null }),
       ]);
+      if (!active) return;
+
       if (reelAnalysisResult.error) console.warn("LIVORA visual Reel analysis lookup failed:", reelAnalysisResult.error.message);
-      const analyzedTopicsByPost = new Map((reelAnalysisResult.data || []).map((row: any) => [String(row.post_id), Array.isArray(row.topics) ? row.topics.filter((topic: any) => typeof topic === "string") : []]));
-      const analyzedSummaryByPost = new Map((reelAnalysisResult.data || []).map((row: any) => [String(row.post_id), typeof row.summary === "string" ? row.summary : ""]));
+      if (signedMediaResponse.error) console.error("Could not authorize community post media:", signedMediaResponse.error.message);
+      const signedMediaItems = (signedMediaResponse.data || []) as Array<{ path: string | null; signedUrl: string | null }>;
+      const signedMediaUrlMap = new Map<string, string>(
+        signedMediaItems.filter((item): item is { path: string; signedUrl: string } => !!item.path && !!item.signedUrl).map((item) => [item.path, item.signedUrl])
+      );
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
       const bookmarkedIds = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
-      const commentRows = commentsResult.data || [];
-      if (repostCountsResult.error) console.error("Could not load repost counts:", repostCountsResult.error.message);
-      if (myRepostsResult.error) console.error("Could not load current user's reposts:", myRepostsResult.error.message);
       const repostCountMap = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
       const myRepostedIds = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
-      if (shareCountsResult.error) console.error("Could not load post share counts:", shareCountsResult.error.message);
       const shareCountMap = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
-      if (active) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
-      const commentIds = commentRows.map((comment: any) => comment.id);
-      const commentUserIds = [...new Set(commentRows.map((comment: any) => comment.user_id))];
-      const [commentLikesResult, commentProfilesResult] = await Promise.all([
-        commentIds.length
-          ? supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds)
-          : Promise.resolve({ data: [] as any[], error: null }),
-        commentUserIds.length
-          ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", commentUserIds)
-          : Promise.resolve({ data: [] as any[], error: null }),
-      ]);
-      if (commentLikesResult.error) {
-        console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
-      }
-      const commentLikeRows = commentLikesResult.data || [];
-      if (commentProfilesResult.error) {
-        console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
-      }
-      const commentProfileMap = new Map((commentProfilesResult.data || []).map((profile: any) => [profile.id, profile]));
-      const groupedComments: Record<string, PostComment[]> = {};
-      const mappedComments = new Map<string, PostComment>();
-      for (const comment of commentRows as any[]) {
-        const authorProfile: any = commentProfileMap.get(comment.user_id);
-        const mapped: PostComment = {
-          id: comment.id,
-          text: comment.content,
-          author: authorProfile?.display_name || authorProfile?.username || "Pi Pioneer",
-          time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
-          likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
-          liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
-          userId: comment.user_id,
-          avatarUrl: authorProfile?.avatar_url || null,
-          authorUsername: authorProfile?.username || null,
-          isPinned: !!comment.pinned_at,
-          parentCommentId: comment.parent_comment_id || null,
-          replies: [],
-        };
-        mappedComments.set(String(comment.id), mapped);
-      }
-      for (const comment of commentRows as any[]) {
-        const mapped = mappedComments.get(String(comment.id));
-        if (!mapped) continue;
-        if (comment.parent_comment_id) {
-          const parent = mappedComments.get(String(comment.parent_comment_id));
-          if (parent) parent.replies = [...(parent.replies || []), mapped];
-        } else {
-          if (!groupedComments[comment.post_id]) groupedComments[comment.post_id] = [];
-          groupedComments[comment.post_id].push(mapped);
-        }
-      }
-      Object.values(groupedComments).forEach((items) => items.sort((left, right) => Number(!!right.isPinned) - Number(!!left.isPinned)));
-      if (active) setCommentsByPost(groupedComments);
-
-      const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
-      const { data: signedMediaResult, error: signedMediaError } = mediaPaths.length
-        ? await supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900)
-        : { data: [], error: null };
-      if (signedMediaError) console.error("Could not authorize community post media:", signedMediaError.message);
-      const signedMediaItems = (signedMediaResult || []) as Array<{ path: string | null; signedUrl: string | null }>;
-      const signedMediaUrlMap = new Map<string, string>(
-        signedMediaItems
-          .filter((item): item is { path: string; signedUrl: string } => !!item.path && !!item.signedUrl)
-          .map((item) => [item.path, item.signedUrl])
-      );
+      const analyzedTopicsByPost = new Map((reelAnalysisResult.data || []).map((row: any) => [String(row.post_id), Array.isArray(row.topics) ? row.topics.filter((topic: any) => typeof topic === "string") : []]));
+      const analyzedSummaryByPost = new Map((reelAnalysisResult.data || []).map((row: any) => [String(row.post_id), typeof row.summary === "string" ? row.summary : ""]));
 
       const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
@@ -2049,7 +1987,7 @@ export default function App() {
           recommendationSummary: analyzedSummaryByPost.get(String(row.id)) || "",
           mediaUrl: mediaPath ? signedMediaUrlMap.get(mediaPath) || null : null,
           likes: postLikes.length,
-          comments: commentRows.filter((comment: any) => comment.post_id === row.id && !comment.parent_comment_id).length,
+          comments: 0,
           liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
           saved: bookmarkedIds.has(row.id),
           reposted: myRepostedIds.has(String(row.id)),
@@ -2060,6 +1998,68 @@ export default function App() {
 
       setPosts(savedPosts);
       setPostsLoading(false);
+      if (active) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
+
+      // Fetch comments, their authors and likes after the feed is already visible.
+      if (!postIds.length) { if (active) setCommentsByPost({}); return; }
+      const { data: commentRows, error: commentsError } = await supabase
+        .from("comments")
+        .select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id")
+        .in("post_id", postIds)
+        .order("created_at", { ascending: true })
+        .limit(200);
+      if (commentsError) console.error("Could not load LIVORA comments:", commentsError.message);
+      if (!active) return;
+      const comments = commentRows || [];
+      const commentIds = comments.map((comment: any) => comment.id);
+      const commentUserIds = [...new Set(comments.map((comment: any) => comment.user_id))];
+      const [commentLikesResult, commentProfilesResult] = await Promise.all([
+        commentIds.length ? supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds) : Promise.resolve({ data: [] as any[], error: null }),
+        commentUserIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", commentUserIds) : Promise.resolve({ data: [] as any[], error: null }),
+      ]);
+      if (!active) return;
+      if (commentLikesResult.error) console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
+      if (commentProfilesResult.error) console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
+      const commentLikeRows = commentLikesResult.data || [];
+      const commentProfileMap = new Map((commentProfilesResult.data || []).map((profile: any) => [profile.id, profile]));
+      const groupedComments: Record<string, PostComment[]> = {};
+      const mappedComments = new Map<string, PostComment>();
+      for (const comment of comments as any[]) {
+        const authorProfile: any = commentProfileMap.get(comment.user_id);
+        mappedComments.set(String(comment.id), {
+          id: comment.id,
+          text: comment.content,
+          author: authorProfile?.display_name || authorProfile?.username || "Pi Pioneer",
+          time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
+          likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
+          liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
+          userId: comment.user_id,
+          avatarUrl: authorProfile?.avatar_url || null,
+          authorUsername: authorProfile?.username || null,
+          isPinned: !!comment.pinned_at,
+          parentCommentId: comment.parent_comment_id || null,
+          replies: [],
+        });
+      }
+      for (const comment of comments as any[]) {
+        const mapped = mappedComments.get(String(comment.id));
+        if (!mapped) continue;
+        if (comment.parent_comment_id) {
+          const parent = mappedComments.get(String(comment.parent_comment_id));
+          if (parent) parent.replies = [...(parent.replies || []), mapped];
+        } else {
+          if (!groupedComments[comment.post_id]) groupedComments[comment.post_id] = [];
+          groupedComments[comment.post_id].push(mapped);
+        }
+      }
+      Object.values(groupedComments).forEach((items) => items.sort((left, right) => Number(!!right.isPinned) - Number(!!left.isPinned)));
+      if (active) {
+        setCommentsByPost(groupedComments);
+        setPosts((current) => current.map((post) => ({
+          ...post,
+          comments: comments.filter((comment: any) => comment.post_id === post.id && !comment.parent_comment_id).length,
+        })));
+      }
     }
 
     void loadCommunityPosts();
