@@ -20,7 +20,6 @@
 .ve-empty{width:min(100%,420px);min-height:210px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center;color:#9bb9a5}
 .ve-empty-icon{color:#67dfa0}.ve-add-main,.ve-add-clip{min-height:40px;padding:0 14px;border:1px solid rgba(101,230,160,.25);border-radius:11px;background:#123b27;color:#a8f5c3}
 .ve-stage-controls{display:flex;align-items:center;justify-content:center;gap:12px;padding-top:12px}
-.ve-stage-controls>button:not(.ve-play-button){transform:translateY(-5px)}
 .ve-play-button{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;background:#72e9a5;color:#052314}
 .ve-stage-file,.ve-stage-duration{max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#9ab5a3;font-size:11px}
 .ve-timeline{padding:14px;border:1px solid rgba(150,207,171,.14);border-radius:16px;background:#0a1510}
@@ -122,6 +121,7 @@
   .ve-footer .ve-download-wrap{display:contents}
   .ve-footer .ve-download-status{display:none!important}
   .ve-footer .ve-download,.ve-footer .ve-save,.ve-footer .ve-next{width:100%;min-width:0;min-height:42px;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:clamp(9px,2.5vw,11px);white-space:nowrap}
+  .ve-footer .ve-download,.ve-footer .ve-save,.ve-footer .ve-next{transform:translateY(-5px)}
   .ve-footer .ve-story{grid-column:1/-1;width:100%;min-height:34px}
 }
 @media(max-width:380px){
