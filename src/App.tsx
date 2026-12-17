@@ -507,6 +507,13 @@ export default function App() {
     const reelList = document.querySelector<HTMLElement>(".reels-list");
     if (!reelList) return;
 
+    // A previous scroll position can be restored by the browser when re-entering Reels.
+    // Always open the feed at its first Reel; explicit shared-Reel navigation scrolls later.
+    reelList.scrollTop = 0;
+    let initialPositionFrame = window.requestAnimationFrame(() => {
+      reelList.scrollTop = 0;
+    });
+
     let reelVideos: HTMLVideoElement[] = [];
     let activeVideo: HTMLVideoElement | null = null;
     let frame = 0;
@@ -630,6 +637,7 @@ export default function App() {
     scheduleSync();
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
+      if (initialPositionFrame) window.cancelAnimationFrame(initialPositionFrame);
       reelList.removeEventListener("scroll", handleReelScroll);
       window.removeEventListener("resize", scheduleSync);
       mutationObserver.disconnect();
