@@ -5010,6 +5010,7 @@ export default function App() {
             <span>{!authReady ? (language === "ar" ? "تحميل..." : "Loading...") : piLoginLoading ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...") : piUser ? piUser.username : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
           </button>
         </div>
+        <div className="topbar-wordmark" aria-label="LIVORA">LIVORA</div>
       </header>
 
       <div className="layout">
