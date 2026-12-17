@@ -5621,6 +5621,12 @@ export default function App() {
                           const chatMediaUrl = chatMediaUrls[message.id];
                           const isStructuredReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
                           const isStructuredPostShare = message.content.startsWith("LIVORA_POST_SHARE::");
+                          const isStoryReply = message.content.startsWith("LIVORA_STORY_REPLY::");
+                          const isStoryReaction = message.content.startsWith("LIVORA_STORY_REACTION::");
+                          let storyMessageData: { message?: string; storyCaption?: string; reaction?: string } | null = null;
+                          if (isStoryReply || isStoryReaction) {
+                            try { storyMessageData = JSON.parse(message.content.slice(isStoryReply ? "LIVORA_STORY_REPLY::".length : "LIVORA_STORY_REACTION::".length)); } catch { storyMessageData = null; }
+                          }
                           let postShareData: { message?: string; content?: string; postId?: string | number; title?: string } | null = null;
                           if (isStructuredPostShare) {
                             try { postShareData = JSON.parse(message.content.slice("LIVORA_POST_SHARE::".length)); } catch { postShareData = null; }
@@ -5662,7 +5668,13 @@ export default function App() {
                                       <span className="chat-shared-video-hint">{language === "ar" ? "اضغط لمشاهدة المقطع" : "Tap to watch"}</span>
                                     </div>
                                   </div>
-                                ) : isChatMedia && chatMedia ? (
+                                ) : (isStoryReply || isStoryReaction) && storyMessageData ? (
+                                   <div className="chat-story-reply-message">
+                                     <div className="chat-story-reply-label">{isStoryReaction ? "❤️" : "↩"} {language === "ar" ? (isStoryReaction ? "تفاعل مع قصتك" : "رد على قصتك") : (isStoryReaction ? "Reacted to your story" : "Replied to your story")}</div>
+                                     {storyMessageData.storyCaption && <small className="chat-story-reply-caption">{storyMessageData.storyCaption}</small>}
+                                     <p>{isStoryReaction ? (storyMessageData.reaction || "❤️") : storyMessageData.message}</p>
+                                   </div>
+                                 ) : isChatMedia && chatMedia ? (
                                   <div className="chat-media-message">
                                     {chatMedia.kind === "image" && chatMediaUrl ? <button type="button" className="chat-image-preview-trigger" onClick={() => setChatImagePreview({ url: chatMediaUrl, path: chatMedia.path, name: chatMedia.name })} aria-label={language === "ar" ? "عرض الصورة بالحجم الكامل" : "View image full size"}><img src={chatMediaUrl} alt={chatMedia.name}/></button> : null}
                                     {chatMedia.kind === "audio" && chatMediaUrl ? <ChatVoicePlayer src={chatMediaUrl} isArabic={language === "ar"}/> : null}
@@ -5733,7 +5745,7 @@ export default function App() {
                           const settings = chatSettings[conversation.id] || { is_pinned: false, is_muted: false, is_archived: false };
                           const last = chatLastMessages[conversation.id];
                           const unread = chatUnreadByConversation[conversation.id] || 0;
-                          const preview = last ? (last.content.startsWith("LIVORA_REEL_SHARE::") ? (language === "ar" ? "🎬 تمت مشاركة مقطع" : "🎬 Shared a reel") : last.content.startsWith("LIVORA_CHAT_MEDIA::") ? (language === "ar" ? "📎 مرفق" : "📎 Attachment") : last.content) : (language === "ar" ? "ابدأ المحادثة الآن" : "Start chatting");
+                          const preview = last ? (last.content.startsWith("LIVORA_REEL_SHARE::") ? (language === "ar" ? "🎬 تمت مشاركة مقطع" : "🎬 Shared a reel") : last.content.startsWith("LIVORA_CHAT_MEDIA::") ? (language === "ar" ? "📎 مرفق" : "📎 Attachment") : last.content.startsWith("LIVORA_STORY_REPLY::") ? (language === "ar" ? "↩ رد على قصتك" : "↩ Replied to your story") : last.content.startsWith("LIVORA_STORY_REACTION::") ? (language === "ar" ? "❤️ تفاعل مع قصتك" : "❤️ Reacted to your story") : last.content) : (language === "ar" ? "ابدأ المحادثة الآن" : "Start chatting");
                           return <div className={`chat-conversation-item ${unread ? "has-unread" : ""} ${settings.is_pinned ? "is-pinned" : ""}`} key={conversation.id}>
                             <button className="chat-conversation-open" type="button" onClick={() => void startChatWith(conversation.other)}>
                               <span className="chat-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt="" /> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span>
