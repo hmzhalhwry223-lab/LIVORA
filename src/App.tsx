@@ -405,6 +405,10 @@ export default function App() {
   const [activePage, setActivePage] = useState("home");
   const [posts, setPosts] = useState<Post[]>([]);
   const [postsLoading, setPostsLoading] = useState(true);
+  const [feedCursor, setFeedCursor] = useState<string | null>(null);
+  const [feedHasMore, setFeedHasMore] = useState(true);
+  const [feedLoadingMore, setFeedLoadingMore] = useState(false);
+  const feedLoadingMoreRef = useRef(false);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [postImage, setPostImage] = useState<File | null>(null);
@@ -1997,6 +2001,8 @@ export default function App() {
       });
 
       setPosts(savedPosts);
+      setFeedCursor(data.length ? data[data.length - 1].created_at : null);
+      setFeedHasMore(data.length === 20);
       setPostsLoading(false);
       if (active) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
 
@@ -2100,6 +2106,91 @@ export default function App() {
       void supabase.removeChannel(channel);
     };
   }, [authReady, language, piUser?.id]);
+
+  const loadMoreCommunityPosts = async () => {
+    if (feedLoadingMoreRef.current || !feedHasMore || !feedCursor || postsLoading) return;
+    feedLoadingMoreRef.current = true;
+    setFeedLoadingMore(true);
+    try {
+      const { data, error } = await supabase
+        .from("posts")
+        .select("id, user_id, content, media_url, created_at")
+        .lt("created_at", feedCursor)
+        .order("created_at", { ascending: false })
+        .limit(20);
+      if (error) throw error;
+      if (!data || data.length === 0) {
+        setFeedHasMore(false);
+        return;
+      }
+      const postIds = data.map((row) => row.id);
+      const userIds = [...new Set(data.map((row) => row.user_id))];
+      const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
+      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, analysisResult, signedMediaResponse, commentsResult] = await Promise.all([
+        userIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
+        supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds),
+        piUser ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
+        supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds),
+        piUser ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
+        supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds),
+        supabase.from("reel_content_analysis").select("post_id, topics, summary").in("post_id", postIds),
+        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900) : Promise.resolve({ data: [], error: null }),
+        supabase.from("comments").select("post_id, parent_comment_id").in("post_id", postIds).limit(2000),
+      ]);
+      const signedItems = (signedMediaResponse.data || []) as Array<{ path: string | null; signedUrl: string | null }>;
+      const mediaMap = new Map(signedItems.filter((item): item is { path: string; signedUrl: string } => !!item.path && !!item.signedUrl).map((item) => [item.path, item.signedUrl]));
+      const profiles = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
+      const likes = likesResult.data || [];
+      const bookmarks = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
+      const repostCounts = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
+      const myReposts = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
+      const shareCounts = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
+      const topics = new Map((analysisResult.data || []).map((row: any) => [String(row.post_id), Array.isArray(row.topics) ? row.topics.filter((topic: any) => typeof topic === "string") : []]));
+      const summaries = new Map((analysisResult.data || []).map((row: any) => [String(row.post_id), typeof row.summary === "string" ? row.summary : ""]));
+      const commentCounts = new Map<string, number>();
+      (commentsResult.data || []).forEach((row: any) => { if (!row.parent_comment_id) commentCounts.set(String(row.post_id), (commentCounts.get(String(row.post_id)) || 0) + 1); });
+      const nextPosts: Post[] = data.map((row) => {
+        const profile: any = profiles.get(row.user_id);
+        const username = profile?.username || profile?.display_name || "Pi Pioneer";
+        const mediaPath = getLivoraMediaPath(row.media_url);
+        const postLikes = likes.filter((like: any) => like.post_id === row.id);
+        return {
+          id: row.id, ownerId: row.user_id, name: profile?.display_name || username,
+          handle: `@${username}`, avatar: username.slice(0, 1).toUpperCase(),
+          avatarUrl: profile?.avatar_url || null,
+          time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+          text: row.content, recommendationTopics: topics.get(String(row.id)) || [],
+          recommendationSummary: summaries.get(String(row.id)) || [],
+          mediaUrl: mediaPath ? mediaMap.get(mediaPath) || null : null,
+          likes: postLikes.length, comments: commentCounts.get(String(row.id)) || 0,
+          liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
+          saved: bookmarks.has(row.id), reposted: myReposts.has(String(row.id)),
+          reposts: repostCounts.get(String(row.id)) || 0, shares: shareCounts.get(String(row.id)) || 0,
+        };
+      });
+      setPosts((current) => {
+        const existing = new Set(current.map((post) => String(post.id)));
+        return [...current, ...nextPosts.filter((post) => !existing.has(String(post.id)))];
+      });
+      setFeedCursor(data[data.length - 1].created_at);
+      setFeedHasMore(data.length === 20);
+    } catch (error) {
+      console.error("Could not load more LIVORA posts:", error);
+    } finally {
+      feedLoadingMoreRef.current = false;
+      setFeedLoadingMore(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activePage !== "home") return;
+    const handleFeedScroll = () => {
+      const nearBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 900;
+      if (nearBottom) void loadMoreCommunityPosts();
+    };
+    window.addEventListener("scroll", handleFeedScroll, { passive: true });
+    return () => window.removeEventListener("scroll", handleFeedScroll);
+  }, [activePage, feedCursor, feedHasMore, feedLoadingMore, postsLoading, piUser?.id, language]);
 
   // Enqueue visible public Reels for server-side analysis.
   // The database function independently verifies that non-owned Reels are public.
@@ -5676,6 +5767,8 @@ export default function App() {
                       </article>
                     ))}
 
+                    {feedLoadingMore && <div className="empty-state"><span className="feed-loading-spinner"/><p>{language === "ar" ? "جارٍ تحميل المزيد..." : "Loading more posts..."}</p></div>}
+                    {!feedHasMore && filteredPosts.length > 0 && <div className="feed-end-note">{language === "ar" ? "وصلت إلى أحدث المنشورات المتاحة." : "You are all caught up."}</div>}
                     {filteredPosts.length === 0 && !postsLoading && (
                       <div className="empty-state"><Search size={30} /><h3>{t[19]}</h3></div>
                     )}
