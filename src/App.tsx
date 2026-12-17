@@ -500,7 +500,10 @@ export default function App() {
     };
     const handleReelTouchEnd = (event: TouchEvent) => {
       if (touchStartY !== null && event.changedTouches.length) {
-        if (Math.abs(event.changedTouches[0].clientY - touchStartY) > 24) markReelNavigation();
+        if (Math.abs(event.changedTouches[0].clientY - touchStartY) > 24) {
+          markReelNavigation();
+          scheduleSync();
+        }
       }
       touchStartY = null;
     };
