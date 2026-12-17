@@ -5,7 +5,6 @@ import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent }
 import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
-import { rankReelRecommendations } from "./reelRecommendationEngine.js";
 import {
   ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Paperclip, Mic, Archive,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
@@ -38,34 +37,6 @@ type VerifiedPiUser = {
 
 type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
 
-type ReelTopic = "gaming" | "cars" | "sports" | "food" | "technology" | "travel" | "animals" | "beauty" | "fashion" | "comedy" | "education" | "music" | "motivation" | "nature" | "lifestyle" | "art";
-
-const REEL_TOPIC_KEYWORDS: Record<ReelTopic, RegExp> = {
-  gaming: /\b(gaming|gamer|gameplay|games|video games|playstation|xbox|minecraft|fortnite|pubg|free fire|roblox|gta|resident evil)\b|العاب|ألعاب|لعبة|قيمر|قيمز|ببجي|فورتنايت|ماينكرافت|روبلوكس|بلايستيشن|اكس بوكس|إكس بوكس|قراند/i,
-  cars: /\b(car|cars|automotive|supercar|sports car|engine|drifting|racing|motorcycle|bike|bmw|mercedes(?:-benz)?|benz|amg|audi|porsche|ferrari|lamborghini|mclaren|bugatti|toyota|honda|nissan|ford|chevrolet|dodge|tesla|lexus|range rover|land rover|jeep|kia|hyundai|volkswagen|vw)\b|سيارات|سيارة|مركبات|محركات|درفت|تفحيط|سباق|دراجات نارية|دراجة نارية|مرسيدس|بي ام دبليو|بي إم دبليو|اودي|أودي|بورش|فيراري|لامبورغيني|تويوتا|هوندا|نيسان|فورد|تسلا|لكزس|جيب|كيا|هيونداي/i,
-  sports: /\b(football|soccer|basketball|tennis|fitness|workout|gym|training|match|goal)\b|كرة القدم|كورة|رياضة|رياضي|تمارين|لياقة|جيم|مباراة|هدف|كرة سلة/i,
-  food: /\b(food|cooking|recipe|recipes|restaurant|dessert|baking)\b|طبخ|مطبخ|وصفة|وصفات|طعام|اكل|أكل|حلويات|مطعم/i,
-  technology: /\b(technology|tech|phone|smartphone|computer|laptop|software|ai|artificial intelligence|programming|coding)\b|تقنية|تكنولوجيا|هاتف|موبايل|كمبيوتر|حاسوب|برمجة|ذكاء اصطناعي/i,
-  travel: /\b(travel|trip|tourism|vacation|hotel|beach|mountain)\b|سفر|رحلة|سياحة|سياحي|فندق|شاطئ|جبال/i,
-  animals: /\b(animal|animals|cat|cats|dog|dogs|pet|pets|wildlife)\b|حيوانات|قطط|قطة|كلاب|كلب|حيوان|طيور/i,
-  beauty: /\b(makeup|beauty|skincare|cosmetics|haircare)\b|جمال|مكياج|عناية بالبشرة|بشرة|تجميل|شعر/i,
-  fashion: /\b(fashion|outfit|clothing|style|streetwear|shoes)\b|موضة|ازياء|أزياء|ملابس|تنسيق ملابس|احذية|أحذية/i,
-  comedy: /\b(comedy|funny|humor|jokes|prank|memes)\b|كوميديا|مضحك|مضحكة|ضحك|نكت|مقالب|ميمز/i,
-  education: /\b(education|learning|tutorial|lesson|science|history|facts|explained)\b|تعليم|تعلم|شرح|درس|علوم|تاريخ|معلومات|حقائق/i,
-  music: /\b(music|song|songs|singing|singer|dance|dancing)\b|موسيقى|اغاني|أغاني|غناء|مغني|رقص/i,
-  motivation: /\b(motivation|motivational|inspiration|inspirational|success|mindset|self improvement|life advice)\b|تحفيز|تحفيزي|تحفيزية|طموح|نجاح|النجاح|تطوير الذات|اقتباس|حكم|نصائح للحياة/i,
-  nature: /\b(nature|trees|forest|sky|landscape|plants|river|sunset|sunrise|wildlife)\b|طبيعة|اشجار|أشجار|شجر|سماء|غابة|غابات|مناظر طبيعية|نباتات|نهر|غروب|شروق/i,
-  lifestyle: /\b(lifestyle|daily routine|daily life|vlog|routine)\b|نمط حياة|روتين يومي|حياة يومية|فلوق|يومياتي/i,
-  art: /\b(art|drawing|painting|design|illustration|craft)\b|فن|رسم|لوحة|تصميم|اشغال يدوية|أشغال يدوية/i,
-};
-
-function getReelTopics(text: string): ReelTopic[] {
-  const value = String(text || "").toLowerCase();
-  return (Object.entries(REEL_TOPIC_KEYWORDS) as Array<[ReelTopic, RegExp]>)
-    .filter(([, pattern]) => pattern.test(value))
-    .map(([topic]) => topic);
-}
-
 type Post = {
   id: string | number;
   name: string;
@@ -74,8 +45,6 @@ type Post = {
   avatarUrl?: string | null;
   time: string;
   text: string;
-  recommendationTopics?: string[];
-  recommendationSummary?: string;
   likes: number;
   comments: number;
   liked: boolean;
@@ -429,12 +398,6 @@ export default function App() {
   const [fullscreenReelId, setFullscreenReelId] = useState<string | number | null>(null);
   const [reelZoom, setReelZoom] = useState({ scale: 1, x: 0, y: 0 });
   const reelGestureRef = useRef<{ mode: "pinch" | "pan" | "swipe" | null; startDistance: number; startScale: number; startX: number; startY: number; startMidX: number; startMidY: number } | null>(null);
-  const reelWatchProgressRef = useRef<Map<string, number>>(new Map());
-  const reelLastWatchEventRef = useRef<Map<string, number>>(new Map());
-  const reelWatchTickRef = useRef<Map<string, number>>(new Map());
-  const reelSessionWatchMsRef = useRef<Map<string, number>>(new Map());
-  const [reelRecommendationEvents, setReelRecommendationEvents] = useState<Array<{ post_id: string; event_type: string; watch_ms: number; created_at: string }>>([]);
-  const reelTrackingNoticeShownRef = useRef(false);
   useEffect(() => {
     if (fullscreenReelId === null) return;
     const exitOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setFullscreenReelId(null); };
@@ -570,17 +533,6 @@ export default function App() {
         if ((distance === 0 || (currentVideoReady && (isNextReel || isThirdReel))) && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
       });
 
-      if (activeVideo && activeVideo !== nextActive) {
-        const previousId = activeVideo.closest<HTMLElement>("[data-reel-post-id]")?.dataset.reelPostId;
-        if (previousId) {
-          const watchedMs = reelSessionWatchMsRef.current.get(previousId) || 0;
-          if (watchedMs > 0 && watchedMs < 3000 && !activeVideo.ended) {
-            void recordReelRecommendationEvent(previousId, "skip", watchedMs);
-          }
-          reelWatchTickRef.current.delete(previousId);
-          reelSessionWatchMsRef.current.delete(previousId);
-        }
-      }
       reelVideos.forEach((video) => {
         if (video !== nextActive && !video.paused) video.pause();
       });
@@ -1813,30 +1765,6 @@ export default function App() {
     { id: "profile", icon: UserRound, label: t[4] },
   ];
 
-  useEffect(() => {
-    if (!piUser) { setReelRecommendationEvents([]); return; }
-    if (activePage !== "reels") return;
-    let active = true;
-    const loadReelRecommendationEvents = async () => {
-      const since = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000).toISOString();
-      const { data, error } = await supabase
-        .from("reel_recommendation_events")
-        .select("post_id, event_type, watch_ms, created_at")
-        .eq("user_id", piUser.id)
-        .gte("created_at", since)
-        .order("created_at", { ascending: false })
-        .limit(1500);
-      if (!active) return;
-      if (error) {
-        console.error("LIVORA personalized Reel history load failed:", error.message);
-        setReelRecommendationEvents([]);
-        return;
-      }
-      setReelRecommendationEvents((data || []) as Array<{ post_id: string; event_type: string; watch_ms: number; created_at: string }>);
-    };
-    void loadReelRecommendationEvents();
-    return () => { active = false; };
-  }, [piUser?.id, activePage]);
 
   const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || (!blockedUserIds.includes(post.ownerId) && !blockedByUserIds.includes(post.ownerId))), [posts, blockedUserIds, blockedByUserIds]);
   const filteredPosts = useMemo(() => {
@@ -1851,17 +1779,8 @@ export default function App() {
     const query = reelSearchSettled.trim().toLowerCase().replace(/^#/, "");
     const videoPosts = visiblePosts.filter((post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl || ""));
     if (query) return videoPosts.filter((post) => `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query));
-
-    // Personalize only when the viewer has enough behavioral history; otherwise keep newest-first.
-    if (!piUser || reelRecommendationEvents.length === 0) return videoPosts;
-    return rankReelRecommendations({
-      videoPosts,
-      allPosts: posts,
-      events: reelRecommendationEvents,
-      followingIds,
-      getTopics: getReelTopics,
-    });
-  }, [visiblePosts, reelSearchSettled, piUser?.id, reelRecommendationEvents, posts, followingIds]);
+    return videoPosts;
+  }, [visiblePosts, reelSearchSettled]);
   const reelDiscoveryPosts = useMemo(() => {
     const rawQuery = reelSearchSettled.trim().toLowerCase();
     const query = rawQuery.replace(/^#/, "");
@@ -2017,19 +1936,17 @@ export default function App() {
       const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
 
       // Load only data needed to paint the first feed immediately. Comments are deferred.
-      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, reelAnalysisResult, signedMediaResponse] = await Promise.all([
+      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, signedMediaResponse] = await Promise.all([
         userIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         piUser && postIds.length ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
-        postIds.length ? supabase.from("reel_content_analysis").select("post_id, topics, summary").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900) : Promise.resolve({ data: [], error: null }),
       ]);
       if (!active) return;
 
-      if (reelAnalysisResult.error) console.warn("LIVORA visual Reel analysis lookup failed:", reelAnalysisResult.error.message);
       if (signedMediaResponse.error) console.error("Could not authorize community post media:", signedMediaResponse.error.message);
       const signedMediaItems = (signedMediaResponse.data || []) as Array<{ path: string | null; signedUrl: string | null }>;
       const signedMediaUrlMap = new Map<string, string>(
@@ -2041,8 +1958,6 @@ export default function App() {
       const repostCountMap = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
       const myRepostedIds = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
       const shareCountMap = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
-      const analyzedTopicsByPost = new Map((reelAnalysisResult.data || []).map((row: any) => [String(row.post_id), Array.isArray(row.topics) ? row.topics.filter((topic: any) => typeof topic === "string") : []]));
-      const analyzedSummaryByPost = new Map((reelAnalysisResult.data || []).map((row: any) => [String(row.post_id), typeof row.summary === "string" ? row.summary : ""]));
 
       const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
@@ -2058,8 +1973,6 @@ export default function App() {
           avatarUrl: profile?.avatar_url || null,
           time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
           text: row.content,
-          recommendationTopics: analyzedTopicsByPost.get(String(row.id)) || [],
-          recommendationSummary: analyzedSummaryByPost.get(String(row.id)) || "",
           mediaUrl: mediaPath ? signedMediaUrlMap.get(mediaPath) || null : null,
           likes: postLikes.length,
           comments: 0,
@@ -2145,9 +2058,6 @@ export default function App() {
       .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
         void loadCommunityPosts();
       })
-      .on("postgres_changes", { event: "*", schema: "public", table: "reel_content_analysis" }, () => {
-        void loadCommunityPosts();
-      })
       .on("postgres_changes", { event: "*", schema: "public", table: "post_likes" }, () => {
         void loadCommunityPosts();
       })
@@ -2197,14 +2107,13 @@ export default function App() {
       const postIds = data.map((row) => row.id);
       const userIds = [...new Set(data.map((row) => row.user_id))];
       const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
-      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, analysisResult, signedMediaResponse, commentsResult] = await Promise.all([
+      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, signedMediaResponse, commentsResult] = await Promise.all([
         userIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
         supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds),
         piUser ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds),
         piUser ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds),
-        supabase.from("reel_content_analysis").select("post_id, topics, summary").in("post_id", postIds),
         mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900) : Promise.resolve({ data: [], error: null }),
         supabase.from("comments").select("post_id, parent_comment_id").in("post_id", postIds).limit(2000),
       ]);
@@ -2216,8 +2125,6 @@ export default function App() {
       const repostCounts = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
       const myReposts = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
       const shareCounts = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
-      const topics = new Map((analysisResult.data || []).map((row: any) => [String(row.post_id), Array.isArray(row.topics) ? row.topics.filter((topic: any) => typeof topic === "string") : []]));
-      const summaries = new Map((analysisResult.data || []).map((row: any) => [String(row.post_id), typeof row.summary === "string" ? row.summary : ""]));
       const commentCounts = new Map<string, number>();
       (commentsResult.data || []).forEach((row: any) => { if (!row.parent_comment_id) commentCounts.set(String(row.post_id), (commentCounts.get(String(row.post_id)) || 0) + 1); });
       const nextPosts: Post[] = data.map((row) => {
@@ -2230,8 +2137,7 @@ export default function App() {
           handle: `@${username}`, avatar: username.slice(0, 1).toUpperCase(),
           avatarUrl: profile?.avatar_url || null,
           time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
-          text: row.content, recommendationTopics: topics.get(String(row.id)) || [],
-          recommendationSummary: summaries.get(String(row.id)) || [],
+          text: row.content,
           mediaUrl: mediaPath ? mediaMap.get(mediaPath) || null : null,
           likes: postLikes.length, comments: commentCounts.get(String(row.id)) || 0,
           liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
@@ -2262,95 +2168,6 @@ export default function App() {
     window.addEventListener("scroll", handleFeedScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleFeedScroll);
   }, [activePage, feedCursor, feedHasMore, feedLoadingMore, postsLoading, piUser?.id, language]);
-
-  // Enqueue visible public Reels for server-side analysis.
-  // The database function independently verifies that non-owned Reels are public.
-  // The browser only submits post IDs; video download and Gemini analysis run on the server.
-  useEffect(() => {
-    if (!authReady || !piUser?.id) return;
-    let cancelled = false;
-
-    const enqueuePendingReels = async () => {
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      if (sessionError || !sessionData.session?.user?.id || sessionData.session.user.id !== piUser.id) {
-        console.info("LIVORA server-side Reel enqueue paused: authenticated session is not ready or does not match the active profile.");
-        return;
-      }
-
-      const { data: rows, error: postsError } = await supabase
-        .from("posts")
-        .select("id, media_url")
-        .not("media_url", "is", null)
-        .order("created_at", { ascending: false })
-        .limit(100);
-
-      if (postsError) {
-        console.warn("LIVORA server-side Reel enqueue could not load posts:", postsError.message);
-        return;
-      }
-      if (cancelled || !rows?.length) return;
-
-      const videoRows = rows.filter((row: any) =>
-        isLivoraVideoMedia(row.media_url) && !!getLivoraMediaPath(row.media_url)
-      );
-      if (!videoRows.length) return;
-
-      const postIds = videoRows.map((row: any) => String(row.id));
-      const { data: analyses, error: analysisError } = await supabase
-        .from("reel_content_analysis")
-        .select("post_id, topics")
-        .in("post_id", postIds);
-
-      if (analysisError) {
-        console.warn("LIVORA server-side Reel enqueue could not load existing analyses:", analysisError.message);
-        return;
-      }
-      if (cancelled) return;
-
-      const analyzedIds = new Set((analyses || [])
-        .filter((row: any) => Array.isArray(row.topics) && row.topics.length > 0)
-        .map((row: any) => String(row.post_id)));
-      const pending = videoRows.filter((row: any) => !analyzedIds.has(String(row.id)));
-
-      let queued = 0;
-      let failed = 0;
-      for (let offset = 0; offset < pending.length; offset += 10) {
-        if (cancelled) return;
-        const batch = pending.slice(offset, offset + 10);
-        const results = await Promise.all(batch.map(async (row: any) => {
-          const { data, error } = await supabase.rpc("enqueue_reel_analysis", {
-            p_post_id: row.id,
-          });
-          if (error || !data) {
-            failed += 1;
-            console.warn("LIVORA Reel enqueue failed for post:", row.id, error?.message || "No job ID returned");
-            return;
-          }
-          queued += 1;
-        }));
-        void results;
-        if (offset + 10 < pending.length) {
-          await new Promise<void>((resolve) => window.setTimeout(resolve, 500));
-        }
-      }
-
-      console.info("LIVORA server-side Reel enqueue finished.", {
-        visibleVideos: videoRows.length,
-        alreadyAnalyzed: analyzedIds.size,
-        pending: pending.length,
-        acceptedByQueue: queued,
-        failed,
-      });
-    };
-
-    void enqueuePendingReels().catch((error) => {
-      console.error("LIVORA server-side Reel enqueue encountered an unexpected error:", error);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [authReady, piUser?.id]);
 
   async function signInWithPi() {
     if (piLoginLoading || piUser) return;
@@ -2469,73 +2286,6 @@ export default function App() {
     };
   }, []);
 
-  async function recordReelRecommendationEvent(postId: string | number, eventType: "play" | "watch" | "complete" | "rewatch" | "skip" | "not_interested" | "like" | "unlike" | "save" | "unsave" | "share" | "comment", watchMs = 0) {
-    const eventContext = { postId, eventType, watchMs, appUserId: piUser?.id || null, postIdType: typeof postId };
-    const reportTrackingFailure = (message: string) => {
-      if (reelTrackingNoticeShownRef.current) return;
-      reelTrackingNoticeShownRef.current = true;
-      showMessage(message);
-    };
-    if (!piUser) {
-      console.warn("LIVORA reel tracking skipped: app user is not ready.", eventContext);
-      if (authReady) reportTrackingFailure(language === "ar" ? "تعذر تسجيل المشاهدة: سجّل الدخول عبر Pi أولاً." : "Reel tracking unavailable: sign in with Pi first.");
-      return;
-    }
-    if (typeof postId !== "string" || !postId.trim()) {
-      console.warn("LIVORA reel tracking skipped: invalid post id.", eventContext);
-      reportTrackingFailure(language === "ar" ? "تعذر تسجيل المشاهدة: معرّف المقطع غير صالح." : "Reel tracking failed: invalid video ID.");
-      return;
-    }
-    try {
-      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-      const sessionUserId = sessionData.session?.user?.id;
-      if (sessionError || !sessionUserId || sessionUserId !== piUser.id) {
-        console.error("LIVORA reel tracking auth check failed.", {
-          ...eventContext,
-          sessionError: sessionError?.message || null,
-          sessionUserId: sessionUserId || null,
-        });
-        reportTrackingFailure(language === "ar"
-          ? "تعذر تسجيل المشاهدة: جلسة الحساب غير متطابقة. سجّل الخروج ثم ادخل عبر Pi مجدداً."
-          : "Reel tracking failed: account session mismatch. Sign out and sign in again.");
-        return;
-      }
-      const { error } = await supabase.from("reel_recommendation_events").insert({
-        user_id: sessionUserId,
-        post_id: postId,
-        event_type: eventType,
-        watch_ms: Math.max(0, Math.round(watchMs)),
-      });
-      if (error) {
-        console.error("LIVORA reel recommendation insert failed.", {
-          ...eventContext,
-          code: error.code,
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-        });
-        reportTrackingFailure(language === "ar"
-          ? `تعذر حفظ مشاهدة الريلز: ${error.message}`
-          : `Could not save Reel activity: ${error.message}`);
-      } else {
-        reelTrackingNoticeShownRef.current = false;
-        const savedEvent = {
-          post_id: postId,
-          event_type: eventType,
-          watch_ms: Math.max(0, Math.round(watchMs)),
-          created_at: new Date().toISOString(),
-        };
-        setReelRecommendationEvents((current) => [savedEvent, ...current].slice(0, 1500));
-        console.debug("LIVORA reel recommendation event saved and applied to the active feed.", eventContext);
-      }
-    } catch (error) {
-      console.error("LIVORA reel recommendation tracking crashed.", { ...eventContext, error });
-      const detail = error instanceof Error ? error.message : String(error);
-      reportTrackingFailure(language === "ar"
-        ? `حدث خطأ أثناء تسجيل المشاهدة: ${detail}`
-        : `Reel tracking error: ${detail}`);
-    }
-  }
 
   function showMessage(message: string) {
     setNotice(message);
@@ -2597,12 +2347,7 @@ export default function App() {
       };
     }));
 
-    if (typeof id === "string" && isLivoraVideoMedia(post?.mediaUrl)) {
-      const eventType = field === "liked"
-        ? (isAdding ? "like" : "unlike")
-        : (isAdding ? "save" : "unsave");
-      void recordReelRecommendationEvent(id, eventType);
-    }
+
   }
 
   async function publishStory() {
@@ -2873,20 +2618,11 @@ export default function App() {
       };
       setPosts(current => [newPost, ...current.filter(post => post.id !== data.id)]);
 
-      // Queue server-side video analysis. The browser never downloads or extracts frames.
-      void supabase.rpc("enqueue_reel_analysis", { p_post_id: data.id }).then(({ data: jobId, error: enqueueError }) => {
-        if (enqueueError || !jobId) {
-          console.warn("LIVORA reel published, but server-side analysis could not be queued:", enqueueError?.message || "No job ID returned");
-          return;
-        }
-        console.info("LIVORA reel analysis queued for server processing:", { postId: data.id, jobId });
-      });
-
       setReelUploadProgress(100);
       setReelFile(null);
       setReelCaption("");
       setActivePage("reels");
-      showMessage(language === "ar" ? "تم نشر الريلز بنجاح! بدأ تحليل محتواه لتحسين الاقتراحات. 💚" : "Your reel is live! Its content analysis has started. 💚");
+      showMessage(language === "ar" ? "تم نشر الريلز بنجاح! 💚" : "Your reel is live! 💚");
     } catch (error) {
       if (uploadedReelPath) {
         const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove([uploadedReelPath]);
@@ -3093,10 +2829,6 @@ export default function App() {
       return;
     }
 
-    const commentedPost = posts.find((item) => String(item.id) === activeCommentPost);
-    if (commentedPost && isLivoraVideoMedia(commentedPost.mediaUrl)) {
-      void recordReelRecommendationEvent(activeCommentPost, "comment");
-    }
 
     const newComment: PostComment = {
       id: commentRow.id,
@@ -4160,7 +3892,6 @@ export default function App() {
     }
     for (let index = 0; index < sent; index += 1) {
       await recordPostShare(shareReelPost);
-      await recordReelRecommendationEvent(shareReelPost.id, "share");
     }
     setSharingReelTo(null);
     if (sent) {
@@ -5723,7 +5454,7 @@ export default function App() {
                     {filteredReelPosts.map((post) => (
                       <article data-reel-post-id={String(post.id)} className={`reel-card ${fullscreenReelId === post.id ? "reel-fullscreen-active" : ""}`} key={post.id}>
                         <div className="reel-media-stage">
-                          <video className="reel-video" style={fullscreenReelId === post.id ? { transform: `translate3d(${reelZoom.x}px, ${reelZoom.y}px, 0) scale(${reelZoom.scale})`, transformOrigin: "center center" } : undefined} onTouchStart={(event) => { if (fullscreenReelId !== post.id) return; if (event.touches.length >= 2) { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; reelGestureRef.current = { mode: "pinch", startDistance: Math.hypot(dx, dy), startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: (a.clientX + b.clientX) / 2, startMidY: (a.clientY + b.clientY) / 2 }; } else if (reelZoom.scale > 1) { const t = event.touches[0]; reelGestureRef.current = { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t.clientX, startMidY: t.clientY }; } else { const t = event.touches[0]; reelGestureRef.current = { mode: "swipe", startDistance: 0, startScale: 1, startX: 0, startY: 0, startMidX: t.clientX, startMidY: t.clientY }; } }} onTouchMove={(event) => { if (fullscreenReelId !== post.id || !reelGestureRef.current) return; const g = reelGestureRef.current; if (event.touches.length >= 2 && g.mode === "pinch") { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; const distance = Math.hypot(dx, dy); const scale = Math.max(1, Math.min(4, g.startScale * distance / Math.max(1, g.startDistance))); const midX = (a.clientX + b.clientX) / 2, midY = (a.clientY + b.clientY) / 2; setReelZoom({ scale, x: g.startX + (midX - g.startMidX), y: g.startY + (midY - g.startMidY) }); } else if (event.touches.length === 1 && g.mode === "pan" && g.startScale > 1) { event.preventDefault(); const t = event.touches[0]; setReelZoom({ scale: g.startScale, x: g.startX + (t.clientX - g.startMidX), y: g.startY + (t.clientY - g.startMidY) }); } }} onTouchEnd={(event) => { if (event.touches.length < 2 && reelGestureRef.current?.mode === "pinch") { const t = event.changedTouches[0]; reelGestureRef.current = event.touches.length === 1 && reelZoom.scale > 1 ? { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t?.clientX ?? 0, startMidY: t?.clientY ?? 0 } : null; } else if (event.touches.length === 0) { const gesture = reelGestureRef.current; reelGestureRef.current = null; if (gesture?.mode === "swipe" && fullscreenReelId === post.id) { const touch = event.changedTouches[0]; const deltaY = touch ? touch.clientY - gesture.startMidY : 0; if (Math.abs(deltaY) > 65) { const card = event.currentTarget.closest(".reel-card"); const targetCard = deltaY < 0 ? card?.nextElementSibling : card?.previousElementSibling; if (targetCard instanceof HTMLElement && targetCard.classList.contains("reel-card")) { event.currentTarget.pause(); setFullscreenReelId(null); setReelZoom({ scale: 1, x: 0, y: 0 }); window.setTimeout(() => targetCard.scrollIntoView({ behavior: "smooth", block: "start" }), 40); } } } } if (reelZoom.scale <= 1.02) setReelZoom({ scale: 1, x: 0, y: 0 }); }} src={post.mediaUrl || undefined} muted={!reelSoundOn} playsInline loop preload="none" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) { void video.play(); } else { const list = video.closest(".reels-list"); const visibleVideos = Array.from(list?.querySelectorAll<HTMLVideoElement>(".reel-video") || []); const active = visibleVideos.find((item) => { const r = item.getBoundingClientRect(); const root = list?.getBoundingClientRect(); return !!root && Math.max(0, Math.min(r.bottom, root.bottom) - Math.max(r.top, root.top)) / Math.max(1, r.height) >= 0.55; }); if (active === video) { userPausedVideoRef.current = video; video.pause(); } } reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); const key = String(post.id); const previous = reelWatchProgressRef.current.get(key) || 0; reelWatchTickRef.current.set(key, Date.now()); reelSessionWatchMsRef.current.set(key, 0); void recordReelRecommendationEvent(post.id, previous > 2 ? "rewatch" : "play"); }} onTimeUpdate={(event) => { const video = event.currentTarget; const seekInput = video.parentElement?.querySelector<HTMLInputElement>(".reel-seek-input"); if (seekInput && !video.seeking && Number.isFinite(video.duration) && video.duration > 0) seekInput.value = String(Math.round((video.currentTime / video.duration) * 1000)); const key = String(post.id); const current = video.currentTime; const previous = reelWatchProgressRef.current.get(key) || 0; const duration = video.duration; const completedLoop = !video.seeking && Number.isFinite(duration) && duration > 0 && previous >= duration - 1.5 && current <= 1.5 && current < previous; if (completedLoop) { void recordReelRecommendationEvent(post.id, "complete"); reelLastWatchEventRef.current.set(key, 0); reelSessionWatchMsRef.current.set(key, 0); reelWatchProgressRef.current.set(key, current); } else if (current > previous && current - previous < 2) { reelWatchProgressRef.current.set(key, current); } const now = Date.now(); const lastTick = reelWatchTickRef.current.get(key); if (lastTick !== undefined && !video.paused) { const elapsed = Math.max(0, Math.min(1000, now - lastTick)); const total = (reelSessionWatchMsRef.current.get(key) || 0) + elapsed; reelSessionWatchMsRef.current.set(key, total); if (total >= 5000) { const reported = Math.min(5000, total); reelSessionWatchMsRef.current.set(key, Math.max(0, total - reported)); void recordReelRecommendationEvent(post.id, "watch", reported); } } reelWatchTickRef.current.set(key, now); }} onEnded={() => { const key = String(post.id); reelWatchProgressRef.current.set(key, 0); reelLastWatchEventRef.current.set(key, 0); reelWatchTickRef.current.delete(key); reelSessionWatchMsRef.current.delete(key); void recordReelRecommendationEvent(post.id, "complete"); }} onPause={() => { const key = String(post.id); const lastTick = reelWatchTickRef.current.get(key); const elapsed = lastTick === undefined ? 0 : Math.max(0, Math.min(1000, Date.now() - lastTick)); const watchedMs = (reelSessionWatchMsRef.current.get(key) || 0) + elapsed; if (watchedMs >= 500) void recordReelRecommendationEvent(post.id, "watch", watchedMs); reelWatchTickRef.current.delete(key); reelSessionWatchMsRef.current.delete(key); setPausedReelIds((current) => new Set(current).add(post.id)); }} />
+                          <video className="reel-video" style={fullscreenReelId === post.id ? { transform: `translate3d(${reelZoom.x}px, ${reelZoom.y}px, 0) scale(${reelZoom.scale})`, transformOrigin: "center center" } : undefined} onTouchStart={(event) => { if (fullscreenReelId !== post.id) return; if (event.touches.length >= 2) { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; reelGestureRef.current = { mode: "pinch", startDistance: Math.hypot(dx, dy), startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: (a.clientX + b.clientX) / 2, startMidY: (a.clientY + b.clientY) / 2 }; } else if (reelZoom.scale > 1) { const t = event.touches[0]; reelGestureRef.current = { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t.clientX, startMidY: t.clientY }; } else { const t = event.touches[0]; reelGestureRef.current = { mode: "swipe", startDistance: 0, startScale: 1, startX: 0, startY: 0, startMidX: t.clientX, startMidY: t.clientY }; } }} onTouchMove={(event) => { if (fullscreenReelId !== post.id || !reelGestureRef.current) return; const g = reelGestureRef.current; if (event.touches.length >= 2 && g.mode === "pinch") { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; const distance = Math.hypot(dx, dy); const scale = Math.max(1, Math.min(4, g.startScale * distance / Math.max(1, g.startDistance))); const midX = (a.clientX + b.clientX) / 2, midY = (a.clientY + b.clientY) / 2; setReelZoom({ scale, x: g.startX + (midX - g.startMidX), y: g.startY + (midY - g.startMidY) }); } else if (event.touches.length === 1 && g.mode === "pan" && g.startScale > 1) { event.preventDefault(); const t = event.touches[0]; setReelZoom({ scale: g.startScale, x: g.startX + (t.clientX - g.startMidX), y: g.startY + (t.clientY - g.startMidY) }); } }} onTouchEnd={(event) => { if (event.touches.length < 2 && reelGestureRef.current?.mode === "pinch") { const t = event.changedTouches[0]; reelGestureRef.current = event.touches.length === 1 && reelZoom.scale > 1 ? { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t?.clientX ?? 0, startMidY: t?.clientY ?? 0 } : null; } else if (event.touches.length === 0) { const gesture = reelGestureRef.current; reelGestureRef.current = null; if (gesture?.mode === "swipe" && fullscreenReelId === post.id) { const touch = event.changedTouches[0]; const deltaY = touch ? touch.clientY - gesture.startMidY : 0; if (Math.abs(deltaY) > 65) { const card = event.currentTarget.closest(".reel-card"); const targetCard = deltaY < 0 ? card?.nextElementSibling : card?.previousElementSibling; if (targetCard instanceof HTMLElement && targetCard.classList.contains("reel-card")) { event.currentTarget.pause(); setFullscreenReelId(null); setReelZoom({ scale: 1, x: 0, y: 0 }); window.setTimeout(() => targetCard.scrollIntoView({ behavior: "smooth", block: "start" }), 40); } } } } if (reelZoom.scale <= 1.02) setReelZoom({ scale: 1, x: 0, y: 0 }); }} src={post.mediaUrl || undefined} muted={!reelSoundOn} playsInline loop preload="none" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) { void video.play(); } else { const list = video.closest(".reels-list"); const visibleVideos = Array.from(list?.querySelectorAll<HTMLVideoElement>(".reel-video") || []); const active = visibleVideos.find((item) => { const r = item.getBoundingClientRect(); const root = list?.getBoundingClientRect(); return !!root && Math.max(0, Math.min(r.bottom, root.bottom) - Math.max(r.top, root.top)) / Math.max(1, r.height) >= 0.55; }); if (active === video) { userPausedVideoRef.current = video; video.pause(); } } reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onTimeUpdate={(event) => { const video = event.currentTarget; const seekInput = video.parentElement?.querySelector<HTMLInputElement>(".reel-seek-input"); if (seekInput && !video.seeking && Number.isFinite(video.duration) && video.duration > 0) seekInput.value = String(Math.round((video.currentTime / video.duration) * 1000)); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
                           <div className="reel-seek-bar" onClick={(event) => event.stopPropagation()}>
                             <input className="reel-seek-input" type="range" min="0" max="1000" step="1" defaultValue="0" aria-label={language === "ar" ? "شريط تمرير الفيديو" : "Video seek bar"} onPointerDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onChange={(event) => { event.stopPropagation(); const video = event.currentTarget.closest(".reel-media-stage")?.querySelector("video"); if (video && Number.isFinite(video.duration) && video.duration > 0) video.currentTime = (Number(event.currentTarget.value) / 1000) * video.duration; }} />
                           </div>
@@ -5748,7 +5479,7 @@ export default function App() {
                               </button>
                               <div className="reel-more-menu" role="menu" onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button")) { const root = event.currentTarget.parentElement; root?.classList.remove("is-open"); root?.querySelector(".reel-more-trigger")?.setAttribute("aria-expanded", "false"); } }}>
                                 <button type="button" role="menuitem" onClick={() => { void copyReelLink(post); }}><Copy size={18}/><span>{language === "ar" ? "نسخ الرابط" : "Copy link"}</span></button>
-                                {piUser && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { void recordReelRecommendationEvent(String(post.id), "not_interested"); showMessage(language === "ar" ? "رح نقلّل ظهور مقاطع مشابهة إلك." : "We'll show you fewer reels like this."); }}><ThumbsDown size={18}/><span>{language === "ar" ? "غير مهتم بهذا المحتوى" : "Not interested"}</span></button>}
+
                                 <button type="button" role="menuitem" onClick={() => { setReelZoom({ scale: 1, x: 0, y: 0 }); reelGestureRef.current = null; setFullscreenReelId((current) => current === post.id ? null : post.id); }}><Maximize size={18}/><span>{fullscreenReelId === post.id ? (language === "ar" ? "الخروج من ملء الشاشة" : "Exit full screen") : (language === "ar" ? "ملء الشاشة" : "Full screen")}</span></button>
                                 {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><Flag size={18}/><span>{language === "ar" ? "الإبلاغ عن الريلز" : "Report reel"}</span></button>}
                                 <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => { void downloadReelVideo(post); }}><Download size={18}/><span>{downloadingReelId === post.id ? (language === "ar" ? "جارٍ التنزيل..." : "Downloading...") : (language === "ar" ? "تنزيل الفيديو" : "Download video")}</span></button>
