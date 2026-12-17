@@ -5475,6 +5475,29 @@ export default function App() {
                   </div>
                   </section>
                 )
+              ) : activePage === "trending" ? (
+                <section className="trending-page">
+                  <header className="trending-page-header">
+                    <button type="button" className="trending-page-back" onClick={() => setActivePage("home")}><ArrowRight size={20}/>{language === "ar" ? "الرئيسية" : "Home"}</button>
+                    <span className="section-kicker">LIVORA TRENDING</span>
+                    <h2>{language === "ar" ? "المنشورات الأكثر رواجاً" : "Trending posts"}</h2>
+                    <p>{language === "ar" ? "المنشورات مرتبة حسب تفاعل المجتمع" : "Posts ranked by community engagement"}</p>
+                  </header>
+                  <section className="feed trending-page-feed">
+                    {trendingTextPosts.map((post,index) => (
+                      <article className="post-card trending-full-post" data-feed-post-id={String(post.id)} key={post.id}>
+                        <div className="trending-full-rank">#{index+1} · {language === "ar" ? "الأكثر تفاعلاً" : "Trending"}</div>
+                        <div className="post-header">
+                          <div className="post-user"><div className="post-avatar">{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} loading="lazy"/> : post.avatar}</div><div className="post-user-info"><strong>{post.name}</strong><small>{post.time}</small></div></div>
+                        </div>
+                        <div className="post-text">{post.text}</div>
+                        <div className="trending-full-stats"><span>♥ {post.likes} {language === "ar" ? "إعجاب" : "likes"}</span><span>◷ {post.comments} {language === "ar" ? "تعليق" : "comments"}</span></div>
+                        <button type="button" className="trending-open-original" onClick={() => { setActivePage("home"); window.setTimeout(() => { const target=document.querySelector('[data-feed-post-id="'+String(post.id)+'"]'); target?.scrollIntoView({behavior:"smooth",block:"center"}); target?.classList.add("shared-post-highlight"); },180); }}>{language === "ar" ? "عرض المنشور في الرئيسية" : "View in home feed"}<ArrowRight size={16}/></button>
+                      </article>
+                    ))}
+                    {!trendingTextPosts.length && <div className="empty-state"><Flame size={28}/><p>{language === "ar" ? "لا توجد منشورات رائجة حالياً." : "No trending posts yet."}</p></div>}
+                  </section>
+                </section>
               ) : activePage === "home" ? (
                 <>
                   <section className="feed-heading">
@@ -5490,26 +5513,11 @@ export default function App() {
                   </section>
 
                   {trendingTextPosts.length > 0 && !search.trim() && (
-                    <section className="trending-section" aria-label={language === "ar" ? "الأكثر رواجاً" : "Trending posts"}>
-                      <div className="trending-heading">
-                        <div><span className="section-kicker">LIVORA TRENDING</span><h3>{language === "ar" ? "الأكثر رواجاً" : "Trending now"}</h3><p>{language === "ar" ? "المنشورات الأكثر تفاعلاً في المجتمع" : "Posts getting the most community engagement"}</p></div>
-                        <span className="trending-flame">🔥</span>
-                      </div>
-                      <div className="trending-row">
-                        {trendingTextPosts.map((post, index) => (
-                          <button className="trending-card" type="button" key={post.id} onClick={() => {
-                            const target = document.querySelector('[data-feed-post-id="' + String(post.id) + '"]');
-                            target?.scrollIntoView({ behavior: "smooth", block: "center" });
-                            target?.classList.add("shared-post-highlight");
-                            window.setTimeout(() => target?.classList.remove("shared-post-highlight"), 1800);
-                          }}>
-                            <span className="trending-rank">#{index + 1}</span>
-                            <strong>{post.text.slice(0, 76)}{post.text.length > 76 ? "…" : ""}</strong>
-                            <span className="trending-meta"><span>{post.name}</span><span>♥ {post.likes}</span><span>◷ {post.comments}</span></span>
-                          </button>
-                        ))}
-                      </div>
-                    </section>
+                    <button className="trending-entry" type="button" onClick={() => setActivePage("trending")}>
+                      <span className="trending-entry-icon">🔥</span>
+                      <span className="trending-entry-copy"><strong>{language === "ar" ? "المنشورات الأكثر رواجاً" : "Trending posts"}</strong><small>{language === "ar" ? "اكتشف أكثر المنشورات تفاعلاً في المجتمع" : "Discover the most engaging community posts"}</small></span>
+                      <ArrowRight size={20} className="trending-entry-arrow"/>
+                    </button>
                   )}
 
                   <section className="feed">
