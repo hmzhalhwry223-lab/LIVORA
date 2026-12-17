@@ -2,7 +2,7 @@ import "./VideoEditor.css";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
-import { Output, Mp4OutputFormat, BufferTarget, CanvasSource, MediaStreamAudioTrackSource, Quality } from "mediabunny";
+import { Input, ALL_FORMATS, BlobSource, VideoSampleSink, AudioBufferSink, Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource, Quality } from "mediabunny";
 import {
   ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
   Scissors, SlidersHorizontal, Sparkles, Split, Trash2, Type, Volume2, Mic,
@@ -150,140 +150,158 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   const exportPreview=async(sendToStory=false)=>{
     if(!selectedClip||!videoRef.current){notify("أضف مقطع فيديو أولاً");return;}
     if(!selectedClip.file.type.startsWith("video/")){notify("التصدير التجريبي يحتاج مقطع فيديو");return;}
-    const video=videoRef.current;
-    if(!("captureStream" in HTMLCanvasElement.prototype)||typeof MediaRecorder==="undefined"){notify("التصدير غير مدعوم في هذا المتصفح");return;}
+    const clipStart=selectedClip.start;
     const clipEnd=Math.min(selectedClip.end||selectedClip.duration,selectedClip.duration);
-    const clipLength=Math.max(0,clipEnd-selectedClip.start);
+    const clipLength=Math.max(0,clipEnd-clipStart);
     if(clipLength<=0){notify("حدد بداية ونهاية صحيحتين للمقطع.");return;}
     if(clipLength>300){notify("الحد الأقصى لتصدير الفيديو 5 دقائق. قص المقطع إلى 5 دقائق أو أقل.");return;}
-    setExportRemaining(Math.ceil(clipLength));setExportProgress(0);
-    setExporting(true);
-    let exportAudioContext:AudioContext|null=null;
-    let audioStopTimer:number|undefined;
-    const exportAudioElements:HTMLAudioElement[]=[];
+    setExportRemaining(Math.ceil(clipLength));setExportProgress(0);setExporting(true);
+    let input:Input|undefined;
+    let output:Output<Mp4OutputFormat,BufferTarget>|null=null;
+    let videoSource:CanvasSource|undefined;
+    let audioSource:AudioBufferSource|undefined;
     try{
-      const canvas=document.createElement("canvas");canvas.width=720;const targetHeight=ratio==="16:9"?405:ratio==="1:1"?720:ratio==="4:5"?900:1280;canvas.height=Math.max(2,Math.round(targetHeight/2)*2);
-      const ctx=canvas.getContext("2d",{alpha:false,desynchronized:true});if(!ctx)throw new Error("canvas");
-      const sourceVideo=video as HTMLVideoElement & {captureStream?:()=>MediaStream;mozCaptureStream?:()=>MediaStream};
-      const mediaStream=sourceVideo.captureStream?.()||sourceVideo.mozCaptureStream?.();
-      const originalAudioTracks=videoMuted?[]:(mediaStream?.getAudioTracks()||[]);
-      const needsAudio=originalAudioTracks.length>0||Boolean(audioUrl||voiceUrl);
-      let mixedAudioTrack:MediaStreamAudioTrack|undefined;
-      let output:Output<Mp4OutputFormat,BufferTarget>|null=null;
-      let audioSource:MediaStreamAudioTrackSource|undefined;
-      let videoSource:CanvasSource|undefined;
-      let audioDestination:MediaStreamAudioDestinationNode|undefined;
-      try{
-        if(needsAudio){
-          const AudioContextCtor=window.AudioContext;
-          if(!AudioContextCtor)throw new Error("الصوت غير مدعوم في هذا المتصفح.");
-          exportAudioContext=new AudioContextCtor();
-          audioDestination=exportAudioContext.createMediaStreamDestination();
-          for(const track of originalAudioTracks){
-            const originalSource=exportAudioContext.createMediaStreamSource(new MediaStream([track]));
-            originalSource.connect(audioDestination);
+      const canvas=document.createElement("canvas");
+      canvas.width=720;
+      const targetHeight=ratio==="16:9"?405:ratio==="1:1"?720:ratio==="4:5"?900:1280;
+      canvas.height=Math.max(2,Math.round(targetHeight/2)*2);
+      const ctx=canvas.getContext("2d",{alpha:false});
+      if(!ctx)throw new Error("تعذر إنشاء مساحة معالجة الفيديو.");
+      input=new Input({formats:ALL_FORMATS,source:new BlobSource(selectedClip.file)});
+      const videoTrack=await input.getPrimaryVideoTrack();
+      if(!videoTrack)throw new Error("لم يتم العثور على مسار فيديو قابل للقراءة داخل الملف.");
+      if(!(await videoTrack.canDecode()))throw new Error("ترميز الفيديو الأصلي غير مدعوم على هذا الجهاز.");
+      const videoSink=new VideoSampleSink(videoTrack);
+      const audioTrack=videoMuted?null:await input.getPrimaryAudioTrack();
+      const quality=new Quality({bitrate:4000000});
+      videoSource=new CanvasSource(canvas,{codec:"avc",quality});
+      output=new Output({format:new Mp4OutputFormat(),target:new BufferTarget()});
+      output.addVideoTrack(videoSource,{frameRate:60});
+      await output.start();
+
+      const drawOverlay=()=>{
+        if(text){
+          const previewWidth=video.parentElement?.clientWidth||video.clientWidth||canvas.width;
+          const textScale=canvas.width/Math.max(1,previewWidth);
+          const textSize=fontSize*textScale;
+          const tx=canvas.width*textX/100;
+          const ty=canvas.height*textY/100;
+          ctx.font=`bold ${textSize}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";
+          if(textBg){
+            const measured=ctx.measureText(text).width;const padX=textSize*.35;const boxH=textSize*1.5;
+            ctx.fillStyle="rgba(0,0,0,.55)";
+            ctx.fillRect(Math.max(0,Math.min(canvas.width-(measured+padX*2),tx-measured/2-padX)),Math.max(0,Math.min(canvas.height-boxH,ty-boxH/2)),Math.min(canvas.width,measured+padX*2),boxH);
           }
-          const addAudioLayer=(url:string,volume:number,fade:boolean,trimStart=0,trimEnd=0)=>{
-            const element=new Audio(url);element.preload="auto";element.loop=false;element.volume=1;exportAudioElements.push(element);
-            if(url===audioUrl){element.onloadedmetadata=()=>{element.currentTime=trimStart;};element.ontimeupdate=()=>{if(trimEnd>trimStart&&element.currentTime>=trimEnd){element.pause();element.ontimeupdate=null;}};}
-            const source=exportAudioContext!.createMediaElementSource(element);
-            const gain=exportAudioContext!.createGain();gain.gain.value=volume;
-            source.connect(gain);gain.connect(audioDestination!);
-            if(fade){
-              const now=exportAudioContext!.currentTime;
-              const fadeInDuration=Math.min(fadeIn,clipLength);
-              const musicLength=url===audioUrl&&trimEnd>trimStart?Math.min(clipLength,trimEnd-trimStart):clipLength;
-              const fadeOutDuration=Math.min(fadeOut,musicLength);
-              gain.gain.setValueAtTime(0,now);
-              if(fadeInDuration>0)gain.gain.linearRampToValueAtTime(volume,now+fadeInDuration);else gain.gain.setValueAtTime(volume,now);
-              if(fadeOutDuration>0){gain.gain.setValueAtTime(volume,now+Math.max(0,musicLength-fadeOutDuration));gain.gain.linearRampToValueAtTime(0,now+musicLength);}
-            }
-          };
-          if(audioUrl)addAudioLayer(audioUrl,audioVolume/100,true,audioStart,audioEnd||audioDuration);
-          if(voiceUrl)addAudioLayer(voiceUrl,1,false);
-          mixedAudioTrack=audioDestination.stream.getAudioTracks()[0] as MediaStreamAudioTrack;
-          await exportAudioContext.resume();
+          ctx.fillStyle=textColor;ctx.fillText(text,tx,ty,canvas.width*.9);
         }
-        const quality=new Quality({bitrate:4000000});
-        videoSource=new CanvasSource(canvas,{codec:"avc",quality});
-        output=new Output({format:new Mp4OutputFormat(),target:new BufferTarget()});
-        output.addVideoTrack(videoSource,{frameRate:60});
-        if(mixedAudioTrack){
-          audioSource=new MediaStreamAudioTrackSource(mixedAudioTrack,{codec:"aac",quality:new Quality({bitrate:128000})});
-          output.addAudioTrack(audioSource);
-          void audioSource.errorPromise.catch(error=>{notify(error instanceof Error?error.message:"حدث خطأ أثناء ترميز الصوت.");});
-        }
-              const drawFrame=()=>{ctx.fillStyle="#050708";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.filter=`${filterCss} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.filter="none";if(text){const previewWidth=video.parentElement?.clientWidth||video.clientWidth||canvas.width;const textScale=canvas.width/Math.max(1,previewWidth);const textSize=fontSize*textScale;const tx=canvas.width*textX/100;const ty=canvas.height*textY/100;ctx.font=`bold ${textSize}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";if(textBg){const measured=ctx.measureText(text).width;const padX=textSize*.35;const boxH=textSize*1.5;ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(Math.max(0,Math.min(canvas.width-(measured+padX*2),tx-measured/2-padX)),Math.max(0,Math.min(canvas.height-boxH,ty-boxH/2)),Math.min(canvas.width,measured+padX*2),boxH);}ctx.fillStyle=textColor;ctx.fillText(text,tx,ty,canvas.width*.9);}};
-        await output.start();
-        video.currentTime=selectedClip.start;
-        await new Promise<void>(resolve=>{video.onseeked=()=>resolve();});
-        for(const element of exportAudioElements){
-          element.currentTime=element.src===audioUrl?audioStart:0;
-          await element.play();
-        }
-        if(mixedAudioTrack){audioStopTimer=window.setTimeout(()=>{mixedAudioTrack?.stop();},Math.ceil(clipLength*1000));}
-        await video.play();
-        let frameIndex=0;
-        let lastFrameTimestamp=-1;
-        let stopped=false;
-        let resolveFrames!:()=>void;
-        let rejectFrames!:(error:unknown)=>void;
-        const pendingFrameWrites=new Set<Promise<void>>();
-        const framesDone=new Promise<void>((resolve,reject)=>{resolveFrames=resolve;rejectFrames=reject;});
-        const requestFrame=()=>{
-          if(stopped)return;
-          video.requestVideoFrameCallback((_now,metadata)=>{
-            if(stopped)return;
-            const sourceTime=metadata.mediaTime;
-            if(video.currentTime>=clipEnd||sourceTime>=clipEnd){stopped=true;resolveFrames();return;}
-            try{
-              const frameTimestamp=Math.max(0,sourceTime-selectedClip.start);
-              if(frameTimestamp>lastFrameTimestamp+0.000001){
-                drawFrame();
-                lastFrameTimestamp=frameTimestamp;
-                frameIndex++;
-                const write=videoSource!.add(frameTimestamp,1/60);
-                pendingFrameWrites.add(write);
-                void write.then(()=>pendingFrameWrites.delete(write),error=>{
-                  pendingFrameWrites.delete(write);
-                  if(!stopped){stopped=true;rejectFrames(error);}
-                });
-              }
-              const remaining=Math.max(0,Math.ceil(clipEnd-video.currentTime));
-              setExportRemaining(remaining);
-              setExportProgress(Math.min(100,Math.max(0,Math.round((video.currentTime-selectedClip.start)/clipLength*100))));
-              requestFrame();
-            }catch(error){stopped=true;rejectFrames(error);}
-          });
-        };
-        if(typeof video.requestVideoFrameCallback!=="function")throw new Error("هذا المتصفح لا يدعم مزامنة إطارات الفيديو اللازمة لتصدير 60 إطاراً في الثانية. افتح LIVORA في إصدار أحدث من Pi Browser.");
-        requestFrame();
-        await framesDone;
-        await Promise.all(pendingFrameWrites);
-        if(audioStopTimer!==undefined){window.clearTimeout(audioStopTimer);audioStopTimer=undefined;}
-        mixedAudioTrack?.stop();
-        videoSource.close();
-        audioSource?.close();
-        await output.finalize();
-        const buffer=output.target.buffer;
-        if(!buffer)throw new Error("تعذر تجهيز ملف MP4 بعد الترميز.");
-        const blob=new Blob([buffer],{type:"video/mp4"});
-        const fileName="LIVORA-video.mp4";
-        const exportedFile=new File([blob],fileName,{type:"video/mp4"});
-        if(sendToStory&&onUseAsStory){onUseAsStory(exportedFile);notify("تم تجهيز الفيديو لإضافته إلى قصتك.");}
-        else{setExportFileName(fileName);setExportFile(exportedFile);setExportUrl(old=>{if(old)URL.revokeObjectURL(old);return URL.createObjectURL(blob);});notify("تم تجهيز الفيديو. اضغط تنزيل الفيديو ثم اختر حفظ في الملفات.");}
-        setExportRemaining(0);setExportProgress(100);video.pause();setPlaying(false);
-      }catch(encoderError){
-        if(output&&output.state!=="finalized"&&output.state!=="canceled")await output.cancel().catch(()=>undefined);
-        throw encoderError;
-      }finally{
-        if(audioStopTimer!==undefined)window.clearTimeout(audioStopTimer);
-        exportAudioElements.forEach(element=>{element.pause();element.removeAttribute("src");element.load();});
-        mediaStream?.getTracks().forEach(track=>track.stop());
-        audioDestination?.stream.getTracks().forEach(track=>track.stop());
-        mixedAudioTrack?.stop();
+      };
+      let writtenFrames=0;
+      let lastTimestamp=-1;
+      for await(const sample of videoSink.samples(clipStart,clipEnd)){
+        try{
+          const sourceTimestamp=sample.timestamp;
+          const frameEnd=sourceTimestamp+sample.duration;
+          const overlapStart=Math.max(sourceTimestamp,clipStart);
+          const overlapEnd=Math.min(frameEnd,clipEnd);
+          if(overlapEnd<=overlapStart)continue;
+          const timestamp=overlapStart-clipStart;
+          if(timestamp<=lastTimestamp+0.000001)continue;
+          ctx.fillStyle="#050708";ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.save();
+          ctx.filter=`${filterCss} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
+          const sourceWidth=sample.displayWidth||sample.codedWidth;
+          const sourceHeight=sample.displayHeight||sample.codedHeight;
+          const scale=Math.max(canvas.width/sourceWidth,canvas.height/sourceHeight);
+          const drawWidth=sourceWidth*scale,drawHeight=sourceHeight*scale;
+          sample.draw(ctx,(canvas.width-drawWidth)/2,(canvas.height-drawHeight)/2,drawWidth,drawHeight);
+          ctx.restore();
+          drawOverlay();
+          await videoSource.add(timestamp,overlapEnd-overlapStart);
+          lastTimestamp=timestamp;writtenFrames++;
+          if(writtenFrames%12===0){
+            setExportProgress(Math.min(95,Math.round((overlapEnd-clipStart)/clipLength*95)));
+            setExportRemaining(Math.max(0,Math.ceil(clipEnd-overlapEnd)));
+            await new Promise<void>(resolve=>setTimeout(resolve,0));
+          }
+        }finally{sample.close();}
       }
-    }catch(error){notify(error instanceof Error?error.message:"تعذر تصدير المعاينة على هذا الجهاز");}finally{exportAudioElements.forEach(element=>{element.pause();});if(exportAudioContext&&exportAudioContext.state!=="closed")void exportAudioContext.close();setExporting(false);}
+      if(!writtenFrames)throw new Error("لم نتمكن من قراءة أي إطار ضمن الجزء المحدد.");
+      if(audioTrack&&await audioTrack.canDecode()){
+        const sampleRate=48000;
+        const frameCount=Math.ceil(clipLength*sampleRate);
+        const offline=new OfflineAudioContext(2,frameCount,sampleRate);
+        const addBuffer=(buffer:AudioBuffer,timestamp:number,trimStart=0,trimEnd=buffer.duration,gainValue=1,fadeInDuration=0,fadeOutDuration=0)=>{
+          const absoluteStart=Math.max(timestamp,clipStart);
+          const absoluteEnd=Math.min(timestamp+buffer.duration,clipEnd);
+          const startInBuffer=trimStart+Math.max(0,clipStart-timestamp);
+          const endInBuffer=Math.min(trimEnd,trimStart+(absoluteEnd-absoluteStart));
+          if(absoluteEnd<=absoluteStart||endInBuffer<=startInBuffer)return;
+          const source=offline.createBufferSource();source.buffer=buffer;
+          const gain=offline.createGain();gain.gain.setValueAtTime(gainValue,Math.max(0,absoluteStart-clipStart));
+          const duration=absoluteEnd-absoluteStart;
+          if(fadeInDuration>0){gain.gain.setValueAtTime(0,Math.max(0,absoluteStart-clipStart));gain.gain.linearRampToValueAtTime(gainValue,Math.max(0,absoluteStart-clipStart)+Math.min(fadeInDuration,duration));}
+          if(fadeOutDuration>0){const fadeStart=Math.max(0,absoluteEnd-clipStart-Math.min(fadeOutDuration,duration));gain.gain.setValueAtTime(gainValue,fadeStart);gain.gain.linearRampToValueAtTime(0,Math.max(0,absoluteEnd-clipStart));}
+          source.connect(gain);gain.connect(offline.destination);
+          source.start(Math.max(0,absoluteStart-clipStart),Math.max(0,startInBuffer),Math.max(0,endInBuffer-startInBuffer));
+        };
+        const audioSink=new AudioBufferSink(audioTrack);
+        for await(const item of audioSink.buffers(clipStart,clipEnd)){
+          try{addBuffer(item.buffer,item.timestamp);}
+          finally{ /* AudioBuffer is owned by the sink result. */ }
+        }
+        const decodeAudioUrl=async(url:string)=>{
+          const response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة أحد الملفات الصوتية المضافة.");
+          const data=await response.arrayBuffer();
+          const decoder=new AudioContext();
+          try{return await decoder.decodeAudioData(data);}
+          finally{await decoder.close();}
+        };
+        if(audioUrl){
+          const music=await decodeAudioUrl(audioUrl);
+          const musicEnd=audioEnd>audioStart?Math.min(audioEnd,music.duration):music.duration;
+          const musicDuration=Math.max(0,musicEnd-audioStart);
+          if(musicDuration>0){
+            const musicSource=offline.createBufferSource();musicSource.buffer=music;
+            const gain=offline.createGain();const startAt=0;const endAt=Math.min(clipLength,musicDuration);
+            const volume=audioVolume/100;const fadeInDuration=Math.min(fadeIn,endAt);const fadeOutDuration=Math.min(fadeOut,endAt);
+            gain.gain.setValueAtTime(fadeInDuration>0?0:volume,startAt);
+            if(fadeInDuration>0)gain.gain.linearRampToValueAtTime(volume,fadeInDuration);
+            if(fadeOutDuration>0){gain.gain.setValueAtTime(volume,Math.max(startAt,endAt-fadeOutDuration));gain.gain.linearRampToValueAtTime(0,endAt);}
+            musicSource.connect(gain);gain.connect(offline.destination);
+            musicSource.start(0,audioStart,musicDuration);
+          }
+        }
+        if(voiceUrl){
+          const voice=await decodeAudioUrl(voiceUrl);
+          const voiceSource=offline.createBufferSource();voiceSource.buffer=voice;voiceSource.connect(offline.destination);
+          voiceSource.start(0,0,Math.min(voice.duration,clipLength));
+        }
+        const mixedBuffer=await offline.startRendering();
+        audioSource=new AudioBufferSource({codec:"aac",quality:new Quality({bitrate:128000})});
+        output.addAudioTrack(audioSource);
+        await audioSource.add(mixedBuffer);
+      }else if(audioUrl||voiceUrl){
+        const sampleRate=48000;const offline=new OfflineAudioContext(2,Math.ceil(clipLength*sampleRate),sampleRate);
+        const decodeAudioUrl=async(url:string)=>{const response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة أحد الملفات الصوتية المضافة.");const data=await response.arrayBuffer();const decoder=new AudioContext();try{return await decoder.decodeAudioData(data);}finally{await decoder.close();}};
+        if(audioUrl){const music=await decodeAudioUrl(audioUrl);const source=offline.createBufferSource();source.buffer=music;const gain=offline.createGain();const end=Math.min(clipLength,Math.max(0,(audioEnd||music.duration)-audioStart));const volume=audioVolume/100;gain.gain.setValueAtTime(fadeIn>0?0:volume,0);if(fadeIn>0)gain.gain.linearRampToValueAtTime(volume,Math.min(fadeIn,end));if(fadeOut>0){gain.gain.setValueAtTime(volume,Math.max(0,end-fadeOut));gain.gain.linearRampToValueAtTime(0,end);}source.connect(gain);gain.connect(offline.destination);if(end>0)source.start(0,audioStart,end);}
+        if(voiceUrl){const voice=await decodeAudioUrl(voiceUrl);const source=offline.createBufferSource();source.buffer=voice;source.connect(offline.destination);source.start(0,0,Math.min(voice.duration,clipLength));}
+        const mixedBuffer=await offline.startRendering();audioSource=new AudioBufferSource({codec:"aac",quality:new Quality({bitrate:128000})});output.addAudioTrack(audioSource);await audioSource.add(mixedBuffer);
+      }
+      videoSource.close();videoSource=undefined;
+      audioSource?.close();audioSource=undefined;
+      await output.finalize();
+      const buffer=output.target.buffer;if(!buffer)throw new Error("تعذر تجهيز ملف MP4 بعد الترميز.");
+      const blob=new Blob([buffer],{type:"video/mp4"});const fileName="LIVORA-video.mp4";
+      const exportedFile=new File([blob],fileName,{type:"video/mp4"});
+      if(sendToStory&&onUseAsStory){onUseAsStory(exportedFile);notify("تم تجهيز الفيديو لإضافته إلى قصتك.");}
+      else{setExportFileName(fileName);setExportFile(exportedFile);setExportUrl(old=>{if(old)URL.revokeObjectURL(old);return URL.createObjectURL(blob);});notify("تم تجهيز الفيديو. اضغط تنزيل الفيديو ثم اختر حفظ في الملفات.");}
+      setExportRemaining(0);setExportProgress(100);video.pause();setPlaying(false);
+    }catch(error){
+      if(output&&output.state!=="finalized"&&output.state!=="canceled")await output.cancel().catch(()=>undefined);
+      notify(error instanceof Error?error.message:"تعذر تصدير المعاينة على هذا الجهاز");
+    }finally{
+      videoSource?.close();audioSource?.close();input?.dispose();setExporting(false);
+    }
   };
   const filterCss=filter==="mono"?`grayscale(${filterStrength/100})`:filter==="warm"?`sepia(${filterStrength/100})`:filter==="vivid"?`saturate(${1+filterStrength/100})`:filter==="cinema"?`contrast(${1+filterStrength/500}) saturate(.85)`:"none";
   return <div className="ve-shell" dir={rtl?"rtl":"ltr"}>
