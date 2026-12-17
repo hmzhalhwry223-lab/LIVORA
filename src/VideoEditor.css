@@ -252,3 +252,35 @@
     margin:0 !important;
   }
 }
+
+
+/* Keep the story action visible and lift the complete footer above Android system navigation */
+@media screen and (max-width:1000px){
+  .ve-shell .ve-footer{
+    position:relative !important;
+    z-index:30 !important;
+    margin-bottom: max(22px, env(safe-area-inset-bottom)) !important;
+    padding-bottom:10px !important;
+    overflow:visible !important;
+    grid-template-rows:repeat(3, minmax(44px, auto)) !important;
+  }
+  .ve-shell .ve-footer .ve-story{
+    display:flex !important;
+    grid-column:1/-1 !important;
+    grid-row:3 !important;
+    order:5 !important;
+    width:100% !important;
+    min-height:42px !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:7px !important;
+    transform:none !important;
+    visibility:visible !important;
+    opacity:1 !important;
+    box-sizing:border-box !important;
+    border:1px solid #4dcf86 !important;
+    border-radius:11px !important;
+    background:#123b27 !important;
+    color:#8af5b6 !important;
+  }
+}
