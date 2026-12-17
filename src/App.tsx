@@ -527,6 +527,23 @@ export default function App() {
     let reelVideos: HTMLVideoElement[] = [];
     let activeVideo: HTMLVideoElement | null = null;
     let frame = 0;
+    // Ignore browser scroll restoration and scroll-snap movement during initial entry.
+    // The first Reel stays active until the user deliberately navigates the feed.
+    let userNavigatedReels = false;
+    let touchStartY: number | null = null;
+    const markReelNavigation = () => { userNavigatedReels = true; };
+    const handleReelTouchStart = (event: TouchEvent) => {
+      if (event.touches.length === 1) touchStartY = event.touches[0].clientY;
+    };
+    const handleReelTouchEnd = (event: TouchEvent) => {
+      if (touchStartY !== null && event.changedTouches.length) {
+        if (Math.abs(event.changedTouches[0].clientY - touchStartY) > 24) markReelNavigation();
+      }
+      touchStartY = null;
+    };
+    const handleReelKeyDown = (event: KeyboardEvent) => {
+      if (["ArrowDown", "ArrowUp", "PageDown", "PageUp", " "].includes(event.key)) markReelNavigation();
+    };
     const syncPlayback = () => {
       frame = 0;
       const rootRect = reelList.getBoundingClientRect();
@@ -537,7 +554,7 @@ export default function App() {
       });
       // When the feed is at its true start, always activate the first Reel.
       // This avoids a partially measured first card letting the second video autoplay.
-      const activeItem = reelList.scrollTop <= 2
+      const activeItem = !userNavigatedReels
         ? (visibility[0] || null)
         : (visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null);
       const nextActive = activeItem?.video || null;
@@ -638,6 +655,10 @@ export default function App() {
     reelVideos.forEach((video) => intersectionObserver.observe(video));
     mutationObserver.observe(reelList, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
     reelList.addEventListener("scroll", handleReelScroll, { passive: true });
+    reelList.addEventListener("wheel", markReelNavigation, { passive: true });
+    reelList.addEventListener("touchstart", handleReelTouchStart, { passive: true });
+    reelList.addEventListener("touchend", handleReelTouchEnd, { passive: true });
+    reelList.addEventListener("keydown", handleReelKeyDown);
     window.addEventListener("resize", scheduleSync);
 
     const feedVideos = Array.from(document.querySelectorAll<HTMLVideoElement>(".post-media-image"));
@@ -655,6 +676,10 @@ export default function App() {
       if (initialPositionFrame2) window.cancelAnimationFrame(initialPositionFrame2);
       if (initialPositionTimeout) window.clearTimeout(initialPositionTimeout);
       reelList.removeEventListener("scroll", handleReelScroll);
+      reelList.removeEventListener("wheel", markReelNavigation);
+      reelList.removeEventListener("touchstart", handleReelTouchStart);
+      reelList.removeEventListener("touchend", handleReelTouchEnd);
+      reelList.removeEventListener("keydown", handleReelKeyDown);
       window.removeEventListener("resize", scheduleSync);
       mutationObserver.disconnect();
       intersectionObserver.disconnect();
