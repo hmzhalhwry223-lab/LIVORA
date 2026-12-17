@@ -6879,3 +6879,17 @@ body:has(.reel-card.reel-fullscreen-active){
  .top-actions-reordered .language-picker-trigger>span{max-width:68px}
  .top-actions-reordered .pi-signin-button{max-width:125px;padding-inline:9px}
 }
+
+
+/* Centered, enlarged LIVORA wordmark in the global header */
+.topbar{position:sticky}
+.topbar-wordmark{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  z-index:2;pointer-events:none;white-space:nowrap;
+  color:#e9fff0;font-size:25px;font-weight:950;letter-spacing:2.4px;
+  line-height:1;text-shadow:0 0 18px rgba(91,231,151,.18);
+}
+@media(max-width:700px){
+  .topbar-wordmark{font-size:22px;letter-spacing:2px}
+  .top-actions-reordered{position:relative;z-index:3}
+}
