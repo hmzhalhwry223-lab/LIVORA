@@ -6610,7 +6610,7 @@ body:has(.reel-card.reel-fullscreen-active){
     overscroll-behavior-y:contain!important;
     -webkit-overflow-scrolling:touch!important;
     scroll-snap-type:y mandatory!important;
-    scroll-snap-stop:always!important;
+    scroll-snap-stop:normal!important;
     scroll-padding:0!important;
     touch-action:pan-y!important;
     overflow-anchor:none!important;
@@ -6628,7 +6628,7 @@ body:has(.reel-card.reel-fullscreen-active){
     box-sizing:border-box!important;
     overflow:hidden!important;
     scroll-snap-align:start!important;
-    scroll-snap-stop:always!important;
+    scroll-snap-stop:normal!important;
   }
   .app:has(.reels-page) .reel-media-stage,
   .app:has(.reels-page) .reel-video{
