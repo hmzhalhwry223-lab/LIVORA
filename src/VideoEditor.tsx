@@ -200,7 +200,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
           };
           if(audioUrl)addAudioLayer(audioUrl,audioVolume/100,true,audioStart,audioEnd||audioDuration);
           if(voiceUrl)addAudioLayer(voiceUrl,1,false);
-          mixedAudioTrack=audioDestination.stream.getAudioTracks()[0];
+          mixedAudioTrack=audioDestination.stream.getAudioTracks()[0] as MediaStreamAudioTrack;
           await exportAudioContext.resume();
         }
         const quality=new Quality({bitrate:4000000});
@@ -212,7 +212,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
           output.addAudioTrack(audioSource);
           void audioSource.errorPromise.catch(error=>{notify(error instanceof Error?error.message:"حدث خطأ أثناء ترميز الصوت.");});
         }
-              let lastDraw=0;const drawFrame=()=>{ctx.fillStyle="#050708";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.filter=`${filterCss} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.filter="none";if(text){const previewWidth=video.parentElement?.clientWidth||video.clientWidth||canvas.width;const textScale=canvas.width/Math.max(1,previewWidth);const textSize=fontSize*textScale;const tx=canvas.width*textX/100;const ty=canvas.height*textY/100;ctx.font=`bold ${textSize}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";if(textBg){const measured=ctx.measureText(text).width;const padX=textSize*.35;const boxH=textSize*1.5;ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(Math.max(0,Math.min(canvas.width-(measured+padX*2),tx-measured/2-padX)),Math.max(0,Math.min(canvas.height-boxH,ty-boxH/2)),Math.min(canvas.width,measured+padX*2),boxH);}ctx.fillStyle=textColor;ctx.fillText(text,tx,ty,canvas.width*.9);}};
+              const drawFrame=()=>{ctx.fillStyle="#050708";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.filter=`${filterCss} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;const scale=Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight);const w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.filter="none";if(text){const previewWidth=video.parentElement?.clientWidth||video.clientWidth||canvas.width;const textScale=canvas.width/Math.max(1,previewWidth);const textSize=fontSize*textScale;const tx=canvas.width*textX/100;const ty=canvas.height*textY/100;ctx.font=`bold ${textSize}px sans-serif`;ctx.textAlign="center";ctx.textBaseline="middle";if(textBg){const measured=ctx.measureText(text).width;const padX=textSize*.35;const boxH=textSize*1.5;ctx.fillStyle="rgba(0,0,0,.55)";ctx.fillRect(Math.max(0,Math.min(canvas.width-(measured+padX*2),tx-measured/2-padX)),Math.max(0,Math.min(canvas.height-boxH,ty-boxH/2)),Math.min(canvas.width,measured+padX*2),boxH);}ctx.fillStyle=textColor;ctx.fillText(text,tx,ty,canvas.width*.9);}};
         await output.start();
         video.currentTime=selectedClip.start;
         await new Promise<void>(resolve=>{video.onseeked=()=>resolve();});
