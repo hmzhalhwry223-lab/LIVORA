@@ -510,51 +510,6 @@ export default function App() {
     let reelVideos: HTMLVideoElement[] = [];
     let activeVideo: HTMLVideoElement | null = null;
     let frame = 0;
-    let prefetchTarget: HTMLVideoElement | null = null;
-    let prefetchController: AbortController | null = null;
-    const prefetchedObjectUrls = new Map<HTMLVideoElement, string>();
-
-    const prefetchNextReel = (video: HTMLVideoElement | null) => {
-      // Keep only the currently relevant next Reel download. If the viewer
-      // skips ahead, cancel the old target and prioritize the new next Reel.
-      if (prefetchTarget && prefetchTarget !== video) {
-        prefetchController?.abort();
-        prefetchController = null;
-        prefetchTarget = null;
-      }
-      if (!video || prefetchedObjectUrls.has(video) || prefetchTarget === video) return;
-      const source = video.dataset.originalReelSrc || video.getAttribute("src") || video.currentSrc;
-      if (!source || source.startsWith("blob:")) return;
-      prefetchTarget = video;
-      const controller = new AbortController();
-      prefetchController = controller;
-      void fetch(source, { signal: controller.signal, cache: "force-cache" })
-        .then((response) => {
-          if (!response.ok) throw new Error(`Reel prefetch failed: ${response.status}`);
-          return response.blob();
-        })
-        .then((blob) => {
-          if (!blob.size || controller.signal.aborted || !reelList.isConnected || prefetchTarget !== video) return;
-          const objectUrl = URL.createObjectURL(blob);
-          prefetchedObjectUrls.set(video, objectUrl);
-          video.dataset.originalReelSrc = source;
-          if (video !== activeVideo) {
-            video.src = objectUrl;
-            video.load();
-          }
-        })
-        .catch((error) => {
-          if (error?.name !== "AbortError") console.warn("LIVORA next Reel prefetch failed:", error);
-        })
-        .finally(() => {
-          if (prefetchController === controller) {
-            prefetchController = null;
-            prefetchTarget = null;
-          }
-          scheduleSync();
-        });
-    };
-
     const syncPlayback = () => {
       frame = 0;
       const rootRect = reelList.getBoundingClientRect();
@@ -576,7 +531,6 @@ export default function App() {
         if (video.preload !== preload) video.preload = preload;
         if ((distance === 0 || (currentVideoReady && (isNextReel || isThirdReel))) && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
       });
-      prefetchNextReel(currentVideoReady && activeItem ? reelVideos[activeItem.index + 1] || null : null);
 
       if (activeVideo && activeVideo !== nextActive) {
         const previousId = activeVideo.closest<HTMLElement>("[data-reel-post-id]")?.dataset.reelPostId;
@@ -593,11 +547,6 @@ export default function App() {
         if (video !== nextActive && !video.paused) video.pause();
       });
       if (nextActive !== activeVideo) userPausedVideoRef.current = null;
-      const readyObjectUrl = nextActive ? prefetchedObjectUrls.get(nextActive) : undefined;
-      if (nextActive && readyObjectUrl && nextActive.src !== readyObjectUrl && nextActive !== activeVideo) {
-        nextActive.src = readyObjectUrl;
-        nextActive.load();
-      }
       if (nextActive && nextActive !== userPausedVideoRef.current && (nextActive !== activeVideo || nextActive.paused)) {
         activeVideo = nextActive;
         void nextActive.play().catch(() => {
@@ -674,9 +623,6 @@ export default function App() {
       intersectionObserver.disconnect();
       feedObserver.disconnect();
       reelVideos.forEach((video) => video.pause());
-      if (prefetchController) prefetchController.abort();
-      prefetchedObjectUrls.forEach((url) => URL.revokeObjectURL(url));
-      prefetchedObjectUrls.clear();
     };
   }, [activePage]);
   // Stop the browser's pull-to-refresh/rubber-band gesture only when the Reels
