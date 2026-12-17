@@ -6694,3 +6694,10 @@ body:has(.reel-card.reel-fullscreen-active){
 .reel-seek-input{display:block;width:100%;height:3px;margin:0;padding:0;border:0;border-radius:99px;appearance:none;-webkit-appearance:none;outline:none;cursor:pointer;background:rgba(255,255,255,.48);accent-color:#42df9a}
 .reel-seek-input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #42df9a;box-shadow:0 1px 5px #0008}
 .reel-seek-input::-moz-range-thumb{width:7px;height:7px;border-radius:50%;background:#fff;border:2px solid #42df9a;box-shadow:0 1px 5px #0008}
+
+
+/* Place the create (+) action beside Live on the right side of Reels header */
+@media(max-width:700px){
+  .reels-topline-tabs .reels-create-button{order:4!important}
+  .reels-topline-tabs .reels-live-tab{order:5!important}
+}
