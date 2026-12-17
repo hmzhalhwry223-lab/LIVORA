@@ -233,6 +233,9 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         }finally{sample.close();}
       }
       if(!writtenFrames)throw new Error("لم نتمكن من قراءة أي إطار ضمن الجزء المحدد.");
+      // Close the completed video track before feeding audio to avoid muxer backpressure.
+      videoSource.close();videoSource=undefined;
+      setExportProgress(96);setExportRemaining(0);
       if(audioTrack&&sourceAudioCanDecode){
         const sampleRate=48000;
         const frameCount=Math.ceil(clipLength*sampleRate);
@@ -292,7 +295,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         if(voiceUrl){const voice=await decodeAudioUrl(voiceUrl);const source=offline.createBufferSource();source.buffer=voice;source.connect(offline.destination);source.start(0,0,Math.min(voice.duration,clipLength));}
         const mixedBuffer=await offline.startRendering();await audioSource!.add(mixedBuffer);
       }
-      videoSource.close();videoSource=undefined;
+      setExportProgress(98);
       audioSource?.close();audioSource=undefined;
       await output.finalize();
       const buffer=output.target.buffer;if(!buffer)throw new Error("تعذر تجهيز ملف MP4 بعد الترميز.");
