@@ -1949,7 +1949,7 @@ export default function App() {
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
-        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900) : Promise.resolve({ data: [], error: null }),
+        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 3600) : Promise.resolve({ data: [], error: null }),
       ]);
       if (!active) return;
 
@@ -2120,7 +2120,7 @@ export default function App() {
         supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds),
         piUser ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds),
-        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900) : Promise.resolve({ data: [], error: null }),
+        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 3600) : Promise.resolve({ data: [], error: null }),
         supabase.from("comments").select("post_id, parent_comment_id").in("post_id", postIds).limit(2000),
       ]);
       const signedItems = (signedMediaResponse.data || []) as Array<{ path: string | null; signedUrl: string | null }>;
