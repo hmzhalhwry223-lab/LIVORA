@@ -2024,7 +2024,12 @@ export default function App() {
         ? await supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900)
         : { data: [], error: null };
       if (signedMediaError) console.error("Could not authorize community post media:", signedMediaError.message);
-      const signedMediaUrlMap = new Map((signedMediaResult?.signedUrls || []).filter((item: any) => !!item.signedUrl).map((item: any) => [item.path, item.signedUrl]));
+      const signedMediaItems = (signedMediaResult || []) as Array<{ path: string | null; signedUrl: string | null }>;
+      const signedMediaUrlMap = new Map<string, string>(
+        signedMediaItems
+          .filter((item): item is { path: string; signedUrl: string } => !!item.path && !!item.signedUrl)
+          .map((item) => [item.path, item.signedUrl])
+      );
 
       const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
