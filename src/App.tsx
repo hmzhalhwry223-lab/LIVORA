@@ -372,8 +372,6 @@ export default function App() {
   const feedLoadingMoreRef = useRef(false);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
-  const [postImage, setPostImage] = useState<File | null>(null);
-  const [postImagePreview, setPostImagePreview] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [stories, setStories] = useState<LivoraStory[]>([]);
   const [showStoryCreate, setShowStoryCreate] = useState(false);
@@ -786,7 +784,6 @@ export default function App() {
       }
     };
   }, [activeStory?.id, activeStory?.user_id, stories, storyPaused]);
-  useEffect(() => { if (!postImage) { setPostImagePreview(null); return; } const url = URL.createObjectURL(postImage); setPostImagePreview(url); return () => URL.revokeObjectURL(url); }, [postImage]);
   const [notice, setNotice] = useState("");
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [piLoginLoading, setPiLoginLoading] = useState(false);
@@ -2729,7 +2726,6 @@ export default function App() {
 
       setPosts((current) => [newPost, ...current.filter((post) => post.id !== data.id)]);
       setDraft("");
-      setPostImage(null);
       setShowCreate(false);
       setActivePage("home");
       showMessage(language === "ar"
