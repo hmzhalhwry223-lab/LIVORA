@@ -535,7 +535,11 @@ export default function App() {
         const visibleHeight = Math.max(0, Math.min(rect.bottom, rootRect.bottom) - Math.max(rect.top, rootRect.top));
         return { video, index, ratio: rect.height ? visibleHeight / rect.height : 0 };
       });
-      const activeItem = visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null;
+      // When the feed is at its true start, always activate the first Reel.
+      // This avoids a partially measured first card letting the second video autoplay.
+      const activeItem = reelList.scrollTop <= 2
+        ? (visibility[0] || null)
+        : (visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null);
       const nextActive = activeItem?.video || null;
 
       const currentVideoReady = !!nextActive && nextActive.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
