@@ -6649,3 +6649,41 @@ body:has(.reel-card.reel-fullscreen-active){
     z-index:30!important;
   }
 }
+
+
+/* Keep story publishing controls clear of Android's bottom system navigation */
+@media screen and (max-width:700px){
+  .story-modal-backdrop{
+    align-items:flex-start !important;
+    justify-content:center !important;
+    overflow-y:auto !important;
+    overscroll-behavior:contain;
+    padding:calc(env(safe-area-inset-top, 0px) + 10px) 10px calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .story-create-pro{
+    display:flex !important;
+    flex-direction:column !important;
+    width:100% !important;
+    max-width:520px !important;
+    max-height:calc(100dvh - 112px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    min-height:0 !important;
+    overflow-y:auto !important;
+    overscroll-behavior:contain;
+    padding-bottom:12px !important;
+    margin:0 auto !important;
+  }
+  .story-create-pro .story-modal-footer{
+    position:sticky !important;
+    bottom:0 !important;
+    z-index:20 !important;
+    flex:0 0 auto !important;
+    margin-top:auto !important;
+    padding:12px 0 calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+    background:linear-gradient(180deg,rgba(9,23,15,.94),#09170f 28%) !important;
+    border-top:1px solid rgba(110,224,153,.14) !important;
+  }
+  .story-create-pro .story-modal-footer .primary-button{
+    min-height:48px !important;
+    margin-bottom:4px !important;
+  }
+}
