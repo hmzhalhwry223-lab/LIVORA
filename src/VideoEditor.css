@@ -121,7 +121,7 @@
   .ve-footer .ve-download-wrap{display:contents}
   .ve-footer .ve-download-status{display:none!important}
   .ve-footer .ve-download,.ve-footer .ve-save,.ve-footer .ve-next{width:100%;min-width:0;min-height:42px;padding:0 4px;display:flex;align-items:center;justify-content:center;gap:5px;font-size:clamp(9px,2.5vw,11px);white-space:nowrap}
-  .ve-footer .ve-download,.ve-footer .ve-save,.ve-footer .ve-next{transform:translateY(-5px)}
+  .ve-footer .ve-download,.ve-footer .ve-save,.ve-footer .ve-next{transform:translateY(-10px)}
   .ve-footer .ve-story{grid-column:1/-1;width:100%;min-height:34px}
 }
 @media(max-width:380px){
