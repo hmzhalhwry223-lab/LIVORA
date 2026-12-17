@@ -6877,7 +6877,7 @@ body:has(.reel-card.reel-fullscreen-active){
  .top-actions-reordered{gap:8px}
  .top-actions-reordered .language-picker-trigger{max-width:128px;padding-inline:8px}
  .top-actions-reordered .language-picker-trigger>span{max-width:68px}
- .top-actions-reordered .pi-signin-button{width:145px;max-width:145px;padding-inline:11px}
+ .top-actions-reordered .pi-signin-button{width:160px;max-width:160px;padding-inline:11px}
 }
 
 
