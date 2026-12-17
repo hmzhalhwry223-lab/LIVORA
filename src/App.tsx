@@ -567,23 +567,36 @@ export default function App() {
       syncPlayback();
     };
 
+    const videoReadyHandlers = new Map<HTMLVideoElement, () => void>();
     const refreshVideoNodes = () => {
       const nextVideos = Array.from(reelList.querySelectorAll<HTMLVideoElement>(".reel-video"));
       const previousSet = new Set(reelVideos);
       const nextSet = new Set(nextVideos);
       reelVideos.forEach((video) => {
-        if (!nextSet.has(video)) video.pause();
+        if (!nextSet.has(video)) {
+          video.pause();
+          const handler = videoReadyHandlers.get(video);
+          if (handler) {
+            video.removeEventListener("loadeddata", handler);
+            video.removeEventListener("canplay", handler);
+            videoReadyHandlers.delete(video);
+          }
+        }
       });
       nextVideos.forEach((video) => {
         if (!previousSet.has(video)) {
           video.preload = "none";
-          const retryActivePlayback = () => {
+          const handleVideoReady = () => {
             if (video === activeVideo && video.paused && video !== userPausedVideoRef.current) {
               void video.play().catch(() => {});
             }
+            // Re-evaluate preload priorities as soon as the current Reel has data.
+            // This starts buffering the next Reel without waiting for another scroll.
+            scheduleSync();
           };
-          video.addEventListener("loadeddata", retryActivePlayback);
-          video.addEventListener("canplay", retryActivePlayback);
+          videoReadyHandlers.set(video, handleVideoReady);
+          video.addEventListener("loadeddata", handleVideoReady);
+          video.addEventListener("canplay", handleVideoReady);
         }
       });
       reelVideos = nextVideos;
@@ -622,7 +635,15 @@ export default function App() {
       mutationObserver.disconnect();
       intersectionObserver.disconnect();
       feedObserver.disconnect();
-      reelVideos.forEach((video) => video.pause());
+      reelVideos.forEach((video) => {
+        video.pause();
+        const handler = videoReadyHandlers.get(video);
+        if (handler) {
+          video.removeEventListener("loadeddata", handler);
+          video.removeEventListener("canplay", handler);
+        }
+      });
+      videoReadyHandlers.clear();
     };
   }, [activePage]);
   // Stop the browser's pull-to-refresh/rubber-band gesture only when the Reels
