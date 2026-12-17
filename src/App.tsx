@@ -5533,7 +5533,7 @@ export default function App() {
                       <article className="post-card" data-feed-post-id={String(post.id)} key={post.id}>
                         <div className="post-header">
                           <div className="post-user">
-                            <div className="post-avatar">{post.avatar}</div>
+                            <div className="post-avatar">{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} loading="lazy" /> : post.avatar}</div>
                             <div className="post-user-info">
                               <strong>{post.name}</strong>
                               <small>{post.handle} <span>·</span> {post.time}</small>
