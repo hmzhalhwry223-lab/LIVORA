@@ -550,6 +550,11 @@ export default function App() {
     const scheduleSync = () => {
       if (!frame) frame = window.requestAnimationFrame(syncPlayback);
     };
+    const handleReelScroll = () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = 0;
+      syncPlayback();
+    };
 
     const refreshVideoNodes = () => {
       const nextVideos = Array.from(reelList.querySelectorAll<HTMLVideoElement>(".reel-video"));
@@ -587,7 +592,7 @@ export default function App() {
     refreshVideoNodes();
     reelVideos.forEach((video) => intersectionObserver.observe(video));
     mutationObserver.observe(reelList, { childList: true, subtree: true, attributes: true, attributeFilter: ["src"] });
-    reelList.addEventListener("scroll", scheduleSync, { passive: true });
+    reelList.addEventListener("scroll", handleReelScroll, { passive: true });
     window.addEventListener("resize", scheduleSync);
 
     const feedVideos = Array.from(document.querySelectorAll<HTMLVideoElement>(".post-media-image"));
@@ -601,7 +606,7 @@ export default function App() {
     scheduleSync();
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
-      reelList.removeEventListener("scroll", scheduleSync);
+      reelList.removeEventListener("scroll", handleReelScroll);
       window.removeEventListener("resize", scheduleSync);
       mutationObserver.disconnect();
       intersectionObserver.disconnect();
