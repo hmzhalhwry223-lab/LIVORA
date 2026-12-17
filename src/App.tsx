@@ -4986,63 +4986,7 @@ export default function App() {
           </button>
         )}
 
-        <button className="brand" onClick={() => changePage("home")} type="button" aria-label="LIVORA Home">
-          <span className="brand-mark">L</span>
-          <span className="brand-name">LIVORA</span>
-        </button>
-
-        <label className="top-search">
-          <Search size={19} />
-          <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder={t[13]} aria-label={t[13]} />
-          {search && (
-            <button type="button" onClick={() => setSearch("")} aria-label="Clear search">
-              <X size={16} />
-            </button>
-          )}
-        </label>
-
         <div className="top-actions">
-          <div className="language-picker">
-            <button
-              className="language-picker-trigger"
-              type="button"
-              aria-label={language === "ar" ? "اختيار اللغة" : "Choose language"}
-              aria-expanded={showLanguageMenu}
-              onClick={() => setShowLanguageMenu((open) => !open)}
-            >
-              <Globe size={17} />
-              <span>{languages.find((item) => item.code === language)?.name}</span>
-              <ChevronDown size={14} className={showLanguageMenu ? "language-chevron-open" : ""} />
-            </button>
-            {showLanguageMenu && (
-              <>
-                <button className="language-menu-dismiss" type="button" aria-label="Close language menu" onClick={() => setShowLanguageMenu(false)} />
-                <div className="language-menu" role="menu" aria-label={language === "ar" ? "اختر اللغة" : "Choose language"}>
-                  <div className="language-menu-heading">
-                    <Globe size={16} />
-                    <span>{language === "ar" ? "لغة التطبيق" : "App language"}</span>
-                  </div>
-                  {languages.map((item) => (
-                    <button
-                      key={item.code}
-                      type="button"
-                      role="menuitemradio"
-                      aria-checked={language === item.code}
-                      className={`language-menu-option ${language === item.code ? "active" : ""}`}
-                      onClick={() => {
-                        setLanguage(item.code);
-                        setShowLanguageMenu(false);
-                      }}
-                    >
-                      <span>{item.name}</span>
-                      {language === item.code && <Check size={17} />}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-
           <button className="icon-button notification-button" onClick={() => changePage("notifications")} type="button" aria-label={t[3]}>
             <Bell size={20} />
             {unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}
@@ -5063,9 +5007,6 @@ export default function App() {
               : piUser
                 ? piUser.username
                 : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
-          </button>
-          <button className="profile-avatar" onClick={() => { setViewedProfile(null); changePage("profile"); }} type="button" aria-label={t[4]}>
-            {piUser ? piUser.username.slice(0, 1).toUpperCase() : "L"}
           </button>
         </div>
       </header>
