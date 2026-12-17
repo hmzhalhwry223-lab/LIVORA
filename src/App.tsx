@@ -796,6 +796,7 @@ export default function App() {
   const [chatResults, setChatResults] = useState<ChatProfile[]>([]);
   const [chatConversations, setChatConversations] = useState<ChatConversation[]>([]);
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
+  const [returnToChatAfterSharedPost, setReturnToChatAfterSharedPost] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
   const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
   const [hiddenChatMessageIds, setHiddenChatMessageIds] = useState<string[]>([]);
@@ -3924,6 +3925,7 @@ export default function App() {
   }
 
   function openSharedPostInFeed(postId: string | number) {
+    setReturnToChatAfterSharedPost(activePage === "messages" && !!activeConversation);
     setActivePage("home");
     window.setTimeout(() => {
       const card = document.querySelector('[data-feed-post-id="' + String(postId) + '"]');
@@ -5515,6 +5517,7 @@ export default function App() {
                 <>
                   <section className="feed-heading">
                     <div>
+                      {returnToChatAfterSharedPost && <button type="button" className="return-to-chat-button" onClick={() => { setReturnToChatAfterSharedPost(false); setActivePage("messages"); }}><ArrowRight size={18}/>{language === "ar" ? "العودة إلى المحادثة" : "Back to conversation"}</button>}
                       <span className="section-kicker">YOUR COMMUNITY</span>
                       <h2>{t[6]}</h2>
                       <p>{t[16]}</p>
