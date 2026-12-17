@@ -6900,3 +6900,11 @@ body:has(.reel-card.reel-fullscreen-active){
   width:27px!important;height:27px!important;flex-basis:27px!important;
   font-size:20px!important;
 }
+
+
+/* Make the signed-in Pi username comfortably readable on mobile */
+@media(max-width:700px){
+  .top-actions-reordered .pi-signin-button>span:last-child{
+    font-size:12px!important;font-weight:850!important;
+  }
+}
