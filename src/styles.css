@@ -6799,3 +6799,15 @@ body:has(.reel-card.reel-fullscreen-active){
 .chat-shared-post-footer>span{display:flex;align-items:center;gap:6px}
 .chat-shared-post-footer small{color:#85a994;font-size:10px;font-weight:650}
 .chat-post-share-bubble>small{display:block;margin-top:9px}
+
+
+.chat-shared-post-open{
+  display:block;width:100%;border:0;background:transparent;text-align:start;
+  font:inherit;cursor:pointer;border-radius:10px;transition:background .18s,transform .18s;
+}
+.chat-shared-post-open:active{background:rgba(110,226,151,.09);transform:scale(.99)}
+.post-card.shared-post-highlight{
+  outline:2px solid rgba(105,235,153,.85);
+  box-shadow:0 0 0 5px rgba(105,235,153,.12),0 0 28px rgba(73,221,130,.18);
+  transition:outline .2s,box-shadow .2s;
+}
