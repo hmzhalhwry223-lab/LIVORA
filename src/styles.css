@@ -7026,4 +7026,4 @@ body:has(.reel-card.reel-fullscreen-active){
 .story-reply-send{background:#72e5a4;color:#062213}
 .story-reply-send:disabled{opacity:.4;cursor:default}
 .story-viewer-caption{bottom:68px!important;padding-bottom:24px!important}
-@media(max-width:520px){.story-reply-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 18px);right:14px;left:14px}}
+@media(max-width:520px){.story-reply-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 76px);right:14px;left:14px}}
