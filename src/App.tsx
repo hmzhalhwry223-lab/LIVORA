@@ -65,6 +65,7 @@ type PostComment = {
   time: string;
   likes: number;
   liked: boolean;
+  creatorLiked?: boolean;
   userId?: string;
   avatarUrl?: string | null;
   authorUsername?: string;
@@ -2031,6 +2032,7 @@ export default function App() {
       if (commentLikesResult.error) console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
       if (commentProfilesResult.error) console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
       const commentLikeRows = commentLikesResult.data || [];
+      const postOwnerMap = new Map((data || []).map((post: any) => [String(post.id), post.user_id]));
       const commentProfileMap = new Map((commentProfilesResult.data || []).map((profile: any) => [profile.id, profile]));
       const groupedComments: Record<string, PostComment[]> = {};
       const mappedComments = new Map<string, PostComment>();
@@ -2043,6 +2045,7 @@ export default function App() {
           time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
           likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
           liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
+          creatorLiked: commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === postOwnerMap.get(String(comment.post_id))),
           userId: comment.user_id,
           avatarUrl: authorProfile?.avatar_url || null,
           authorUsername: authorProfile?.username || null,
@@ -2800,6 +2803,7 @@ export default function App() {
         time: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
         likes: likesForComment.length,
         liked: !!piUser && likesForComment.some((like: any) => like.user_id === piUser.id),
+        creatorLiked: likesForComment.some((like: any) => like.user_id === posts.find((post) => String(post.id) === String(postId))?.ownerId),
         isPinned: !!row.pinned_at,
         parentCommentId: row.parent_comment_id || null,
         replies: [],
@@ -2966,7 +2970,7 @@ export default function App() {
     }
 
     const updateThread = (items: PostComment[]): PostComment[] => items.map((item) => item.id === commentId
-      ? { ...item, liked: isAdding, likes: Math.max(0, item.likes + (isAdding ? 1 : -1)) }
+      ? { ...item, liked: isAdding, likes: Math.max(0, item.likes + (isAdding ? 1 : -1)), ...(posts.find((post) => String(post.id) === String(postId))?.ownerId === piUser?.id ? { creatorLiked: isAdding } : {}) }
       : { ...item, replies: updateThread(item.replies || []) });
     setCommentsByPost((current) => ({
       ...current,
@@ -6336,6 +6340,7 @@ export default function App() {
                         <div className="comment-meta" style={{ display: "flex", alignItems: "center", gap: "9px", flexWrap: "wrap" }}>
                           <strong style={{ fontSize: "13px" }}>{comment.author}</strong>
                           {comment.userId && comment.userId === activeCommentPostOwnerId && <span className="comment-author-badge">{language === "ar" ? "الكاتب" : "Author"}</span>}
+                          {comment.creatorLiked && <span className="comment-creator-liked" title={language === "ar" ? "أعجب صاحب المنشور بهذا التعليق" : "Liked by the post author"} aria-label={language === "ar" ? "إعجاب صاحب المنشور" : "Post author liked this comment"}><Heart size={13} fill="currentColor"/></span>}
                           {comment.isPinned && <span className="comment-pinned-badge"><Pin size={11} />{language === "ar" ? "تعليق مثبّت" : "Pinned"}</span>}
                           <small style={{ color: "#80968a" }}>{comment.time}</small>
                         </div>
@@ -6395,6 +6400,7 @@ export default function App() {
                                   <div className="comment-reply-meta">
                                     <strong>{reply.author}</strong>
                                     {reply.userId && reply.userId === activeCommentPostOwnerId && <span className="comment-author-badge">{language === "ar" ? "الكاتب" : "Author"}</span>}
+                                    {reply.creatorLiked && <span className="comment-creator-liked" title={language === "ar" ? "أعجب صاحب المنشور بهذا الرد" : "Liked by the post author"} aria-label={language === "ar" ? "إعجاب صاحب المنشور" : "Post author liked this reply"}><Heart size={12} fill="currentColor"/></span>}
                                     <small>{reply.time}</small>
                                   </div>
                                   <p>{reply.text}</p>
