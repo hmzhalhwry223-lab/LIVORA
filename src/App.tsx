@@ -509,10 +509,20 @@ export default function App() {
 
     // A previous scroll position can be restored by the browser when re-entering Reels.
     // Always open the feed at its first Reel; explicit shared-Reel navigation scrolls later.
-    reelList.scrollTop = 0;
-    let initialPositionFrame = window.requestAnimationFrame(() => {
+    const resetInitialReelPosition = () => {
       reelList.scrollTop = 0;
+      reelList.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    };
+    resetInitialReelPosition();
+    let initialPositionFrame = 0;
+    let initialPositionFrame2 = 0;
+    let initialPositionTimeout = 0;
+    // Apply the reset after the Reels cards have completed layout and scroll-snap setup.
+    initialPositionFrame = window.requestAnimationFrame(() => {
+      resetInitialReelPosition();
+      initialPositionFrame2 = window.requestAnimationFrame(resetInitialReelPosition);
     });
+    initialPositionTimeout = window.setTimeout(resetInitialReelPosition, 120);
 
     let reelVideos: HTMLVideoElement[] = [];
     let activeVideo: HTMLVideoElement | null = null;
@@ -638,6 +648,8 @@ export default function App() {
     return () => {
       if (frame) window.cancelAnimationFrame(frame);
       if (initialPositionFrame) window.cancelAnimationFrame(initialPositionFrame);
+      if (initialPositionFrame2) window.cancelAnimationFrame(initialPositionFrame2);
+      if (initialPositionTimeout) window.clearTimeout(initialPositionTimeout);
       reelList.removeEventListener("scroll", handleReelScroll);
       window.removeEventListener("resize", scheduleSync);
       mutationObserver.disconnect();
