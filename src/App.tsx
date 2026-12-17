@@ -1789,6 +1789,10 @@ export default function App() {
   const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || (!blockedUserIds.includes(post.ownerId) && !blockedByUserIds.includes(post.ownerId))), [posts, blockedUserIds, blockedByUserIds]);
   // The Home feed is text-only; media posts remain available in Reels and profiles.
   const textOnlyPosts = useMemo(() => visiblePosts.filter((post) => !post.mediaUrl && !!post.text.trim()), [visiblePosts]);
+  const trendingTextPosts = useMemo(() => [...textOnlyPosts]
+    .filter(post => post.likes + post.comments > 0)
+    .sort((a, b) => (b.likes * 2 + b.comments * 3) - (a.likes * 2 + a.comments * 3))
+    .slice(0, 5), [textOnlyPosts]);
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return textOnlyPosts;
@@ -5484,6 +5488,29 @@ export default function App() {
                       <Plus size={19} />{t[5]}
                     </button>
                   </section>
+
+                  {trendingTextPosts.length > 0 && !search.trim() && (
+                    <section className="trending-section" aria-label={language === "ar" ? "الأكثر رواجاً" : "Trending posts"}>
+                      <div className="trending-heading">
+                        <div><span className="section-kicker">LIVORA TRENDING</span><h3>{language === "ar" ? "الأكثر رواجاً" : "Trending now"}</h3><p>{language === "ar" ? "المنشورات الأكثر تفاعلاً في المجتمع" : "Posts getting the most community engagement"}</p></div>
+                        <span className="trending-flame">🔥</span>
+                      </div>
+                      <div className="trending-row">
+                        {trendingTextPosts.map((post, index) => (
+                          <button className="trending-card" type="button" key={post.id} onClick={() => {
+                            const target = document.querySelector('[data-feed-post-id="' + String(post.id) + '"]');
+                            target?.scrollIntoView({ behavior: "smooth", block: "center" });
+                            target?.classList.add("shared-post-highlight");
+                            window.setTimeout(() => target?.classList.remove("shared-post-highlight"), 1800);
+                          }}>
+                            <span className="trending-rank">#{index + 1}</span>
+                            <strong>{post.text.slice(0, 76)}{post.text.length > 76 ? "…" : ""}</strong>
+                            <span className="trending-meta"><span>{post.name}</span><span>♥ {post.likes}</span><span>◷ {post.comments}</span></span>
+                          </button>
+                        ))}
+                      </div>
+                    </section>
+                  )}
 
                   <section className="feed">
                     {postsLoading && filteredPosts.length === 0 && <div className="empty-state"><span className="feed-loading-spinner"/><p>{language === "ar" ? "جارٍ تحميل المنشورات..." : "Loading posts..."}</p></div>}
