@@ -44,7 +44,6 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   const [contrast, setContrast] = useState(100);
   const [saturation, setSaturation] = useState(100);
   const [ratio, setRatio] = useState("9:16");
-  const [background, setBackground] = useState("blur");
   const [audioUrl, setAudioUrl] = useState("");
   const [audioVolume, setAudioVolume] = useState(80);
   const [audioDuration, setAudioDuration] = useState(0);
