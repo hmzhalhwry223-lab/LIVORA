@@ -131,7 +131,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
     const clipLength=Math.max(0,clipEnd-clipStart);
     if(clipLength<=0){notify("حدد بداية ونهاية صحيحتين للمقطع.");return;}
     if(clipLength>300){notify("الحد الأقصى لتصدير الفيديو 5 دقائق. قص المقطع إلى 5 دقائق أو أقل.");return;}
-    setExportRemaining(Math.ceil(clipLength));setExportProgress(0);setExporting(true);
+    setExportProgress(0);setExporting(true);
     let input:Input|undefined;
     let output:Output<Mp4OutputFormat,BufferTarget>|null=null;
     let videoSource:CanvasSource|undefined;
@@ -202,7 +202,6 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
           lastTimestamp=timestamp;writtenFrames++;
           if(writtenFrames%12===0){
             setExportProgress(Math.min(95,Math.round((overlapEnd-clipStart)/clipLength*95)));
-            setExportRemaining(Math.max(0,Math.ceil(clipEnd-overlapEnd)));
             await new Promise<void>(resolve=>setTimeout(resolve,0));
           }
         }finally{sample.close();}
@@ -210,7 +209,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
       if(!writtenFrames)throw new Error("لم نتمكن من قراءة أي إطار ضمن الجزء المحدد.");
       // Close the completed video track before feeding audio to avoid muxer backpressure.
       videoSource.close();videoSource=undefined;
-      setExportProgress(96);setExportRemaining(0);
+      setExportProgress(96);
       if(audioTrack&&sourceAudioCanDecode){
         const sampleRate=48000;
         const frameCount=Math.ceil(clipLength*sampleRate);
@@ -278,7 +277,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
       const exportedFile=new File([blob],fileName,{type:"video/mp4"});
       if(sendToStory&&onUseAsStory){onUseAsStory(exportedFile);notify("تم تجهيز الفيديو لإضافته إلى قصتك.");}
       else{setExportFileName(fileName);setExportFile(exportedFile);setExportUrl(old=>{if(old)URL.revokeObjectURL(old);return URL.createObjectURL(blob);});notify("تم تجهيز الفيديو. اضغط تنزيل الفيديو ثم اختر حفظ في الملفات.");}
-      setExportRemaining(0);setExportProgress(100);video.pause();setPlaying(false);
+      setExportProgress(100);video.pause();setPlaying(false);
     }catch(error){
       if(output&&output.state!=="finalized"&&output.state!=="canceled")await output.cancel().catch(()=>undefined);
       notify(error instanceof Error?error.message:"تعذر تصدير المعاينة على هذا الجهاز");
