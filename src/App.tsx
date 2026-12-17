@@ -577,8 +577,9 @@ export default function App() {
           video.pause();
           const handler = videoReadyHandlers.get(video);
           if (handler) {
-            video.removeEventListener("loadeddata", handler);
-            video.removeEventListener("canplay", handler);
+            ["loadedmetadata", "loadeddata", "canplay", "progress", "waiting", "stalled", "playing"].forEach((eventName) => {
+              video.removeEventListener(eventName, handler);
+            });
             videoReadyHandlers.delete(video);
           }
         }
@@ -595,8 +596,11 @@ export default function App() {
             scheduleSync();
           };
           videoReadyHandlers.set(video, handleVideoReady);
-          video.addEventListener("loadeddata", handleVideoReady);
-          video.addEventListener("canplay", handleVideoReady);
+          // Re-check priorities when media buffering or playback state changes.
+          // This only schedules a sync; it never forces an extra network load.
+          ["loadedmetadata", "loadeddata", "canplay", "progress", "waiting", "stalled", "playing"].forEach((eventName) => {
+            video.addEventListener(eventName, handleVideoReady);
+          });
         }
       });
       reelVideos = nextVideos;
@@ -639,8 +643,9 @@ export default function App() {
         video.pause();
         const handler = videoReadyHandlers.get(video);
         if (handler) {
-          video.removeEventListener("loadeddata", handler);
-          video.removeEventListener("canplay", handler);
+          ["loadedmetadata", "loadeddata", "canplay", "progress", "waiting", "stalled", "playing"].forEach((eventName) => {
+            video.removeEventListener(eventName, handler);
+          });
         }
       });
       videoReadyHandlers.clear();
