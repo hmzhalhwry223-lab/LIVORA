@@ -404,6 +404,7 @@ export default function App() {
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [activePage, setActivePage] = useState("home");
   const [posts, setPosts] = useState<Post[]>([]);
+  const [postsLoading, setPostsLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [postImage, setPostImage] = useState<File | null>(null);
@@ -1922,6 +1923,7 @@ export default function App() {
     let active = true;
 
     async function loadCommunityPosts() {
+      setPostsLoading(true);
       const { data, error } = await supabase
         .from("posts")
         .select("id, user_id, content, media_url, created_at")
@@ -1930,6 +1932,7 @@ export default function App() {
 
       if (error) {
         console.error("Could not load LIVORA posts:", error.message);
+        if (active) setPostsLoading(false);
         return;
       }
       if (!active || !data) return;
@@ -2041,6 +2044,7 @@ export default function App() {
       }));
 
       setPosts(savedPosts);
+      setPostsLoading(false);
     }
 
     void loadCommunityPosts();
@@ -5599,6 +5603,7 @@ export default function App() {
                   </section>
 
                   <section className="feed">
+                    {postsLoading && filteredPosts.length === 0 && <div className="empty-state"><span className="feed-loading-spinner"/><p>{language === "ar" ? "جارٍ تحميل المنشورات..." : "Loading posts..."}</p></div>}
                     {filteredPosts.map((post) => (
                       <article className="post-card" key={post.id}>
                         <div className="post-header">
@@ -5656,7 +5661,7 @@ export default function App() {
                       </article>
                     ))}
 
-                    {filteredPosts.length === 0 && (
+                    {filteredPosts.length === 0 && !postsLoading && (
                       <div className="empty-state"><Search size={30} /><h3>{t[19]}</h3></div>
                     )}
                   </section>
