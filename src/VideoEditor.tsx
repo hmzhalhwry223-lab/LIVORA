@@ -1,7 +1,5 @@
 import "./VideoEditor.css";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
-import { supabase, supabasePublishableKey } from "./lib/supabase";
-import * as tus from "tus-js-client";
 import { Input, ALL_FORMATS, BlobSource, VideoSampleSink, AudioBufferSink, Output, Mp4OutputFormat, BufferTarget, CanvasSource, AudioBufferSource, Quality } from "mediabunny";
 import {
   ArrowLeft, ArrowRight, Captions, Copy, Crop, Film, Layers, Music2, Pause, Play, Plus,
