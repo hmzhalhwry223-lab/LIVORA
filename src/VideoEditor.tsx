@@ -227,17 +227,23 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         let stopped=false;
         let resolveFrames!:()=>void;
         let rejectFrames!:(error:unknown)=>void;
+        const pendingFrameWrites=new Set<Promise<void>>();
         const framesDone=new Promise<void>((resolve,reject)=>{resolveFrames=resolve;rejectFrames=reject;});
         const requestFrame=()=>{
           if(stopped)return;
-          video.requestVideoFrameCallback(async(_now,metadata)=>{
+          video.requestVideoFrameCallback((_now,metadata)=>{
             if(stopped)return;
+            if(video.currentTime>=clipEnd||metadata.mediaTime>=clipEnd){stopped=true;resolveFrames();return;}
             try{
-              if(video.currentTime>=clipEnd||metadata.mediaTime>=clipEnd){stopped=true;resolveFrames();return;}
               drawFrame();
-              const frameTimestamp=Math.max(0,metadata.mediaTime-selectedClip.start);
-              await videoSource!.add(frameTimestamp,1/60);
+              const frameTimestamp=frameIndex/60;
               frameIndex++;
+              const write=videoSource!.add(frameTimestamp,1/60);
+              pendingFrameWrites.add(write);
+              void write.then(()=>pendingFrameWrites.delete(write),error=>{
+                pendingFrameWrites.delete(write);
+                if(!stopped){stopped=true;rejectFrames(error);}
+              });
               const remaining=Math.max(0,Math.ceil(clipEnd-video.currentTime));
               setExportRemaining(remaining);
               setExportProgress(Math.min(100,Math.max(0,Math.round((video.currentTime-selectedClip.start)/clipLength*100))));
@@ -248,6 +254,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         if(typeof video.requestVideoFrameCallback!=="function")throw new Error("هذا المتصفح لا يدعم مزامنة إطارات الفيديو اللازمة لتصدير 60 إطاراً في الثانية. افتح LIVORA في إصدار أحدث من Pi Browser.");
         requestFrame();
         await framesDone;
+        await Promise.all(pendingFrameWrites);
         if(audioStopTimer!==undefined){window.clearTimeout(audioStopTimer);audioStopTimer=undefined;}
         mixedAudioTrack?.stop();
         videoSource.close();
