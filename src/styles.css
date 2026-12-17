@@ -6748,3 +6748,18 @@ body:has(.reel-card.reel-fullscreen-active){
     order:initial!important;
   }
 }
+
+
+/* Small loading indicator while the community feed is being refreshed */
+.feed-loading-spinner{
+  display:inline-block;
+  width:22px;
+  height:22px;
+  margin:0 auto 8px;
+  border:2px solid rgba(110,230,164,.22);
+  border-top-color:#65e6a0;
+  border-radius:50%;
+  vertical-align:middle;
+  animation:livora-feed-spin .75s linear infinite;
+}
+@keyframes livora-feed-spin{to{transform:rotate(360deg)}}
