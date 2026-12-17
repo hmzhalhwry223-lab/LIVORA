@@ -515,9 +515,14 @@ export default function App() {
     const prefetchedObjectUrls = new Map<HTMLVideoElement, string>();
 
     const prefetchNextReel = (video: HTMLVideoElement | null) => {
-      // Finish the in-flight download instead of cancelling it when the user
-      // swipes; the target may now be the active Reel.
-      if (!video || prefetchedObjectUrls.has(video) || prefetchTarget) return;
+      // Keep only the currently relevant next Reel download. If the viewer
+      // skips ahead, cancel the old target and prioritize the new next Reel.
+      if (prefetchTarget && prefetchTarget !== video) {
+        prefetchController?.abort();
+        prefetchController = null;
+        prefetchTarget = null;
+      }
+      if (!video || prefetchedObjectUrls.has(video) || prefetchTarget === video) return;
       const source = video.dataset.originalReelSrc || video.getAttribute("src") || video.currentSrc;
       if (!source || source.startsWith("blob:")) return;
       prefetchTarget = video;
@@ -529,11 +534,10 @@ export default function App() {
           return response.blob();
         })
         .then((blob) => {
-          if (!blob.size || controller.signal.aborted || !reelList.isConnected) return;
+          if (!blob.size || controller.signal.aborted || !reelList.isConnected || prefetchTarget !== video) return;
           const objectUrl = URL.createObjectURL(blob);
           prefetchedObjectUrls.set(video, objectUrl);
           video.dataset.originalReelSrc = source;
-          // Do not replace src while this Reel is already playing.
           if (video !== activeVideo) {
             video.src = objectUrl;
             video.load();
@@ -562,15 +566,17 @@ export default function App() {
       const activeItem = visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null;
       const nextActive = activeItem?.video || null;
 
+      const currentVideoReady = !!nextActive && nextActive.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
       visibility.forEach(({ video, index }) => {
         const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
         const isNextReel = !!activeItem && index === activeItem.index + 1;
         const isThirdReel = !!activeItem && index === activeItem.index + 2;
-        const preload = distance === 0 || isNextReel ? "auto" : isThirdReel ? "metadata" : "none";
+        // Load the first/current Reel before spending bandwidth on the next one.
+        const preload = distance === 0 ? "auto" : currentVideoReady && isNextReel ? "auto" : currentVideoReady && isThirdReel ? "metadata" : "none";
         if (video.preload !== preload) video.preload = preload;
-        if ((distance === 0 || isNextReel || isThirdReel) && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
+        if ((distance === 0 || (currentVideoReady && (isNextReel || isThirdReel))) && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
       });
-      prefetchNextReel(activeItem ? reelVideos[activeItem.index + 1] || null : null);
+      prefetchNextReel(currentVideoReady && activeItem ? reelVideos[activeItem.index + 1] || null : null);
 
       if (activeVideo && activeVideo !== nextActive) {
         const previousId = activeVideo.closest<HTMLElement>("[data-reel-post-id]")?.dataset.reelPostId;
