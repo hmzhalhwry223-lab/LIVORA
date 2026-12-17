@@ -167,7 +167,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
       const mediaStream=sourceVideo.captureStream?.()||sourceVideo.mozCaptureStream?.();
       const originalAudioTracks=videoMuted?[]:(mediaStream?.getAudioTracks()||[]);
       const needsAudio=originalAudioTracks.length>0||Boolean(audioUrl||voiceUrl);
-      let mixedAudioTrack:MediaStreamTrack|undefined;
+      let mixedAudioTrack:MediaStreamAudioTrack|undefined;
       let output:Output<Mp4OutputFormat,BufferTarget>|null=null;
       let audioSource:MediaStreamAudioTrackSource|undefined;
       let videoSource:CanvasSource|undefined;
