@@ -174,10 +174,16 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
       if(!(await videoTrack.canDecode()))throw new Error("ترميز الفيديو الأصلي غير مدعوم على هذا الجهاز.");
       const videoSink=new VideoSampleSink(videoTrack);
       const audioTrack=videoMuted?null:await input.getPrimaryAudioTrack();
+      const sourceAudioCanDecode=Boolean(audioTrack&&await audioTrack.canDecode());
+      const hasAudioOutput=sourceAudioCanDecode||Boolean(audioUrl||voiceUrl);
       const quality=new Quality({bitrate:4000000});
       videoSource=new CanvasSource(canvas,{codec:"avc",quality});
       output=new Output({format:new Mp4OutputFormat(),target:new BufferTarget()});
       output.addVideoTrack(videoSource,{frameRate:60});
+      if(hasAudioOutput){
+        audioSource=new AudioBufferSource({codec:"aac",quality:new Quality({bitrate:128000})});
+        output.addAudioTrack(audioSource);
+      }
       await output.start();
 
       const drawOverlay=()=>{
@@ -227,7 +233,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         }finally{sample.close();}
       }
       if(!writtenFrames)throw new Error("لم نتمكن من قراءة أي إطار ضمن الجزء المحدد.");
-      if(audioTrack&&await audioTrack.canDecode()){
+      if(audioTrack&&sourceAudioCanDecode){
         const sampleRate=48000;
         const frameCount=Math.ceil(clipLength*sampleRate);
         const offline=new OfflineAudioContext(2,frameCount,sampleRate);
@@ -278,15 +284,13 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
           voiceSource.start(0,0,Math.min(voice.duration,clipLength));
         }
         const mixedBuffer=await offline.startRendering();
-        audioSource=new AudioBufferSource({codec:"aac",quality:new Quality({bitrate:128000})});
-        output.addAudioTrack(audioSource);
-        await audioSource.add(mixedBuffer);
+        await audioSource!.add(mixedBuffer);
       }else if(audioUrl||voiceUrl){
         const sampleRate=48000;const offline=new OfflineAudioContext(2,Math.ceil(clipLength*sampleRate),sampleRate);
         const decodeAudioUrl=async(url:string)=>{const response=await fetch(url);if(!response.ok)throw new Error("تعذر قراءة أحد الملفات الصوتية المضافة.");const data=await response.arrayBuffer();const decoder=new AudioContext();try{return await decoder.decodeAudioData(data);}finally{await decoder.close();}};
         if(audioUrl){const music=await decodeAudioUrl(audioUrl);const source=offline.createBufferSource();source.buffer=music;const gain=offline.createGain();const end=Math.min(clipLength,Math.max(0,(audioEnd||music.duration)-audioStart));const volume=audioVolume/100;gain.gain.setValueAtTime(fadeIn>0?0:volume,0);if(fadeIn>0)gain.gain.linearRampToValueAtTime(volume,Math.min(fadeIn,end));if(fadeOut>0){gain.gain.setValueAtTime(volume,Math.max(0,end-fadeOut));gain.gain.linearRampToValueAtTime(0,end);}source.connect(gain);gain.connect(offline.destination);if(end>0)source.start(0,audioStart,end);}
         if(voiceUrl){const voice=await decodeAudioUrl(voiceUrl);const source=offline.createBufferSource();source.buffer=voice;source.connect(offline.destination);source.start(0,0,Math.min(voice.duration,clipLength));}
-        const mixedBuffer=await offline.startRendering();audioSource=new AudioBufferSource({codec:"aac",quality:new Quality({bitrate:128000})});output.addAudioTrack(audioSource);await audioSource.add(mixedBuffer);
+        const mixedBuffer=await offline.startRendering();await audioSource!.add(mixedBuffer);
       }
       videoSource.close();videoSource=undefined;
       audioSource?.close();audioSource=undefined;
