@@ -6690,7 +6690,7 @@ body:has(.reel-card.reel-fullscreen-active){
 
 
 /* Smooth, touch-friendly Reel timeline */
-.reel-seek-bar{position:absolute;z-index:8;left:12px;right:12px;bottom:5px;height:34px;display:flex;align-items:center;touch-action:none;padding:0 2px}
+.reel-seek-bar{position:absolute;z-index:30;left:12px;right:12px;bottom:5px;height:42px;display:flex;align-items:center;touch-action:none;padding:0 2px;pointer-events:auto}
 .reel-seek-input{display:block;width:100%;height:5px;margin:0;padding:0;border:0;border-radius:99px;appearance:none;-webkit-appearance:none;outline:none;cursor:pointer;background:rgba(255,255,255,.48);accent-color:#42df9a;touch-action:none}
 .reel-seek-input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #42df9a;box-shadow:0 1px 7px #0009}
 .reel-seek-input::-moz-range-thumb{width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid #42df9a;box-shadow:0 1px 7px #0009}
