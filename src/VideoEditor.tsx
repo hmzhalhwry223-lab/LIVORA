@@ -197,17 +197,28 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         await exportAudioContext.resume();
       }
       const canvasVideoTrack=canvasStream.getVideoTracks()[0];if(canvasVideoTrack)canvasVideoTrack.contentHint="motion";const stream=new MediaStream([...canvasStream.getVideoTracks(),...mixedAudioTracks]);
-      const recorderOptions:MediaRecorderOptions={videoBitsPerSecond:1200000,audioBitsPerSecond:96000};
+      // Prefer an explicitly supported H.264/AAC MP4 profile; retain WebM as a safe fallback.
+      // The bitrate increase addresses the previous 1.2 Mbps export ceiling at 720p.
+      const recorderOptions:MediaRecorderOptions={videoBitsPerSecond:4000000,audioBitsPerSecond:128000};
       let recorder:MediaRecorder|undefined;
       let recorderErrors:string[]=[];
-      // Let Pi Browser choose its native recording format first; isTypeSupported can be unreliable on mobile browsers.
-      try{recorder=new MediaRecorder(stream,recorderOptions);}catch(error){recorderErrors.push(error instanceof Error?error.message:String(error));}
+      const mimeCandidates=[
+        "video/mp4;codecs=avc1.42E01E,mp4a.40.2",
+        "video/mp4;codecs=avc1.4D401F,mp4a.40.2",
+        "video/webm;codecs=vp9,opus",
+        "video/webm;codecs=vp8,opus",
+        "video/webm"
+      ];
+      for(const mimeType of mimeCandidates){
+        try{
+          if(typeof MediaRecorder.isTypeSupported==="function"&&!MediaRecorder.isTypeSupported(mimeType))continue;
+          recorder=new MediaRecorder(stream,{...recorderOptions,mimeType});
+          break;
+        }catch(error){recorderErrors.push(error instanceof Error?error.message:String(error));}
+      }
       if(!recorder){
-        const mimeCandidates=["video/webm","video/webm;codecs=vp9","video/webm;codecs=vp8","video/mp4"];
-        for(const mimeType of mimeCandidates){
-          try{recorder=new MediaRecorder(stream,{...recorderOptions,mimeType});break;}
-          catch(error){recorderErrors.push(error instanceof Error?error.message:String(error));}
-        }
+        try{recorder=new MediaRecorder(stream,recorderOptions);}
+        catch(error){recorderErrors.push(error instanceof Error?error.message:String(error));}
       }
       if(!recorder)throw new Error("هذا المتصفح لا يدعم تسجيل الفيديو بصيغة متوافقة. جرّب فتح LIVORA في إصدار أحدث من Pi Browser.");
       const chunks:Blob[]=[];
