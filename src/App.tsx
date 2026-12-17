@@ -537,9 +537,11 @@ export default function App() {
       reelVideos.forEach((video) => {
         if (video !== nextActive && !video.paused) video.pause();
       });
-      if (nextActive && nextActive !== activeVideo) {
+      if (nextActive && (nextActive !== activeVideo || nextActive.paused)) {
         activeVideo = nextActive;
-        void nextActive.play().catch(() => {});
+        void nextActive.play().catch(() => {
+          if (activeVideo === nextActive) activeVideo = null;
+        });
       } else if (!nextActive) {
         activeVideo = null;
       }
