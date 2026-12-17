@@ -515,17 +515,33 @@ export default function App() {
         : (visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null);
       const nextActive = activeItem?.video || null;
 
-      const currentVideoReady = !!nextActive && nextActive.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+      const currentVideoReady = !!nextActive && nextActive.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+      // HAVE_FUTURE_DATA only guarantees a small playback cushion. Measure the
+      // actual buffered seconds ahead so loading another Reel cannot steal the
+      // bandwidth needed by the video currently on screen.
+      let currentBufferedAhead = 0;
+      if (nextActive && Number.isFinite(nextActive.currentTime)) {
+        const ranges = nextActive.buffered;
+        for (let rangeIndex = 0; rangeIndex < ranges.length; rangeIndex += 1) {
+          const rangeStart = ranges.start(rangeIndex);
+          const rangeEnd = ranges.end(rangeIndex);
+          if (nextActive.currentTime >= rangeStart && nextActive.currentTime <= rangeEnd) {
+            currentBufferedAhead = Math.max(0, rangeEnd - nextActive.currentTime);
+            break;
+          }
+        }
+      }
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+      const reducedDataMode = !!connection?.saveData || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType || "");
+      const canWarmNext = !reducedDataMode && currentVideoReady && currentBufferedAhead >= 6;
       visibility.forEach(({ video, index }) => {
         const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
         const isCurrentReel = distance === 0;
         const isNextReel = !!activeItem && index === activeItem.index + 1;
-        const isThirdReel = !!activeItem && index === activeItem.index + 2;
-        // Keep media sources detached from distant cards so they cannot open
-        // background requests. Buffer the current and next Reel; fetch only
-        // metadata for the third Reel after the current one has playable data.
-        const shouldAttachSource = isCurrentReel || (currentVideoReady && (isNextReel || isThirdReel));
-        const preload = isCurrentReel ? "auto" : currentVideoReady && isNextReel ? "auto" : currentVideoReady && isThirdReel ? "metadata" : "none";
+        // Only prepare the immediately following Reel, and only after the
+        // current Reel has a meaningful buffer. Never prefetch a third video.
+        const shouldAttachSource = isCurrentReel || (canWarmNext && isNextReel);
+        const preload = isCurrentReel ? "auto" : canWarmNext && isNextReel ? "metadata" : "none";
         if (video.preload !== preload) video.preload = preload;
         const desiredSource = shouldAttachSource ? video.dataset.reelSrc || "" : "";
         const currentSource = video.getAttribute("src") || "";
@@ -573,8 +589,7 @@ export default function App() {
           video.pause();
           const handler = videoReadyHandlers.get(video);
           if (handler) {
-            video.removeEventListener("loadeddata", handler);
-            video.removeEventListener("canplay", handler);
+            ["loadedmetadata", "loadeddata", "canplay", "progress", "waiting", "stalled"].forEach((eventName) => video.removeEventListener(eventName, handler));
             videoReadyHandlers.delete(video);
           }
         }
@@ -591,8 +606,7 @@ export default function App() {
             scheduleSync();
           };
           videoReadyHandlers.set(video, handleVideoReady);
-          video.addEventListener("loadeddata", handleVideoReady);
-          video.addEventListener("canplay", handleVideoReady);
+          ["loadedmetadata", "loadeddata", "canplay", "progress", "waiting", "stalled"].forEach((eventName) => video.addEventListener(eventName, handleVideoReady));
         }
       });
       reelVideos = nextVideos;
@@ -646,8 +660,7 @@ export default function App() {
         video.pause();
         const handler = videoReadyHandlers.get(video);
         if (handler) {
-          video.removeEventListener("loadeddata", handler);
-          video.removeEventListener("canplay", handler);
+          ["loadedmetadata", "loadeddata", "canplay", "progress", "waiting", "stalled"].forEach((eventName) => video.removeEventListener(eventName, handler));
         }
       });
       videoReadyHandlers.clear();
@@ -1949,7 +1962,7 @@ export default function App() {
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
-        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900) : Promise.resolve({ data: [], error: null }),
+        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 3600) : Promise.resolve({ data: [], error: null }),
       ]);
       if (!active) return;
 
@@ -2120,7 +2133,7 @@ export default function App() {
         supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds),
         piUser ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds),
-        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 900) : Promise.resolve({ data: [], error: null }),
+        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, 3600) : Promise.resolve({ data: [], error: null }),
         supabase.from("comments").select("post_id, parent_comment_id").in("post_id", postIds).limit(2000),
       ]);
       const signedItems = (signedMediaResponse.data || []) as Array<{ path: string | null; signedUrl: string | null }>;
