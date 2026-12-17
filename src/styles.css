@@ -6811,3 +6811,14 @@ body:has(.reel-card.reel-fullscreen-active){
   box-shadow:0 0 0 5px rgba(105,235,153,.12),0 0 28px rgba(73,221,130,.18);
   transition:outline .2s,box-shadow .2s;
 }
+
+
+.return-to-chat-button{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:38px;margin-bottom:10px;padding:8px 13px;
+  border:1px solid rgba(111,226,151,.28);border-radius:12px;
+  background:linear-gradient(135deg,rgba(27,104,58,.42),rgba(8,42,23,.72));
+  color:#a5efbf;font:inherit;font-size:12px;font-weight:800;cursor:pointer;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+.return-to-chat-button:active{transform:scale(.97);background:rgba(48,145,83,.35)}
