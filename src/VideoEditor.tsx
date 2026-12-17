@@ -107,44 +107,22 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
   const downloadExport=async()=>{
     if(!exportFile||!exportUrl){notify("صدّر الفيديو أولاً، ثم حاول حفظه.");return;}
     if(downloadStatus==="uploading"||downloadStatus==="starting")return;
-    if(exportFile.size>50*1024*1024){notify("حجم الفيديو أكبر من 50 ميغابايت؛ قلّل مدة الفيديو أو جودته.");return;}
-    setDownloadProgress(0);setDownloadRemaining(null);setDownloadStatus("uploading");
-    const uploadStartedAt=Date.now();
+    setDownloadProgress(100);setDownloadRemaining(0);setDownloadStatus("starting");
     try{
-      const {data:{session},error:sessionError}=await supabase.auth.getSession();
-      if(sessionError||!session?.user)throw new Error("سجّل الدخول إلى LIVORA أولاً حتى نحفظ الفيديو مؤقتاً.");
-      const filePath=`${session.user.id}/video-exports/${crypto.randomUUID()}-${exportFileName}`;
-      const endpoint="https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable";
-      await new Promise<void>((resolve,reject)=>{
-        const upload=new tus.Upload(exportFile,{
-          endpoint,
-          retryDelays:[0,3000,5000,10000,20000],
-          headers:{authorization:`Bearer ${session.access_token}`,apikey:supabasePublishableKey,"x-upsert":"false"},
-          uploadDataDuringCreation:true,
-          removeFingerprintOnSuccess:true,
-          chunkSize:6*1024*1024,
-          metadata:{bucketName:"livora-post-media",objectName:filePath,contentType:(exportFile.type||"application/octet-stream").split(";")[0].trim(),cacheControl:"3600"},
-          onError:error=>reject(error),
-          onProgress:(uploaded,total)=>{const percent=Math.min(99,Math.round(uploaded/total*100));setDownloadProgress(percent);const elapsed=(Date.now()-uploadStartedAt)/1000;const rate=elapsed>1?uploaded/elapsed:0;setDownloadRemaining(rate>0?Math.ceil((total-uploaded)/rate):null);},
-          onSuccess:()=>resolve()
-        });
-        void upload.findPreviousUploads().then(previous=>{
-          if(previous.length)upload.resumeFromPreviousUpload(previous[0]);
-          upload.start();
-        }).catch(reject);
-      });
-      setDownloadProgress(100);setDownloadRemaining(0);setDownloadStatus("starting");
-      const {data}=supabase.storage.from("livora-post-media").getPublicUrl(filePath);
-      const downloadUrl=`${data.publicUrl}?download=${encodeURIComponent(exportFileName)}`;
-      const link=document.createElement("a");link.href=downloadUrl;link.rel="noopener";link.style.display="none";
-      document.body.appendChild(link);link.click();link.remove();
+      const link=document.createElement("a");
+      link.href=exportUrl;
+      link.download=exportFileName||"LIVORA-video.mp4";
+      link.rel="noopener";
+      link.style.display="none";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
       setDownloadStatus("done");
-      notify("بدأ تنزيل الفيديو داخل Pi Browser. تابع التنزيل من إشعارات الجهاز.");
-      window.setTimeout(()=>{void supabase.storage.from("livora-post-media").remove([filePath]);},30*60*1000);
+      notify("بدأ حفظ الفيديو على جهازك. تابع التنزيل من إشعارات الجهاز.");
     }catch(error){
       setDownloadStatus("error");
       const message=error instanceof Error?error.message:"";
-      notify(message? `تعذر حفظ الفيديو: ${message}`:"تعذر حفظ الفيديو. تحقق من اتصال الإنترنت وحاول مجدداً.");
+      notify(message? `تعذر حفظ الفيديو: ${message}`:"تعذر حفظ الفيديو. حاول مرة أخرى.");
     }
   };
   const exportPreview=async(sendToStory=false)=>{
