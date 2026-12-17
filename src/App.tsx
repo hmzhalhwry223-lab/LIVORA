@@ -1787,13 +1787,15 @@ export default function App() {
 
 
   const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || (!blockedUserIds.includes(post.ownerId) && !blockedByUserIds.includes(post.ownerId))), [posts, blockedUserIds, blockedByUserIds]);
+  // The Home feed is text-only; media posts remain available in Reels and profiles.
+  const textOnlyPosts = useMemo(() => visiblePosts.filter((post) => !post.mediaUrl && !!post.text.trim()), [visiblePosts]);
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return visiblePosts;
-    return visiblePosts.filter((post) =>
+    if (!query) return textOnlyPosts;
+    return textOnlyPosts.filter((post) =>
       `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query)
     );
-  }, [visiblePosts, search]);
+  }, [textOnlyPosts, search]);
 
   const filteredReelPosts = useMemo(() => {
     const query = reelSearchSettled.trim().toLowerCase().replace(/^#/, "");
