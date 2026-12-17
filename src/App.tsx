@@ -515,7 +515,9 @@ export default function App() {
         : (visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null);
       const nextActive = activeItem?.video || null;
 
-      const currentVideoReady = !!nextActive && nextActive.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
+      const currentVideoReady = !!nextActive && nextActive.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+      const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+      const reducedDataMode = !!connection?.saveData || ["slow-2g", "2g", "3g"].includes(connection?.effectiveType || "");
       visibility.forEach(({ video, index }) => {
         const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
         const isCurrentReel = distance === 0;
@@ -524,8 +526,9 @@ export default function App() {
         // Keep media sources detached from distant cards so they cannot open
         // background requests. Buffer the current and next Reel; fetch only
         // metadata for the third Reel after the current one has playable data.
-        const shouldAttachSource = isCurrentReel || (currentVideoReady && (isNextReel || isThirdReel));
-        const preload = isCurrentReel ? "auto" : currentVideoReady && isNextReel ? "auto" : currentVideoReady && isThirdReel ? "metadata" : "none";
+        const canWarmNext = !reducedDataMode && currentVideoReady;
+        const shouldAttachSource = isCurrentReel || (canWarmNext && (isNextReel || isThirdReel));
+        const preload = isCurrentReel ? "auto" : canWarmNext && isNextReel ? "auto" : canWarmNext && isThirdReel ? "metadata" : "none";
         if (video.preload !== preload) video.preload = preload;
         const desiredSource = shouldAttachSource ? video.dataset.reelSrc || "" : "";
         const currentSource = video.getAttribute("src") || "";
@@ -573,8 +576,7 @@ export default function App() {
           video.pause();
           const handler = videoReadyHandlers.get(video);
           if (handler) {
-            video.removeEventListener("loadeddata", handler);
-            video.removeEventListener("canplay", handler);
+            ["loadedmetadata", "loadeddata", "canplay", "progress", "waiting", "stalled"].forEach((eventName) => video.removeEventListener(eventName, handler));
             videoReadyHandlers.delete(video);
           }
         }
@@ -591,8 +593,7 @@ export default function App() {
             scheduleSync();
           };
           videoReadyHandlers.set(video, handleVideoReady);
-          video.addEventListener("loadeddata", handleVideoReady);
-          video.addEventListener("canplay", handleVideoReady);
+          ["loadedmetadata", "loadeddata", "canplay", "progress", "waiting", "stalled"].forEach((eventName) => video.addEventListener(eventName, handleVideoReady));
         }
       });
       reelVideos = nextVideos;
@@ -646,8 +647,7 @@ export default function App() {
         video.pause();
         const handler = videoReadyHandlers.get(video);
         if (handler) {
-          video.removeEventListener("loadeddata", handler);
-          video.removeEventListener("canplay", handler);
+          ["loadedmetadata", "loadeddata", "canplay", "progress", "waiting", "stalled"].forEach((eventName) => video.removeEventListener(eventName, handler));
         }
       });
       videoReadyHandlers.clear();
