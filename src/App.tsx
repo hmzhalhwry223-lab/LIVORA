@@ -5554,27 +5554,23 @@ export default function App() {
                         </div>
 
                         <div className="post-actions">
-                          <button className={post.liked ? "liked" : ""} onClick={() => togglePost(post.id, "liked")} type="button">
-                            <Heart size={19} fill={post.liked ? "currentColor" : "none"} />
-                            <span>{t[9]}</span>
+                          <button className={post.liked ? "liked" : ""} onClick={() => void togglePost(post.id, "liked")} type="button" aria-label={t[9]} title={t[9]}>
+                            <Heart size={21} fill={post.liked ? "currentColor" : "none"} />
                           </button>
-                          <button onClick={() => setActiveCommentPost(post.id)} type="button">
-                            <MessageCircle size={19} />
-                            <span>{t[10]}</span>
+                          <button onClick={() => setActiveCommentPost(post.id)} type="button" aria-label={t[10]} title={t[10]}>
+                            <MessageCircle size={21} />
                           </button>
-                          <button onClick={() => void sharePost(post)} type="button">
-                            <Send size={19} />
-                            <span>{t[11]}</span>
+                          <button onClick={() => void sharePost(post)} type="button" aria-label={t[11]} title={t[11]}>
+                            <Send size={21} />
                           </button>
                           <button className={post.reposted ? "reposted" : ""} onClick={() => void toggleRepost(post)} type="button" aria-label={language === "ar" ? "إعادة النشر" : "Repost"} title={language === "ar" ? "إعادة النشر" : "Repost"}>
-                            <Repeat2 size={19}/>
-                            <span>{language === "ar" ? "إعادة نشر" : "Repost"}</span>
+                            <Repeat2 size={21}/>
                             <span className="feed-repost-count">{(post.reposts || 0).toLocaleString()}</span>
                           </button>
-                          <button className={post.saved ? "saved" : ""} onClick={() => togglePost(post.id, "saved")} type="button" aria-label={t[21]}>
-                            <Bookmark size={19} fill={post.saved ? "currentColor" : "none"} />
+                          <button className={post.saved ? "saved" : ""} onClick={() => void togglePost(post.id, "saved")} type="button" aria-label={t[21]} title={t[21]}>
+                            <Bookmark size={21} fill={post.saved ? "currentColor" : "none"} />
                           </button>
-                          {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `منشور @${post.handle.replace(/^@/, "")}` : `Post by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }} aria-label={language === "ar" ? "إبلاغ عن المنشور" : "Report post"} title={language === "ar" ? "إبلاغ عن المنشور" : "Report post"}><Flag size={19}/><span>{language === "ar" ? "إبلاغ" : "Report"}</span></button>}
+                          {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `منشور @${post.handle.replace(/^@/, "")}` : `Post by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }} aria-label={language === "ar" ? "إبلاغ عن المنشور" : "Report post"} title={language === "ar" ? "إبلاغ عن المنشور" : "Report post"}><Flag size={21}/></button>}
                         </div>
                       </article>
                     ))}
