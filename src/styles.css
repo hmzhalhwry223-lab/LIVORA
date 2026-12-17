@@ -7016,3 +7016,14 @@ body:has(.reel-card.reel-fullscreen-active){
 .trending-empty h3{margin:14px 0 5px;color:#e8f7ec;font-size:16px}
 .trending-empty p{max-width:260px;margin:0;color:#829b8b;font-size:12px;line-height:1.7}
 @media(max-width:700px){.trending-page-title-row h2{font-size:24px}.trending-premium-card{padding:14px}.trending-card-copy{font-size:14px}}
+
+
+.story-reply-bar{position:absolute;z-index:8;right:14px;left:14px;bottom:18px;display:flex;align-items:center;gap:8px;padding:7px 8px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(4,14,9,.78);box-shadow:0 8px 26px rgba(0,0,0,.28);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.story-reply-bar input{min-width:0;flex:1;height:38px;padding:0 12px;border:0;outline:0;background:transparent;color:#f3fff6;font:inherit;font-size:13px}
+.story-reply-bar input::placeholder{color:rgba(235,255,242,.68)}
+.story-reply-bar button{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;cursor:pointer}
+.story-reply-heart{background:rgba(255,92,139,.14);color:#ff729b}
+.story-reply-send{background:#72e5a4;color:#062213}
+.story-reply-send:disabled{opacity:.4;cursor:default}
+.story-viewer-caption{bottom:68px!important;padding-bottom:24px!important}
+@media(max-width:520px){.story-reply-bar{bottom:calc(env(safe-area-inset-bottom,0px) + 18px);right:14px;left:14px}}
