@@ -6826,3 +6826,14 @@ body:has(.reel-card.reel-fullscreen-active){
 
 .post-avatar{overflow:hidden}
 .post-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+
+
+.comment-creator-liked{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:20px;height:20px;flex:0 0 20px;border-radius:50%;
+  color:#ff6f91;background:rgba(255,91,133,.13);
+  border:1px solid rgba(255,112,148,.22);
+  box-shadow:0 0 10px rgba(255,91,133,.12);
+  vertical-align:middle;
+}
+.comment-creator-liked svg{display:block}
