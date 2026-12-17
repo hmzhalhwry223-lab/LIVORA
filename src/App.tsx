@@ -531,7 +531,19 @@ export default function App() {
         if (video.preload !== preload) video.preload = preload;
         const desiredSource = shouldAttachSource ? video.dataset.reelSrc || "" : "";
         const currentSource = video.getAttribute("src") || "";
-        if (desiredSource && currentSource !== desiredSource) {
+        // Signed URLs can rotate after likes/comments/reposts refresh the feed. Keep the
+        // existing video element and playback position when both URLs point to the same file.
+        const sameMediaFile = (() => {
+          if (!currentSource || !desiredSource) return false;
+          try {
+            const currentUrl = new URL(currentSource, window.location.href);
+            const desiredUrl = new URL(desiredSource, window.location.href);
+            return currentUrl.origin === desiredUrl.origin && currentUrl.pathname === desiredUrl.pathname;
+          } catch {
+            return currentSource.split("?")[0] === desiredSource.split("?")[0];
+          }
+        })();
+        if (desiredSource && currentSource !== desiredSource && !sameMediaFile) {
           video.src = desiredSource;
           video.load();
         } else if (!desiredSource && currentSource) {
