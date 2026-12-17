@@ -193,7 +193,8 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
           ctx.filter=`${filterCss} brightness(${brightness}%) contrast(${contrast}%) saturate(${saturation}%)`;
           const sourceWidth=sample.displayWidth||sample.codedWidth;
           const sourceHeight=sample.displayHeight||sample.codedHeight;
-          const scale=Math.max(canvas.width/sourceWidth,canvas.height/sourceHeight);
+          // Fit the complete source frame inside the selected output ratio; never crop by scaling to cover.
+          const scale=Math.min(canvas.width/sourceWidth,canvas.height/sourceHeight);
           const drawWidth=sourceWidth*scale,drawHeight=sourceHeight*scale;
           sample.draw(ctx,(canvas.width-drawWidth)/2,(canvas.height-drawHeight)/2,drawWidth,drawHeight);
           ctx.restore();
