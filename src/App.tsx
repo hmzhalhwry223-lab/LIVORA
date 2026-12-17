@@ -6188,8 +6188,14 @@ export default function App() {
     const reply = storyReplyDraft.trim();
     if (!reply || !piUser) { if (!piUser) showMessage(language === "ar" ? "سجّل الدخول عبر Pi للرد على القصة." : "Sign in with Pi to reply."); return; }
     try {
-      const conversation = chatConversations.find((item) => item.other.id === activeStory.user_id);
-      if (!conversation) { showMessage(language === "ar" ? "ابدأ محادثة مع صاحب القصة أولاً لإرسال الرد." : "Start a conversation with this story owner first."); return; }
+      const [participant_1, participant_2] = [piUser.id, activeStory.user_id].sort();
+      let { data: conversation, error: conversationError } = await supabase.from("conversations").select("id").eq("participant_1", participant_1).eq("participant_2", participant_2).maybeSingle();
+      if (conversationError) throw conversationError;
+      if (!conversation) {
+        const created = await supabase.from("conversations").insert({ participant_1, participant_2 }).select("id").single();
+        if (created.error) throw created.error;
+        conversation = created.data;
+      }
       const { error } = await supabase.from("messages").insert({ conversation_id: conversation.id, sender_id: piUser.id, content: "LIVORA_STORY_REPLY::" + JSON.stringify({ storyId: activeStory.id, storyOwnerId: activeStory.user_id, storyCaption: activeStory.caption || "", message: reply }) });
       if (error) throw error;
       await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
@@ -6209,7 +6215,7 @@ export default function App() {
         showMessage(language === "ar" ? "أرسلت ❤️ على القصة." : "❤️ sent to story.");
       } catch (error) { console.error("Story reaction failed:", error); showMessage(language === "ar" ? "تعذر إرسال التفاعل." : "Could not send reaction."); }
     }}><Heart size={21} fill="currentColor"/></button>
-    <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim()} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"}><Send size={18}/></button>
+    <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim()} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"} onClick={(event) => { event.stopPropagation(); }}><Send size={18}/></button>
   </form>
 )}
 <button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); else setActiveStory(null); }}/>
