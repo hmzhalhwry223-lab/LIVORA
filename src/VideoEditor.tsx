@@ -159,6 +159,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
     setExportRemaining(Math.ceil(clipLength));setExportProgress(0);
     setExporting(true);
     let exportAudioContext:AudioContext|null=null;
+    let audioStopTimer:number|undefined;
     const exportAudioElements:HTMLAudioElement[]=[];
     try{
       const canvas=document.createElement("canvas");canvas.width=720;const targetHeight=ratio==="16:9"?405:ratio==="1:1"?720:ratio==="4:5"?900:1280;canvas.height=Math.max(2,Math.round(targetHeight/2)*2);
@@ -220,6 +221,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
           element.currentTime=element.src===audioUrl?audioStart:0;
           await element.play();
         }
+        if(mixedAudioTrack){audioStopTimer=window.setTimeout(()=>{mixedAudioTrack?.stop();},Math.ceil(clipLength*1000));}
         await video.play();
         let frameIndex=0;
         let stopped=false;
@@ -245,6 +247,8 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         if(typeof video.requestVideoFrameCallback!=="function")throw new Error("هذا المتصفح لا يدعم مزامنة إطارات الفيديو اللازمة لتصدير 60 إطاراً في الثانية. افتح LIVORA في إصدار أحدث من Pi Browser.");
         requestFrame();
         await framesDone;
+        if(audioStopTimer!==undefined){window.clearTimeout(audioStopTimer);audioStopTimer=undefined;}
+        mixedAudioTrack?.stop();
         videoSource.close();
         audioSource?.close();
         await output.finalize();
@@ -260,6 +264,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
         if(output&&output.state!=="finalized"&&output.state!=="canceled")await output.cancel().catch(()=>undefined);
         throw encoderError;
       }finally{
+        if(audioStopTimer!==undefined)window.clearTimeout(audioStopTimer);
         exportAudioElements.forEach(element=>{element.pause();element.removeAttribute("src");element.load();});
         mediaStream?.getTracks().forEach(track=>track.stop());
         audioDestination?.stream.getTracks().forEach(track=>track.stop());
