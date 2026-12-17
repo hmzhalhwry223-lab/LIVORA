@@ -6576,3 +6576,70 @@ body:has(.reel-card.reel-fullscreen-active){
   background:rgba(151,55,55,.13);
 }
 .account-privacy-page .account-delete-setting .settings-page-copy strong{color:#e9a0a0}
+
+
+/* FINAL MOBILE REELS LAYOUT: fixed viewport and equal-height cards */
+@media (max-width:700px){
+  .app:has(.reels-page) .reels-page{
+    position:fixed!important;
+    top:0!important;
+    right:0!important;
+    bottom:calc(max(48px,env(safe-area-inset-bottom)) + 65px)!important;
+    left:0!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    overflow:hidden!important;
+    box-sizing:border-box!important;
+  }
+  .app:has(.reels-page) .reels-list{
+    position:absolute!important;
+    inset:0!important;
+    display:block!important;
+    width:100%!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    margin:0!important;
+    padding:0!important;
+    overflow-x:hidden!important;
+    overflow-y:auto!important;
+    overscroll-behavior-y:contain!important;
+    -webkit-overflow-scrolling:touch!important;
+    scroll-snap-type:y mandatory!important;
+    scroll-snap-stop:always!important;
+    scroll-padding:0!important;
+    touch-action:pan-y!important;
+    overflow-anchor:none!important;
+    box-sizing:border-box!important;
+  }
+  .app:has(.reels-page) .reels-list>.reel-card{
+    position:relative!important;
+    display:block!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:100%!important;
+    max-height:100%!important;
+    margin:0!important;
+    padding:0!important;
+    box-sizing:border-box!important;
+    overflow:hidden!important;
+    scroll-snap-align:start!important;
+    scroll-snap-stop:always!important;
+  }
+  .app:has(.reels-page) .reel-media-stage,
+  .app:has(.reels-page) .reel-video{
+    position:absolute!important;
+    inset:0!important;
+    width:100%!important;
+    height:100%!important;
+    min-height:0!important;
+    max-height:none!important;
+  }
+  .app:has(.reels-page) .reels-topline{
+    z-index:30!important;
+  }
+}
