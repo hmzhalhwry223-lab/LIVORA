@@ -373,7 +373,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
       <button className="ve-save" type="button" onClick={saveProject}><Save size={16}/> {editorLabels[21]}</button>
       {exportFile && onPublishAsReel && <button className="ve-publish-reel" type="button" onClick={() => onPublishAsReel(exportFile)}><Film size={16}/> {language === "ar" ? "نشر كريلز" : "Publish as Reel"}</button>}
       <button className="ve-next" type="button" disabled={!clips.length||exporting} onClick={()=>void exportPreview()}>{exporting?editorLabels[19]:editorLabels[18]}<ArrowLeft size={16}/></button>
-      {onUseAsStory&&<button className="ve-story" type="button" disabled={!clips.length||exporting} onClick={()=>void exportPreview(true)}><ImagePlus size={16}/>{editorLabels[23]}</button>}
+      <button className="ve-story" type="button" disabled={!clips.length||exporting||!onUseAsStory} onClick={()=>{if(onUseAsStory)void exportPreview(true);}}><ImagePlus size={16}/>{editorLabels[23]}</button>
     </footer>
     {toast&&<div className="ve-toast">{toast}</div>}
   </div>;
