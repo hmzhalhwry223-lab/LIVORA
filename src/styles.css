@@ -6861,3 +6861,21 @@ body:has(.reel-card.reel-fullscreen-active){
 .post-actions button.saved{color:#85e9ac;background:rgba(78,198,121,.09);border-color:rgba(91,218,139,.12)}
 .post-actions button.reposted{color:#75e5a2;background:rgba(53,160,91,.12);border-color:rgba(91,218,139,.17)}
 @media(max-width:700px){.post-liker-avatar{width:21px;height:21px;flex-basis:21px}.post-actions{gap:6px;padding-top:10px}.post-actions button{min-height:43px}.post-actions button svg{width:19px;height:19px}.post-type-label{margin-top:13px}}
+
+
+/* Header controls: notification left, language center, Pi sign-in right */
+.top-actions-reordered{
+  direction:ltr!important;width:100%;flex:1 1 auto;justify-content:space-between;
+  gap:12px;min-width:0
+}
+.top-actions-reordered .notification-button{order:1;flex:0 0 auto}
+.top-actions-reordered .language-picker{order:2;flex:0 1 auto}
+.top-actions-reordered .pi-signin-button{order:3;flex:0 0 auto;margin-inline-start:auto}
+.top-actions-reordered .language-picker-trigger{direction:rtl}
+@media(max-width:700px){
+ .topbar{gap:10px;padding-inline:12px}
+ .top-actions-reordered{gap:8px}
+ .top-actions-reordered .language-picker-trigger{max-width:128px;padding-inline:8px}
+ .top-actions-reordered .language-picker-trigger>span{max-width:68px}
+ .top-actions-reordered .pi-signin-button{max-width:125px;padding-inline:9px}
+}
