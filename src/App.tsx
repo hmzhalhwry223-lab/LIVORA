@@ -8,7 +8,7 @@ import VideoEditor from "./VideoEditor";
 import {
   ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Paperclip, Mic, Archive,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
-  CheckCheck, Trash2, Check, MoreHorizontal, ThumbsDown, Pin, Crop, Type, Music2, Download, Maximize, Pause,
+  CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
 
 
@@ -225,16 +225,6 @@ function getLivoraMediaPath(value: string | null | undefined): string | null {
     }
   } catch {
     return null;
-  }
-}
-
-function isLivoraVideoMedia(value: string | null | undefined): boolean {
-  if (!value) return false;
-  try {
-    const pathname = /^https?:\/\//i.test(value) ? new URL(value).pathname : value.split(/[?#]/, 1)[0];
-    return /\.(mp4|webm|mov|m4v)$/i.test(pathname);
-  } catch {
-    return false;
   }
 }
 
