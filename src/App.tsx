@@ -5582,7 +5582,7 @@ export default function App() {
                     {feedLoadingMore && <div className="empty-state"><span className="feed-loading-spinner"/><p>{language === "ar" ? "جارٍ تحميل المزيد..." : "Loading more posts..."}</p></div>}
                     {!feedHasMore && filteredPosts.length > 0 && <div className="feed-end-note">{language === "ar" ? "وصلت إلى أحدث المنشورات المتاحة." : "You are all caught up."}</div>}
                     {filteredPosts.length === 0 && !postsLoading && (
-                      <div className="empty-state"><Search size={30} /><h3>{language === "ar" ? (search.trim() ? "لا توجد منشورات مطابقة لبحثك." : "لا توجد منشورات نصية حتى الآن. كن أول من يشارك منشورًا!") : t[19]}</h3></div>
+                      <div className="empty-state"><Search size={30} /><h3>{language === "ar" ? (search.trim() ? "لا توجد منشورات مطابقة لبحثك." : "لا توجد منشورات نصية حتى الآن. كن أول من يشارك منشورًا!") : language === "en" ? (search.trim() ? "No posts match your search." : "No text posts yet. Be the first to share one!") : t[19]}</h3></div>
                     )}
                   </section>
                 </>
