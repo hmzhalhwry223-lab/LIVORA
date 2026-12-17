@@ -524,11 +524,12 @@ export default function App() {
 
       visibility.forEach(({ video, index }) => {
         const distance = activeItem ? Math.abs(index - activeItem.index) : Number.POSITIVE_INFINITY;
-        // Prioritize the visible Reel; keep only metadata for the next Reel
-        // so adjacent videos do not compete with the active video for bandwidth.
-        const preload = distance === 0 ? "auto" : distance === 1 ? "metadata" : "none";
+        // Prepare the next Reel's media data before the user swipes to it.
+        // Keep the previous Reel at metadata only and distant Reels unloaded.
+        const isNextReel = !!activeItem && index === activeItem.index + 1;
+        const preload = distance === 0 || isNextReel ? "auto" : distance === 1 ? "metadata" : "none";
         if (video.preload !== preload) video.preload = preload;
-        if (distance === 0 && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
+        if ((distance === 0 || isNextReel) && video.networkState === HTMLMediaElement.NETWORK_EMPTY) video.load();
       });
 
       if (activeVideo && activeVideo !== nextActive) {
