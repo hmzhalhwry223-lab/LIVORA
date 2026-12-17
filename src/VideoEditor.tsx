@@ -161,7 +161,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
     let exportAudioContext:AudioContext|null=null;
     const exportAudioElements:HTMLAudioElement[]=[];
     try{
-      const canvas=document.createElement("canvas");canvas.width=720;canvas.height=ratio==="16:9"?405:ratio==="1:1"?720:ratio==="4:5"?900:1280;
+      const canvas=document.createElement("canvas");canvas.width=720;const targetHeight=ratio==="16:9"?405:ratio==="1:1"?720:ratio==="4:5"?900:1280;canvas.height=Math.max(2,Math.round(targetHeight/2)*2);
       const ctx=canvas.getContext("2d",{alpha:false,desynchronized:true});if(!ctx)throw new Error("canvas");
       const sourceVideo=video as HTMLVideoElement & {captureStream?:()=>MediaStream;mozCaptureStream?:()=>MediaStream};
       const mediaStream=sourceVideo.captureStream?.()||sourceVideo.mozCaptureStream?.();
