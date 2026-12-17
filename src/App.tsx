@@ -355,7 +355,7 @@ const translations: Record<Language, string[]> = {
 };
 
 export default function App() {
-  const [, setShowLanguageMenu] = useState(false);
+  const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [language, setLanguage] = useState<Language>(() => {
     try {
       const saved = localStorage.getItem("livora-language") as Language | null;
@@ -4986,27 +4986,28 @@ export default function App() {
           </button>
         )}
 
-        <div className="top-actions">
+        <div className="top-actions top-actions-reordered">
           <button className="icon-button notification-button" onClick={() => changePage("notifications")} type="button" aria-label={t[3]}>
             <Bell size={20} />
             {unreadCount > 0 && <span className="notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>}
           </button>
 
-          <button
-            className="pi-signin-button"
-            onClick={() => void signInWithPi()}
-            type="button"
-            disabled={!authReady || piLoginLoading || !!piUser}
-            title={piUser ? piUser.username : "Sign in with Pi"}
-          >
+          <div className="language-picker">
+            <button className="language-picker-trigger" type="button" aria-label={language === "ar" ? "اختيار اللغة" : "Choose language"} aria-expanded={showLanguageMenu} onClick={() => setShowLanguageMenu(open => !open)}>
+              <Globe size={17}/><span>{languages.find(item => item.code === language)?.name}</span><ChevronDown size={14} className={showLanguageMenu ? "language-chevron-open" : ""}/>
+            </button>
+            {showLanguageMenu && <>
+              <button className="language-menu-dismiss" type="button" aria-label="Close language menu" onClick={() => setShowLanguageMenu(false)}/>
+              <div className="language-menu" role="menu" aria-label={language === "ar" ? "اختر اللغة" : "Choose language"}>
+                <div className="language-menu-heading"><Globe size={16}/><span>{language === "ar" ? "لغة التطبيق" : "App language"}</span></div>
+                {languages.map(item => <button key={item.code} type="button" role="menuitemradio" aria-checked={language === item.code} className={`language-menu-option ${language === item.code ? "active" : ""}`} onClick={() => { setLanguage(item.code); setShowLanguageMenu(false); }}><span>{item.name}</span>{language === item.code && <Check size={17}/>}</button>)}
+              </div>
+            </>}
+          </div>
+
+          <button className="pi-signin-button" onClick={() => void signInWithPi()} type="button" disabled={!authReady || piLoginLoading || !!piUser} title={piUser ? piUser.username : "Sign in with Pi"}>
             <span className="pi-signin-mark">π</span>
-            <span>{!authReady
-              ? (language === "ar" ? "تحميل..." : "Loading...")
-              : piLoginLoading
-              ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...")
-              : piUser
-                ? piUser.username
-                : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
+            <span>{!authReady ? (language === "ar" ? "تحميل..." : "Loading...") : piLoginLoading ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...") : piUser ? piUser.username : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
           </button>
         </div>
       </header>
