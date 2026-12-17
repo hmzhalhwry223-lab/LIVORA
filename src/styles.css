@@ -6701,3 +6701,10 @@ body:has(.reel-card.reel-fullscreen-active){
   .reels-topline-tabs .reels-create-button{order:4!important}
   .reels-topline-tabs .reels-live-tab{order:5!important}
 }
+
+
+/* Place the Reels create (+) control at the far-right end, after Live */
+@media(max-width:700px){
+  .reels-topline-tabs .reels-live-tab{order:4!important}
+  .reels-topline-tabs .reels-create-button{order:5!important}
+}
