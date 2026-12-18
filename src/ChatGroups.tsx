@@ -612,17 +612,31 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     </> : <>
       {createButtonTargetId && typeof document !== "undefined" && document.getElementById(createButtonTargetId) ? createPortal(
         <div className="chat-groups-toolbar" style={{ ...groupToolbar, justifyContent: "flex-start", margin: 0 }}>
-          <button className="chat-groups-create" type="button" onClick={() => setShowCreate(value => !value)} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
+          <button className="chat-groups-create" type="button" onClick={() => { setError(""); setShowCreate(true); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
         </div>,
         document.getElementById(createButtonTargetId)!
       ) : <div className="chat-groups-toolbar" style={groupToolbar}>
         <button className="chat-groups-create" type="button" onClick={() => setShowCreate(value => !value)} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
       </div>}
-      {showCreate && <form onSubmit={event => { event.preventDefault(); void createGroup(); }} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
-        <input value={groupName} onChange={event => setGroupName(event.target.value)} maxLength={80} placeholder={isArabic ? "اسم القروب" : "Group name"} style={{ ...fieldStyle, flex: 1 }}/>
-        <button type="submit" disabled={!groupName.trim() || busy} style={sendButton}>{isArabic ? "إنشاء" : "Create"}</button>
-        <button type="button" onClick={() => setShowCreate(false)} style={iconButton}><X size={17}/></button>
-      </form>}
+      {showCreate && <div role="dialog" aria-modal="true" aria-labelledby="create-group-title" style={createGroupOverlay}>
+        <div style={createGroupScreen}>
+          <header style={createGroupHeader}>
+            <button type="button" aria-label={isArabic ? "رجوع" : "Back"} onClick={() => { if (!busy) { setShowCreate(false); setGroupName(""); } }} style={chatHeaderBack}><ArrowRight size={22}/></button>
+            <strong id="create-group-title" style={{ flex: 1, textAlign: "center", fontSize: 18 }}>{isArabic ? "إنشاء قروب جديد" : "Create a new group"}</strong>
+            <span style={{ width: 44, flex: "0 0 44px" }} />
+          </header>
+          <form onSubmit={event => { event.preventDefault(); void createGroup(); }} style={createGroupForm}>
+            <div style={createGroupIcon}><Users size={30}/></div>
+            <h2 style={{ margin: "4px 0 0", fontSize: 22 }}>{isArabic ? "أنشئ مجموعتك" : "Create your group"}</h2>
+            <p style={{ margin: "0 0 12px", color: "#9db9a8", fontSize: 13, lineHeight: 1.7 }}>{isArabic ? "اختر اسماً واضحاً ليسهل على أصدقائك التعرف على القروب." : "Choose a name your friends will recognize."}</p>
+            <label htmlFor="livora-create-group-name" style={createGroupLabel}>{isArabic ? "اسم القروب" : "Group name"}</label>
+            <input id="livora-create-group-name" autoFocus value={groupName} onChange={event => setGroupName(event.target.value)} maxLength={80} placeholder={isArabic ? "اكتب اسم القروب..." : "Enter group name..."} style={fieldStyle}/>
+            <small style={{ color: "#83a18f", textAlign: "end", fontSize: 11 }}>{groupName.length}/80</small>
+            {error && <p role="alert" style={{ color: "#fca5a5", fontSize: 13 }}>{error}</p>}
+            <button type="submit" disabled={!groupName.trim() || busy} style={{ ...createGroupSubmit, opacity: !groupName.trim() || busy ? .55 : 1 }}>{busy ? (isArabic ? "جارٍ الإنشاء..." : "Creating...") : <><Plus size={18}/>{isArabic ? "إنشاء القروب" : "Create group"}</>}</button>
+          </form>
+        </div>
+      </div>}
       {groups.map(group => <div key={group.id} className="chat-conversation-item" style={groupConversationItem}>
         <button type="button" className="chat-conversation-open" onClick={() => { setSelected(group); setError(""); }}>
           <span className="chat-avatar" style={{ overflow: "hidden", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{group.avatar_url ? <img src={group.avatar_url} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }} /> : <Users size={19}/>}</span>
@@ -718,6 +732,13 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   </section>;
 }
 
+const createGroupOverlay: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10120, display: "flex", flexDirection: "column", background: "#06120b", color: "#e8f5ec" };
+const createGroupScreen: React.CSSProperties = { width: "100%", maxWidth: 720, height: "100%", margin: "0 auto", display: "flex", flexDirection: "column", background: "linear-gradient(160deg,#081b11,#041009)" };
+const createGroupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, minHeight: 68, padding: "8px 15px", borderBottom: "1px solid rgba(116,220,165,.16)", background: "rgba(5,24,15,.96)" };
+const createGroupForm: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 12, width: "100%", maxWidth: 480, boxSizing: "border-box", margin: "0 auto", padding: "38px 22px 28px" };
+const createGroupIcon: React.CSSProperties = { width: 72, height: 72, borderRadius: 22, display: "grid", placeItems: "center", color: "#9be8bd", background: "linear-gradient(145deg,rgba(22,163,74,.25),rgba(20,65,42,.38))", border: "1px solid rgba(116,220,165,.2)" };
+const createGroupLabel: React.CSSProperties = { color: "#b8d9c5", fontSize: 13, fontWeight: 700, marginBottom: -5 };
+const createGroupSubmit: React.CSSProperties = { appearance: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, width: "100%", minHeight: 52, marginTop: 12, border: 0, borderRadius: 15, background: "linear-gradient(135deg,#159447,#08733a)", color: "#fff", fontSize: 15, fontWeight: 750 };
 const groupListShell: React.CSSProperties = { display: "contents" };
 const groupToolbar: React.CSSProperties = { display: "flex", justifyContent: "flex-start", alignItems: "center", padding: "5px 0", margin: "0 0 4px" };
 const groupConversationItem: React.CSSProperties = { width: "100%" };
