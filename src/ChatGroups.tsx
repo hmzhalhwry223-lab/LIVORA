@@ -230,9 +230,6 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
               {(groupMembers.find(item => item.id === userId)?.role === "owner" || (groupMembers.find(item => item.id === userId)?.role === "admin" && member.role === "member")) && <button type="button" disabled={busy} onClick={() => void manageMember(member, "remove")} style={miniAction} title={isArabic ? "إزالة العضو" : "Remove member"}><Trash2 size={15}/></button>}
             </span>}
           </div>)}
-          <button type="button" disabled={busy} onClick={() => void leaveGroup()} style={leaveButton}>
-            {isArabic ? "مغادرة القروب" : "Leave group"}
-          </button>
         </div>
       </div>}
       {showMembers && <div style={{ marginBottom: 12, display: "grid", gap: 8 }}>
@@ -246,6 +243,9 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 4, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
         </div>)}
       </div>
+      <button type="button" disabled={busy} onClick={() => void leaveGroup()} style={leaveButton}>
+        {isArabic ? "مغادرة القروب" : "Leave group"}
+      </button>
       <form onSubmit={sendMessage} style={{ display: "flex", gap: 8, marginTop: 10 }}>
         <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={isArabic ? "اكتب رسالة للقروب..." : "Message the group..."} style={{ ...fieldStyle, flex: 1 }}/>
         <button type="submit" disabled={!draft.trim() || busy} style={sendButton}><Send size={18}/></button>
