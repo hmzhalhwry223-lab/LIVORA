@@ -324,7 +324,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
       </div>
       {showGroupActions && <div style={groupActionsPanel}>
         <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><UserPlus size={21} style={groupActionIcon}/><span>{isArabic ? "إضافة أعضاء" : "Add members"}</span></button>
-        <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarUrl(""); setGroupAvatarFile(null); if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = ""; void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><Settings size={21} style={groupActionIcon}/><span>{isArabic ? "إدارة القروب" : "Manage group"}</span></button>
+        <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarFile(null); if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = ""; void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><Settings size={21} style={groupActionIcon}/><span>{isArabic ? "إدارة القروب" : "Manage group"}</span></button>
       </div>}
       {showManagement && <div style={managementOverlay}>
         <div style={managementScreenHeader}>
