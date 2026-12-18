@@ -782,7 +782,7 @@ export default function App() {
   }, [activeStory?.id, activeStory?.user_id, piUser?.id]);
   async function recordStoryView(story: LivoraStory) {
     if (!piUser || story.user_id === piUser.id || new Date(story.expires_at).getTime() <= Date.now()) return;
-    const { error } = await supabase.from("story_views").upsert({ story_id: story.id, viewer_id: piUser.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true });
+    const { error } = await supabase.rpc("record_story_view", { p_story_id: story.id });
     if (error) console.warn("Could not record story view:", error);
   }
   // Record each opened story independently of media load events (cached images/videos may skip expected timing).
