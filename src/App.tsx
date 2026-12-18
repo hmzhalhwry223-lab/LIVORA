@@ -2281,12 +2281,20 @@ export default function App() {
       active = false;
       void supabase.removeChannel(channel);
     };
-  }, [piUser?.id, activePage]);
+  }, [piUser?.id]);
 
 
   useEffect(() => {
     if (!authReady) return;
     let active = true;
+    let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleFeedRefresh = () => {
+      if (refreshTimer) clearTimeout(refreshTimer);
+      refreshTimer = setTimeout(() => {
+        refreshTimer = null;
+        if (active) void loadCommunityPosts();
+      }, 650);
+    };
 
     async function loadCommunityPosts() {
       setPostsLoading(true);
@@ -2294,7 +2302,7 @@ export default function App() {
         .from("posts")
         .select("id, user_id, content, media_url, created_at")
         .order("created_at", { ascending: false })
-        .limit(100);
+        .limit(20);
 
       if (error) {
         console.error("Could not load LIVORA posts:", error.message);
@@ -2451,27 +2459,13 @@ export default function App() {
     void loadCommunityPosts();
     const channel = supabase
       .channel("livora-community-social")
-      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, () => {
-        void loadCommunityPosts();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "post_likes" }, () => {
-        void loadCommunityPosts();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, () => {
-        void loadCommunityPosts();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "comment_likes" }, () => {
-        void loadCommunityPosts();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "post_reposts" }, () => {
-        void loadCommunityPosts();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "post_shares" }, () => {
-        void loadCommunityPosts();
-      })
-      .on("postgres_changes", { event: "*", schema: "public", table: "post_share_counts" }, () => {
-        void loadCommunityPosts();
-      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "posts" }, scheduleFeedRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_likes" }, scheduleFeedRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, scheduleFeedRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comment_likes" }, scheduleFeedRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_reposts" }, scheduleFeedRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_shares" }, scheduleFeedRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "post_share_counts" }, scheduleFeedRefresh)
       .subscribe((status) => {
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           console.error("LIVORA realtime subscription status:", status);
@@ -2480,6 +2474,7 @@ export default function App() {
 
     return () => {
       active = false;
+      if (refreshTimer) clearTimeout(refreshTimer);
       void supabase.removeChannel(channel);
     };
   }, [authReady, language, piUser?.id]);
