@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin, UserMinus } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string; avatar_url?: string | null };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null; pinned_at?: string | null; pinned_by?: string | null };
@@ -125,6 +125,11 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
       .filter((person: GroupMember) => person.username || person.display_name));
     setMyGroupRole((data || []).find((row: any) => row.user_id === userId)?.role || null);
   }
+
+  useEffect(() => {
+    if (selected) void loadGroupMembers();
+    else setGroupMembers([]);
+  }, [selected?.id, userId]);
 
   async function toggleMessagePin(message: GroupMessage) {
     if (!selected || busy || !["owner", "admin"].includes(myGroupRole || "")) return;
@@ -530,10 +535,13 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
               const canPin = myGroupRole === "owner" || myGroupRole === "admin";
               const senderRole = groupMembers.find(member => member.id === message.sender_id)?.role;
               const canDelete = message.sender_id === userId || myGroupRole === "owner" || (myGroupRole === "admin" && senderRole === "member");
-              if (!canPin && !canDelete) return null;
+              const sender = groupMembers.find(member => member.id === message.sender_id);
+              const canRemoveSender = message.sender_id !== userId && !!sender && (myGroupRole === "owner" ? sender.role !== "owner" : myGroupRole === "admin" && sender.role === "member");
+              if (!canPin && !canDelete && !canRemoveSender) return null;
               return openMessageActions === message.id ? <div style={{ position: "absolute", zIndex: 20, top: "calc(100% + 7px)", insetInlineStart: 0, width: "min(160px, calc(100vw - 32px))", minWidth: 0, maxWidth: "calc(100vw - 32px)", boxSizing: "border-box", padding: 6, display: "grid", gap: 4, border: "1px solid rgba(134,239,172,.22)", borderRadius: 14, background: "rgba(10,35,23,.98)", boxShadow: "0 12px 30px rgba(0,0,0,.42)", backdropFilter: "blur(12px)" }}>
                 {canPin && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void toggleMessagePin(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: 0, borderRadius: 9, padding: "9px 10px", minHeight: 46, background: "rgba(30,100,62,.22)", color: "#a7e9bf", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Pin size={16}/>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت" : "Pin")}</button>}
                 {canDelete && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void deleteGroupMessage(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: "1px solid rgba(248,113,113,.16)", borderRadius: 9, padding: "11px 12px", background: "rgba(100,25,30,.22)", color: "#fca5a5", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Trash2 size={16}/>{isArabic ? "حذف" : "Delete"}</button>}
+                {canRemoveSender && sender && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void manageMember(sender, "remove"); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: "1px solid rgba(248,113,113,.22)", borderRadius: 9, padding: "11px 12px", background: "linear-gradient(135deg,rgba(127,29,29,.3),rgba(69,10,10,.2))", color: "#fca5a5", textAlign: "start", fontSize: 13, fontWeight: 650, cursor: "pointer" }}><UserMinus size={16}/>{isArabic ? "إخراج العضو" : "Remove member"}</button>}
               </div> : null;
             })()}
           </div>;
