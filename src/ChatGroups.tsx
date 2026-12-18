@@ -342,7 +342,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           <button type="button" onClick={() => groupAvatarInputRef.current?.click()} disabled={busy} style={avatarPickerButton}><Paperclip size={18}/>{isArabic ? "اختيار صورة من المعرض" : "Choose photo from gallery"}</button>
           <span style={avatarFileName}>{groupAvatarFile?.name || (isArabic ? "لم يتم اختيار صورة" : "No image selected")}</span>
         </div>
-        <button type="button" disabled={busy || !editGroupName.trim()} onClick={() => void saveGroupDetails()} style={sendButton}><Save size={16}/>{isArabic ? "حفظ التعديلات" : "Save changes"}</button>
+        <button type="button" disabled={busy || !editGroupName.trim()} onClick={() => void saveGroupDetails()} style={groupSaveButton}><Save size={18}/><span>{isArabic ? "حفظ التعديلات" : "Save changes"}</span></button>
         <div style={{ borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 10, marginTop: 4 }}>
           <strong>{isArabic ? "أعضاء القروب" : "Group members"} ({groupMembers.length})</strong>
           {groupMembers.map(member => <div key={member.id} style={memberRow}>
@@ -475,15 +475,16 @@ const conflictAvatar: React.CSSProperties = { width: 42, height: 42, borderRadiu
 const managementOverlay: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10080, display: "flex", flexDirection: "column", background: "#06120b", color: "#e8f5ec", overflow: "hidden" };
 const managementScreenHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 12, minHeight: 70, padding: "8px 15px", background: "#071b11", borderBottom: "1px solid rgba(116,220,165,.16)", flexShrink: 0 };
 const managementScreenContent: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", padding: "16px 14px max(24px, env(safe-area-inset-bottom))", display: "block", overscrollBehavior: "contain" };
-const managementPanel: React.CSSProperties = { display: "grid", gap: 12, width: "100%", maxWidth: 680, boxSizing: "border-box", padding: 15, margin: "0 auto", borderRadius: 16, background: "rgba(255,255,255,.035)", border: "1px solid rgba(34,197,94,.18)" };
-const avatarPickerRow: React.CSSProperties = { display: "grid", gap: 8 };
-const avatarPickerButton: React.CSSProperties = { appearance: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, minHeight: 50, width: "100%", borderRadius: 13, border: "1px solid rgba(116,220,165,.25)", background: "rgba(34,197,94,.1)", color: "#a7f3c5", fontSize: 14, fontWeight: 650 };
-const avatarFileName: React.CSSProperties = { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: .65, fontSize: 12 };
-const managementLabel: React.CSSProperties = { fontSize: 12, opacity: .75, marginTop: 4 };
+const managementPanel: React.CSSProperties = { display: "grid", gap: 11, width: "100%", maxWidth: 680, boxSizing: "border-box", padding: 18, margin: "0 auto", borderRadius: 20, background: "linear-gradient(155deg, rgba(13,34,24,.98), rgba(7,22,15,.98))", border: "1px solid rgba(116,220,165,.16)", boxShadow: "0 12px 34px rgba(0,0,0,.18)" };
+const avatarPickerRow: React.CSSProperties = { display: "grid", gap: 7, padding: 10, borderRadius: 15, background: "rgba(255,255,255,.025)", border: "1px solid rgba(116,220,165,.1)" };
+const avatarPickerButton: React.CSSProperties = { appearance: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, minHeight: 52, width: "100%", padding: "0 14px", borderRadius: 13, border: "1px solid rgba(116,220,165,.24)", background: "linear-gradient(135deg, rgba(22,101,52,.32), rgba(12,45,29,.5))", color: "#a7f3c5", fontSize: 14, fontWeight: 700, boxSizing: "border-box" };
+const avatarFileName: React.CSSProperties = { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: .72, fontSize: 12, padding: "2px 5px" };
+const groupSaveButton: React.CSSProperties = { appearance: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", minHeight: 52, height: 52, padding: "0 16px", marginTop: 3, border: 0, borderRadius: 14, background: "linear-gradient(135deg, #159447, #08733a)", color: "#fff", fontSize: 15, fontWeight: 750, boxShadow: "0 5px 16px rgba(8,115,58,.22)", boxSizing: "border-box" };
+const managementLabel: React.CSSProperties = { display: "block", fontSize: 13, fontWeight: 650, color: "#b8d9c5", marginTop: 5, marginBottom: -3 };
 const memberRow: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" };
 const memberAvatar: React.CSSProperties = { width: 36, height: 36, borderRadius: "50%", objectFit: "cover", background: "rgba(34,197,94,.12)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
 const miniAction: React.CSSProperties = { border: "1px solid rgba(255,255,255,.12)", borderRadius: 8, background: "rgba(34,197,94,.1)", color: "#86efac", padding: 7, display: "inline-flex", alignItems: "center", justifyContent: "center" };
 
-const leaveButton: React.CSSProperties = { width: "100%", marginTop: 10, border: "1px solid rgba(248,113,113,.35)", borderRadius: 10, background: "rgba(248,113,113,.08)", color: "#fca5a5", padding: "10px 12px", fontWeight: 700 };
+const leaveButton: React.CSSProperties = { appearance: "none", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", minHeight: 54, height: 54, boxSizing: "border-box", marginTop: 10, border: "1px solid rgba(248,113,113,.28)", borderRadius: 14, background: "rgba(248,113,113,.07)", color: "#fca5a5", padding: "0 16px", fontSize: 14, fontWeight: 700 };
 
-const deleteGroupButton: React.CSSProperties = { width: "100%", marginTop: 8, border: "1px solid rgba(248,113,113,.55)", borderRadius: 10, background: "rgba(220,38,38,.18)", color: "#fca5a5", padding: "10px 12px", fontWeight: 800 };
+const deleteGroupButton: React.CSSProperties = { appearance: "none", display: "flex", alignItems: "center", justifyContent: "center", width: "100%", minHeight: 54, height: 54, boxSizing: "border-box", marginTop: 8, border: "1px solid rgba(248,113,113,.42)", borderRadius: 14, background: "linear-gradient(135deg, rgba(127,29,29,.28), rgba(69,10,10,.28))", color: "#fca5a5", padding: "0 16px", fontSize: 14, fontWeight: 800 };
