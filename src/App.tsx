@@ -55,6 +55,7 @@ type Post = {
   reposts?: number;
   shares?: number;
   likerAvatars?: Array<{ id: string; url: string | null; initial: string }>;
+  coauthorName?: string | null;
 };
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
@@ -376,6 +377,11 @@ export default function App() {
   const [search, setSearch] = useState("");
   const [draft, setDraft] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const [collaborationCandidates, setCollaborationCandidates] = useState<ChatProfile[]>([]);
+  const [selectedPostCollaboratorId, setSelectedPostCollaboratorId] = useState("");
+  const [collaborationCandidatesLoading, setCollaborationCandidatesLoading] = useState(false);
+  const [collaborationInvites, setCollaborationInvites] = useState<Array<{id:string;post_id:string;creator_id:string;creatorName:string;creatorAvatar:string|null;postPreview:string;created_at:string}>>([]);
+  const [collaborationRespondingId, setCollaborationRespondingId] = useState<string|null>(null);
   const [stories, setStories] = useState<LivoraStory[]>([]);
   const [showStoryCreate, setShowStoryCreate] = useState(false);
   const [showVideoEditor, setShowVideoEditor] = useState(false);
@@ -2837,6 +2843,75 @@ export default function App() {
     }
   }
 
+  useEffect(() => {
+    if (!showCreate || !piUser) return;
+    let active = true;
+    setCollaborationCandidatesLoading(true);
+    void (async () => {
+      const { data: follows, error: followsError } = await supabase
+        .from("user_follows").select("following_id").eq("follower_id", piUser.id);
+      if (followsError) {
+        console.warn("Could not load collaboration candidates:", followsError);
+        if (active) setCollaborationCandidates([]);
+        setCollaborationCandidatesLoading(false);
+        return;
+      }
+      const ids = (follows || []).map((row: any) => row.following_id).filter(Boolean);
+      const { data: profiles, error } = ids.length
+        ? await supabase.from("profiles").select("id, username, display_name, avatar_url, is_private").in("id", ids)
+        : { data: [], error: null };
+      if (!active) return;
+      if (error) console.warn("Could not load collaboration profiles:", error);
+      setCollaborationCandidates((profiles || []) as ChatProfile[]);
+      setCollaborationCandidatesLoading(false);
+    })();
+    return () => { active = false; };
+  }, [showCreate, piUser?.id]);
+
+  useEffect(() => {
+    if (!piUser) { setCollaborationInvites([]); return; }
+    let active = true;
+    void (async () => {
+      const { data: invites, error } = await supabase.from("post_collaborators")
+        .select("id, post_id, creator_id, created_at")
+        .eq("collaborator_id", piUser.id).eq("status", "pending")
+        .order("created_at", { ascending: false }).limit(10);
+      if (!active) return;
+      if (error) { console.warn("Could not load collaboration invitations:", error); return; }
+      const creatorIds = [...new Set((invites || []).map((item: any) => item.creator_id))];
+      const postIds = [...new Set((invites || []).map((item: any) => item.post_id))];
+      const [people, postRows] = await Promise.all([
+        creatorIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", creatorIds) : Promise.resolve({data:[] as any[]}),
+        postIds.length ? supabase.from("posts").select("id, content").in("id", postIds) : Promise.resolve({data:[] as any[]}),
+      ]);
+      if (!active) return;
+      const peopleMap = new Map((people.data || []).map((p: any) => [p.id, p]));
+      const postsMap = new Map((postRows.data || []).map((p: any) => [p.id, p]));
+      setCollaborationInvites((invites || []).map((item: any) => {
+        const person: any = peopleMap.get(item.creator_id);
+        const post: any = postsMap.get(item.post_id);
+        return {...item, creatorName: person?.display_name || person?.username || "LIVORA member", creatorAvatar: person?.avatar_url || null, postPreview: String(post?.content || "").slice(0,100)};
+      }));
+    })();
+    return () => { active = false; };
+  }, [piUser?.id]);
+
+  async function respondToCollaboration(inviteId: string, accept: boolean) {
+    if (collaborationRespondingId) return;
+    setCollaborationRespondingId(inviteId);
+    const { data, error } = await supabase.rpc("respond_to_post_collaboration", {p_invitation_id: inviteId, p_accept: accept});
+    if (error || data !== true) {
+      console.error("Post collaboration response failed:", error);
+      showMessage(language === "ar" ? "تعذر تحديث دعوة المنشور." : "Could not update collaboration invitation.");
+    } else {
+      setCollaborationInvites(current => current.filter(item => item.id !== inviteId));
+      showMessage(accept
+        ? (language === "ar" ? "وافقت! سيظهر المنشور في ملفك الشخصي." : "Accepted! The post will appear on your profile.")
+        : (language === "ar" ? "تم رفض الدعوة." : "Invitation declined."));
+    }
+    setCollaborationRespondingId(null);
+  }
+
   async function publishPost() {
     const content = draft.trim();
     if (!content || publishing) return;
@@ -2868,8 +2943,10 @@ export default function App() {
         });
       }
 
-      const mediaUrl: string | null = null;
-      const { data, error } = await supabase.from("posts").insert({ user_id: session.user.id, content: content || " ", media_url: mediaUrl }).select("id, user_id, content, media_url, created_at").single();
+      const { data, error } = await supabase.rpc("create_collaborative_post", {
+        p_content: content,
+        p_collaborator_id: selectedPostCollaboratorId || null,
+      });
 
       if (error || !data) {
         if (uploadedPostPath) {
@@ -2907,6 +2984,7 @@ export default function App() {
 
       setPosts((current) => [newPost, ...current.filter((post) => post.id !== data.id)]);
       setDraft("");
+      setSelectedPostCollaboratorId("");
       setShowCreate(false);
       setActivePage("home");
       showMessage(language === "ar"
@@ -5579,6 +5657,17 @@ export default function App() {
             </section>
           ) : (
             <>
+              {activePage === "home" && collaborationInvites.length > 0 && (
+                <section className="post-collaboration-invites" style={{margin:"0 0 18px",padding:15,borderRadius:18,border:"1px solid rgba(110,220,160,.24)",background:"linear-gradient(135deg,rgba(12,55,36,.72),rgba(5,24,16,.82))"}}>
+                  <div style={{fontWeight:800,color:"#a9efc7",marginBottom:10}}>{language === "ar" ? "دعوات المنشورات المشتركة" : "Post collaboration invitations"} · {collaborationInvites.length}</div>
+                  {collaborationInvites.map(invite => <div key={invite.id} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 0",borderTop:"1px solid rgba(255,255,255,.07)"}}>
+                    <div className="post-avatar">{invite.creatorAvatar ? <img src={invite.creatorAvatar} alt="" /> : invite.creatorName.slice(0,1).toUpperCase()}</div>
+                    <div style={{flex:1,minWidth:0}}><strong>{invite.creatorName}</strong><small style={{display:"block",opacity:.7,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{invite.postPreview}</small></div>
+                    <button type="button" disabled={collaborationRespondingId===invite.id} onClick={() => void respondToCollaboration(invite.id,true)} style={{border:0,borderRadius:10,padding:"8px 11px",background:"#58d99a",color:"#052114",fontWeight:800}}>{language === "ar" ? "قبول" : "Accept"}</button>
+                    <button type="button" disabled={collaborationRespondingId===invite.id} onClick={() => void respondToCollaboration(invite.id,false)} style={{border:"1px solid rgba(255,255,255,.16)",borderRadius:10,padding:"8px 10px",background:"transparent",color:"#d6e6dc"}}>{language === "ar" ? "رفض" : "Decline"}</button>
+                  </div>)}
+                </section>
+              )}
               {activePage === "home" && (
                 <section className="stories-section stories-real">
                   <div className="stories-topline"><div><span className="section-kicker">LIVORA MOMENTS</span><h3>{t[12]}</h3><p>{language === "ar" ? "لحظات تختفي بعد 24 ساعة" : "Moments that disappear after 24 hours"}</p></div><span className="live-indicator"><i />{language === "ar" ? "مباشر" : "LIVE"}</span></div>
@@ -6471,6 +6560,14 @@ export default function App() {
               <span className="composer-privacy"><ShieldCheck size={14}/>{language === "ar" ? "منشور عام" : "Public post"}</span>
             </div>
             <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t[7]} autoFocus />
+            <div className="post-collaboration-picker" style={{margin:"14px 0",padding:"13px",border:"1px solid rgba(110,220,160,.22)",borderRadius:15,background:"rgba(13,55,37,.28)"}}>
+              <label htmlFor="post-collaborator" style={{display:"block",fontWeight:700,marginBottom:8,color:"#a9efc7"}}>{language === "ar" ? "🤝 إضافة شريك للمنشور" : "🤝 Add a post collaborator"}</label>
+              <select id="post-collaborator" value={selectedPostCollaboratorId} onChange={(event) => setSelectedPostCollaboratorId(event.target.value)} disabled={collaborationCandidatesLoading} style={{width:"100%",minHeight:42,padding:"9px 12px",borderRadius:10,background:"#0b1d14",color:"#e8fff0",border:"1px solid rgba(110,220,160,.28)"}}>
+                <option value="">{collaborationCandidatesLoading ? (language === "ar" ? "جارٍ تحميل الأشخاص..." : "Loading people...") : (language === "ar" ? "بدون شريك" : "No collaborator")}</option>
+                {collaborationCandidates.map((person) => <option key={person.id} value={person.id}>{person.display_name || person.username || "LIVORA member"} · @{person.username}</option>)}
+              </select>
+              <small style={{display:"block",marginTop:7,opacity:.72}}>{language === "ar" ? "سيصل للشريك طلب موافقة، ولن يظهر المنشور في ملفه إلا بعد قبوله." : "Your invitee must accept before the post appears on their profile."}</small>
+            </div>
             <div className="modal-footer">
               <span><Sparkles size={17}/> LIVORA</span>
               <button className="primary-button" disabled={!draft.trim() || publishing} onClick={() => void publishPost()} type="button">
