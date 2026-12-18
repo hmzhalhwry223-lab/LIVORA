@@ -5628,6 +5628,7 @@ export default function App() {
                           if (isStoryReply || isStoryReaction) {
                             try { storyMessageData = JSON.parse(message.content.slice(isStoryReply ? "LIVORA_STORY_REPLY::".length : "LIVORA_STORY_REACTION::".length)); } catch { storyMessageData = null; }
                           }
+                          const linkedStory = storyMessageData?.storyId ? stories.find((story) => story.id === storyMessageData?.storyId && new Date(story.expires_at).getTime() > Date.now()) : undefined;
                           let postShareData: { message?: string; content?: string; postId?: string | number; title?: string } | null = null;
                           if (isStructuredPostShare) {
                             try { postShareData = JSON.parse(message.content.slice("LIVORA_POST_SHARE::".length)); } catch { postShareData = null; }
@@ -5671,11 +5672,24 @@ export default function App() {
                                   </div>
                                 ) : (isStoryReply || isStoryReaction) && storyMessageData ? (
                                    <div className="chat-story-reply-message">
-                                     <div className="chat-story-reply-preview">
-                                       {storyMessageData.storyMediaUrl && <img src={storyMessageData.storyMediaUrl} alt="" loading="lazy"/>}
-                                       <div className="chat-story-reply-preview-shade"/>
-                                       <span>{language === "ar" ? "القصة" : "STORY"}</span>
-                                     </div>
+                                     {linkedStory ? (
+                                       <button type="button" className="chat-story-reply-preview chat-story-reply-preview-button" onClick={() => {
+                                         if (new Date(linkedStory.expires_at).getTime() <= Date.now()) return;
+                                         storyAudioRef.current?.pause();
+                                         storyAudioRef.current = null;
+                                         setActiveStory(linkedStory);
+                                       }} aria-label={language === "ar" ? "فتح القصة الأصلية" : "Open original story"}>
+                                         {storyMessageData.storyMediaUrl && <img src={storyMessageData.storyMediaUrl} alt="" loading="lazy"/>}
+                                         <div className="chat-story-reply-preview-shade"/>
+                                         <span>{language === "ar" ? "عرض القصة" : "VIEW STORY"}</span>
+                                       </button>
+                                     ) : (
+                                       <div className="chat-story-reply-unavailable" aria-label={language === "ar" ? "القصة غير متوفرة" : "Story unavailable"}>
+                                         <Clock3 size={22}/>
+                                         <strong>{language === "ar" ? "القصة غير متوفرة" : "Story unavailable"}</strong>
+                                         <small>{language === "ar" ? "انتهت صلاحية القصة أو تم حذفها" : "This story expired or was deleted"}</small>
+                                       </div>
+                                     )}
                                      <div className="chat-story-reply-content">
                                        <div className="chat-story-reply-label">{isStoryReaction ? (language === "ar" ? "تفاعل مع القصة" : "Reacted to story") : (language === "ar" ? "رد على القصة" : "Replied to story")}</div>
                                        {storyMessageData.storyCaption && <small className="chat-story-reply-caption">{storyMessageData.storyCaption}</small>}
