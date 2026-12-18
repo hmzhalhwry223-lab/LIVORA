@@ -7036,3 +7036,15 @@ body:has(.reel-card.reel-fullscreen-active){
 .chat-story-reply-message p{margin:0;color:#f2fff5;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
 .story-reply-spinner{width:17px;height:17px;border:2px solid rgba(5,40,22,.25);border-top-color:#062213;border-radius:50%;animation:storyReplySpin .7s linear infinite}
 @keyframes storyReplySpin{to{transform:rotate(360deg)}}
+
+
+/* Instagram-style quoted story preview inside chat */
+.chat-story-reply-message{display:flex;flex-direction:column;gap:0;min-width:205px;max-width:min(290px,72vw);overflow:hidden;border:1px solid rgba(116,225,160,.2);border-radius:15px;background:rgba(4,28,17,.92);color:#f2fff5;box-shadow:0 5px 18px rgba(0,0,0,.14)}
+.chat-story-reply-preview{position:relative;height:112px;overflow:hidden;background:linear-gradient(135deg,#123d29,#071b11)}
+.chat-story-reply-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.chat-story-reply-preview-shade{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,0,0,.56),transparent 62%)}
+.chat-story-reply-preview>span{position:absolute;bottom:9px;inset-inline-start:11px;padding:3px 8px;border-radius:99px;background:rgba(0,0,0,.42);color:#fff;font-size:10px;font-weight:850;letter-spacing:.3px}
+.chat-story-reply-content{padding:10px 12px 11px;border-inline-start:3px solid #70dfa0}
+.chat-story-reply-label{margin:0 0 6px;color:#8ce8ad;font-size:11px;font-weight:850}
+.chat-story-reply-caption{display:block;margin:0 0 7px;color:#9eb6a5;font-size:11px;line-height:1.4}
+.chat-story-reply-message p{margin:0;color:#f2fff5;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
