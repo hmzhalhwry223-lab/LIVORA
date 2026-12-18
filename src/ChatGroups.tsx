@@ -343,6 +343,11 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   }
 
   useEffect(() => {
+    if (!showCreate) return;
+    void loadCreateGroupPeople();
+  }, [showCreate, userId]);
+
+  useEffect(() => {
     const term = createMemberSearch.trim().replace(/^@/, "").replace(/[,%()]/g, "").trim();
     if (!showCreate || term.length < 2) {
       setCreateMemberResults([]);
@@ -712,11 +717,11 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     </> : <>
       {createButtonTargetId && typeof document !== "undefined" && document.getElementById(createButtonTargetId) ? createPortal(
         <div className="chat-groups-toolbar" style={{ ...groupToolbar, justifyContent: "flex-start", margin: 0 }}>
-          <button className="chat-groups-create" type="button" onClick={() => { setError(""); setShowCreate(true); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); setCreateMemberSearch(""); void loadCreateGroupPeople(); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
+          <button className="chat-groups-create" type="button" onClick={() => { setError(""); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); setCreateMemberSearch(""); setShowCreate(true); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
         </div>,
         document.getElementById(createButtonTargetId)!
       ) : <div className="chat-groups-toolbar" style={groupToolbar}>
-        <button className="chat-groups-create" type="button" onClick={() => setShowCreate(value => !value)} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
+        <button className="chat-groups-create" type="button" onClick={() => { setError(""); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); setCreateMemberSearch(""); setShowCreate(value => !value); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
       </div>}
       {showCreate && <div role="dialog" aria-modal="true" aria-labelledby="create-group-title" style={createGroupOverlay}>
         <div style={createGroupScreen}>
