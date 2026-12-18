@@ -966,6 +966,10 @@ export default function App() {
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [returnToChatAfterSharedPost, setReturnToChatAfterSharedPost] = useState(false);
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [privateChatReactions, setPrivateChatReactions] = useState<Array<{id:string;message_id:string;user_id:string;emoji:string}>>([]);
+  const [expandedPrivateReactionPicker, setExpandedPrivateReactionPicker] = useState<string | null>(null);
+  const privateReactionEmojis = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
+  const extraPrivateReactionEmojis = ["😍", "🥰", "😘", "😭", "🤣", "😡", "👏", "🙏", "💯", "🎉", "🥳", "🤔", "😎", "🤩", "💔", "✨", "💚", "🙌", "👀", "🤝", "😴", "🤯", "😅", "🫡"];
   const [chatMessagesLoading, setChatMessagesLoading] = useState(false);
   const [hiddenChatMessageIds, setHiddenChatMessageIds] = useState<string[]>([]);
   const [chatDeleteTarget, setChatDeleteTarget] = useState<ChatMessage | null>(null);
@@ -3808,6 +3812,12 @@ export default function App() {
         showMessage(language === "ar" ? "تعذر تحميل الرسائل." : "Could not load messages.");
       } else {
         setChatMessages((messages || []) as ChatMessage[]);
+        const loadedMessageIds = (messages || []).map((message: any) => message.id);
+        if (loadedMessageIds.length) {
+          const { data: reactions, error: reactionsError } = await supabase.from("chat_message_reactions").select("id,message_id,user_id,emoji").in("message_id", loadedMessageIds);
+          if (reactionsError) console.error("LIVORA private chat reactions load failed:", reactionsError);
+          else setPrivateChatReactions((reactions || []) as Array<{id:string;message_id:string;user_id:string;emoji:string}>);
+        } else setPrivateChatReactions([]);
         const unreadMessages = (messages || []).filter((message: any) => message.sender_id !== piUser.id && !message.read_at);
         const unreadIds = unreadMessages.map((message: any) => message.id);
         setChatUnreadDivider(unreadMessages.length ? {
@@ -3829,6 +3839,24 @@ export default function App() {
     } finally {
       if (requestId === chatOpenRequestRef.current) setChatMessagesLoading(false);
     }
+  }
+
+  async function togglePrivateChatReaction(message: ChatMessage, emoji: string) {
+    if (!piUser) return;
+    const existing = privateChatReactions.find(item => item.message_id === message.id && item.user_id === piUser.id);
+    if (existing?.emoji === emoji) {
+      const { error } = await supabase.from("chat_message_reactions").delete().eq("id", existing.id);
+      if (error) { showMessage(language === "ar" ? "تعذر إزالة التفاعل." : "Could not remove reaction."); return; }
+      setPrivateChatReactions(current => current.filter(item => item.id !== existing.id));
+      return;
+    }
+    if (existing) {
+      const { error } = await supabase.from("chat_message_reactions").delete().eq("id", existing.id);
+      if (error) { showMessage(language === "ar" ? "تعذر تغيير التفاعل." : "Could not change reaction."); return; }
+    }
+    const { data, error } = await supabase.from("chat_message_reactions").insert({ message_id: message.id, user_id: piUser.id, emoji }).select("id,message_id,user_id,emoji").single();
+    if (error) { showMessage(language === "ar" ? "تعذر إضافة التفاعل." : "Could not add reaction."); return; }
+    if (data) setPrivateChatReactions(current => [...current.filter(item => !(item.message_id === message.id && item.user_id === piUser.id)), data]);
   }
 
   function handleChatDraftChange(value: string) {
@@ -4019,6 +4047,14 @@ export default function App() {
             ? { ...current, [updatedMessage.conversation_id]: { ...last, read_at: updatedMessage.read_at ?? last.read_at } }
             : current;
         });
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_message_reactions" }, (payload) => {
+        if (activeChatContextRef.current.conversationId !== activeConversation.id) return;
+        const reaction = (payload.eventType === "DELETE" ? payload.old : payload.new) as {id:string;message_id:string;user_id:string;emoji:string};
+        if (!reaction?.id || !reaction.message_id) return;
+        setPrivateChatReactions(current => payload.eventType === "INSERT"
+          ? (current.some(item => item.id === reaction.id) ? current : [...current.filter(item => !(item.message_id === reaction.message_id && item.user_id === reaction.user_id)), reaction])
+          : payload.eventType === "DELETE" ? current.filter(item => item.id !== reaction.id) : current);
       })
       .on("postgres_changes", {
         event: "DELETE",
@@ -6069,6 +6105,17 @@ export default function App() {
                                   </form>
                                 ) : <p>{message.content}</p>}
                                 <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}{message.edited_at && <span className="chat-message-edited">{language === "ar" ? " · تم التعديل" : " · edited"}</span>}</small>
+                                <div style={{display:"flex",alignItems:"center",gap:5,marginTop:7,flexWrap:"wrap"}}>
+                                  {privateReactionEmojis.map(emoji => {
+                                    const matching = privateChatReactions.filter(item => item.message_id === message.id && item.emoji === emoji);
+                                    const selectedByMe = matching.some(item => item.user_id === piUser.id);
+                                    return <button key={emoji} type="button" aria-pressed={selectedByMe} onClick={() => void togglePrivateChatReaction(message,emoji)} style={{appearance:"none",position:"relative",display:"inline-flex",alignItems:"center",justifyContent:"center",width:30,height:30,minWidth:30,padding:0,borderRadius:8,border:selectedByMe?"1px solid rgba(74,222,128,.85)":"1px solid rgba(190,230,202,.14)",background:selectedByMe?"rgba(34,197,94,.28)":"rgba(3,18,10,.38)",fontSize:15,lineHeight:1,cursor:"pointer"}}>{emoji}{matching.length>0&&<small style={{position:"absolute",bottom:-5,insetInlineEnd:-4,minWidth:11,height:11,padding:"0 2px",borderRadius:7,background:"#14532d",color:"#dcfce7",fontSize:8,lineHeight:"11px"}}>{matching.length}</small>}</button>;
+                                  })}
+                                  <button type="button" aria-label={language === "ar" ? "إيموجيات إضافية" : "More reactions"} onClick={() => setExpandedPrivateReactionPicker(current => current === message.id ? null : message.id)} style={{appearance:"none",width:30,height:30,minWidth:30,padding:0,borderRadius:8,border:"1px solid rgba(134,239,172,.28)",background:"rgba(20,65,42,.7)",color:"#a7e9bf",fontSize:19,lineHeight:1,cursor:"pointer"}}>+</button>
+                                </div>
+                                {expandedPrivateReactionPicker === message.id && <div style={{display:"grid",gridTemplateColumns:"repeat(6,30px)",gap:6,width:"max-content",maxWidth:"100%",marginTop:7,padding:8,borderRadius:12,border:"1px solid rgba(134,239,172,.18)",background:"rgba(3,18,10,.96)"}}>
+                                  {extraPrivateReactionEmojis.map(emoji => <button key={emoji} type="button" onClick={() => {setExpandedPrivateReactionPicker(null);void togglePrivateChatReaction(message,emoji);}} style={{appearance:"none",display:"inline-flex",alignItems:"center",justifyContent:"center",width:30,height:30,minWidth:30,padding:0,borderRadius:8,border:"1px solid rgba(190,230,202,.12)",background:"rgba(20,50,35,.72)",fontSize:16,lineHeight:1,cursor:"pointer"}}>{emoji}</button>)}
+                                </div>}
                               </div>
                             </div>
                             </Fragment>
