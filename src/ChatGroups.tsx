@@ -31,8 +31,8 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   const [createMemberSearchLoading, setCreateMemberSearchLoading] = useState(false);
   const createGroupAvatarInputRef = useRef<HTMLInputElement | null>(null);
   const [showCreate, setShowCreate] = useState(false);
-  const [showFriendsTest, setShowFriendsTest] = useState(false);
-  const [friendsTestSearch, setFriendsTestSearch] = useState("");
+  const [showMemberSearchPage, setShowMemberSearchPage] = useState(false);
+
   const [showMembers, setShowMembers] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
   const [memberResults, setMemberResults] = useState<GroupProfile[]>([]);
@@ -559,29 +559,6 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   }
 
   return <section className="chat-groups-root" onPointerDownCapture={event => { if (openMessageActions && !(event.target as HTMLElement).closest("[data-message-actions]")) setOpenMessageActions(null); }} style={selected ? fullScreenShell : groupListShell} dir={isArabic ? "rtl" : "ltr"}>
-    {showFriendsTest && <div role="dialog" aria-modal="true" aria-labelledby="friends-test-title" style={managementOverlay}>
-      <div style={managementScreenHeader}>
-        <button type="button" onClick={() => { setShowFriendsTest(false); setFriendsTestSearch(""); }} style={chatHeaderBack} aria-label={isArabic ? "رجوع" : "Back"}><ArrowRight size={20}/></button>
-        <strong id="friends-test-title" style={{ flex: 1, fontSize: 18 }}>{isArabic ? "اختبار قائمة الأصدقاء" : "Friends list test"}</strong>
-        <button type="button" onClick={() => void loadCreateGroupPeople()} disabled={createGroupPeopleLoading} style={chatHeaderMore} aria-label={isArabic ? "تحديث القائمة" : "Refresh list"}><RefreshCw size={18}/></button>
-      </div>
-      <div style={managementScreenContent}>
-        <div style={managementPanel}>
-          <p style={{ margin: 0, color: "#a8cbb5", fontSize: 13, lineHeight: 1.7 }}>{isArabic ? "هذه صفحة اختبار مستقلة لعرض الحسابات المرتبطة بك من المتابعة والمتابعين." : "This separate test page shows accounts connected to you through following and followers."}</p>
-          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 11px", minHeight: 46, borderRadius: 12, border: "1px solid rgba(116,220,165,.15)", background: "rgba(2,15,8,.42)" }}>
-            <Search size={17} color="#8ebda0"/>
-            <input value={friendsTestSearch} onChange={event => setFriendsTestSearch(event.target.value)} placeholder={isArabic ? "ابحث في الأصدقاء..." : "Search friends..."} style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: "#e8f5ec", fontSize: 14 }}/>
-          </div>
-          <strong style={{ color: "#a8f0c5", fontSize: 13 }}>{isArabic ? "الحسابات المحمّلة" : "Loaded accounts"} ({createGroupPeople.length})</strong>
-          {createGroupPeopleLoading ? <p style={{ color: "#a8cbb5" }}>{isArabic ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : createGroupPeople.filter(person => [person.display_name, person.username].filter(Boolean).some(value => String(value).toLocaleLowerCase().includes(friendsTestSearch.trim().toLocaleLowerCase()))).length ? createGroupPeople.filter(person => [person.display_name, person.username].filter(Boolean).some(value => String(value).toLocaleLowerCase().includes(friendsTestSearch.trim().toLocaleLowerCase()))).map(person => <div key={person.id} style={memberRow}>
-            {person.avatar_url ? <img src={person.avatar_url} alt="" style={memberAvatar}/> : <span style={memberAvatar}><Users size={16}/></span>}
-            <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span>
-          </div>) : <p style={{ color: "#f0c98a", fontSize: 13, lineHeight: 1.8 }}>{isArabic ? "لم تُرجع قاعدة البيانات أي حسابات. إذا كنت تتوقع ظهور أصدقاء هنا، فسنفحص صلاحيات قراءة user_follows و profiles." : "No accounts were returned. If you expected friends here, we need to inspect user_follows and profiles read permissions."}</p>}
-          {error && <p role="alert" style={{ color: "#fca5a5", fontSize: 12 }}>{error}</p>}
-          <button type="button" onClick={() => void loadCreateGroupPeople()} disabled={createGroupPeopleLoading} style={groupSaveButton}>{createGroupPeopleLoading ? (isArabic ? "جارٍ التحديث..." : "Refreshing...") : (isArabic ? "إعادة تحميل الأصدقاء" : "Reload friends")}</button>
-        </div>
-      </div>
-    </div>}
     {selected ? <>
       <div style={groupHeader}>
         <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); setShowGroupActions(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={chatHeaderBack}><ArrowRight size={19}/></button>
@@ -742,12 +719,10 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     </> : <>
       {createButtonTargetId && typeof document !== "undefined" && document.getElementById(createButtonTargetId) ? createPortal(
         <div className="chat-groups-toolbar" style={{ ...groupToolbar, justifyContent: "flex-start", margin: 0 }}>
-          <button className="chat-groups-create" type="button" onClick={() => { setShowFriendsTest(true); setFriendsTestSearch(""); setError(""); }} style={createButton}><Users size={15}/>{isArabic ? "اختبار الأصدقاء" : "Test friends"}</button>
          <button className="chat-groups-create" type="button" onClick={() => { setError(""); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); setCreateMemberSearch(""); setShowCreate(true); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
         </div>,
         document.getElementById(createButtonTargetId)!
       ) : <div className="chat-groups-toolbar" style={groupToolbar}>
-        <button className="chat-groups-create" type="button" onClick={() => { setShowFriendsTest(true); setFriendsTestSearch(""); setError(""); }} style={createButton}><Users size={15}/>{isArabic ? "اختبار الأصدقاء" : "Test friends"}</button>
          <button className="chat-groups-create" type="button" onClick={() => { setError(""); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); setCreateMemberSearch(""); setShowCreate(value => !value); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
       </div>}
       {showCreate && <div role="dialog" aria-modal="true" aria-labelledby="create-group-title" style={createGroupOverlay}>
@@ -757,6 +732,28 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
             <strong id="create-group-title" style={{ flex: 1, textAlign: "center", fontSize: 18 }}>{isArabic ? "إنشاء قروب جديد" : "Create a new group"}</strong>
             <span style={{ width: 44, flex: "0 0 44px" }} />
           </header>
+          {showMemberSearchPage && <div role="dialog" aria-modal="true" aria-labelledby="group-member-search-title" style={{ ...managementOverlay, zIndex: 10130 }}>
+            <div style={managementScreenHeader}>
+              <button type="button" onClick={() => setShowMemberSearchPage(false)} style={chatHeaderBack} aria-label={isArabic ? "رجوع" : "Back"}><ArrowRight size={20}/></button>
+              <strong id="group-member-search-title" style={{ flex: 1, fontSize: 18 }}>{isArabic ? "البحث عن الأعضاء" : "Search members"}</strong>
+              <button type="button" onClick={() => { setShowMemberSearchPage(false); setCreateMemberSearch(""); setCreateMemberResults([]); }} style={chatHeaderMore} aria-label={isArabic ? "إغلاق" : "Close"}><X size={19}/></button>
+            </div>
+            <div style={managementScreenContent}><div style={managementPanel}>
+              <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "0 12px", minHeight: 50, borderRadius: 14, border: "1px solid rgba(116,220,165,.22)", background: "rgba(2,15,8,.5)" }}>
+                <Search size={19} color="#8ebda0"/><input autoFocus value={createMemberSearch} onChange={event => setCreateMemberSearch(event.target.value)} placeholder={isArabic ? "ابحث بالاسم أو اسم المستخدم..." : "Search by name or username..."} style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: "#e8f5ec", fontSize: 14 }}/>
+                {createMemberSearch && <button type="button" onClick={() => { setCreateMemberSearch(""); setCreateMemberResults([]); }} style={{ border: 0, background: "transparent", color: "#9db9a8", padding: 4 }}><X size={17}/></button>}
+              </div>
+              <p style={{ margin: "0 0 3px", color: "#91b5a0", fontSize: 12 }}>{isArabic ? "ابحث عن أي حساب في LIVORA ثم اضغط عليه لتحديده." : "Search any LIVORA account and tap to select."}</p>
+              {createMemberSearch.trim().length < 2 ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "اكتب حرفين على الأقل لبدء البحث." : "Enter at least 2 characters to search."}</p> : createMemberSearchLoading ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "جارٍ البحث..." : "Searching..."}</p> : createMemberResults.length ? createMemberResults.map(person => {
+                const chosen = selectedCreateMemberIds.includes(person.id);
+                return <button key={person.id} type="button" onClick={() => setSelectedCreateMemberIds(current => chosen ? current.filter(id => id !== person.id) : [...current, person.id])} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 11, padding: 11, borderRadius: 14, border: "1px solid " + (chosen ? "rgba(116,220,165,.58)" : "rgba(116,220,165,.12)"), background: chosen ? "rgba(22,163,74,.16)" : "rgba(2,15,8,.32)", color: "#e8f5ec", textAlign: "start" }}>
+                  {person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", objectFit: "cover" }}/> : <span style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(34,197,94,.14)" }}><Users size={18}/></span>}
+                  <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span>
+                  <span style={{ width: 27, height: 27, borderRadius: 8, display: "grid", placeItems: "center", background: chosen ? "#16a34a" : "rgba(255,255,255,.06)", color: "#fff" }}>{chosen ? "✓" : <Plus size={15}/>}</span>
+                </button>;
+              }) : <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "لا توجد حسابات مطابقة." : "No matching accounts."}</p>}
+            </div></div>
+          </div>}
           <form onSubmit={event => { event.preventDefault(); void createGroup(); }} style={{ ...createGroupForm, flex: "1 1 auto", minHeight: 0, overflowY: "auto", maxHeight: "none", padding: "14px 16px calc(18px + env(safe-area-inset-bottom))", gap: 10, overscrollBehavior: "contain" }}>
             <input ref={createGroupAvatarInputRef} type="file" accept="image/*" hidden onChange={event => { const file = event.target.files?.[0] || null; if (file && file.size > 8 * 1024 * 1024) { setError(isArabic ? "حجم الصورة يجب ألا يتجاوز 8 ميغابايت." : "Image must be 8 MB or smaller."); event.target.value = ""; return; } setCreateGroupAvatar(file); setCreateGroupAvatarPreview(file ? URL.createObjectURL(file) : ""); setError(""); }}/>
             <button type="button" onClick={() => createGroupAvatarInputRef.current?.click()} style={{ ...createGroupIcon, width: 66, height: 66, borderRadius: 20, alignSelf: "center", padding: 0, overflow: "hidden", cursor: "pointer", border: "1px dashed rgba(133,235,174,.48)", boxShadow: "0 8px 20px rgba(0,0,0,.18)" }}>{createGroupAvatarPreview ? <img src={createGroupAvatarPreview} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }}/> : <Users size={34}/>}</button>
@@ -770,8 +767,8 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
             <textarea id="livora-create-group-description" value={groupDescription} onChange={event => setGroupDescription(event.target.value)} maxLength={240} rows={3} placeholder={isArabic ? "عن ماذا يتحدث هذا القروب؟" : "What is this group about?"} style={{ ...fieldStyle, height: "auto", minHeight: 82, maxHeight: 120, resize: "vertical" }}/>
             <small style={{ color: "#83a18f", textAlign: "end", fontSize: 11 }}>{groupDescription.length}/240</small>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <div><strong style={{ display: "block", fontSize: 14 }}>{isArabic ? "إضافة الأعضاء" : "Add members"}</strong><small style={{ color: "#91b5a0", fontSize: 11 }}>{isArabic ? "اختر الأشخاص الذين تريد دعوتهم" : "Choose people to invite"}</small></div>
-              <span style={{ fontSize: 12, fontWeight: 800, color: "#a8f0c5", background: "rgba(49,190,119,.14)", border: "1px solid rgba(116,220,165,.18)", borderRadius: 20, padding: "6px 10px", whiteSpace: "nowrap" }}>{selectedCreateMemberIds.length} {isArabic ? "محدد" : "selected"}</span>
+              <div><strong style={{ display: "block", fontSize: 14 }}>{isArabic ? "أصدقاؤك" : "Your friends"}</strong><small style={{ color: "#91b5a0", fontSize: 11 }}>{isArabic ? "اختر الأصدقاء لإضافتهم إلى القروب" : "Choose friends to add to your group"}</small></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}><button type="button" onClick={() => { setCreateMemberSearch(""); setCreateMemberResults([]); setShowMemberSearchPage(true); }} aria-label={isArabic ? "البحث عن أي عضو" : "Search all members"} title={isArabic ? "البحث عن أي عضو" : "Search all members"} style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: 13, border: "1px solid rgba(116,220,165,.22)", background: "rgba(34,197,94,.12)", color: "#a8f0c5", display: "grid", placeItems: "center" }}><Search size={19}/></button><span style={{ fontSize: 12, fontWeight: 800, color: "#a8f0c5", background: "rgba(49,190,119,.14)", border: "1px solid rgba(116,220,165,.18)", borderRadius: 20, padding: "6px 10px", whiteSpace: "nowrap" }}>{selectedCreateMemberIds.length} {isArabic ? "محدد" : "selected"}</span></div>
             </div>
             {selectedCreateMemberIds.length > 0 && <div style={{ display: "flex", flexWrap: "wrap", gap: 9, padding: "5px 0 2px" }}>
               {createGroupPeople.filter(person => selectedCreateMemberIds.includes(person.id)).map(person => <div key={person.id} style={{ display: "flex", alignItems: "center", gap: 6, padding: "5px 7px 5px 5px", borderRadius: 24, background: "rgba(23,163,74,.15)", border: "1px solid rgba(116,220,165,.2)" }}>
@@ -780,26 +777,11 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
                 <button type="button" aria-label={isArabic ? "إزالة العضو" : "Remove member"} onClick={() => setSelectedCreateMemberIds(current => current.filter(id => id !== person.id))} style={{ border: 0, background: "transparent", color: "#a8f0c5", padding: 2, display: "grid", placeItems: "center" }}><X size={14}/></button>
               </div>)}
             </div>}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 11px", minHeight: 44, borderRadius: 12, border: "1px solid rgba(116,220,165,.15)", background: "rgba(2,15,8,.42)" }}>
-              <Search size={17} color="#8ebda0"/>
-              <input value={createMemberSearch} onChange={event => setCreateMemberSearch(event.target.value)} placeholder={isArabic ? "ابحث عن أي عضو بالاسم أو اسم المستخدم..." : "Search any member by name or username..."} aria-label={isArabic ? "البحث عن أعضاء" : "Search members"} style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: "#e8f5ec", fontSize: 13, padding: "10px 0" }}/>
-              {createMemberSearch && <button type="button" onClick={() => setCreateMemberSearch("")} style={{ border: 0, background: "transparent", color: "#9db9a8", padding: 3 }}><X size={15}/></button>}
-            </div>
+            
             {createGroupPeopleLoading ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : createGroupPeople.length ? <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr)", gap: 7, width: "100%", maxHeight: 176, overflowY: "auto", overscrollBehavior: "contain" }}>
               {createGroupPeople.map(person => { const chosen = selectedCreateMemberIds.includes(person.id); return <button key={person.id} type="button" onClick={() => setSelectedCreateMemberIds(current => chosen ? current.filter(id => id !== person.id) : [...current, person.id])} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 11, padding: "10px 11px", borderRadius: 14, border: "1px solid " + (chosen ? "rgba(116,220,165,.58)" : "rgba(116,220,165,.12)"), background: chosen ? "rgba(22,163,74,.16)" : "rgba(2,15,8,.32)", color: "#e8f5ec", textAlign: "start" }}>{person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: "50%", objectFit: "cover" }}/> : <span style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(34,197,94,.14)" }}><Users size={18}/></span>}<span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span><span style={{ width: 25, height: 25, borderRadius: 8, display: "grid", placeItems: "center", background: chosen ? "#16a34a" : "rgba(255,255,255,.06)", color: "#fff" }}>{chosen ? "✓" : <Plus size={15}/>}</span></button>; })}
               
             </div> : <p style={{ color: "#9db9a8", fontSize: 12, lineHeight: 1.6 }}>{isArabic ? "لا يوجد أصدقاء متاحون حالياً." : "No friends available right now."}</p>}
-            {createMemberSearch.trim().length >= 2 && <section style={{ display: "grid", gap: 8, padding: "4px 0 2px" }}>
-              <strong style={{ fontSize: 12, color: "#a8f0c5" }}>{isArabic ? "نتائج البحث عن أعضاء آخرين" : "Other member search results"}</strong>
-              {createMemberSearchLoading ? <p style={{ color: "#9db9a8", fontSize: 12 }}>{isArabic ? "جارٍ البحث..." : "Searching..."}</p> : createMemberResults.length ? createMemberResults.map(person => {
-                const chosen = selectedCreateMemberIds.includes(person.id);
-                return <button key={person.id} type="button" onClick={() => setSelectedCreateMemberIds(current => chosen ? current.filter(id => id !== person.id) : [...current, person.id])} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 11, padding: "10px 11px", borderRadius: 14, border: "1px solid " + (chosen ? "rgba(116,220,165,.58)" : "rgba(116,220,165,.12)"), background: chosen ? "rgba(22,163,74,.16)" : "rgba(2,15,8,.32)", color: "#e8f5ec", textAlign: "start" }}>
-                  {person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: "50%", objectFit: "cover" }}/> : <span style={{ width: 42, height: 42, flex: "0 0 42px", borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(34,197,94,.14)" }}><Users size={18}/></span>}
-                  <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span>
-                  <span style={{ width: 25, height: 25, borderRadius: 8, display: "grid", placeItems: "center", background: chosen ? "#16a34a" : "rgba(255,255,255,.06)", color: "#fff" }}>{chosen ? "✓" : <Plus size={15}/>}</span>
-                </button>;
-              }) : <p style={{ color: "#9db9a8", fontSize: 12 }}>{isArabic ? "لا توجد حسابات مطابقة." : "No matching accounts."}</p>}
-            </section>}
             <section style={{ display: "flex", alignItems: "center", gap: 12, padding: 13, borderRadius: 16, border: "1px solid rgba(116,220,165,.15)", background: "rgba(8,29,17,.68)" }}>
               <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 13, display: "grid", placeItems: "center", background: "rgba(34,197,94,.13)", color: "#9be8bd" }}><LockKeyhole size={19}/></span>
               <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{isArabic ? "خصوصية القروب" : "Group privacy"}</strong><small style={{ display: "block", marginTop: 3, color: "#91b5a0", fontSize: 11, lineHeight: 1.5 }}>{isArabic ? "هذا القروب خاص دائماً؛ لا يمكن لغير الأعضاء رؤية المحادثات أو المحتوى." : "This group is private. Only members can view its conversations and content."}</small></span>
