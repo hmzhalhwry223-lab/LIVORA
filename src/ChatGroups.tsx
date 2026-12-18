@@ -535,7 +535,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
       </div>
     </div>}
     {pendingLeaveGroup && <div role="alertdialog" aria-modal="true" aria-labelledby="leave-group-confirm-title" style={{ position: "fixed", inset: 0, zIndex: 11002, display: "flex", alignItems: "center", justifyContent: "center", padding: 22, background: "rgba(0,8,4,.8)", backdropFilter: "blur(9px)" }}>
-      <div style={{ width: "100%", maxWidth: 390, padding: 22, borderRadius: 22, border: "1px solid rgba(248,180,90,.25)", background: "linear-gradient(160deg,#19251b,#0b160f)", boxShadow: "0 22px 70px rgba(0,0,0,.52)" }}>
+      <div style={{ width: "100%", maxWidth: 390, boxSizing: "border-box", padding: 22, borderRadius: 22, border: "1px solid rgba(248,180,90,.25)", background: "linear-gradient(160deg,#19251b,#0b160f)", boxShadow: "0 22px 70px rgba(0,0,0,.52)" }}>
         <div style={{ width: 50, height: 50, borderRadius: 16, display: "grid", placeItems: "center", marginBottom: 15, color: "#f6c779", background: "rgba(246,199,121,.12)" }}><ArrowRight size={24}/></div>
         <strong id="leave-group-confirm-title" style={{ display: "block", fontSize: 19, color: "#f2fff6" }}>{isArabic ? "مغادرة القروب؟" : "Leave this group?"}</strong>
         <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0", padding: 12, borderRadius: 15, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.07)" }}>
@@ -545,9 +545,9 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <p style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.8, color: "#c5d3c9" }}>{groupMembers.find(member => member.id === userId)?.role === "owner"
           ? (isArabic ? "بمغادرتك سيتم نقل الملكية تلقائياً إلى أقدم مشرف، أو أقدم عضو إذا لم يوجد مشرف. إذا كنت العضو الوحيد فلن تتمكن من المغادرة." : "Ownership will transfer to the longest-serving admin, or member if there is no admin. You cannot leave if you are the only member.")
           : (isArabic ? "ستتم إزالتك من أعضاء القروب ولن تتمكن من متابعة المحادثة إلا إذا تمت إضافتك مجدداً." : "You will be removed from the group and will no longer be able to participate unless added again.")}</p>
-        <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" disabled={busy} onClick={() => void confirmLeaveGroup()} style={{ ...sendButton, flex: 1, minHeight: 48, background: "linear-gradient(135deg,#a66b18,#805014)", border: "1px solid rgba(246,199,121,.3)" }}>{busy ? (isArabic ? "جارٍ التنفيذ..." : "Working...") : (isArabic ? "تأكيد المغادرة" : "Confirm leave")}</button>
-          <button type="button" disabled={busy} onClick={() => setPendingLeaveGroup(false)} style={{ ...iconButton, flex: 1, minHeight: 48 }}>{isArabic ? "إلغاء" : "Cancel"}</button>
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 12, width: "100%" }}>
+          <button type="button" disabled={busy} onClick={() => void confirmLeaveGroup()} style={{ ...sendButton, width: "100%", minWidth: 0, minHeight: 52, padding: "0 10px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", wordBreak: "keep-all", lineHeight: 1.2, fontSize: 14, background: "linear-gradient(135deg,#a66b18,#805014)", border: "1px solid rgba(246,199,121,.3)" }}>{busy ? (isArabic ? "جارٍ التنفيذ..." : "Working...") : (isArabic ? "مغادرة القروب" : "Leave group")}</button>
+          <button type="button" disabled={busy} onClick={() => setPendingLeaveGroup(false)} style={{ ...iconButton, width: "100%", minWidth: 0, minHeight: 52, padding: "0 10px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1.2, fontSize: 14 }}>{isArabic ? "إلغاء" : "Cancel"}</button>
         </div>
       </div>
     </div>}
