@@ -7458,3 +7458,63 @@ body:has(.reel-card.reel-fullscreen-active){
   .reels-topline-tabs .reels-current-tab:active{transform:translate(-50%,-50%) scale(.94)!important}
   .reels-topline-tabs .reels-current-tab:after{left:12%!important;right:12%!important}
 }
+
+
+/* Final mobile Reels header layout: three equal columns, true center */
+@media(max-width:700px){
+  .reels-topline-tabs{
+    display:grid!important;
+    grid-template-columns:1fr 1fr 1fr!important;
+    grid-template-rows:54px!important;
+    align-items:center!important;
+    justify-items:center!important;
+    direction:ltr!important;
+    position:relative!important;
+    padding:0 14px!important;
+    gap:0!important;
+  }
+  .reels-topline-tabs .reels-search-button{
+    grid-column:1!important;
+    grid-row:1!important;
+    justify-self:start!important;
+    position:relative!important;
+    left:auto!important;
+    right:auto!important;
+    transform:none!important;
+  }
+  .reels-topline-tabs .reels-current-tab{
+    grid-column:2!important;
+    grid-row:1!important;
+    position:relative!important;
+    left:auto!important;
+    right:auto!important;
+    top:auto!important;
+    bottom:auto!important;
+    width:max-content!important;
+    min-width:76px!important;
+    height:48px!important;
+    flex:0 0 auto!important;
+    justify-self:center!important;
+    align-self:center!important;
+    transform:none!important;
+    margin:0!important;
+    direction:rtl!important;
+    z-index:2!important;
+  }
+  .reels-topline-tabs .reels-current-tab:active{
+    transform:scale(.94)!important;
+  }
+  .reels-topline-tabs .reels-current-tab:after{
+    left:12%!important;
+    right:12%!important;
+  }
+  .reels-topline-tabs .reels-create-button{
+    grid-column:3!important;
+    grid-row:1!important;
+    justify-self:end!important;
+    position:relative!important;
+    left:auto!important;
+    right:auto!important;
+    transform:none!important;
+  }
+}
