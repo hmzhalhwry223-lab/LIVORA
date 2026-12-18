@@ -3651,7 +3651,7 @@ export default function App() {
       if (kind === "video") {
         const posterBlob = await createChatVideoPoster(file);
         if (posterBlob) {
-          const candidate = `${path}.poster.jpg`;
+          const candidate = `${senderId}/${conversationId}/posters/${Date.now()}-${safeName}.jpg`;
           const { error: posterError } = await supabase.storage.from("livora-chat-media").upload(candidate, posterBlob, {
             upsert: false, contentType: "image/jpeg", cacheControl: "31536000"
           });
@@ -3673,6 +3673,15 @@ export default function App() {
       if (error) throw error;
 
       messageSent = true;
+      if (posterPath) {
+        const { error: previewIndexError } = await supabase.from("chat_media_previews").insert({
+          message_id: data.id,
+          conversation_id: conversationId,
+          poster_path: posterPath,
+          created_by: senderId
+        });
+        if (previewIndexError) console.warn("LIVORA chat poster index insert failed:", previewIndexError);
+      }
       setChatMessages((items) => items.some((item) => item.id === data.id) ? items : [...items, data as ChatMessage]);
       setChatLastMessages((items) => ({ ...items, [conversationId]: data as ChatMessage }));
       setReplyingToMessage(null);
@@ -4498,16 +4507,25 @@ export default function App() {
             title: language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA",
             ...(posterPath ? { poster_path: posterPath } : {}),
           });
-      const { error } = await supabase.from("messages").insert({
+      const { data: sharedMessage, error } = await supabase.from("messages").insert({
         conversation_id: conversation.id,
         sender_id: piUser.id,
         content: messageContent,
-      });
+      }).select("id").single();
       if (error) {
         console.error("LIVORA reel share failed:", error);
         if (posterPath) await supabase.storage.from("livora-chat-media").remove([posterPath]);
       } else {
         sent += 1;
+        if (posterPath && sharedMessage?.id) {
+          const { error: previewIndexError } = await supabase.from("chat_media_previews").insert({
+            message_id: sharedMessage.id,
+            conversation_id: conversation.id,
+            poster_path: posterPath,
+            created_by: piUser.id
+          });
+          if (previewIndexError) console.warn("LIVORA shared reel poster index insert failed:", previewIndexError);
+        }
         await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
       }
     }
