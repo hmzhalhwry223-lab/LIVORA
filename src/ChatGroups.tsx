@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin, UserMinus, Search, LockKeyhole, Eye } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, RefreshCw, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin, UserMinus, Search, LockKeyhole, Eye } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string; avatar_url?: string | null };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null; pinned_at?: string | null; pinned_by?: string | null };
@@ -31,6 +31,8 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   const [createMemberSearchLoading, setCreateMemberSearchLoading] = useState(false);
   const createGroupAvatarInputRef = useRef<HTMLInputElement | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [showFriendsTest, setShowFriendsTest] = useState(false);
+  const [friendsTestSearch, setFriendsTestSearch] = useState("");
   const [showMembers, setShowMembers] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
   const [memberResults, setMemberResults] = useState<GroupProfile[]>([]);
@@ -343,9 +345,9 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   }
 
   useEffect(() => {
-    if (!showCreate) return;
+    if (!showCreate && !showFriendsTest) return;
     void loadCreateGroupPeople();
-  }, [showCreate, userId]);
+  }, [showCreate, showFriendsTest, userId]);
 
   useEffect(() => {
     const term = createMemberSearch.trim().replace(/^@/, "").replace(/[,%()]/g, "").trim();
@@ -557,6 +559,29 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   }
 
   return <section className="chat-groups-root" onPointerDownCapture={event => { if (openMessageActions && !(event.target as HTMLElement).closest("[data-message-actions]")) setOpenMessageActions(null); }} style={selected ? fullScreenShell : groupListShell} dir={isArabic ? "rtl" : "ltr"}>
+    {showFriendsTest && <div role="dialog" aria-modal="true" aria-labelledby="friends-test-title" style={managementOverlay}>
+      <div style={managementScreenHeader}>
+        <button type="button" onClick={() => { setShowFriendsTest(false); setFriendsTestSearch(""); }} style={chatHeaderBack} aria-label={isArabic ? "رجوع" : "Back"}><ArrowRight size={20}/></button>
+        <strong id="friends-test-title" style={{ flex: 1, fontSize: 18 }}>{isArabic ? "اختبار قائمة الأصدقاء" : "Friends list test"}</strong>
+        <button type="button" onClick={() => void loadCreateGroupPeople()} disabled={createGroupPeopleLoading} style={chatHeaderMore} aria-label={isArabic ? "تحديث القائمة" : "Refresh list"}><RefreshCw size={18}/></button>
+      </div>
+      <div style={managementScreenContent}>
+        <div style={managementPanel}>
+          <p style={{ margin: 0, color: "#a8cbb5", fontSize: 13, lineHeight: 1.7 }}>{isArabic ? "هذه صفحة اختبار مستقلة لعرض الحسابات المرتبطة بك من المتابعة والمتابعين." : "This separate test page shows accounts connected to you through following and followers."}</p>
+          <div style={{ display: "flex", alignItems: "center", gap: 8, padding: "0 11px", minHeight: 46, borderRadius: 12, border: "1px solid rgba(116,220,165,.15)", background: "rgba(2,15,8,.42)" }}>
+            <Search size={17} color="#8ebda0"/>
+            <input value={friendsTestSearch} onChange={event => setFriendsTestSearch(event.target.value)} placeholder={isArabic ? "ابحث في الأصدقاء..." : "Search friends..."} style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: "#e8f5ec", fontSize: 14 }}/>
+          </div>
+          <strong style={{ color: "#a8f0c5", fontSize: 13 }}>{isArabic ? "الحسابات المحمّلة" : "Loaded accounts"} ({createGroupPeople.length})</strong>
+          {createGroupPeopleLoading ? <p style={{ color: "#a8cbb5" }}>{isArabic ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : createGroupPeople.filter(person => [person.display_name, person.username].filter(Boolean).some(value => String(value).toLocaleLowerCase().includes(friendsTestSearch.trim().toLocaleLowerCase()))).length ? createGroupPeople.filter(person => [person.display_name, person.username].filter(Boolean).some(value => String(value).toLocaleLowerCase().includes(friendsTestSearch.trim().toLocaleLowerCase()))).map(person => <div key={person.id} style={memberRow}>
+            {person.avatar_url ? <img src={person.avatar_url} alt="" style={memberAvatar}/> : <span style={memberAvatar}><Users size={16}/></span>}
+            <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span>
+          </div>) : <p style={{ color: "#f0c98a", fontSize: 13, lineHeight: 1.8 }}>{isArabic ? "لم تُرجع قاعدة البيانات أي حسابات. إذا كنت تتوقع ظهور أصدقاء هنا، فسنفحص صلاحيات قراءة user_follows و profiles." : "No accounts were returned. If you expected friends here, we need to inspect user_follows and profiles read permissions."}</p>}
+          {error && <p role="alert" style={{ color: "#fca5a5", fontSize: 12 }}>{error}</p>}
+          <button type="button" onClick={() => void loadCreateGroupPeople()} disabled={createGroupPeopleLoading} style={groupSaveButton}>{createGroupPeopleLoading ? (isArabic ? "جارٍ التحديث..." : "Refreshing...") : (isArabic ? "إعادة تحميل الأصدقاء" : "Reload friends")}</button>
+        </div>
+      </div>
+    </div>}
     {selected ? <>
       <div style={groupHeader}>
         <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); setShowGroupActions(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={chatHeaderBack}><ArrowRight size={19}/></button>
@@ -717,11 +742,13 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     </> : <>
       {createButtonTargetId && typeof document !== "undefined" && document.getElementById(createButtonTargetId) ? createPortal(
         <div className="chat-groups-toolbar" style={{ ...groupToolbar, justifyContent: "flex-start", margin: 0 }}>
-          <button className="chat-groups-create" type="button" onClick={() => { setError(""); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); setCreateMemberSearch(""); setShowCreate(true); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
+          <button className="chat-groups-create" type="button" onClick={() => { setShowFriendsTest(true); setFriendsTestSearch(""); setError(""); }} style={createButton}><Users size={15}/>{isArabic ? "اختبار الأصدقاء" : "Test friends"}</button>
+         <button className="chat-groups-create" type="button" onClick={() => { setError(""); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); setCreateMemberSearch(""); setShowCreate(true); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
         </div>,
         document.getElementById(createButtonTargetId)!
       ) : <div className="chat-groups-toolbar" style={groupToolbar}>
-        <button className="chat-groups-create" type="button" onClick={() => { setError(""); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); setCreateMemberSearch(""); setShowCreate(value => !value); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
+        <button className="chat-groups-create" type="button" onClick={() => { setShowFriendsTest(true); setFriendsTestSearch(""); setError(""); }} style={createButton}><Users size={15}/>{isArabic ? "اختبار الأصدقاء" : "Test friends"}</button>
+         <button className="chat-groups-create" type="button" onClick={() => { setError(""); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); setCreateMemberSearch(""); setShowCreate(value => !value); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
       </div>}
       {showCreate && <div role="dialog" aria-modal="true" aria-labelledby="create-group-title" style={createGroupOverlay}>
         <div style={createGroupScreen}>
