@@ -753,6 +753,10 @@ export default function App() {
   const [storyMediaReady, setStoryMediaReady] = useState(false);
   const [storyPaused, setStoryPaused] = useState(false);
   const [storyDeleting, setStoryDeleting] = useState(false);
+  const [storyViewerCount, setStoryViewerCount] = useState(0);
+  const [storyViewerList, setStoryViewerList] = useState<Array<{id:string;display_name:string;avatar_url:string|null;viewed_at:string}>>([]);
+  const [showStoryViewers, setShowStoryViewers] = useState(false);
+  const [storyViewersLoading, setStoryViewersLoading] = useState(false);
   const [showStoryMenu, setShowStoryMenu] = useState(false);
   const storyRemainingMs = useRef(6000);
   const storyStartedAt = useRef(0);
@@ -768,6 +772,32 @@ export default function App() {
     setStoryPaused(false);
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
+  useEffect(() => {
+    let cancelled = false; setShowStoryViewers(false); setStoryViewerList([]); setStoryViewerCount(0);
+    if (!activeStory || !piUser || activeStory.user_id !== piUser.id) return;
+    void (async () => { const { count, error } = await supabase.from("story_views").select("id", { count: "exact", head: true }).eq("story_id", activeStory.id); if (!cancelled && !error) setStoryViewerCount(count || 0); })();
+    return () => { cancelled = true; };
+  }, [activeStory?.id, activeStory?.user_id, piUser?.id]);
+  async function recordStoryView(story: LivoraStory) {
+    if (!piUser || story.user_id === piUser.id || new Date(story.expires_at).getTime() <= Date.now()) return;
+    const { error } = await supabase.from("story_views").upsert({ story_id: story.id, viewer_id: piUser.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true });
+    if (error) console.warn("Could not record story view:", error);
+  }
+  async function openStoryViewers() {
+    if (!activeStory || activeStory.user_id !== piUser?.id) return;
+    setShowStoryViewers(true); setStoryViewersLoading(true);
+    try {
+      const { data, error } = await supabase.from("story_views").select("viewer_id,viewed_at").eq("story_id", activeStory.id).order("viewed_at", { ascending: false });
+      if (error) throw error;
+      const ids = [...new Set((data || []).map((item:any) => item.viewer_id))];
+      const { data: profiles, error: profileError } = ids.length ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", ids) : { data: [], error: null };
+      if (profileError) throw profileError;
+      const byId = new Map((profiles || []).map((profile:any) => [profile.id, profile]));
+      setStoryViewerList((data || []).map((item:any) => { const profile:any = byId.get(item.viewer_id); return { id:item.viewer_id, display_name:profile?.display_name || profile?.username || "Pi Pioneer", avatar_url:profile?.avatar_url || null, viewed_at:item.viewed_at }; }));
+      setStoryViewerCount(ids.length);
+    } catch (error) { console.error("Could not load story viewers:", error); showMessage(language === "ar" ? "تعذر تحميل قائمة المشاهدين." : "Could not load viewers."); }
+    finally { setStoryViewersLoading(false); }
+  }
   const activeStoryIndex = activeStory ? activeUserStories.findIndex((story) => story.id === activeStory.id) : -1;
   useEffect(() => { setStoryVideoProgress(0); }, [activeStory?.id]);
   useEffect(() => {
@@ -6165,7 +6195,7 @@ export default function App() {
             </div>
             <header>
               <div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div>
-              <div className="story-viewer-identity"><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>
+              <div className="story-viewer-identity"><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>{activeStory.user_id === piUser?.id && <button type="button" className="story-view-count" onClick={() => void openStoryViewers()}><Eye size={17}/><strong>{storyViewerCount}</strong></button>}
               {activeStory.user_id === piUser?.id && (
                 <div className="story-options">
                   <button
@@ -6179,7 +6209,7 @@ export default function App() {
                   >
                     <MoreHorizontal size={21}/>
                   </button>
-                  {showStoryMenu && (
+                  {showStoryViewers && <div className="story-viewers-backdrop" onClick={() => setShowStoryViewers(false)}><section className="story-viewers-sheet" onClick={(event) => event.stopPropagation()}><header><strong>{language === "ar" ? "المشاهدات" : "Views"} · {storyViewerCount}</strong><button type="button" onClick={() => setShowStoryViewers(false)}><X size={19}/></button></header>{storyViewersLoading ? <p className="story-viewers-empty">...</p> : storyViewerList.map((viewer) => <div className="story-viewer-person" key={viewer.id}>{viewer.avatar_url ? <img src={viewer.avatar_url} alt=""/> : <span>{viewer.display_name.slice(0,1).toUpperCase()}</span>}<strong>{viewer.display_name}</strong><small>{new Date(viewer.viewed_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>)}</section></div>}{showStoryMenu && (
                     <div className="story-options-menu" role="menu">
                       <button
                         type="button"
@@ -6199,8 +6229,8 @@ export default function App() {
               <button type="button" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
             </header>
             {activeStory.media_type === "video"
-              ? <video className="story-viewer-image" src={activeStory.media_url} muted={activeStory.mute_original_audio === true} autoPlay playsInline webkit-playsinline="true" preload="metadata" onLoadedData={() => setStoryMediaReady(true)} onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = activeStory.mute_original_audio === true; void video.play().catch((error) => console.warn("Story video autoplay was blocked by the browser:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
-              : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"} onLoad={() => setStoryMediaReady(true)}/>}
+              ? <video className="story-viewer-image" src={activeStory.media_url} muted={activeStory.mute_original_audio === true} autoPlay playsInline webkit-playsinline="true" preload="metadata" onLoadedData={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }} onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = activeStory.mute_original_audio === true; void video.play().catch((error) => console.warn("Story video autoplay was blocked by the browser:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
+              : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"} onLoad={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }}/>}
             {!storyMediaReady && <div className="story-media-loading" role="status"><span className="story-media-spinner"/><small>{language === "ar" ? "جاري تحميل القصة..." : "Loading story..."}</small></div>}
             
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
