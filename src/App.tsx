@@ -5,9 +5,8 @@ import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent }
 import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
-import VoiceRooms from "./VoiceRooms";
 import {
-  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, Clock3, Film, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Paperclip, Mic, Archive,
+  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, Clock3, Film, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, Paperclip, Mic, Archive,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
@@ -2008,7 +2007,6 @@ export default function App() {
   const navigation = [
     { id: "home", icon: House, label: t[0] },
     { id: "reels", icon: Film, label: language === "ar" ? "ريلز" : "Reels" },
-    { id: "voice", icon: RadioTower, label: language === "ar" ? "غرف" : "Rooms" },
     { id: "messages", icon: MessageCircle, label: t[2] },
     { id: "notifications", icon: Bell, label: t[3] },
     { id: "profile", icon: UserRound, label: t[4] },
@@ -5400,9 +5398,7 @@ export default function App() {
         </aside>
 
         <main className="main-content">
-          {activePage === "voice" ? (
-            <VoiceRooms isArabic={language === "ar"} />
-          ) : activePage === "follow" ? (
+          {activePage === "follow" ? (
             <section className="follow-page settings-page">
               <div className="settings-page-heading follow-page-heading">
                 <div><span className="section-kicker">LIVORA COMMUNITY</span><h2>{language === "ar" ? "الأصدقاء والمتابعة" : "Connections"}</h2><p>{language === "ar" ? "تابع الأشخاص وتواصل مع مجتمع LIVORA." : "Follow people and connect with the LIVORA community."}</p></div>
