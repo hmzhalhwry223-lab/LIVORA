@@ -308,9 +308,9 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
 
   async function loadCreateGroupPeople() {
     setCreateGroupPeopleLoading(true);
-    const { data: relations, error: relationError } = await supabase.from("user_follows").select("follower_id").eq("following_id", userId);
+    const { data: relations, error: relationError } = await supabase.from("user_follows").select("following_id").eq("follower_id", userId);
     if (relationError) { console.error("LIVORA create group followers:", relationError); setError(isArabic ? "تعذر تحميل قائمة الأصدقاء." : "Could not load friends."); setCreateGroupPeopleLoading(false); return; }
-    const ids = [...new Set((relations || []).map((row: any) => String(row.follower_id)).filter((id: string) => id && id !== userId))];
+    const ids = [...new Set((relations || []).map((row: any) => String(row.following_id)).filter((id: string) => id && id !== userId))];
     if (!ids.length) { setCreateGroupPeople([]); setCreateGroupPeopleLoading(false); return; }
     const { data: people, error: peopleError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
     if (peopleError) { console.error("LIVORA create group profiles:", peopleError); setError(isArabic ? "تعذر تحميل بيانات الأصدقاء." : "Could not load friend profiles."); }
@@ -707,8 +707,8 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
             </div> : <p style={{ color: "#9db9a8", fontSize: 12, lineHeight: 1.6 }}>{isArabic ? "لا يوجد أصدقاء متاحون للإضافة حالياً. يمكنك إنشاء القروب وإضافة الأعضاء لاحقاً." : "No friends available. You can create the group and add members later."}</p>}
             <section style={{ display: "flex", alignItems: "center", gap: 12, padding: 13, borderRadius: 16, border: "1px solid rgba(116,220,165,.15)", background: "rgba(8,29,17,.68)" }}>
               <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 13, display: "grid", placeItems: "center", background: "rgba(34,197,94,.13)", color: "#9be8bd" }}><LockKeyhole size={19}/></span>
-              <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{isArabic ? "قروب خاص" : "Private group"}</strong><small style={{ display: "block", marginTop: 3, color: "#91b5a0", fontSize: 11, lineHeight: 1.5 }}>{isArabic ? "المحادثات ومحتوى القروب متاحان للأعضاء فقط." : "Group conversations and content are visible to members only."}</small></span>
-              <span style={{ fontSize: 10, color: "#a8f0c5", border: "1px solid rgba(116,220,165,.2)", background: "rgba(34,197,94,.1)", borderRadius: 20, padding: "5px 8px" }}>{isArabic ? "افتراضي" : "Default"}</span>
+              <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{isArabic ? "خصوصية القروب" : "Group privacy"}</strong><small style={{ display: "block", marginTop: 3, color: "#91b5a0", fontSize: 11, lineHeight: 1.5 }}>{isArabic ? "هذا القروب خاص دائماً؛ لا يمكن لغير الأعضاء رؤية المحادثات أو المحتوى." : "This group is private. Only members can view its conversations and content."}</small></span>
+              <span style={{ fontSize: 10, color: "#a8f0c5", border: "1px solid rgba(116,220,165,.2)", background: "rgba(34,197,94,.1)", borderRadius: 20, padding: "5px 8px", whiteSpace: "nowrap" }}>{isArabic ? "خاص دائماً" : "Always private"}</span>
             </section>
             <section style={{ padding: 14, borderRadius: 18, border: "1px solid rgba(116,220,165,.2)", background: "linear-gradient(145deg,rgba(16,54,32,.72),rgba(5,23,13,.72))" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 7, color: "#a8f0c5", fontSize: 11, fontWeight: 800, marginBottom: 11 }}><Eye size={15}/>{isArabic ? "معاينة القروب" : "Group preview"}</div>
