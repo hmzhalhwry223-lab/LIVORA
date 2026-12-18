@@ -6454,7 +6454,7 @@ export default function App() {
                             if (activityDiff) return activityDiff;
                             return Number(!!chatSettings[b.id]?.is_pinned) - Number(!!chatSettings[a.id]?.is_pinned);
                           });
-                        return <div className="chat-conversation-list"><ChatGroups userId={piUser.id} isArabic={language === "ar"} />{visibleConversations.length ? <>{visibleConversations.map((conversation) => {
+                        return <div className="chat-conversation-list">{visibleConversations.length ? <>{visibleConversations.map((conversation) => {
                           const settings = chatSettings[conversation.id] || { is_pinned: false, is_muted: false, is_archived: false };
                           const last = chatLastMessages[conversation.id];
                           const unread = chatUnreadByConversation[conversation.id] || 0;
@@ -6477,7 +6477,7 @@ export default function App() {
                               <button type="button" className="chat-conversation-delete-trigger" onClick={() => { setChatConversationDeleteTarget(conversation.id); setChatActionMenu(null); }}><Trash2 size={15}/>{language === "ar" ? "حذف المحادثة" : "Delete conversation"}</button>
                             </div>}
                           </div>;
-                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>}</div>;
+                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>}<ChatGroups userId={piUser.id} isArabic={language === "ar"} /></div>;
                       })()}
                     </div>
                   )}
