@@ -5671,9 +5671,16 @@ export default function App() {
                                   </div>
                                 ) : (isStoryReply || isStoryReaction) && storyMessageData ? (
                                    <div className="chat-story-reply-message">
-                                     <div className="chat-story-reply-label">{isStoryReaction ? "❤️" : "↩"} {language === "ar" ? (isStoryReaction ? "تفاعل مع قصتك" : "رد على قصتك") : (isStoryReaction ? "Reacted to your story" : "Replied to your story")}</div>
-                                     {storyMessageData.storyCaption && <small className="chat-story-reply-caption">{storyMessageData.storyCaption}</small>}
-                                     <p>{isStoryReaction ? (storyMessageData.reaction || "❤️") : storyMessageData.message}</p>
+                                     <div className="chat-story-reply-preview">
+                                       {storyMessageData.storyMediaUrl && <img src={storyMessageData.storyMediaUrl} alt="" loading="lazy"/>}
+                                       <div className="chat-story-reply-preview-shade"/>
+                                       <span>{language === "ar" ? "القصة" : "STORY"}</span>
+                                     </div>
+                                     <div className="chat-story-reply-content">
+                                       <div className="chat-story-reply-label">{isStoryReaction ? (language === "ar" ? "تفاعل مع القصة" : "Reacted to story") : (language === "ar" ? "رد على القصة" : "Replied to story")}</div>
+                                       {storyMessageData.storyCaption && <small className="chat-story-reply-caption">{storyMessageData.storyCaption}</small>}
+                                       <p>{isStoryReaction ? (storyMessageData.reaction || "❤️") : storyMessageData.message}</p>
+                                     </div>
                                    </div>
                                  ) : isChatMedia && chatMedia ? (
                                   <div className="chat-media-message">
@@ -6199,7 +6206,7 @@ export default function App() {
         if (created.error) throw created.error;
         conversation = created.data;
       }
-      const { error } = await supabase.from("messages").insert({ conversation_id: conversation.id, sender_id: piUser.id, content: "LIVORA_STORY_REPLY::" + JSON.stringify({ storyId: activeStory.id, storyOwnerId: activeStory.user_id, storyCaption: activeStory.caption || "", message: reply }) });
+      const { error } = await supabase.from("messages").insert({ conversation_id: conversation.id, sender_id: piUser.id, content: "LIVORA_STORY_REPLY::" + JSON.stringify({ storyId: activeStory.id, storyOwnerId: activeStory.user_id, storyCaption: activeStory.caption || "", storyMediaUrl: activeStory.media_url, storyMediaType: activeStory.media_type, message: reply }) });
       if (error) throw error;
       await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
       setStoryReplyDraft("");
