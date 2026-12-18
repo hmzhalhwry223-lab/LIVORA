@@ -2602,12 +2602,25 @@ export default function App() {
 
     setPiLoginLoading(true);
     try {
-      const auth = await window.Pi.authenticate(
-        ["username"],
-        (payment) => {
-          console.warn("LIVORA received an incomplete Pi payment:", payment);
-        }
-      );
+      const auth = await new Promise<any>((resolve, reject) => {
+        const timeout = window.setTimeout(() => {
+          reject(new Error(language === "ar"
+            ? "انتهت مهلة تسجيل الدخول من Pi. تأكد أنك تستخدم Pi Browser وأن نطاق LIVORA معتمد في تطبيق Pi."
+            : "Pi sign-in timed out. Make sure you are using Pi Browser and the LIVORA domain is approved in the Pi app."));
+        }, 45000);
+        Promise.resolve().then(() => window.Pi!.authenticate(
+          ["username"],
+          (payment) => {
+            console.warn("LIVORA received an incomplete Pi payment:", payment);
+          }
+        )).then((result) => {
+          window.clearTimeout(timeout);
+          resolve(result);
+        }).catch((error) => {
+          window.clearTimeout(timeout);
+          reject(error);
+        });
+      });
 
       const { data, error } = await supabase.functions.invoke("pi-auth", {
         body: { accessToken: auth.accessToken },
