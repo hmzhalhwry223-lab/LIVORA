@@ -47,6 +47,11 @@ export async function activatePiAccount(uid: string): Promise<void> {
   activeClient = nextClient;
   activeClientListeners.forEach(listener => listener());
 }
+export function registerActivePiAccount(uid: string): void {
+  const normalizedUid = String(uid || "").trim();
+  if (normalizedUid) accountClients.set(normalizedUid, activeClient);
+}
+
 export function subscribeToActiveSupabaseClient(listener: () => void): () => void {
   activeClientListeners.add(listener);
   return () => activeClientListeners.delete(listener);
