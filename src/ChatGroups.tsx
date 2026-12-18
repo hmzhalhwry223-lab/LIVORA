@@ -37,6 +37,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [showGroupActions, setShowGroupActions] = useState(false);
+  const [openMessageActions, setOpenMessageActions] = useState<string | null>(null);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -524,10 +525,20 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
             </div> : <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>}
             <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 5, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
             {message.pinned_at && <small style={{ display: "block", color: "#86efac", marginTop: 5 }}>📌 {isArabic ? "مثبتة" : "Pinned"}</small>}
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 7 }}>
-              {(myGroupRole === "owner" || myGroupRole === "admin") && <button type="button" disabled={busy} onClick={() => void toggleMessagePin(message)} style={{ border: "1px solid rgba(134,239,172,.2)", borderRadius: 8, padding: "4px 8px", background: "rgba(20,70,42,.45)", color: "#a7e9bf", fontSize: 11 }}>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت" : "Pin")}</button>}
-              {(message.sender_id === userId || myGroupRole === "owner" || (myGroupRole === "admin" && groupMembers.find(member => member.id === message.sender_id)?.role === "member")) && <button type="button" disabled={busy} onClick={() => void deleteGroupMessage(message)} style={{ border: "1px solid rgba(248,113,113,.2)", borderRadius: 8, padding: "4px 8px", background: "rgba(100,25,30,.28)", color: "#fca5a5", fontSize: 11 }}>{isArabic ? "حذف" : "Delete"}</button>}
-            </div>
+            {(() => {
+              const canPin = myGroupRole === "owner" || myGroupRole === "admin";
+              const senderRole = groupMembers.find(member => member.id === message.sender_id)?.role;
+              const canDelete = message.sender_id === userId || myGroupRole === "owner" || (myGroupRole === "admin" && senderRole === "member");
+              if (!canPin && !canDelete) return null;
+              const actionsOpen = openMessageActions === message.id;
+              return <div style={{ display: "flex", justifyContent: "flex-end", position: "relative", marginTop: 5 }}>
+                <button type="button" aria-label={isArabic ? "خيارات الرسالة" : "Message options"} aria-expanded={actionsOpen} disabled={busy} onClick={() => setOpenMessageActions(actionsOpen ? null : message.id)} style={{ width: 30, height: 28, display: "grid", placeItems: "center", border: "1px solid rgba(134,239,172,.13)", borderRadius: 9, background: actionsOpen ? "rgba(40,120,75,.28)" : "transparent", color: "#8fc9a9", cursor: "pointer" }}><MoreVertical size={17}/></button>
+                {actionsOpen && <div style={{ position: "absolute", zIndex: 5, bottom: 34, insetInlineEnd: 0, minWidth: 148, padding: 6, display: "grid", gap: 5, border: "1px solid rgba(134,239,172,.2)", borderRadius: 13, background: "#10271d", boxShadow: "0 12px 30px rgba(0,0,0,.38)" }}>
+                  {canPin && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void toggleMessagePin(message); }} style={{ border: 0, borderRadius: 8, padding: "9px 11px", background: "rgba(30,100,62,.25)", color: "#a7e9bf", textAlign: "start", fontSize: 12, cursor: "pointer" }}>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت الرسالة" : "Pin message")}</button>}
+                  {canDelete && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void deleteGroupMessage(message); }} style={{ border: "1px solid rgba(248,113,113,.16)", borderRadius: 8, padding: "9px 11px", background: "rgba(100,25,30,.25)", color: "#fca5a5", textAlign: "start", fontSize: 12, cursor: "pointer" }}>{isArabic ? "حذف الرسالة" : "Delete message"}</button>}
+                </div>}
+              </div>;
+            })()}
           </div>;
         })}
       </div>
