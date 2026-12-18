@@ -277,19 +277,21 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <button type="submit" disabled={!draft.trim() || busy} style={sendButton}><Send size={18}/></button>
       </form>
     </> : <>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-        <span style={groupAvatar}><Users size={19}/></span>
-        <strong style={{ flex: 1 }}>{isArabic ? "قروباتك" : "Your groups"}</strong>
-        <button type="button" onClick={() => setShowCreate(value => !value)} style={createButton}><Plus size={16}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
+      <div style={groupToolbar}>
+        <button type="button" onClick={() => setShowCreate(value => !value)} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
       </div>
       {showCreate && <form onSubmit={event => { event.preventDefault(); void createGroup(); }} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         <input value={groupName} onChange={event => setGroupName(event.target.value)} maxLength={80} placeholder={isArabic ? "اسم القروب" : "Group name"} style={{ ...fieldStyle, flex: 1 }}/>
         <button type="submit" disabled={!groupName.trim() || busy} style={sendButton}>{isArabic ? "إنشاء" : "Create"}</button>
         <button type="button" onClick={() => setShowCreate(false)} style={iconButton}><X size={17}/></button>
       </form>}
-      {groups.length === 0 ? <p style={{ opacity: .65, margin: "10px 0 2px" }}>{isArabic ? "لسه ما عندك قروبات. أنشئ أول قروب وابدأ مع أصحابك." : "No groups yet. Create your first group."}</p> : groups.map(group => <button key={group.id} type="button" onClick={() => { setSelected(group); setError(""); }} style={groupButton}>
-        <span style={groupAvatar}><Users size={18}/></span><span style={{ flex: 1, textAlign: "start" }}><strong style={{ display: "block" }}>{group.name}</strong><small style={{ opacity: .6 }}>{isArabic ? "افتح القروب" : "Open group"}</small></span><ArrowRight size={17}/>
-      </button>)}
+      {groups.map(group => <div key={group.id} className="chat-conversation-item" style={groupConversationItem}>
+        <button type="button" className="chat-conversation-open" onClick={() => { setSelected(group); setError(""); }}>
+          <span className="chat-avatar"><Users size={19}/></span>
+          <span className="chat-conversation-meta"><strong>{group.name}</strong><small className="chat-last-message-preview">{isArabic ? "محادثة جماعية" : "Group conversation"}</small></span>
+          <span className="chat-conversation-side"><Users size={16}/></span>
+        </button>
+      </div>)}
     </>}
     {pendingAdd && <div role="alertdialog" aria-modal="true" aria-labelledby="group-block-warning-title" style={warningOverlay}>
       <div style={warningCard}>
@@ -322,7 +324,9 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   </section>;
 }
 
-const groupListShell: React.CSSProperties = { width: "100%", boxSizing: "border-box", margin: "0", border: 0, borderRadius: 0, padding: "4px 0 8px", background: "transparent" };
+const groupListShell: React.CSSProperties = { display: "contents" };
+const groupToolbar: React.CSSProperties = { display: "flex", justifyContent: "flex-start", alignItems: "center", padding: "5px 0", margin: "0 0 4px" };
+const groupConversationItem: React.CSSProperties = { width: "100%" };
 const fullScreenShell: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10050, width: "100%", height: "100dvh", boxSizing: "border-box", margin: 0, padding: "max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom))", border: 0, borderRadius: 0, background: "#06100b", display: "flex", flexDirection: "column", overflow: "hidden" };
 const groupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "10px 11px", marginBottom: 12, borderRadius: 15, background: "linear-gradient(110deg, rgba(34,197,94,.13), rgba(255,255,255,.025))", border: "1px solid rgba(34,197,94,.2)" };
 const messagesPanel: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "14px 10px", margin: "8px 0", borderRadius: 15, background: "rgba(0,0,0,.18)", border: "1px solid rgba(255,255,255,.07)" };
@@ -330,7 +334,7 @@ const managementActions: React.CSSProperties = { display: "grid", gap: 8, border
 const iconButton: React.CSSProperties = { border: "1px solid rgba(255,255,255,.12)", borderRadius: 10, background: "rgba(255,255,255,.05)", color: "inherit", padding: 9, display: "inline-flex", alignItems: "center", justifyContent: "center" };
 const fieldStyle: React.CSSProperties = { minWidth: 0, border: "1px solid rgba(255,255,255,.13)", borderRadius: 11, background: "rgba(255,255,255,.06)", color: "inherit", padding: "11px 12px", outline: "none" };
 const groupAvatar: React.CSSProperties = { width: 38, height: 38, borderRadius: 13, background: "rgba(34,197,94,.15)", color: "#4ade80", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
-const createButton: React.CSSProperties = { border: 0, borderRadius: 10, background: "#16a34a", color: "#fff", padding: "9px 12px", display: "inline-flex", gap: 6, alignItems: "center", fontWeight: 700 };
+const createButton: React.CSSProperties = { width: "auto", minWidth: 0, maxWidth: "fit-content", flex: "0 0 auto", border: 0, borderRadius: 10, background: "#16a34a", color: "#fff", padding: "8px 12px", display: "inline-flex", gap: 6, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", fontSize: 13, fontWeight: 700 };
 const sendButton: React.CSSProperties = { border: 0, borderRadius: 11, background: "#16a34a", color: "#fff", padding: "10px 13px", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700 };
 const groupButton: React.CSSProperties = { width: "100%", border: "1px solid rgba(34,197,94,.14)", borderRadius: 14, background: "rgba(10,24,16,.48)", color: "inherit", padding: "12px 10px", marginBottom: 7, display: "flex", alignItems: "center", gap: 10, textAlign: "start" };
 const personButton: React.CSSProperties = { width: "100%", border: "1px solid rgba(255,255,255,.08)", borderRadius: 10, background: "rgba(255,255,255,.04)", color: "inherit", padding: 10, display: "flex", alignItems: "center", gap: 8, textAlign: "start" };
