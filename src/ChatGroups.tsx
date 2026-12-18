@@ -162,7 +162,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     setBusy(false);
     if (createError || !data) { console.error("LIVORA group create:", createError); setError(isArabic ? "تعذر إنشاء القروب." : "Could not create group."); return; }
     setGroupName(""); setShowCreate(false);
-    await loadGroups(); setSelected(data as GroupRow);
+    await loadGroups(); setSelected(null); setShowManagement(false); setShowMembers(false);
   }
 
   async function sendMessage(event: React.FormEvent) {
@@ -223,7 +223,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     setShowMembers(false);
   }
 
-  return <section style={{ margin: "0 0 18px", border: "1px solid rgba(34,197,94,.22)", borderRadius: 16, padding: 14, background: "rgba(10,18,13,.55)" }} dir={isArabic ? "rtl" : "ltr"}>
+  return <section style={selected ? fullScreenShell : groupListShell} dir={isArabic ? "rtl" : "ltr"}>
     {selected ? <>
       <div style={groupHeader}>
         <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={iconButton}><ArrowRight size={18}/></button>
@@ -322,8 +322,10 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   </section>;
 }
 
+const groupListShell: React.CSSProperties = { margin: "0 0 18px", border: "1px solid rgba(34,197,94,.22)", borderRadius: 16, padding: 14, background: "rgba(10,18,13,.55)" };
+const fullScreenShell: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10050, width: "100%", height: "100dvh", boxSizing: "border-box", margin: 0, padding: "max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom))", border: 0, borderRadius: 0, background: "#06100b", display: "flex", flexDirection: "column", overflow: "hidden" };
 const groupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "10px 11px", marginBottom: 12, borderRadius: 15, background: "linear-gradient(110deg, rgba(34,197,94,.13), rgba(255,255,255,.025))", border: "1px solid rgba(34,197,94,.2)" };
-const messagesPanel: React.CSSProperties = { height: "min(52vh, 460px)", minHeight: 250, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "14px 10px", margin: "12px 0", borderRadius: 15, background: "rgba(0,0,0,.18)", border: "1px solid rgba(255,255,255,.07)" };
+const messagesPanel: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "14px 10px", margin: "8px 0", borderRadius: 15, background: "rgba(0,0,0,.18)", border: "1px solid rgba(255,255,255,.07)" };
 const managementActions: React.CSSProperties = { display: "grid", gap: 8, borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 12, marginTop: 6 };
 const iconButton: React.CSSProperties = { border: "1px solid rgba(255,255,255,.12)", borderRadius: 10, background: "rgba(255,255,255,.05)", color: "inherit", padding: 9, display: "inline-flex", alignItems: "center", justifyContent: "center" };
 const fieldStyle: React.CSSProperties = { minWidth: 0, border: "1px solid rgba(255,255,255,.13)", borderRadius: 11, background: "rgba(255,255,255,.06)", color: "inherit", padding: "11px 12px", outline: "none" };
