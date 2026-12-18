@@ -620,11 +620,12 @@ export default function App() {
         const isCurrentReel = distance === 0;
         const isNextReel = !!activeItem && index === activeItem.index + 1;
         const isThirdReel = !!activeItem && index === activeItem.index + 2;
-        // Keep media sources detached from distant cards so they cannot open
-        // background requests. Buffer the current and next Reel; fetch only
-        // metadata for the third Reel after the current one has playable data.
-        const shouldAttachSource = isCurrentReel || (currentVideoReady && (isNextReel || isThirdReel));
-        const preload = isCurrentReel ? "auto" : currentVideoReady && isNextReel ? "auto" : currentVideoReady && isThirdReel ? "metadata" : "none";
+        // Attach the next Reel early with metadata-only priority. This lets the
+        // browser discover its duration/initial byte ranges while the current Reel
+        // starts, then promote it to full buffering once the current Reel is playable.
+        // Keep all distant sources detached to avoid unnecessary network traffic.
+        const shouldAttachSource = isCurrentReel || isNextReel || (currentVideoReady && isThirdReel);
+        const preload = isCurrentReel ? "auto" : isNextReel ? (currentVideoReady ? "auto" : "metadata") : currentVideoReady && isThirdReel ? "metadata" : "none";
         if (video.preload !== preload) video.preload = preload;
         const desiredSource = shouldAttachSource ? video.dataset.reelSrc || "" : "";
         const currentSource = video.getAttribute("src") || "";
