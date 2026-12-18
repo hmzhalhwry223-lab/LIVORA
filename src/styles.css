@@ -7340,3 +7340,19 @@ body:has(.reel-card.reel-fullscreen-active){
   .feed-heading .primary-button { min-height: 40px; padding-inline: 11px; border-radius: 12px; }
   .post-card { padding: 15px; border-radius: 18px; }
 }
+
+
+/* Seen story rings: keep unseen stories green and viewed stories neutral */
+.stories-real .story.story-seen .story-ring {
+  background: linear-gradient(145deg, #68736d, #3b4540, #252e29) !important;
+  box-shadow: 0 0 0 1px rgba(185, 198, 189, .08), 0 3px 10px rgba(0, 0, 0, .16) !important;
+}
+.stories-real .story.story-seen .story-ring > span {
+  border-color: #0b1510;
+}
+.stories-real .story.story-seen small {
+  color: #87958c;
+}
+.stories-real .story.story-unseen .story-ring {
+  background: linear-gradient(145deg, #a5ffc4, #159454, #17432d);
+}
