@@ -322,7 +322,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   </section>;
 }
 
-const groupListShell: React.CSSProperties = { margin: "0 0 18px", border: "1px solid rgba(34,197,94,.22)", borderRadius: 16, padding: 14, background: "rgba(10,18,13,.55)" };
+const groupListShell: React.CSSProperties = { width: "100%", boxSizing: "border-box", margin: "0", border: 0, borderRadius: 0, padding: "4px 0 8px", background: "transparent" };
 const fullScreenShell: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10050, width: "100%", height: "100dvh", boxSizing: "border-box", margin: 0, padding: "max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom))", border: 0, borderRadius: 0, background: "#06100b", display: "flex", flexDirection: "column", overflow: "hidden" };
 const groupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "10px 11px", marginBottom: 12, borderRadius: 15, background: "linear-gradient(110deg, rgba(34,197,94,.13), rgba(255,255,255,.025))", border: "1px solid rgba(34,197,94,.2)" };
 const messagesPanel: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "14px 10px", margin: "8px 0", borderRadius: 15, background: "rgba(0,0,0,.18)", border: "1px solid rgba(255,255,255,.07)" };
@@ -332,7 +332,7 @@ const fieldStyle: React.CSSProperties = { minWidth: 0, border: "1px solid rgba(2
 const groupAvatar: React.CSSProperties = { width: 38, height: 38, borderRadius: 13, background: "rgba(34,197,94,.15)", color: "#4ade80", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
 const createButton: React.CSSProperties = { border: 0, borderRadius: 10, background: "#16a34a", color: "#fff", padding: "9px 12px", display: "inline-flex", gap: 6, alignItems: "center", fontWeight: 700 };
 const sendButton: React.CSSProperties = { border: 0, borderRadius: 11, background: "#16a34a", color: "#fff", padding: "10px 13px", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700 };
-const groupButton: React.CSSProperties = { width: "100%", border: 0, borderTop: "1px solid rgba(255,255,255,.07)", background: "transparent", color: "inherit", padding: "10px 2px", display: "flex", alignItems: "center", gap: 10, textAlign: "start" };
+const groupButton: React.CSSProperties = { width: "100%", border: "1px solid rgba(34,197,94,.14)", borderRadius: 14, background: "rgba(10,24,16,.48)", color: "inherit", padding: "12px 10px", marginBottom: 7, display: "flex", alignItems: "center", gap: 10, textAlign: "start" };
 const personButton: React.CSSProperties = { width: "100%", border: "1px solid rgba(255,255,255,.08)", borderRadius: 10, background: "rgba(255,255,255,.04)", color: "inherit", padding: 10, display: "flex", alignItems: "center", gap: 8, textAlign: "start" };
 
 const warningOverlay: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 };
