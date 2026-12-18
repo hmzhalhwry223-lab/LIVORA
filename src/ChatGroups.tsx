@@ -225,10 +225,13 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
 
   return <section style={{ margin: "0 0 18px", border: "1px solid rgba(34,197,94,.22)", borderRadius: 16, padding: 14, background: "rgba(10,18,13,.55)" }} dir={isArabic ? "rtl" : "ltr"}>
     {selected ? <>
-      <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
-        <button type="button" onClick={() => { setSelected(null); setShowMembers(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={iconButton}><ArrowRight size={18}/></button>
-        <span style={groupAvatar}><Users size={19}/></span>
-        <strong style={{ flex: 1 }}>{selected.name}</strong>
+      <div style={groupHeader}>
+        <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={iconButton}><ArrowRight size={18}/></button>
+        <span style={groupAvatar}><Users size={20}/></span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <strong style={{ display: "block", fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selected.name}</strong>
+          <small style={{ opacity: .6 }}>{isArabic ? "محادثة جماعية" : "Group conversation"}</small>
+        </span>
         <button type="button" onClick={() => { setShowMembers(value => !value); setShowManagement(false); }} style={iconButton} title={isArabic ? "إضافة أعضاء" : "Add members"}><UserPlus size={18}/></button>
         <button type="button" onClick={() => { const next = !showManagement; setShowManagement(next); setShowMembers(false); if (next) { setEditGroupName(selected.name); setGroupAvatarUrl(""); void loadGroupMembers(); } }} style={iconButton} title={isArabic ? "إدارة القروب" : "Manage group"}><Settings size={18}/></button>
       </div>
@@ -253,24 +256,22 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
             </span>}
           </div>)}
         </div>
+        <div style={managementActions}>
+          {groupMembers.find(member => member.id === userId)?.role === "owner" && <button type="button" disabled={busy} onClick={() => void deleteGroup()} style={deleteGroupButton}>{isArabic ? "حذف القروب نهائياً" : "Delete group permanently"}</button>}
+          <button type="button" disabled={busy} onClick={() => void leaveGroup()} style={leaveButton}>{isArabic ? "مغادرة القروب" : "Leave group"}</button>
+        </div>
       </div>}
       {showMembers && <div style={{ marginBottom: 12, display: "grid", gap: 8 }}>
         <input value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={isArabic ? "ابحث عن اسم المستخدم لإضافته" : "Search username to add"} style={fieldStyle}/>
         {memberResults.map(person => <button key={person.id} type="button" onClick={() => void addMember(person)} style={personButton}><span>{person.display_name || person.username || "User"}</span><small>@{person.username}</small><Plus size={16}/></button>)}
       </div>}
-      <div style={{ maxHeight: 330, overflowY: "auto", display: "grid", gap: 8, padding: "8px 2px" }}>
+      <div style={messagesPanel}>
         {messages.length === 0 ? <p style={{ opacity: .65, textAlign: "center" }}>{isArabic ? "ابدأ أول محادثة في القروب 💚" : "Start the group conversation 💚"}</p> : messages.map(message => <div key={message.id} style={{ justifySelf: message.sender_id === userId ? "end" : "start", maxWidth: "85%", padding: "9px 12px", borderRadius: 14, background: message.sender_id === userId ? "rgba(34,197,94,.18)" : "rgba(255,255,255,.07)" }}>
           {message.sender_id !== userId && <small style={{ display: "block", color: "#4ade80", marginBottom: 3 }}>{profiles[message.sender_id]?.display_name || profiles[message.sender_id]?.username || (isArabic ? "عضو" : "Member")}</small>}
           <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>
           <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 4, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
         </div>)}
       </div>
-      {groupMembers.find(member => member.id === userId)?.role === "owner" && <button type="button" disabled={busy} onClick={() => void deleteGroup()} style={deleteGroupButton}>
-        {isArabic ? "حذف القروب نهائياً" : "Delete group permanently"}
-      </button>}
-      <button type="button" disabled={busy} onClick={() => void leaveGroup()} style={leaveButton}>
-        {isArabic ? "مغادرة القروب" : "Leave group"}
-      </button>
       <form onSubmit={sendMessage} style={{ display: "flex", gap: 8, marginTop: 10 }}>
         <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={isArabic ? "اكتب رسالة للقروب..." : "Message the group..."} style={{ ...fieldStyle, flex: 1 }}/>
         <button type="submit" disabled={!draft.trim() || busy} style={sendButton}><Send size={18}/></button>
@@ -321,6 +322,9 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   </section>;
 }
 
+const groupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "10px 11px", marginBottom: 12, borderRadius: 15, background: "linear-gradient(110deg, rgba(34,197,94,.13), rgba(255,255,255,.025))", border: "1px solid rgba(34,197,94,.2)" };
+const messagesPanel: React.CSSProperties = { height: "min(52vh, 460px)", minHeight: 250, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "14px 10px", margin: "12px 0", borderRadius: 15, background: "rgba(0,0,0,.18)", border: "1px solid rgba(255,255,255,.07)" };
+const managementActions: React.CSSProperties = { display: "grid", gap: 8, borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 12, marginTop: 6 };
 const iconButton: React.CSSProperties = { border: "1px solid rgba(255,255,255,.12)", borderRadius: 10, background: "rgba(255,255,255,.05)", color: "inherit", padding: 9, display: "inline-flex", alignItems: "center", justifyContent: "center" };
 const fieldStyle: React.CSSProperties = { minWidth: 0, border: "1px solid rgba(255,255,255,.13)", borderRadius: 11, background: "rgba(255,255,255,.06)", color: "inherit", padding: "11px 12px", outline: "none" };
 const groupAvatar: React.CSSProperties = { width: 38, height: 38, borderRadius: 13, background: "rgba(34,197,94,.15)", color: "#4ade80", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
