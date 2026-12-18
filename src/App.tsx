@@ -6098,7 +6098,6 @@ export default function App() {
                     <div className="chat-layout">
                       <div className="chat-search-box"><Search size={18}/><input value={chatSearch} onChange={(event) => void searchChatUsers(event.target.value)} placeholder={language === "ar" ? "ابحث عن مستخدم بالاسم..." : "Search users by username..."}/></div>
                       {chatResults.length > 0 && <div className="chat-search-results">{chatResults.map((profile) => <button key={profile.id} type="button" onClick={() => void startChatWith(profile)}><span className="chat-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small><small className={isUserOnline(profile.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(profile.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></span><MessageCircle size={17}/></button>)}</div>}
-                      <ChatGroups userId={piUser.id} isArabic={language === "ar"} />
                       <div className="chat-list-heading"><strong>{language === "ar" ? "محادثاتك" : "Your conversations"}</strong><span>{chatConversations.length}</span></div>
                       <div className="chat-list-tabs" role="tablist" aria-label={language === "ar" ? "تصفية المحادثات" : "Filter conversations"}>
                         <button type="button" className={chatListFilter === "all" ? "active" : ""} onClick={() => setChatListFilter("all")}>{language === "ar" ? "الكل" : "All"}</button>
@@ -6122,7 +6121,7 @@ export default function App() {
                             if (pinDiff) return pinDiff;
                             return new Date(chatLastMessages[b.id]?.created_at || b.updated_at).getTime() - new Date(chatLastMessages[a.id]?.created_at || a.updated_at).getTime();
                           });
-                        return visibleConversations.length ? <div className="chat-conversation-list">{visibleConversations.map((conversation) => {
+                        return <div className="chat-conversation-list"><ChatGroups userId={piUser.id} isArabic={language === "ar"} />{visibleConversations.length ? <>{visibleConversations.map((conversation) => {
                           const settings = chatSettings[conversation.id] || { is_pinned: false, is_muted: false, is_archived: false };
                           const last = chatLastMessages[conversation.id];
                           const unread = chatUnreadByConversation[conversation.id] || 0;
@@ -6145,7 +6144,7 @@ export default function App() {
                               <button type="button" className="chat-conversation-delete-trigger" onClick={() => { setChatConversationDeleteTarget(conversation.id); setChatActionMenu(null); }}><Trash2 size={15}/>{language === "ar" ? "حذف المحادثة" : "Delete conversation"}</button>
                             </div>}
                           </div>;
-                        })}</div> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>;
+                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>}</div>;
                       })()}
                     </div>
                   )}
