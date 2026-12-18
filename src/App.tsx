@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
-import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
+import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import ChatGroups from "./ChatGroups";
@@ -1311,6 +1311,12 @@ export default function App() {
       setProfileLocation(profile?.location || "");
       setProfileWebsite(profile?.website || "");
       setProfileCoverUrl(profile?.cover_url || null);
+      const resolvedUid = String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || "");
+      if (resolvedUid) {
+        registerActivePiAccount(resolvedUid);
+        rememberPiAccount({ uid: resolvedUid, userId: user.id, username: profile?.username || String(user.user_metadata?.pi_username || user.email || "Pi Pioneer") });
+        setSavedPiAccounts(getSavedPiAccounts());
+      }
       setPiUser({
         id: user.id,
         uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
@@ -6565,7 +6571,7 @@ export default function App() {
                               <button type="button" className="chat-conversation-delete-trigger" onClick={() => { setChatConversationDeleteTarget(conversation.id); setChatActionMenu(null); }}><Trash2 size={15}/>{language === "ar" ? "حذف المحادثة" : "Delete conversation"}</button>
                             </div>}
                           </div>;
-                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>}<ChatGroups userId={piUser.id} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" /></div>;
+                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>}<ChatGroups key={piUser.id} userId={piUser.id} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" /></div>;
                       })()}
                     </div>
                   )}
