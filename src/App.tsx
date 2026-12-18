@@ -2022,7 +2022,7 @@ export default function App() {
     .slice(0, 5), [textOnlyPosts]);
   // Keep video reels in the Reels tab; the Home feed shows text and image posts only.
   const homeFeedPosts = useMemo(
-    () => visiblePosts.filter((post) => !post.mediaUrl || !/\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl)),
+    () => visiblePosts.filter((post) => !post.mediaUrl || !/\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl)),
     [visiblePosts]
   );
   const filteredPosts = useMemo(() => {
