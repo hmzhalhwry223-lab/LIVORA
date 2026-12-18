@@ -23,6 +23,8 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [showManagement, setShowManagement] = useState(false);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
   const [groupAvatarUrl, setGroupAvatarUrl] = useState("");
+  const [groupAvatarFile, setGroupAvatarFile] = useState<File | null>(null);
+  const groupAvatarInputRef = useRef<HTMLInputElement | null>(null);
   const [editGroupName, setEditGroupName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -98,14 +100,31 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
 
   async function saveGroupDetails() {
     if (!selected || busy) return;
+    if (groupAvatarFile && (!groupAvatarFile.type.startsWith("image/") || groupAvatarFile.size > 8 * 1024 * 1024)) {
+      setError(isArabic ? "اختر صورة صالحة بحجم لا يتجاوز 8 ميغابايت." : "Choose a valid image up to 8 MB."); return;
+    }
     setBusy(true); setError("");
-    const { error: updateError } = await supabase.rpc("update_chat_group_details", {
-      p_group_id: selected.id, p_name: editGroupName, p_avatar_url: groupAvatarUrl.trim() || null
-    });
-    setBusy(false);
-    if (updateError) { console.error("LIVORA group details:", updateError); setError(isArabic ? "تعذر حفظ بيانات القروب." : "Could not save group details."); return; }
-    setSelected({ ...selected, name: editGroupName.trim() });
-    await loadGroups();
+    try {
+      let avatarUrl: string | null = null;
+      if (groupAvatarFile) {
+        const ext = groupAvatarFile.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "jpg";
+        const path = userId + "/group-avatars/" + selected.id + "-" + Date.now() + "." + ext;
+        const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, groupAvatarFile, { upsert: true, contentType: groupAvatarFile.type });
+        if (uploadError) throw uploadError;
+        avatarUrl = supabase.storage.from("livora-profile-media").getPublicUrl(path).data.publicUrl;
+      }
+      const { error: updateError } = await supabase.rpc("update_chat_group_details", {
+        p_group_id: selected.id, p_name: editGroupName, p_avatar_url: avatarUrl
+      });
+      if (updateError) throw updateError;
+      setSelected({ ...selected, name: editGroupName.trim(), ...(avatarUrl ? { avatar_url: avatarUrl } : {}) });
+      setGroupAvatarFile(null);
+      if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = "";
+      await loadGroups();
+    } catch (updateError) {
+      console.error("LIVORA group details:", updateError);
+      setError(isArabic ? "تعذر حفظ بيانات القروب أو رفع الصورة." : "Could not save group details or upload the image.");
+    } finally { setBusy(false); }
   }
 
   async function manageMember(member: GroupMember, action: "remove" | "promote" | "demote") {
@@ -306,7 +325,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
       </div>
       {showGroupActions && <div style={groupActionsPanel}>
         <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><UserPlus size={21} style={groupActionIcon}/><span>{isArabic ? "إضافة أعضاء" : "Add members"}</span></button>
-        <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarUrl(""); void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><Settings size={21} style={groupActionIcon}/><span>{isArabic ? "إدارة القروب" : "Manage group"}</span></button>
+        <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarUrl(""); setGroupAvatarFile(null); if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = ""; void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><Settings size={21} style={groupActionIcon}/><span>{isArabic ? "إدارة القروب" : "Manage group"}</span></button>
       </div>}
       {showManagement && <div style={managementOverlay}>
         <div style={managementScreenHeader}>
@@ -318,8 +337,12 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <div style={managementPanel}>
         <label style={managementLabel}>{isArabic ? "اسم القروب" : "Group name"}</label>
         <input value={editGroupName} onChange={event => setEditGroupName(event.target.value)} maxLength={80} style={fieldStyle}/>
-        <label style={managementLabel}>{isArabic ? "رابط صورة القروب" : "Group image URL"}</label>
-        <input value={groupAvatarUrl} onChange={event => setGroupAvatarUrl(event.target.value)} placeholder={isArabic ? "https://..." : "https://..."} style={fieldStyle}/>
+        <label style={managementLabel}>{isArabic ? "صورة القروب" : "Group photo"}</label>
+        <input ref={groupAvatarInputRef} type="file" accept="image/*" hidden onChange={event => setGroupAvatarFile(event.target.files?.[0] || null)}/>
+        <div style={avatarPickerRow}>
+          <button type="button" onClick={() => groupAvatarInputRef.current?.click()} disabled={busy} style={avatarPickerButton}><Paperclip size={18}/>{isArabic ? "اختيار صورة من المعرض" : "Choose photo from gallery"}</button>
+          <span style={avatarFileName}>{groupAvatarFile?.name || (isArabic ? "لم يتم اختيار صورة" : "No image selected")}</span>
+        </div>
         <button type="button" disabled={busy || !editGroupName.trim()} onClick={() => void saveGroupDetails()} style={sendButton}><Save size={16}/>{isArabic ? "حفظ التعديلات" : "Save changes"}</button>
         <div style={{ borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 10, marginTop: 4 }}>
           <strong>{isArabic ? "أعضاء القروب" : "Group members"} ({groupMembers.length})</strong>
@@ -454,6 +477,9 @@ const managementOverlay: React.CSSProperties = { position: "fixed", inset: 0, zI
 const managementScreenHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 12, minHeight: 70, padding: "8px 15px", background: "#071b11", borderBottom: "1px solid rgba(116,220,165,.16)", flexShrink: 0 };
 const managementScreenContent: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", padding: "16px 14px max(24px, env(safe-area-inset-bottom))", display: "block", overscrollBehavior: "contain" };
 const managementPanel: React.CSSProperties = { display: "grid", gap: 12, width: "100%", maxWidth: 680, boxSizing: "border-box", padding: 15, margin: "0 auto", borderRadius: 16, background: "rgba(255,255,255,.035)", border: "1px solid rgba(34,197,94,.18)" };
+const avatarPickerRow: React.CSSProperties = { display: "grid", gap: 8 };
+const avatarPickerButton: React.CSSProperties = { appearance: "none", display: "flex", alignItems: "center", justifyContent: "center", gap: 9, minHeight: 50, width: "100%", borderRadius: 13, border: "1px solid rgba(116,220,165,.25)", background: "rgba(34,197,94,.1)", color: "#a7f3c5", fontSize: 14, fontWeight: 650 };
+const avatarFileName: React.CSSProperties = { display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", opacity: .65, fontSize: 12 };
 const managementLabel: React.CSSProperties = { fontSize: 12, opacity: .75, marginTop: 4 };
 const memberRow: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" };
 const memberAvatar: React.CSSProperties = { width: 36, height: 36, borderRadius: "50%", objectFit: "cover", background: "rgba(34,197,94,.12)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
