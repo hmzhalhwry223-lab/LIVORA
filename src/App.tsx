@@ -1083,11 +1083,6 @@ export default function App() {
   const [chatAttachment, setChatAttachment] = useState<File | null>(null);
   const [chatMediaUrls, setChatMediaUrls] = useState<Record<string, string>>({});
   const chatPosterJobsRef = useRef<Set<string>>(new Set());
-  const chatLocalPosterUrlsRef = useRef<Set<string>>(new Set());
-  useEffect(() => () => {
-    chatLocalPosterUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
-    chatLocalPosterUrlsRef.current.clear();
-  }, [activeConversation?.id]);
   const [chatImagePreview, setChatImagePreview] = useState<{ url: string; path: string; name: string } | null>(null);
   const [chatImageDownloading, setChatImageDownloading] = useState(false);
   const [chatImageZoom, setChatImageZoom] = useState({ scale: 1, x: 0, y: 0 });
@@ -4083,59 +4078,107 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    const mediaMessages = chatMessages.filter((message) => message.content.startsWith("LIVORA_CHAT_MEDIA::"));
-    if (!mediaMessages.length) return;
+    const mediaMessages = chatMessages.filter((message) =>
+      message.content.startsWith("LIVORA_CHAT_MEDIA::") || message.content.startsWith("LIVORA_REEL_SHARE::")
+    );
+    if (!mediaMessages.length || !activeConversation || !piUser) return;
     let nextIndex = 0;
     const worker = async () => {
-      while (nextIndex < mediaMessages.length) {
+      while (nextIndex < mediaMessages.length && !cancelled) {
         const message = mediaMessages[nextIndex++];
         try {
-          const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
-          if (!payload.path) continue;
-          const entries: Array<readonly [string, string]> = [];
-          let mediaUrl = chatMediaUrls[message.id] || "";
-          if (!mediaUrl) {
-            const { data, error } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 604800);
-            if (error) throw error;
-            mediaUrl = data?.signedUrl || "";
-            if (mediaUrl) entries.push([message.id, mediaUrl]);
+          const isReelShare = message.content.startsWith("LIVORA_REEL_SHARE::");
+          let mediaPath = "";
+          let mediaUrl = "";
+          let posterPath = "";
+          let isVideo = isReelShare;
+          if (isReelShare) {
+            const shared = JSON.parse(message.content.slice("LIVORA_REEL_SHARE::".length)) as { videoUrl?: string; poster_path?: string };
+            mediaUrl = shared.videoUrl || "";
+            posterPath = shared.poster_path || "";
+            if (!mediaUrl) continue;
+          } else {
+            const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
+            mediaPath = payload.path || "";
+            posterPath = payload.poster_path || "";
+            if (!mediaPath) continue;
+            const mediaName = String(payload.name || mediaPath).toLowerCase();
+            isVideo = payload.kind === "video" || String(payload.mime || "").toLowerCase().startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv|mkv)(?:$|\?)/i.test(mediaName);
+            mediaUrl = chatMediaUrls[message.id] || "";
+            if (!mediaUrl) {
+              const { data, error } = await supabase.storage.from("livora-chat-media").createSignedUrl(mediaPath, 604800);
+              if (error) throw error;
+              mediaUrl = data?.signedUrl || "";
+              if (mediaUrl) setChatMediaUrls(current => ({ ...current, [message.id]: mediaUrl }));
+            }
           }
+          if (!isVideo || !mediaUrl) continue;
           let posterUrl = chatMediaUrls[message.id + ":poster"] || "";
-          if (payload.poster_path && !posterUrl) {
-            const { data: posterData, error: posterError } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.poster_path, 604800);
-            if (posterError) console.warn("LIVORA chat poster URL failed:", posterError);
-            else posterUrl = posterData?.signedUrl || "";
-            if (posterUrl) entries.push([message.id + ":poster", posterUrl]);
+          if (!posterPath) {
+            const { data: cachedPreview, error: cacheReadError } = await supabase
+              .from("chat_media_previews")
+              .select("poster_path")
+              .eq("message_id", message.id)
+              .maybeSingle();
+            if (cacheReadError) console.warn("LIVORA cached preview lookup failed:", cacheReadError);
+            else posterPath = cachedPreview?.poster_path || "";
           }
-          const mediaName = String(payload.name || payload.path || "").toLowerCase();
-          const isVideo = payload.kind === "video" || String(payload.mime || "").toLowerCase().startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv|mkv)(?:$|\?)/i.test(mediaName);
-          if (showChatGallery && isVideo && mediaUrl && !posterUrl && !chatPosterJobsRef.current.has(message.id)) {
+          if (posterPath && !posterUrl) {
+            const { data: posterData, error: posterError } = await supabase.storage.from("livora-chat-media").createSignedUrl(posterPath, 604800);
+            if (posterError) console.warn("LIVORA saved chat poster URL failed:", posterError);
+            else posterUrl = posterData?.signedUrl || "";
+          }
+          if (!posterUrl && showChatGallery && !chatPosterJobsRef.current.has(message.id)) {
             chatPosterJobsRef.current.add(message.id);
             try {
               const posterBlob = await createChatVideoPosterFromUrl(mediaUrl);
-              if (posterBlob) {
-                const localPosterUrl = URL.createObjectURL(posterBlob);
-                if (cancelled) URL.revokeObjectURL(localPosterUrl);
-                else {
-                  chatLocalPosterUrlsRef.current.add(localPosterUrl);
-                  entries.push([message.id + ":poster", localPosterUrl]);
+              if (posterBlob && !cancelled) {
+                const safePosterPath = `${piUser.id}/${message.conversation_id}/posters/${message.id}.jpg`;
+                const { error: uploadError } = await supabase.storage.from("livora-chat-media").upload(safePosterPath, posterBlob, {
+                  upsert: false, contentType: "image/jpeg", cacheControl: "31536000"
+                });
+                if (uploadError && uploadError.message?.toLowerCase().includes("duplicate")) {
+                  console.info("LIVORA chat poster already exists:", message.id);
+                } else if (uploadError) {
+                  console.warn("LIVORA persistent chat poster upload failed:", uploadError);
+                } else {
+                  const { error: insertError } = await supabase.from("chat_media_previews").insert({
+                    message_id: message.id,
+                    conversation_id: message.conversation_id,
+                    poster_path: safePosterPath,
+                    created_by: piUser.id
+                  });
+                  if (insertError) {
+                    console.warn("LIVORA persistent chat poster index insert failed:", insertError);
+                    await supabase.storage.from("livora-chat-media").remove([safePosterPath]);
+                  } else {
+                    posterPath = safePosterPath;
+                  }
+                }
+                if (!posterPath) {
+                  const { data: winner } = await supabase.from("chat_media_previews").select("poster_path").eq("message_id", message.id).maybeSingle();
+                  posterPath = winner?.poster_path || "";
+                }
+                if (posterPath) {
+                  const { data: savedPoster, error: signedPosterError } = await supabase.storage.from("livora-chat-media").createSignedUrl(posterPath, 604800);
+                  if (!signedPosterError) posterUrl = savedPoster?.signedUrl || "";
                 }
               }
             } finally {
               chatPosterJobsRef.current.delete(message.id);
             }
           }
-          if (entries.length && !cancelled) {
-            setChatMediaUrls(current => ({ ...current, ...Object.fromEntries(entries) }));
+          if (posterUrl && !cancelled) {
+            setChatMediaUrls(current => ({ ...current, [message.id + ":poster"]: posterUrl }));
           }
         } catch (error) {
-          console.error("LIVORA chat attachment URL or preview failed:", error);
+          console.error("LIVORA persistent chat media preview failed:", error);
         }
       }
     };
     void Promise.all(Array.from({ length: Math.min(3, mediaMessages.length) }, () => worker()));
     return () => { cancelled = true; };
-  }, [chatMessages, activeConversation?.id, showChatGallery]);
+  }, [chatMessages, activeConversation?.id, showChatGallery, piUser?.id]);
 
   useEffect(() => {
     if (!activeConversation || !piUser) return;
@@ -4423,23 +4466,38 @@ export default function App() {
     setSharingReelTo("sending");
     const reelUrl = shareReelPost.mediaUrl || "";
     const isTextPost = !reelUrl;
-    const messageContent = isTextPost
-      ? "LIVORA_POST_SHARE::" + JSON.stringify({
-          message: reelShareMessage.trim(),
-          content: shareReelPost.text.trim(),
-          postId: shareReelPost.id,
-          title: language === "ar" ? "منشور من LIVORA" : "Post from LIVORA",
-        })
-      : "LIVORA_REEL_SHARE::" + JSON.stringify({
-          message: reelShareMessage.trim(),
-          caption: shareReelPost.text.trim(),
-          videoUrl: reelUrl,
-          postId: shareReelPost.id,
-          title: language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA",
-        });
     const recipients = chatConversations.filter((conversation) => selectedReelRecipients.includes(conversation.id));
+    let posterBlob: Blob | null = null;
+    if (!isTextPost) {
+      posterBlob = await createChatVideoPosterFromUrl(reelUrl);
+    }
     let sent = 0;
     for (const conversation of recipients) {
+      let posterPath: string | undefined;
+      if (posterBlob) {
+        const safePostId = String(shareReelPost.id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 48) || "reel";
+        const candidatePath = `${piUser.id}/${conversation.id}/posters/reel-${safePostId}-${Date.now()}-${sent}.jpg`;
+        const { error: posterUploadError } = await supabase.storage.from("livora-chat-media").upload(candidatePath, posterBlob, {
+          upsert: false, contentType: "image/jpeg", cacheControl: "31536000"
+        });
+        if (posterUploadError) console.warn("LIVORA shared reel poster upload failed:", posterUploadError);
+        else posterPath = candidatePath;
+      }
+      const messageContent = isTextPost
+        ? "LIVORA_POST_SHARE::" + JSON.stringify({
+            message: reelShareMessage.trim(),
+            content: shareReelPost.text.trim(),
+            postId: shareReelPost.id,
+            title: language === "ar" ? "منشور من LIVORA" : "Post from LIVORA",
+          })
+        : "LIVORA_REEL_SHARE::" + JSON.stringify({
+            message: reelShareMessage.trim(),
+            caption: shareReelPost.text.trim(),
+            videoUrl: reelUrl,
+            postId: shareReelPost.id,
+            title: language === "ar" ? "مقطع من LIVORA" : "Video from LIVORA",
+            ...(posterPath ? { poster_path: posterPath } : {}),
+          });
       const { error } = await supabase.from("messages").insert({
         conversation_id: conversation.id,
         sender_id: piUser.id,
@@ -4447,6 +4505,7 @@ export default function App() {
       });
       if (error) {
         console.error("LIVORA reel share failed:", error);
+        if (posterPath) await supabase.storage.from("livora-chat-media").remove([posterPath]);
       } else {
         sent += 1;
         await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
@@ -4461,7 +4520,6 @@ export default function App() {
       setShareReelPost(null);
       setSelectedReelRecipients([]);
       setReelShareMessage("");
-      // Keep the user on the current page after sharing; only refresh the conversation list.
       void loadChatConversations();
     } else {
       showMessage(language === "ar" ? "تعذر إرسال المقطع. حاول مرة ثانية." : "Could not send the video. Try again.");
