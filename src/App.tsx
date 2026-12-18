@@ -6217,23 +6217,7 @@ export default function App() {
           <section
             className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
             dir={rtl ? "rtl" : "ltr"}
-            onClick={(event) => {
-              event.stopPropagation();
-              if (storyHoldTriggered.current) {
-                storyHoldTriggered.current = false;
-                return;
-              }
-              const target = event.target as HTMLElement;
-              if (target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
-              const rect = event.currentTarget.getBoundingClientRect();
-              const tapX = event.clientX - rect.left;
-              const currentIndex = activeUserStories.findIndex((story) => story.id === activeStory.id);
-              if (tapX < rect.width / 2) {
-                if (currentIndex > 0) setActiveStory(activeUserStories[currentIndex - 1]);
-              } else if (currentIndex >= 0 && currentIndex < activeUserStories.length - 1) {
-                setActiveStory(activeUserStories[currentIndex + 1]);
-              }
-            }}
+            onClick={(event) => event.stopPropagation()}
             onTouchStart={(event) => {
               if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
               storyHoldTriggered.current = false;
@@ -6409,8 +6393,8 @@ export default function App() {
     <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim() || storyReplySending} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"} onClick={(event) => { event.stopPropagation(); }}>{storyReplySending ? <span className="story-reply-spinner"/> : <Send size={18}/>}</button>
   </form>
 )}
-<button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); else setActiveStory(null); }}/>
-            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>=0 && i<userStories.length-1) setActiveStory(userStories[i+1]); else setActiveStory(null); }}/>
+<button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={(event) => { event.stopPropagation(); const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>=0 && i<userStories.length-1) setActiveStory(userStories[i+1]); }}/>
+            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={(event) => { event.stopPropagation(); const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); }}/>
           </section>
         </div>
       )}
