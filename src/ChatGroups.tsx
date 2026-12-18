@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string; avatar_url?: string | null };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null; pinned_at?: string | null; pinned_by?: string | null };
@@ -38,6 +38,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [recording, setRecording] = useState(false);
   const [showGroupActions, setShowGroupActions] = useState(false);
   const [openMessageActions, setOpenMessageActions] = useState<string | null>(null);
+  const messageLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -514,7 +515,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           let media: { kind: string; path: string; name: string; mime: string; size: number } | null = null;
           if (isMedia) { try { media = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)); } catch { media = null; } }
           const url = mediaUrls[message.id];
-          return <div key={message.id} style={{ alignSelf: message.sender_id === userId ? "flex-end" : "flex-start", maxWidth: "86%", minWidth: 100, padding: 10, borderRadius: 14, background: message.sender_id === userId ? "rgba(34,197,94,.18)" : "rgba(255,255,255,.07)" }}>
+          return <div key={message.id} onTouchStart={() => { if (messageLongPressTimer.current) clearTimeout(messageLongPressTimer.current); messageLongPressTimer.current = setTimeout(() => setOpenMessageActions(message.id), 520); }} onTouchEnd={() => { if (messageLongPressTimer.current) { clearTimeout(messageLongPressTimer.current); messageLongPressTimer.current = null; } }} onTouchMove={() => { if (messageLongPressTimer.current) { clearTimeout(messageLongPressTimer.current); messageLongPressTimer.current = null; } }} onContextMenu={event => { event.preventDefault(); setOpenMessageActions(message.id); }} style={{ position: "relative", alignSelf: message.sender_id === userId ? "flex-end" : "flex-start", maxWidth: "86%", minWidth: 100, padding: 10, borderRadius: 14, background: message.sender_id === userId ? "rgba(34,197,94,.18)" : "rgba(255,255,255,.07)", WebkitTouchCallout: "none", userSelect: "none" }}>
             {message.sender_id !== userId && <small style={{ display: "block", color: "#4ade80", marginBottom: 5 }}>{profiles[message.sender_id]?.display_name || profiles[message.sender_id]?.username || (isArabic ? "عضو" : "Member")}</small>}
             {media ? <div style={{ display: "grid", gap: 7 }}>
               {media.kind === "image" && url ? <img src={url} alt={media.name} style={{ maxWidth: "100%", maxHeight: 300, borderRadius: 10, objectFit: "contain" }}/> : null}
@@ -531,12 +532,9 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
               const canDelete = message.sender_id === userId || myGroupRole === "owner" || (myGroupRole === "admin" && senderRole === "member");
               if (!canPin && !canDelete) return null;
               const actionsOpen = openMessageActions === message.id;
-              return <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", position: "relative", alignSelf: "stretch", minHeight: 32, marginTop: 5 }}>
-                <button type="button" aria-label={isArabic ? "خيارات الرسالة" : "Message options"} aria-expanded={actionsOpen} disabled={busy} onClick={() => setOpenMessageActions(actionsOpen ? null : message.id)} style={{ appearance: "none", boxSizing: "border-box", width: 48, minWidth: 48, maxWidth: 48, height: 36, minHeight: 36, maxHeight: 36, flex: "0 0 48px", alignSelf: "center", padding: 0, lineHeight: 1, whiteSpace: "nowrap", writingMode: "horizontal-tb", display: "inline-flex", alignItems: "center", justifyContent: "center", border: "1px solid rgba(134,239,172,.13)", borderRadius: 9, background: actionsOpen ? "rgba(40,120,75,.28)" : "rgba(20,70,42,.12)", color: "#8fc9a9", cursor: "pointer" }}><MoreVertical size={17}/></button>
-                {actionsOpen && <div style={{ position: "absolute", zIndex: 5, bottom: 34, insetInlineEnd: 0, minWidth: 148, padding: 6, display: "grid", gap: 5, border: "1px solid rgba(134,239,172,.2)", borderRadius: 13, background: "#10271d", boxShadow: "0 12px 30px rgba(0,0,0,.38)" }}>
-                  {canPin && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void toggleMessagePin(message); }} style={{ border: 0, borderRadius: 8, padding: "9px 11px", background: "rgba(30,100,62,.25)", color: "#a7e9bf", textAlign: "start", fontSize: 12, cursor: "pointer" }}>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت الرسالة" : "Pin message")}</button>}
-                  {canDelete && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void deleteGroupMessage(message); }} style={{ border: "1px solid rgba(248,113,113,.16)", borderRadius: 8, padding: "9px 11px", background: "rgba(100,25,30,.25)", color: "#fca5a5", textAlign: "start", fontSize: 12, cursor: "pointer" }}>{isArabic ? "حذف الرسالة" : "Delete message"}</button>}
-                </div>}
+              return <div style={{ position: "absolute", zIndex: 20, bottom: "calc(100% + 7px)", insetInlineEnd: 0, minWidth: 176, padding: 6, display: "grid", gap: 5, border: "1px solid rgba(134,239,172,.22)", borderRadius: 14, background: "rgba(10,35,23,.98)", boxShadow: "0 12px 30px rgba(0,0,0,.42)", backdropFilter: "blur(12px)" }}>
+                {canPin && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void toggleMessagePin(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: 0, borderRadius: 9, padding: "11px 12px", background: "rgba(30,100,62,.22)", color: "#a7e9bf", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Pin size={16}/>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت" : "Pin")}</button>}
+                {canDelete && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void deleteGroupMessage(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: "1px solid rgba(248,113,113,.16)", borderRadius: 9, padding: "11px 12px", background: "rgba(100,25,30,.22)", color: "#fca5a5", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Trash2 size={16}/>{isArabic ? "حذف" : "Delete"}</button>}
               </div>;
             })()}
           </div>;
