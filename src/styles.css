@@ -7245,16 +7245,25 @@ body:has(.reel-card.reel-fullscreen-active){
   text-align:right!important;
 }
 
-/* Story reaction indicator in the viewers list */
-.story-viewer-reaction-heart{
+/* Heart sits inline beside the viewer display name */
+.story-viewers-sheet .story-viewer-names strong{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:7px!important;
+  width:100%!important;
+  direction:rtl!important;
+}
+.story-viewers-sheet .story-viewer-reaction-heart{
   display:inline-flex!important;
-  flex:0 0 30px!important;
-  width:30px!important;height:30px!important;
+  position:static!important;
+  flex:0 0 auto!important;
+  width:auto!important;height:auto!important;
   align-items:center!important;justify-content:center!important;
-  margin-inline-start:auto!important;
-  border-radius:50%!important;
-  background:rgba(255,72,105,.12)!important;
-  border:1px solid rgba(255,95,125,.18)!important;
-  font-size:16px!important;line-height:1!important;
-  box-shadow:0 2px 8px rgba(0,0,0,.12)!important;
+  margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;
+  background:transparent!important;
+  color:#ff405b!important;
+  font-size:17px!important;line-height:1!important;
+  box-shadow:none!important;
 }
