@@ -769,6 +769,7 @@ export default function App() {
   const storyAudioRef = useRef<HTMLAudioElement | null>(null);
   const storyViewersPlaybackRef = useRef<{ wasPlaying: boolean; wasPaused: boolean } | null>(null);
   const storyHoldTriggered = useRef(false);
+  const storyReplyWasVideoPlayingRef = useRef(false);
   useEffect(() => {
     setShowStoryMenu(false);
     storyRemainingMs.current = 6000;
@@ -6320,9 +6321,15 @@ export default function App() {
       setStoryReplyDraft("");
       showMessage(language === "ar" ? "تم إرسال ردك على القصة." : "Story reply sent.");
     } catch (error) { console.error("Story reply failed:", error); showMessage(language === "ar" ? "تعذر إرسال الرد. حاول مرة ثانية." : "Could not send reply. Try again."); }
-    finally { setStoryReplySending(false); }
+    finally {
+      setStoryReplySending(false);
+      setStoryPaused(false);
+      const video = document.querySelector<HTMLVideoElement>(".story-viewer video.story-viewer-image");
+      if (storyReplyWasVideoPlayingRef.current && video && !video.ended) void video.play().catch(() => undefined);
+      storyReplyWasVideoPlayingRef.current = false;
+    }
   }}>
-    <input value={storyReplyDraft} onChange={(event) => setStoryReplyDraft(event.target.value)} placeholder={language === "ar" ? "الرد على القصة..." : "Reply to story..."} aria-label={language === "ar" ? "الرد على القصة" : "Reply to story"} />
+    <input value={storyReplyDraft} onChange={(event) => setStoryReplyDraft(event.target.value)} onFocus={() => { const video = document.querySelector<HTMLVideoElement>(".story-viewer video.story-viewer-image"); storyReplyWasVideoPlayingRef.current = Boolean(video && !video.paused && !video.ended); setStoryPaused(true); video?.pause(); }} onBlur={(event) => { if (event.currentTarget.form?.contains(event.relatedTarget as Node | null)) return; setStoryPaused(false); const video = document.querySelector<HTMLVideoElement>(".story-viewer video.story-viewer-image"); if (storyReplyWasVideoPlayingRef.current && video && !video.ended) void video.play().catch(() => undefined); storyReplyWasVideoPlayingRef.current = false; }} placeholder={language === "ar" ? "الرد على القصة..." : "Reply to story..."} aria-label={language === "ar" ? "الرد على القصة" : "Reply to story"} />
     <button className={`story-reply-heart ${storyHeartSentIds.has(activeStory.id) ? "is-reacted" : ""}`} type="button" aria-label={language === "ar" ? "إرسال قلب" : "Send heart"} aria-pressed={storyHeartSentIds.has(activeStory.id)} disabled={storyHeartSending || storyHeartSentIds.has(activeStory.id)} onClick={async (event) => {
       event.preventDefault();
       event.stopPropagation();
