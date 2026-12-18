@@ -3441,6 +3441,15 @@ export default function App() {
         void refreshUnreadMessagesCount();
         const incoming = payload.new as ChatMessage;
         if (!incoming?.id || incoming.sender_id === piUser.id) return;
+        // Immediately promote the conversation that received a new message.
+        // The conversation list is sorted by latest message time, while pinned
+        // conversations retain their intentional pinned priority.
+        setChatLastMessages((current) => ({ ...current, [incoming.conversation_id]: incoming }));
+        setChatConversations((current) => current.map((conversation) =>
+          conversation.id === incoming.conversation_id
+            ? { ...conversation, updated_at: incoming.created_at }
+            : conversation
+        ));
         void loadChatConversations(false);
         // Avoid interrupting the user with a toast or sound while this exact chat is open.
         if (activeChatContextRef.current.page === "messages" && activeChatContextRef.current.conversationId === incoming.conversation_id) return;
