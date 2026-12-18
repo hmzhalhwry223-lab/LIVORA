@@ -780,6 +780,31 @@ export default function App() {
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   useEffect(() => {
+    if (!activeStory || !piUser || activeStory.user_id === piUser.id) return;
+    let cancelled = false;
+    void (async () => {
+      const { data, error } = await supabase
+        .from("story_reactions")
+        .select("id")
+        .eq("story_id", activeStory.id)
+        .eq("actor_id", piUser.id)
+        .maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        console.warn("Could not restore story reaction state:", error);
+        return;
+      }
+      setStoryHeartSentIds((current) => {
+        const next = new Set(current);
+        if (data) next.add(activeStory.id);
+        else next.delete(activeStory.id);
+        return next;
+      });
+    })();
+    return () => { cancelled = true; };
+  }, [activeStory?.id, activeStory?.user_id, piUser?.id]);
+
+  useEffect(() => {
     let cancelled = false; setShowStoryViewers(false); setStoryViewerList([]); setStoryViewerCount(0); setStoryReactionViewerIds(new Set());
     if (!activeStory || !piUser || activeStory.user_id !== piUser.id) return;
     void (async () => { const { count, error } = await supabase.from("story_views").select("id", { count: "exact", head: true }).eq("story_id", activeStory.id); if (!cancelled && !error) setStoryViewerCount(count || 0); })();
@@ -828,11 +853,11 @@ export default function App() {
       const { data, error } = await supabase.from("story_views").select("viewer_id,viewed_at").eq("story_id", activeStory.id).order("viewed_at", { ascending: false });
       if (error) throw error;
       // Story hearts live in notifications, not in private chat messages.
-      const { data: reactionNotifications, error: reactionError } = await supabase.from("notifications").select("actor_id,created_at").eq("user_id", activeStory.user_id).eq("type", "story_reaction").eq("message", activeStory.id);
-      if (reactionError) console.warn("Could not load story reaction notifications:", reactionError);
+      const { data: savedReactions, error: reactionError } = await supabase.from("story_reactions").select("actor_id,created_at").eq("story_id", activeStory.id);
+      if (reactionError) console.warn("Could not load saved story reactions:", reactionError);
       const reactionsByViewer = new Map<string, string>();
-      (reactionNotifications || []).forEach((notification:any) => {
-        if (notification.actor_id) reactionsByViewer.set(notification.actor_id, notification.created_at || new Date().toISOString());
+      (savedReactions || []).forEach((reaction:any) => {
+        if (reaction.actor_id) reactionsByViewer.set(reaction.actor_id, reaction.created_at || new Date().toISOString());
       });
       // Keep compatibility with reactions sent by older app versions.
       const { data: legacyReactionMessages } = await supabase.from("messages").select("sender_id,content,created_at").like("content", "LIVORA_STORY_REACTION::%");
