@@ -7437,3 +7437,24 @@ body:has(.reel-card.reel-fullscreen-active){
   .chat-conversation-list .chat-groups-root .chat-conversation-item{min-height:78px}
   .chat-conversation-list .chat-groups-root .chat-avatar{width:50px;height:50px;flex-basis:50px}
 }
+
+
+/* Keep the active Reels tab exactly centered between the side controls */
+@media(max-width:700px){
+  .reels-topline-tabs{position:relative!important}
+  .reels-topline-tabs .reels-current-tab{
+    position:absolute!important;
+    left:50%!important;
+    right:auto!important;
+    top:50%!important;
+    bottom:auto!important;
+    width:max-content!important;
+    min-width:76px!important;
+    flex:0 0 auto!important;
+    transform:translate(-50%,-50%)!important;
+    margin:0!important;
+    z-index:2!important;
+  }
+  .reels-topline-tabs .reels-current-tab:active{transform:translate(-50%,-50%) scale(.94)!important}
+  .reels-topline-tabs .reels-current-tab:after{left:12%!important;right:12%!important}
+}
