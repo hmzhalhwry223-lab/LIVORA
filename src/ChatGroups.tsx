@@ -37,7 +37,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [showGroupActions, setShowGroupActions] = useState(false);
-  const [openMessageActions, setOpenMessageActions] = useState<string | null>(null);
+  const [, setOpenMessageActions] = useState<string | null>(null);
   const messageLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
