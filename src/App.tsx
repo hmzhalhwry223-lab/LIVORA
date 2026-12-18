@@ -826,14 +826,19 @@ export default function App() {
     try {
       const { data, error } = await supabase.from("story_views").select("viewer_id,viewed_at").eq("story_id", activeStory.id).order("viewed_at", { ascending: false });
       if (error) throw error;
-      // Story hearts are stored as structured messages; associate them with this story.
-      const { data: reactionMessages, error: reactionError } = await supabase.from("messages").select("sender_id,content,created_at").like("content", "LIVORA_STORY_REACTION::%");
-      if (reactionError) console.warn("Could not load story reactions:", reactionError);
+      // Story hearts live in notifications, not in private chat messages.
+      const { data: reactionNotifications, error: reactionError } = await supabase.from("notifications").select("actor_id,created_at").eq("user_id", activeStory.user_id).eq("type", "story_reaction").eq("message", activeStory.id);
+      if (reactionError) console.warn("Could not load story reaction notifications:", reactionError);
       const reactionsByViewer = new Map<string, string>();
-      (reactionMessages || []).forEach((message:any) => {
+      (reactionNotifications || []).forEach((notification:any) => {
+        if (notification.actor_id) reactionsByViewer.set(notification.actor_id, notification.created_at || new Date().toISOString());
+      });
+      // Keep compatibility with reactions sent by older app versions.
+      const { data: legacyReactionMessages } = await supabase.from("messages").select("sender_id,content,created_at").like("content", "LIVORA_STORY_REACTION::%");
+      (legacyReactionMessages || []).forEach((message:any) => {
         try {
           const payload = JSON.parse(String(message.content || "").slice("LIVORA_STORY_REACTION::".length));
-          if (payload?.storyId === activeStory.id && message.sender_id) reactionsByViewer.set(message.sender_id, message.created_at || new Date().toISOString());
+          if (payload?.storyId === activeStory.id && message.sender_id && !reactionsByViewer.has(message.sender_id)) reactionsByViewer.set(message.sender_id, message.created_at || new Date().toISOString());
         } catch { /* Ignore malformed legacy reaction messages. */ }
       });
       const viewedAtById = new Map<string, string>();
