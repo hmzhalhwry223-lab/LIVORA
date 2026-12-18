@@ -322,16 +322,39 @@ function getLivoraMediaPath(value: string | null | undefined): string | null {
 }
 
 const LIVORA_POST_MEDIA_URL_TTL_SECONDS = 3600;
+const LIVORA_POST_MEDIA_URL_CACHE_MARGIN_MS = 2 * 60 * 1000;
+const livoraPostMediaUrlCache = new Map<string, { url: string; expiresAt: number }>();
+
+async function getLivoraMediaUrls(paths: string[]): Promise<Map<string, string>> {
+  const now = Date.now();
+  const uniquePaths = [...new Set(paths.filter(Boolean))];
+  const result = new Map<string, string>();
+  const missingPaths: string[] = [];
+  uniquePaths.forEach((path) => {
+    const cached = livoraPostMediaUrlCache.get(path);
+    if (cached && cached.expiresAt - LIVORA_POST_MEDIA_URL_CACHE_MARGIN_MS > now) result.set(path, cached.url);
+    else missingPaths.push(path);
+  });
+  if (missingPaths.length) {
+    const { data, error } = await supabase.storage.from("livora-post-media").createSignedUrls(missingPaths, LIVORA_POST_MEDIA_URL_TTL_SECONDS);
+    if (error) console.error("Could not authorize LIVORA media URLs:", error);
+    (data || []).forEach((item: { path: string | null; signedUrl: string | null }) => {
+      if (!item.path || !item.signedUrl) return;
+      livoraPostMediaUrlCache.set(item.path, {
+        url: item.signedUrl,
+        expiresAt: now + (LIVORA_POST_MEDIA_URL_TTL_SECONDS * 1000),
+      });
+      result.set(item.path, item.signedUrl);
+    });
+  }
+  return result;
+}
 
 async function createLivoraMediaUrl(value: string | null | undefined): Promise<string | null> {
   const path = getLivoraMediaPath(value);
   if (!path) return null;
-  const { data, error } = await supabase.storage.from("livora-post-media").createSignedUrl(path, LIVORA_POST_MEDIA_URL_TTL_SECONDS);
-  if (error || !data?.signedUrl) {
-    console.error("Could not create authorized LIVORA media URL:", error);
-    return null;
-  }
-  return data.signedUrl;
+  const urls = await getLivoraMediaUrls([path]);
+  return urls.get(path) || null;
 }
 
 type NotificationItem = {
@@ -2317,23 +2340,18 @@ export default function App() {
       const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
 
       // Load only data needed to paint the first feed immediately. Comments are deferred.
-      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, signedMediaResponse, collaboratorsResult] = await Promise.all([
+      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, collaboratorsResult] = await Promise.all([
         userIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         piUser && postIds.length ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
-        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, LIVORA_POST_MEDIA_URL_TTL_SECONDS) : Promise.resolve({ data: [], error: null }),
         postIds.length ? supabase.from("post_collaborators").select("post_id, collaborator_id").eq("status", "accepted").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
       ]);
       if (!active) return;
-
-      if (signedMediaResponse.error) console.error("Could not authorize community post media:", signedMediaResponse.error.message);
-      const signedMediaItems = (signedMediaResponse.data || []) as Array<{ path: string | null; signedUrl: string | null }>;
-      const signedMediaUrlMap = new Map<string, string>(
-        signedMediaItems.filter((item): item is { path: string; signedUrl: string } => !!item.path && !!item.signedUrl).map((item) => [item.path, item.signedUrl])
-      );
+      const signedMediaUrlMap = await getLivoraMediaUrls(mediaPaths);
+      if (!active) return;
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
       const likerIds = [...new Set(likeRows.map((like: any) => like.user_id))];
@@ -2499,18 +2517,16 @@ export default function App() {
       const postIds = data.map((row) => row.id);
       const userIds = [...new Set(data.map((row) => row.user_id))];
       const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
-      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, signedMediaResponse, commentsResult] = await Promise.all([
+      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, commentsResult] = await Promise.all([
         userIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
         supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds),
         piUser ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds),
         piUser ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds),
-        mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, LIVORA_POST_MEDIA_URL_TTL_SECONDS) : Promise.resolve({ data: [], error: null }),
         supabase.from("comments").select("post_id, parent_comment_id").in("post_id", postIds).limit(2000),
       ]);
-      const signedItems = (signedMediaResponse.data || []) as Array<{ path: string | null; signedUrl: string | null }>;
-      const mediaMap = new Map(signedItems.filter((item): item is { path: string; signedUrl: string } => !!item.path && !!item.signedUrl).map((item) => [item.path, item.signedUrl]));
+      const mediaMap = await getLivoraMediaUrls(mediaPaths);
       const profiles = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likes = likesResult.data || [];
       const bookmarks = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
