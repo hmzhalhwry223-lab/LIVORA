@@ -1226,6 +1226,7 @@ export default function App() {
   const [profileReturnPage, setProfileReturnPage] = useState("home");
   const [viewedFollowerCount, setViewedFollowerCount] = useState(0);
   const [viewedFollowingCount, setViewedFollowingCount] = useState(0);
+  const [viewedFollowsMe, setViewedFollowsMe] = useState(false);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
   const [profilePhotoScale, setProfilePhotoScale] = useState(1);
   const [profilePhotoOffset, setProfilePhotoOffset] = useState({ x: 0, y: 0 });
@@ -1640,13 +1641,14 @@ export default function App() {
       return;
     }
     setFollowListLoading(true);
-    const [profileResult, followers, following] = await Promise.all([
+    const [profileResult, followers, following, followsMe] = await Promise.all([
       supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url, is_private").eq("id", target.id).maybeSingle(),
       supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", target.id),
       supabase.from("user_follows").select("following_id").eq("follower_id", target.id),
+      piUser ? supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("follower_id", target.id).eq("following_id", piUser.id) : Promise.resolve({ count: 0, error: null }),
     ]);
     if (profileResult.error || !profileResult.data) { console.error("Could not load member profile:", profileResult.error); showMessage(language === "ar" ? "تعذر فتح الملف الشخصي." : "Could not open profile."); setFollowListLoading(false); return; }
-    setViewedProfile(profileResult.data as ChatProfile); setViewedFollowerCount(followers.count || 0); setViewedFollowingCount(following.data?.length || 0); setProfileTab("posts"); setActivePage("profile"); setFollowListLoading(false);
+    setViewedProfile(profileResult.data as ChatProfile); setViewedFollowerCount(followers.count || 0); setViewedFollowingCount(following.data?.length || 0); setViewedFollowsMe((followsMe.count || 0) > 0); setProfileTab("posts"); setActivePage("profile"); setFollowListLoading(false);
     requestAnimationFrame(scrollProfileToTop);
   }
 
@@ -6528,7 +6530,10 @@ export default function App() {
                     <p className="profile-bio profile-bio-pro">{viewedProfile ? (viewedProfile.bio || (language === "ar" ? "لا توجد نبذة تعريفية." : "No bio yet.")) : (profileBio || (language === "ar" ? "أضف نبذة تعريفية عن نفسك 💚" : "Add a bio about yourself 💚"))}</p>
                     {((viewedProfile?.location || profileLocation) || (viewedProfile?.website || profileWebsite)) && <div className="profile-extra-info profile-extra-pro">{(viewedProfile?.location || profileLocation) && <span><MapPin size={15}/>{viewedProfile?.location || profileLocation}</span>}{(viewedProfile?.website || profileWebsite) && <a href={String(viewedProfile?.website || profileWebsite).startsWith("http") ? String(viewedProfile?.website || profileWebsite) : "https://" + (viewedProfile?.website || profileWebsite)} target="_blank" rel="noreferrer"><Link2 size={15}/>{viewedProfile?.website || profileWebsite}</a>}</div>}
                     <div className="profile-action-buttons profile-actions-pro">
-                      {viewedProfile ? <button className="profile-primary-action" type="button" onClick={() => void toggleFollowProfile(viewedProfile)}>{followingIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : viewedProfile.is_private && outgoingFollowRequestIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء طلب المتابعة" : "Cancel request") : viewedProfile.is_private ? (language === "ar" ? "طلب متابعة" : "Request to follow") : (language === "ar" ? "متابعة" : "Follow")}</button> : <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>}
+                      {viewedProfile ? <>
+                        <button className={`profile-primary-action profile-relationship-action ${followingIds.includes(viewedProfile.id) ? "is-following" : ""}`} type="button" disabled={followActionBusyId === viewedProfile.id} onClick={() => void toggleFollowProfile(viewedProfile)}>{followingIds.includes(viewedProfile.id) ? (viewedFollowsMe ? (language === "ar" ? "أصدقاء" : "Friends") : (language === "ar" ? "متابع" : "Following")) : viewedProfile.is_private && outgoingFollowRequestIds.includes(viewedProfile.id) ? (language === "ar" ? "تم إرسال الطلب" : "Requested") : viewedProfile.is_private ? (language === "ar" ? "طلب متابعة" : "Follow request") : (language === "ar" ? "متابعة" : "Follow")}</button>
+                        <button className="profile-secondary-action profile-message-action" type="button" onClick={() => { setActivePage("messages"); void startChatWith(viewedProfile); }}><MessageCircle size={17}/>{language === "ar" ? "مراسلة" : "Message"}</button>
+                      </> : <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>}
 
                       {piUser && <div className="profile-safety-menu-wrap">
                         <button className="profile-safety-menu-trigger" type="button" aria-label={language === "ar" ? "المزيد من الخيارات" : "More options"} aria-expanded={profileSafetyMenuOpen} onClick={() => setProfileSafetyMenuOpen(open => !open)}><MoreHorizontal size={22}/></button>
