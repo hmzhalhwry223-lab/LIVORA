@@ -783,12 +783,7 @@ export default function App() {
     if (!activeStory || !piUser || activeStory.user_id === piUser.id) return;
     let cancelled = false;
     void (async () => {
-      const { data, error } = await supabase
-        .from("story_reactions")
-        .select("id")
-        .eq("story_id", activeStory.id)
-        .eq("actor_id", piUser.id)
-        .maybeSingle();
+      const { data, error } = await supabase.rpc("has_reacted_to_story", { p_story_id: activeStory.id });
       if (cancelled) return;
       if (error) {
         console.warn("Could not restore story reaction state:", error);
@@ -796,7 +791,7 @@ export default function App() {
       }
       setStoryHeartSentIds((current) => {
         const next = new Set(current);
-        if (data) next.add(activeStory.id);
+        if (data === true) next.add(activeStory.id);
         else next.delete(activeStory.id);
         return next;
       });
