@@ -18,6 +18,8 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [showMembers, setShowMembers] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
   const [memberResults, setMemberResults] = useState<GroupProfile[]>([]);
+  const [followerProfiles, setFollowerProfiles] = useState<GroupProfile[]>([]);
+  const [followersLoading, setFollowersLoading] = useState(false);
   const [pendingAdd, setPendingAdd] = useState<GroupProfile | null>(null);
   const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
   const [showManagement, setShowManagement] = useState(false);
@@ -274,6 +276,34 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     await supabase.from("chat_groups").update({ updated_at: new Date().toISOString() }).eq("id", selected.id);
   }
 
+  async function loadMyFollowers() {
+    if (!selected) return;
+    setFollowersLoading(true);
+    const { data: relations, error: relationError } = await supabase.from("user_follows")
+      .select("follower_id").eq("following_id", userId);
+    if (relationError) {
+      console.error("LIVORA group followers:", relationError);
+      setError(isArabic ? "تعذر تحميل متابعيك." : "Could not load your followers.");
+      setFollowersLoading(false);
+      return;
+    }
+    const ids = [...new Set((relations || []).map((row: any) => String(row.follower_id)).filter(Boolean))];
+    const existingIds = new Set(groupMembers.map(member => member.id));
+    const availableIds = ids.filter(id => id !== userId && !existingIds.has(id));
+    if (!availableIds.length) { setFollowerProfiles([]); setFollowersLoading(false); return; }
+    const { data: people, error: peopleError } = await supabase.from("profiles")
+      .select("id,username,display_name,avatar_url").in("id", availableIds);
+    if (peopleError) {
+      console.error("LIVORA follower profiles:", peopleError);
+      setError(isArabic ? "تعذر تحميل بيانات المتابعين." : "Could not load follower profiles.");
+      setFollowerProfiles([]);
+    } else {
+      const byId = new Map((people || []).map((person: any) => [person.id, person as GroupProfile]));
+      setFollowerProfiles(availableIds.map(id => byId.get(id)).filter(Boolean) as GroupProfile[]);
+    }
+    setFollowersLoading(false);
+  }
+
   async function searchMembers(value: string) {
     setMemberSearch(value);
     const term = value.trim().replace(/^@/, "");
@@ -314,6 +344,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     if (addError) { console.error("LIVORA group add member:", addError); setError(isArabic ? "تعذرت إضافة العضو. تأكد من صلاحياتك." : "Could not add member. Check your group permissions."); return; }
     setPendingAdd(null); setBlockConflicts([]);
     setMemberResults(current => current.filter(person => person.id !== profile.id));
+    setFollowerProfiles(current => current.filter(person => person.id !== profile.id));
     setMemberSearch("");
     setShowMembers(false);
   }
@@ -330,7 +361,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <button type="button" onClick={() => setShowGroupActions(value => !value)} style={chatHeaderMore} title={isArabic ? "خيارات القروب" : "Group options"}><MoreVertical size={20}/></button>
       </div>
       {showGroupActions && <div style={groupActionsPanel}>
-        <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); setMemberSearch(""); setMemberResults([]); setError(""); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><UserPlus size={21} style={groupActionIcon}/><span>{isArabic ? "إضافة أعضاء" : "Add members"}</span></button>
+        <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); setMemberSearch(""); setMemberResults([]); setFollowerProfiles([]); setError(""); void (async () => { await loadGroupMembers(); await loadMyFollowers(); })(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><UserPlus size={21} style={groupActionIcon}/><span>{isArabic ? "إضافة أعضاء" : "Add members"}</span></button>
         <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarFile(null); if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = ""; void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><Settings size={21} style={groupActionIcon}/><span>{isArabic ? "إدارة القروب" : "Manage group"}</span></button>
       </div>}
       {showManagement && <div style={managementOverlay}>
@@ -380,7 +411,16 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <div style={managementScreenContent}>
           <div style={managementPanel}>
             <p style={{ margin: "0 0 4px", opacity: .72, fontSize: 13 }}>{isArabic ? "ابحث عن الأشخاص باستخدام اسم المستخدم لإضافتهم إلى القروب." : "Search people by username to add them to this group."}</p>
-            <input autoFocus value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={isArabic ? "ابحث باسم المستخدم..." : "Search by username..."} style={fieldStyle}/>
+            <div style={{ marginTop: 14, marginBottom: 18 }}>
+              <strong style={{ display: "block", marginBottom: 10, color: "#a7f3d0" }}>{isArabic ? "متابعوك" : "Your followers"}</strong>
+              {followersLoading ? <p style={{ opacity: .65, textAlign: "center" }}>{isArabic ? "جارٍ تحميل المتابعين..." : "Loading followers..."}</p> : followerProfiles.length === 0 ? <p style={{ opacity: .65, textAlign: "center", padding: 12 }}>{isArabic ? "لا يوجد متابعون متاحون للإضافة حالياً." : "No followers available to add right now."}</p> : followerProfiles.map(person => <button key={person.id} type="button" disabled={busy} onClick={() => void addMember(person)} style={{ ...personButton, marginTop: 8, color: "#e8f5ec", borderColor: "rgba(116,220,165,.16)", background: "rgba(20,65,42,.22)" }}>
+                {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
+                <span style={{ minWidth: 0, flex: 1, textAlign: "start" }}><strong style={{ display: "block" }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .7 }}>@{person.username || "—"}</small></span><Plus size={18}/>
+              </button>)}
+            </div>
+            <div style={{ borderTop: "1px solid rgba(116,220,165,.14)", paddingTop: 14 }}>
+              <strong style={{ display: "block", marginBottom: 10 }}>{isArabic ? "أو ابحث باسم المستخدم" : "Or search by username"}</strong>
+              <input autoFocus value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={isArabic ? "ابحث باسم المستخدم..." : "Search by username..."} style={fieldStyle}/>
             {memberSearch.trim().length > 0 && memberSearch.trim().replace(/^@/, "").length < 2 && <p style={{ opacity: .65, fontSize: 13 }}>{isArabic ? "اكتب حرفين على الأقل للبحث." : "Enter at least 2 characters to search."}</p>}
             {memberResults.map(person => <button key={person.id} type="button" disabled={busy} onClick={() => void addMember(person)} style={{ ...personButton, marginTop: 8, color: "#e8f5ec", borderColor: "rgba(116,220,165,.16)", background: "rgba(20,65,42,.22)" }}>
               {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
@@ -388,6 +428,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
               <Plus size={18}/>
             </button>)}
             {memberSearch.trim().replace(/^@/, "").length >= 2 && memberResults.length === 0 && <p style={{ opacity: .65, textAlign: "center", padding: 18 }}>{isArabic ? "لا توجد نتائج حالياً." : "No results found."}</p>}
+            </div>
             {busy && <p style={{ color: "#86efac", textAlign: "center" }}>{isArabic ? "جارٍ تنفيذ الطلب..." : "Working..."}</p>}
             {error && <p role="alert" style={{ color: "#f87171", fontSize: 13 }}>{error}</p>}
           </div>
