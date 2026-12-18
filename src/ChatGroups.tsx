@@ -13,9 +13,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [selected, setSelected] = useState<GroupRow | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [messageReactions, setMessageReactions] = useState<GroupReaction[]>([]);
-  const [expandedReactionPicker, setExpandedReactionPicker] = useState<string | null>(null);
   const reactionEmojis = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
-  const extraReactionEmojis = ["😍", "🥰", "😘", "😭", "🤣", "😡", "👏", "🙏", "💯", "🎉", "🥳", "🤔", "😎", "🤩", "💔", "✨", "💚", "🙌", "👀", "🤝", "😴", "🤯", "😅", "🫡"];
   const [profiles, setProfiles] = useState<Record<string, GroupProfile>>({});
   const [draft, setDraft] = useState("");
   const [groupName, setGroupName] = useState("");
@@ -151,17 +149,24 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
 
   async function toggleMessageReaction(message: GroupMessage, emoji: string) {
     if (!selected) return;
-    const existing = messageReactions.find(item => item.message_id === message.id && item.user_id === userId && item.emoji === emoji);
-    if (existing) {
-      const { error: removeError } = await supabase.from("chat_group_message_reactions").delete().eq("id", existing.id);
+    const existing = messageReactions.filter(item => item.message_id === message.id && item.user_id === userId);
+    const sameReaction = existing.find(item => item.emoji === emoji);
+    if (sameReaction && existing.length === 1) {
+      const { error: removeError } = await supabase.from("chat_group_message_reactions").delete().eq("id", sameReaction.id);
       if (removeError) { console.error("LIVORA reaction remove:", removeError); setError(isArabic ? "تعذر إزالة التفاعل." : "Could not remove reaction."); }
-      else setMessageReactions(current => current.filter(item => item.id !== existing.id));
+      else setMessageReactions(current => current.filter(item => item.id !== sameReaction.id));
       return;
     }
+    if (existing.length) {
+      const { error: clearError } = await supabase.from("chat_group_message_reactions").delete().eq("message_id", message.id).eq("user_id", userId);
+      if (clearError) { console.error("LIVORA reaction replace:", clearError); setError(isArabic ? "تعذر تغيير التفاعل." : "Could not change reaction."); return; }
+      setMessageReactions(current => current.filter(item => !(item.message_id === message.id && item.user_id === userId)));
+    }
+    if (sameReaction) return;
     const { data, error: addError } = await supabase.from("chat_group_message_reactions")
       .insert({ message_id: message.id, user_id: userId, emoji }).select("id,message_id,user_id,emoji").single();
     if (addError) { console.error("LIVORA reaction add:", addError); setError(isArabic ? "تعذر إضافة التفاعل." : "Could not add reaction."); return; }
-    if (data) setMessageReactions(current => current.some(item => item.id === data.id) ? current : [...current, data as GroupReaction]);
+    if (data) setMessageReactions(current => [...current.filter(item => !(item.message_id === message.id && item.user_id === userId)), data as GroupReaction]);
   }
 
   async function toggleMessagePin(message: GroupMessage) {
@@ -563,20 +568,12 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
               {!url && <small>{isArabic ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</small>}
             </div> : <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>}
             <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 5, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
-            <div data-reaction-bar="true" style={{ position: "relative", display: "flex", flexWrap: "nowrap", alignItems: "center", gap: 5, marginTop: 8, paddingTop: 7, borderTop: "1px solid rgba(190,230,202,.08)", maxWidth: "100%", overflow: "visible" }}>
+            <div data-reaction-bar="true" style={{ display: "grid", gridTemplateColumns: "repeat(6, 30px)", alignItems: "center", justifyContent: "start", gap: 6, marginTop: 8, paddingTop: 7, borderTop: "1px solid rgba(190,230,202,.08)", width: "max-content", maxWidth: "100%" }}>
               {reactionEmojis.map(emoji => {
                 const matching = messageReactions.filter(item => item.message_id === message.id && item.emoji === emoji);
                 const selectedByMe = matching.some(item => item.user_id === userId);
-                return <button key={emoji} type="button" aria-label={(isArabic ? "تفاعل " : "React ") + emoji} aria-pressed={selectedByMe} onClick={() => void toggleMessageReaction(message, emoji)} style={{ appearance: "none", display: "inline-flex", flex: "0 0 32px", alignItems: "center", justifyContent: "center", gap: 2, width: 32, minWidth: 32, maxWidth: 32, height: 30, padding: 0, borderRadius: 15, boxSizing: "border-box", border: selectedByMe ? "1px solid rgba(74,222,128,.65)" : "1px solid rgba(190,230,202,.12)", background: selectedByMe ? "rgba(34,197,94,.2)" : "rgba(3,18,10,.32)", color: "#e8f5ec", fontSize: 14, lineHeight: 1, cursor: "pointer" }}>{emoji}{matching.length > 0 && <small style={{ fontSize: 9, fontWeight: 700 }}>{matching.length}</small>}</button>;
+                return <button key={emoji} type="button" aria-label={(isArabic ? "تفاعل " : "React ") + emoji} aria-pressed={selectedByMe} onClick={() => void toggleMessageReaction(message, emoji)} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", position: "relative", width: 30, minWidth: 30, height: 30, padding: 0, borderRadius: 8, boxSizing: "border-box", border: selectedByMe ? "1px solid rgba(74,222,128,.8)" : "1px solid rgba(190,230,202,.14)", background: selectedByMe ? "rgba(34,197,94,.28)" : "rgba(3,18,10,.38)", color: "#e8f5ec", fontSize: 16, lineHeight: 1, cursor: "pointer" }}>{emoji}{matching.length > 0 && <small style={{ position: "absolute", bottom: -5, insetInlineEnd: -4, minWidth: 12, height: 12, padding: "0 2px", borderRadius: 7, background: "#14532d", color: "#dcfce7", fontSize: 8, lineHeight: "12px", fontWeight: 700 }}>{matching.length}</small>}</button>;
               })}
-              <button type="button" aria-label={isArabic ? "المزيد من الإيموجيات" : "More emojis"} aria-expanded={expandedReactionPicker === message.id} onClick={() => setExpandedReactionPicker(current => current === message.id ? null : message.id)} style={{ appearance: "none", display: "inline-flex", flex: "0 0 32px", alignItems: "center", justifyContent: "center", width: 32, minWidth: 32, maxWidth: 32, height: 30, padding: 0, borderRadius: 15, boxSizing: "border-box", border: "1px solid rgba(134,239,172,.2)", background: "rgba(30,100,62,.2)", color: "#a7e9bf", fontSize: 18, lineHeight: 1, cursor: "pointer" }}>{expandedReactionPicker === message.id ? "−" : "+"}</button>
-              {expandedReactionPicker === message.id && <div data-reaction-picker="true" style={{ position: "absolute", zIndex: 50, bottom: "calc(100% + 9px)", insetInlineEnd: 0, width: 228, maxWidth: "min(228px, calc(100vw - 48px))", boxSizing: "border-box", display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 5, padding: 9, borderRadius: 15, border: "1px solid rgba(134,239,172,.24)", background: "rgba(7,29,19,.98)", boxShadow: "0 12px 30px rgba(0,0,0,.42)", backdropFilter: "blur(12px)" }}>
-                {extraReactionEmojis.map(emoji => {
-                  const matching = messageReactions.filter(item => item.message_id === message.id && item.emoji === emoji);
-                  const selectedByMe = matching.some(item => item.user_id === userId);
-                  return <button key={emoji} type="button" aria-label={(isArabic ? "تفاعل " : "React ") + emoji} aria-pressed={selectedByMe} onClick={() => void toggleMessageReaction(message, emoji)} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: "100%", minWidth: 0, height: 34, padding: 0, borderRadius: 9, boxSizing: "border-box", border: selectedByMe ? "1px solid rgba(74,222,128,.65)" : "1px solid rgba(190,230,202,.1)", background: selectedByMe ? "rgba(34,197,94,.22)" : "rgba(3,18,10,.3)", color: "#e8f5ec", fontSize: 18, lineHeight: 1, cursor: "pointer" }}>{emoji}</button>;
-                })}
-              </div>}
             </div>
             {message.pinned_at && <small style={{ display: "block", color: "#86efac", marginTop: 5 }}>📌 {isArabic ? "مثبتة" : "Pinned"}</small>}
             {(() => {
