@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
   "https://livora-6kb.pages.dev",
+  "https://d724f6f5.livora-6kb.pages.dev",
   "https://feature-multi-account-sessio.livora-6kb.pages.dev",
   "https://8dfe7a0d.livora-6kb.pages.dev",
   "https://livora9535.pinet.com",
@@ -135,6 +136,57 @@ Deno.serve(async (req: Request) => {
         console.error("Profile upsert failed:", profileError.message);
         return reply(500, { error: "Pi was verified, but the profile could not be saved." }, origin);
       }
+    }
+
+    // Idempotently register the verified Pi identity as the primary owner.
+    // A retry after a partial failure completes missing rows without changing ownership.
+    const { error: ownerInsertError } = await admin
+      .from("account_owners")
+      .insert({ pi_uid: piUser.uid, primary_auth_user_id: magic.user.id });
+    if (ownerInsertError && ownerInsertError.code !== "23505") {
+      console.error("Primary owner registration failed:", ownerInsertError.message);
+      return reply(500, { error: "Pi was verified, but account ownership could not be initialized." }, origin);
+    }
+
+    const { data: owner, error: ownerLookupError } = await admin
+      .from("account_owners")
+      .select("id, primary_auth_user_id")
+      .eq("pi_uid", piUser.uid)
+      .maybeSingle();
+    if (ownerLookupError || !owner || owner.primary_auth_user_id !== magic.user.id) {
+      console.error("Primary owner identity conflict or lookup failure:", ownerLookupError?.message);
+      return reply(409, { error: "This Pi identity is already linked to a different primary account." }, origin);
+    }
+
+    const { error: primaryAccountInsertError } = await admin
+      .from("livora_accounts")
+      .insert({
+        owner_id: owner.id,
+        auth_user_id: magic.user.id,
+        profile_id: magic.user.id,
+        account_type: "primary",
+        status: "active",
+      });
+    if (primaryAccountInsertError && primaryAccountInsertError.code !== "23505") {
+      console.error("Primary account registration failed:", primaryAccountInsertError.message);
+      return reply(500, { error: "Pi was verified, but the primary account could not be initialized." }, origin);
+    }
+
+    const { data: primaryAccount, error: primaryAccountLookupError } = await admin
+      .from("livora_accounts")
+      .select("id, owner_id, auth_user_id, profile_id, account_type, status")
+      .eq("auth_user_id", magic.user.id)
+      .maybeSingle();
+    if (
+      primaryAccountLookupError ||
+      !primaryAccount ||
+      primaryAccount.owner_id !== owner.id ||
+      primaryAccount.profile_id !== magic.user.id ||
+      primaryAccount.account_type !== "primary" ||
+      primaryAccount.status !== "active"
+    ) {
+      console.error("Primary account verification failed:", primaryAccountLookupError?.message);
+      return reply(500, { error: "The primary LIVORA account could not be verified." }, origin);
     }
 
     return reply(200, {
