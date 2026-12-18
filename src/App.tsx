@@ -83,7 +83,51 @@ type ChatProfile = { id: string; username: string; display_name: string | null; 
 type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; edited_at?: string | null; reply_to_message_id?: string | null };
 type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_archived: boolean };
-type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: string; name: string; mime: string; size: number };
+type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: string; poster_path?: string; name: string; mime: string; size: number };
+
+
+async function createChatVideoPoster(file: File): Promise<Blob | null> {
+  if (typeof document === "undefined" || !file.type.startsWith("video/")) return null;
+  const objectUrl = URL.createObjectURL(file);
+  const video = document.createElement("video");
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.src = objectUrl;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timeout = window.setTimeout(() => reject(new Error("Video thumbnail timed out")), 12000);
+      video.onloadeddata = () => { window.clearTimeout(timeout); resolve(); };
+      video.onerror = () => { window.clearTimeout(timeout); reject(new Error("Video thumbnail could not be decoded")); };
+      video.load();
+    });
+    if (Number.isFinite(video.duration) && video.duration > 0.5) {
+      await new Promise<void>((resolve) => {
+        const timeout = window.setTimeout(resolve, 2500);
+        video.onseeked = () => { window.clearTimeout(timeout); resolve(); };
+        try { video.currentTime = Math.min(0.5, video.duration / 4); } catch { window.clearTimeout(timeout); resolve(); }
+      });
+    }
+    const width = video.videoWidth, height = video.videoHeight;
+    if (!width || !height) return null;
+    const scale = Math.min(1, 640 / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.78));
+  } catch (error) {
+    console.warn("LIVORA chat video poster generation skipped:", error);
+    return null;
+  } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+    URL.revokeObjectURL(objectUrl);
+  }
+}
 
 async function downloadChatMediaFile(path: string, filename: string) {
   const safeName = (filename || "LIVORA-video").replace(/[\\\\/:*?"<>|]+/g, "_");
@@ -3559,8 +3603,21 @@ export default function App() {
       if (uploadError) throw uploadError;
       uploadedPath = path;
 
+      let posterPath: string | undefined;
+      if (kind === "video") {
+        const posterBlob = await createChatVideoPoster(file);
+        if (posterBlob) {
+          const candidate = `${path}.poster.jpg`;
+          const { error: posterError } = await supabase.storage.from("livora-chat-media").upload(candidate, posterBlob, {
+            upsert: false, contentType: "image/jpeg", cacheControl: "31536000"
+          });
+          if (posterError) console.warn("LIVORA chat video poster upload failed:", posterError);
+          else posterPath = candidate;
+        }
+      }
+
       const payload: ChatMediaPayload = {
-        kind, path, name: file.name || safeName,
+        kind, path, ...(posterPath ? { poster_path: posterPath } : {}), name: file.name || safeName,
         mime: file.type || "application/octet-stream", size: file.size
       };
       const { data, error } = await supabase.from("messages").insert({
@@ -3985,14 +4042,21 @@ export default function App() {
         if (!payload.path || chatMediaUrls[message.id]) return null;
         const { data, error } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 604800);
         if (error) throw error;
-        return data?.signedUrl ? [message.id, data.signedUrl] as const : null;
+        const entries: Array<readonly [string, string]> = [];
+        if (data?.signedUrl) entries.push([message.id, data.signedUrl]);
+        if (payload.poster_path) {
+          const { data: posterData, error: posterError } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.poster_path, 604800);
+          if (posterError) console.warn("LIVORA chat poster URL failed:", posterError);
+          else if (posterData?.signedUrl) entries.push([message.id + ":poster", posterData.signedUrl]);
+        }
+        return entries;
       } catch (error) {
         console.error("LIVORA chat attachment URL failed:", error);
         return null;
       }
     })).then((entries) => {
       if (cancelled) return;
-      const resolved = Object.fromEntries(entries.filter((entry): entry is readonly [string, string] => !!entry));
+      const resolved = Object.fromEntries(entries.flat().filter((entry): entry is readonly [string, string] => !!entry));
       if (Object.keys(resolved).length) setChatMediaUrls((current) => ({ ...current, ...resolved }));
     });
     return () => { cancelled = true; };
@@ -6014,7 +6078,7 @@ export default function App() {
                             <button type="button" disabled={blockActionBusy} onClick={()=>void toggleBlockProfile(activeConversation.other)} style={{width:"100%",minHeight:46,marginTop:10,borderRadius:14,border:"1px solid rgba(248,113,113,.2)",background:"rgba(127,29,29,.18)",color:"#fca5a5",fontWeight:700}}>{blockedUserIds.includes(activeConversation.other.id)?(language==="ar"?"إلغاء حظر المستخدم":"Unblock user"):(language==="ar"?"حظر المستخدم":"Block user")}</button>
                           </> : <>
                             <div style={{display:"flex",gap:6,overflowX:"auto",paddingBottom:12}}>{(["all","photos","videos","files","links"] as const).map(tab=><button key={tab} type="button" onClick={()=>setChatGalleryTab(tab)} style={{padding:"9px 12px",borderRadius:12,border:chatGalleryTab===tab?"1px solid #4ade80":"1px solid rgba(134,239,172,.15)",background:chatGalleryTab===tab?"rgba(34,197,94,.2)":"rgba(255,255,255,.03)",color:"#b8f3ce",fontSize:12}}>{({all:language==="ar"?"الكل":"All",photos:language==="ar"?"الصور":"Photos",videos:language==="ar"?"الفيديو":"Videos",files:language==="ar"?"الملفات":"Files",links:language==="ar"?"الروابط":"Links"})[tab]}</button>)}</div>
-                            <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:9}}>{chatMessages.filter(m=>!hiddenChatMessageIds.includes(m.id)).flatMap<{message:ChatMessage;payload:ChatMediaPayload|null;category:string;url:string|null}>(message=>{if(message.content.startsWith("LIVORA_CHAT_MEDIA::")){try{const payload=JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;const category=payload.kind==="image"?"photos":payload.kind==="video"?"videos":"files";return chatGalleryTab==="all"||chatGalleryTab===category?[{message,payload,category,url:chatMediaUrls[message.id]}]:[];}catch{return[];}}const urls=message.content.match(/https?:\/\/[^\s]+/g)||[];return urls.map(url=>{const cleanUrl=url.replace(/[),]+$/,"");const path=cleanUrl.split("?")[0].toLowerCase();const category=/\.(?:jpe?g|png|gif|webp|avif)(?:$)/i.test(path)?"photos":/\.(?:mp4|webm|mov|m4v)(?:$)/i.test(path)?"videos":"links";return {message,payload:null,category,url:cleanUrl};}).filter(item=>chatGalleryTab==="all"||chatGalleryTab===item.category);}).map((item,index)=><div key={item.message.id+"-"+index} style={{aspectRatio:"1",borderRadius:15,overflow:"hidden",border:"1px solid rgba(134,239,172,.18)",background:"linear-gradient(145deg,rgba(18,55,37,.9),rgba(3,16,10,.98))",display:"flex",alignItems:"center",justifyContent:"center",minWidth:0,position:"relative"}}>{item.category==="photos"&&item.url?<img src={item.url} alt={item.payload?.name||""} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/>:item.category==="videos"&&item.url?<button type="button" aria-label={language==="ar"?"تشغيل الفيديو":"Play video"} onClick={()=>window.open(item.url!,"_blank","noopener,noreferrer")} style={{position:"absolute",inset:0,width:"100%",height:"100%",padding:0,border:0,background:"#020905",cursor:"pointer"}}><video src={item.url} muted playsInline preload="auto" style={{width:"100%",height:"100%",objectFit:"cover",display:"block",pointerEvents:"none"}}/><span style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"linear-gradient(0deg,rgba(0,0,0,.35),transparent 55%)"}}><span style={{width:44,height:44,borderRadius:99,display:"grid",placeItems:"center",background:"rgba(0,0,0,.58)",border:"1px solid rgba(255,255,255,.72)",color:"#fff",fontSize:20,paddingInlineStart:3}}>▶</span></span></button>:<div style={{padding:8,textAlign:"center",fontSize:12,overflowWrap:"anywhere",width:"100%"}}><span style={{fontSize:28}}>{item.category==="links"?"🔗":"📄"}</span><p style={{fontSize:11,margin:"8px 0",color:"#d1e9d9"}}>{item.payload?.name||(item.category==="links"?( (()=>{try{return new URL(item.url||"").hostname.replace(/^www\./,"")}catch{return language==="ar"?"رابط مشترك":"Shared link"}})()):(language==="ar"?"ملف مشترك":"Shared file"))}</p>{item.category==="files"&&item.payload&&<button type="button" onClick={()=>void downloadChatMediaFile(item.payload!.path,item.payload!.name).catch(()=>showMessage(language==="ar"?"تعذر التنزيل":"Download failed"))}>{language==="ar"?"تنزيل":"Download"}</button>}{item.category==="links"&&<button type="button" onClick={()=>window.open(item.url!,"_blank","noopener,noreferrer")}>{language==="ar"?"فتح":"Open"}</button>}</div>}</div>)}</div>
+                            <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:9}}>{chatMessages.filter(m=>!hiddenChatMessageIds.includes(m.id)).flatMap<{message:ChatMessage;payload:ChatMediaPayload|null;category:string;url:string|null}>(message=>{if(message.content.startsWith("LIVORA_CHAT_MEDIA::")){try{const payload=JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;const category=payload.kind==="image"?"photos":payload.kind==="video"?"videos":"files";return chatGalleryTab==="all"||chatGalleryTab===category?[{message,payload,category,url:chatMediaUrls[message.id]}]:[];}catch{return[];}}const urls=message.content.match(/https?:\/\/[^\s]+/g)||[];return urls.map(url=>{const cleanUrl=url.replace(/[),]+$/,"");const path=cleanUrl.split("?")[0].toLowerCase();const category=/\.(?:jpe?g|png|gif|webp|avif)(?:$)/i.test(path)?"photos":/\.(?:mp4|webm|mov|m4v)(?:$)/i.test(path)?"videos":"links";return {message,payload:null,category,url:cleanUrl};}).filter(item=>chatGalleryTab==="all"||chatGalleryTab===item.category);}).map((item,index)=><div key={item.message.id+"-"+index} style={{aspectRatio:"1",borderRadius:15,overflow:"hidden",border:"1px solid rgba(134,239,172,.18)",background:"linear-gradient(145deg,rgba(18,55,37,.9),rgba(3,16,10,.98))",display:"flex",alignItems:"center",justifyContent:"center",minWidth:0,position:"relative"}}>{item.category==="photos"&&item.url?<img src={item.url} alt={item.payload?.name||""} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/>:item.category==="videos"&&item.url?<button type="button" aria-label={language==="ar"?"تشغيل الفيديو":"Play video"} onClick={()=>window.open(item.url!,"_blank","noopener,noreferrer")} style={{position:"absolute",inset:0,width:"100%",height:"100%",padding:0,border:0,background:"#020905",cursor:"pointer"}}>{chatMediaUrls[item.message.id+":poster"]?<img src={chatMediaUrls[item.message.id+":poster"]} alt={item.payload?.name||""} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>:<video src={item.url} muted playsInline preload="metadata" style={{width:"100%",height:"100%",objectFit:"cover",display:"block",pointerEvents:"none"}}/>}<span style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",background:"linear-gradient(0deg,rgba(0,0,0,.35),transparent 55%)"}}><span style={{width:44,height:44,borderRadius:99,display:"grid",placeItems:"center",background:"rgba(0,0,0,.58)",border:"1px solid rgba(255,255,255,.72)",color:"#fff",fontSize:20,paddingInlineStart:3}}>▶</span></span></button>:<div style={{padding:8,textAlign:"center",fontSize:12,overflowWrap:"anywhere",width:"100%"}}><span style={{fontSize:28}}>{item.category==="links"?"🔗":"📄"}</span><p style={{fontSize:11,margin:"8px 0",color:"#d1e9d9"}}>{item.payload?.name||(item.category==="links"?( (()=>{try{return new URL(item.url||"").hostname.replace(/^www\./,"")}catch{return language==="ar"?"رابط مشترك":"Shared link"}})()):(language==="ar"?"ملف مشترك":"Shared file"))}</p>{item.category==="files"&&item.payload&&<button type="button" onClick={()=>void downloadChatMediaFile(item.payload!.path,item.payload!.name).catch(()=>showMessage(language==="ar"?"تعذر التنزيل":"Download failed"))}>{language==="ar"?"تنزيل":"Download"}</button>}{item.category==="links"&&<button type="button" onClick={()=>window.open(item.url!,"_blank","noopener,noreferrer")}>{language==="ar"?"فتح":"Open"}</button>}</div>}</div>)}</div>
                             {chatMessages.length===0&&<p style={{textAlign:"center",opacity:.65,padding:20}}>{language==="ar"?"لا توجد وسائط أو روابط بعد.":"No shared media or links yet."}</p>}
                           </>}
                         </section>
