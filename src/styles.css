@@ -7068,3 +7068,18 @@ body:has(.reel-card.reel-fullscreen-active){
 .story-viewer-person strong{flex:1;color:#eaffef;font-size:13px}
 .story-viewer-person small{color:#89a895;font-size:10px}
 .story-viewers-empty{padding:22px 8px;text-align:center;color:#91ad9b;font-size:13px}
+
+
+/* Story viewers bottom sheet — full-screen dim with a compact Instagram-style panel */
+.story-viewers-backdrop{position:fixed!important;z-index:100000!important;inset:0!important;display:flex!important;align-items:flex-end!important;justify-content:center!important;background:rgba(0,0,0,.56)!important;backdrop-filter:blur(2px)!important;-webkit-backdrop-filter:blur(2px)!important}
+.story-viewers-sheet{position:relative!important;width:100%!important;max-height:55vh!important;min-height:38vh!important;overflow-y:auto!important;padding:10px 18px calc(22px + env(safe-area-inset-bottom,0px))!important;border:0!important;border-radius:30px 30px 0 0!important;background:#26292f!important;box-shadow:0 -10px 35px rgba(0,0,0,.22)!important;color:#f5f6f8!important}
+.story-viewers-handle{width:52px;height:4px;border-radius:99px;background:#aeb3bc;margin:2px auto 24px}
+.story-viewers-sheet>header{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px;margin:0 0 14px!important;color:#f5f6f8!important;font-size:15px!important}
+.story-viewers-sheet>header button{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.08);color:#fff}
+.story-viewer-person{display:flex!important;align-items:center!important;gap:12px!important;min-height:62px;padding:8px 2px!important;border:0!important;direction:inherit}
+.story-viewer-person img,.story-viewer-person>span{width:48px!important;height:48px!important;flex:0 0 48px!important;border-radius:50%!important;object-fit:cover;background:#3b414a;display:grid;place-items:center;color:#fff}
+.story-viewer-names{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.story-viewer-names small{color:#c2c6ce!important;font-size:12px!important;line-height:1.2}
+.story-viewer-names strong{color:#fff!important;font-size:14px!important;font-weight:650}
+.story-viewer-person time{color:#aeb4be!important;font-size:11px!important;white-space:nowrap}
+.story-viewers-empty{padding:24px 8px!important;text-align:center;color:#c1c5cc!important;font-size:13px}
