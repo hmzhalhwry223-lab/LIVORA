@@ -110,7 +110,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         if (authError || !authData.user?.id) throw new Error("AUTH_REQUIRED: " + (authError?.message || "No authenticated Supabase user"));
         const ext = groupAvatarFile.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "jpg";
         const path = authData.user.id + "/group-avatars/" + selected.id + "-" + Date.now() + "." + ext;
-        const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, groupAvatarFile, { upsert: true, contentType: groupAvatarFile.type || "image/jpeg" });
+        const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, groupAvatarFile, { upsert: false, contentType: groupAvatarFile.type || "image/jpeg" });
         if (uploadError) throw new Error("STORAGE_UPLOAD: " + uploadError.message);
         avatarUrl = supabase.storage.from("livora-profile-media").getPublicUrl(path).data.publicUrl;
       }
