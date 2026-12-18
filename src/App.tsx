@@ -2746,6 +2746,46 @@ export default function App() {
 
   }
 
+  async function addReelToStory(post: Post) {
+    if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول أولاً لإضافة قصة." : "Sign in first to add a story."); return; }
+    if (!post.mediaUrl) { showMessage(language === "ar" ? "ملف الفيديو غير متاح حالياً." : "This video is unavailable."); return; }
+    try {
+      showMessage(language === "ar" ? "جارٍ تجهيز الفيديو للقصة..." : "Preparing video for your story...");
+      const response = await fetch(post.mediaUrl);
+      if (!response.ok) throw new Error("Could not fetch reel media");
+      const blob = await response.blob();
+      if (!blob.size || blob.size > 50 * 1024 * 1024) {
+        showMessage(language === "ar" ? "حجم الفيديو يتجاوز الحد المسموح للقصة (50MB)." : "Video exceeds the 50MB story limit.");
+        return;
+      }
+      const contentType = blob.type || "video/mp4";
+      const extension = contentType.includes("webm") ? "webm" : contentType.includes("quicktime") ? "mov" : "mp4";
+      const file = new File([blob], `livora-reel-${post.id}.${extension}`, { type: contentType });
+      setStoryFile(file);
+      setStoryAudioFile(null);
+      setStoryMuteOriginalAudio(false);
+      setStoryCaption("");
+      setStoryImageFilter("original");
+      setStoryImageRotation(0);
+      setStoryImageZoom(1);
+      setStoryImageBrightness(100);
+      setStoryImageContrast(100);
+      setStoryImageSaturation(100);
+      setStoryImageFlip(false);
+      setStoryCropAspect("free");
+      setStoryCropX(50);
+      setStoryCropY(50);
+      setStoryCropBox({x:8,y:8,w:84,h:84});
+      setStoryOverlayText("");
+      setStoryOverlayFrame("none");
+      setStoryReviewStep(false);
+      setShowStoryCreate(true);
+    } catch (error) {
+      console.error("Could not add reel to story:", error);
+      showMessage(language === "ar" ? "تعذر تجهيز الفيديو للقصة. تحقق من اتصالك وحاول مجدداً." : "Could not prepare this video for your story. Check your connection and try again.");
+    }
+  }
+
   async function publishStory() {
     if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi لإضافة قصة." : "Sign in with Pi to add a story."); return; }
     if (!storyFile || storyUploading) return;
@@ -6133,6 +6173,8 @@ export default function App() {
                               </button>
                               <div className="reel-more-menu" role="menu" onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button")) { const root = event.currentTarget.parentElement; root?.classList.remove("is-open"); root?.querySelector(".reel-more-trigger")?.setAttribute("aria-expanded", "false"); } }}>
                                 <button type="button" role="menuitem" onClick={() => { void copyReelLink(post); }}><Copy size={18}/><span>{language === "ar" ? "نسخ الرابط" : "Copy link"}</span></button>
+                                <button type="button" role="menuitem" onClick={() => { void addReelToStory(post); }}><PlusCircle size={18}/><span>{language === "ar" ? "إضافة إلى قصتي" : "Add to my story"}</span></button>
+
 
                                 <button type="button" role="menuitem" onClick={() => { setReelZoom({ scale: 1, x: 0, y: 0 }); reelGestureRef.current = null; setFullscreenReelId((current) => current === post.id ? null : post.id); }}><Maximize size={18}/><span>{fullscreenReelId === post.id ? (language === "ar" ? "الخروج من ملء الشاشة" : "Exit full screen") : (language === "ar" ? "ملء الشاشة" : "Full screen")}</span></button>
                                 {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><Flag size={18}/><span>{language === "ar" ? "الإبلاغ عن الريلز" : "Report reel"}</span></button>}
