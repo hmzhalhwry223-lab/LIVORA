@@ -410,17 +410,32 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         </div>
         <div style={managementScreenContent}>
           <div style={managementPanel}>
-            <p style={{ margin: "0 0 4px", opacity: .72, fontSize: 13 }}>{isArabic ? "ابحث عن الأشخاص باستخدام اسم المستخدم لإضافتهم إلى القروب." : "Search people by username to add them to this group."}</p>
-            <div style={{ marginTop: 14, marginBottom: 18 }}>
-              <strong style={{ display: "block", marginBottom: 10, color: "#a7f3d0" }}>{isArabic ? "إضافة أصدقاء" : "Add friends"}</strong>
-              {followersLoading ? <p style={{ opacity: .65, textAlign: "center" }}>{isArabic ? "جارٍ تحميل المتابعين..." : "Loading followers..."}</p> : followerProfiles.length === 0 ? <p style={{ opacity: .65, textAlign: "center", padding: 12 }}>{isArabic ? "لا يوجد متابعون متاحون للإضافة حالياً." : "No followers available to add right now."}</p> : followerProfiles.map(person => <button key={person.id} type="button" disabled={busy} onClick={() => void addMember(person)} style={{ ...personButton, marginTop: 8, color: "#e8f5ec", borderColor: "rgba(116,220,165,.16)", background: "rgba(20,65,42,.22)" }}>
-                {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
-                <span style={{ minWidth: 0, flex: 1, textAlign: "start" }}><strong style={{ display: "block" }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .7 }}>@{person.username || "—"}</small></span><Plus size={18}/>
+            <div style={{ marginBottom: 20, padding: "14px 15px", borderRadius: 16, background: "linear-gradient(145deg, rgba(18,72,47,.34), rgba(7,28,19,.52))", border: "1px solid rgba(112,220,164,.16)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 6 }}>
+                <span style={{ width: 38, height: 38, borderRadius: 12, display: "grid", placeItems: "center", color: "#8de8ba", background: "rgba(49,190,119,.13)" }}><Users size={20}/></span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <strong style={{ display: "block", color: "#c5f7dc", fontSize: 16 }}>{isArabic ? "إضافة أصدقاء" : "Add friends"}</strong>
+                  <small style={{ display: "block", opacity: .62, marginTop: 3 }}>{isArabic ? "اختر من يتابعك لإضافته مباشرة إلى المجموعة" : "Choose followers to add directly to this group"}</small>
+                </div>
+                <span style={{ fontSize: 12, color: "#9be8bd", background: "rgba(49,190,119,.12)", borderRadius: 20, padding: "5px 9px" }}>{followerProfiles.length}</span>
+              </div>
+              {followersLoading ? <div style={{ padding: "26px 8px", textAlign: "center", opacity: .72 }}>{isArabic ? "جارٍ تحميل أصدقائك..." : "Loading friends..."}</div> : followerProfiles.length === 0 ? <div style={{ marginTop: 12, padding: "22px 14px", borderRadius: 14, textAlign: "center", background: "rgba(2,18,11,.42)", border: "1px dashed rgba(130,210,166,.2)" }}>
+                <span style={{ margin: "0 auto 10px", width: 48, height: 48, borderRadius: 16, display: "grid", placeItems: "center", color: "#83dcae", background: "rgba(49,190,119,.12)" }}><UserPlus size={23}/></span>
+                <strong style={{ display: "block", fontSize: 14, color: "#d5e9dd" }}>{isArabic ? "لا يوجد أصدقاء متاحون حالياً" : "No friends available yet"}</strong>
+                <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.7, opacity: .62 }}>{isArabic ? "عندما يتابعك أشخاص، ستظهر حساباتهم هنا لتضيفهم بسهولة." : "People who follow you will appear here so you can add them easily."}</p>
+              </div> : followerProfiles.map(person => <button key={person.id} type="button" disabled={busy} onClick={() => void addMember(person)} style={{ ...personButton, marginTop: 9, minHeight: 62, color: "#e8f5ec", borderColor: "rgba(116,220,165,.16)", background: "rgba(4,27,17,.58)", borderRadius: 14 }}>
+                {person.avatar_url ? <img src={person.avatar_url} alt="" style={{ ...conflictAvatar, width: 42, height: 42, borderRadius: 14 }}/> : <span style={{ ...conflictAvatar, width: 42, height: 42, borderRadius: 14 }}><Users size={17}/></span>}
+                <span style={{ minWidth: 0, flex: 1, textAlign: "start" }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .62 }}>@{person.username || "—"}</small></span>
+                <span style={{ width: 30, height: 30, display: "grid", placeItems: "center", borderRadius: 10, color: "#8ce8b7", background: "rgba(49,190,119,.13)" }}><Plus size={17}/></span>
               </button>)}
             </div>
-            <div style={{ borderTop: "1px solid rgba(116,220,165,.14)", paddingTop: 14 }}>
-              <strong style={{ display: "block", marginBottom: 10 }}>{isArabic ? "أو ابحث باسم المستخدم" : "Or search by username"}</strong>
-              <input autoFocus value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={isArabic ? "ابحث باسم المستخدم..." : "Search by username..."} style={fieldStyle}/>
+            <div style={{ paddingTop: 17, borderTop: "1px solid rgba(116,220,165,.14)" }}>
+              <strong style={{ display: "block", marginBottom: 5, fontSize: 15 }}>{isArabic ? "البحث باسم المستخدم" : "Search by username"}</strong>
+              <p style={{ margin: "0 0 12px", fontSize: 12, opacity: .6 }}>{isArabic ? "يمكنك العثور على أي مستخدم باستخدام اسمه." : "Find any user by their username."}</p>
+              <div style={{ position: "relative" }}>
+                <input autoFocus value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={isArabic ? "ابحث باسم المستخدم..." : "Search by username..."} style={{ ...fieldStyle, paddingInlineEnd: 42 }}/>
+                <span style={{ position: "absolute", insetInlineEnd: 14, top: "50%", transform: "translateY(-50%)", color: "#8bdcb0", pointerEvents: "none" }}><Users size={18}/></span>
+              </div>
             {memberSearch.trim().length > 0 && memberSearch.trim().replace(/^@/, "").length < 2 && <p style={{ opacity: .65, fontSize: 13 }}>{isArabic ? "اكتب حرفين على الأقل للبحث." : "Enter at least 2 characters to search."}</p>}
             {memberResults.map(person => <button key={person.id} type="button" disabled={busy} onClick={() => void addMember(person)} style={{ ...personButton, marginTop: 8, color: "#e8f5ec", borderColor: "rgba(116,220,165,.16)", background: "rgba(20,65,42,.22)" }}>
               {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
