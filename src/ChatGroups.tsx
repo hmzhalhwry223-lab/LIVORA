@@ -108,6 +108,28 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     await loadGroupMembers();
   }
 
+  async function leaveGroup() {
+    if (!selected || busy) return;
+    const myMembership = groupMembers.find(member => member.id === userId);
+    const isOwner = myMembership?.role === "owner";
+    const confirmText = isOwner
+      ? (isArabic ? "مغادرة القروب؟ سيتم نقل الملكية تلقائياً إلى أقدم مشرف، أو أقدم عضو إذا لم يوجد مشرف." : "Leave this group? Ownership will transfer to the longest-serving admin, or member if there is no admin.")
+      : (isArabic ? "متأكد إنك بدك تغادر القروب؟" : "Are you sure you want to leave this group?");
+    if (!window.confirm(confirmText)) return;
+    setBusy(true); setError("");
+    const { error: leaveError } = await supabase.rpc("leave_chat_group", { p_group_id: selected.id });
+    setBusy(false);
+    if (leaveError) {
+      console.error("LIVORA group leave:", leaveError);
+      setError(leaveError.message?.includes("owner_cannot_leave_without_successor")
+        ? (isArabic ? "لا يمكن للمالك مغادرة القروب قبل إضافة عضو آخر." : "The owner cannot leave until another member is added.")
+        : (isArabic ? "تعذرت مغادرة القروب. حاول مرة ثانية." : "Could not leave the group. Please try again."));
+      return;
+    }
+    setSelected(null); setShowManagement(false); setGroupMembers([]);
+    await loadGroups();
+  }
+
   async function createGroup() {
     const name = groupName.trim();
     if (!name || busy) return;
@@ -208,6 +230,9 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
               {(groupMembers.find(item => item.id === userId)?.role === "owner" || (groupMembers.find(item => item.id === userId)?.role === "admin" && member.role === "member")) && <button type="button" disabled={busy} onClick={() => void manageMember(member, "remove")} style={miniAction} title={isArabic ? "إزالة العضو" : "Remove member"}><Trash2 size={15}/></button>}
             </span>}
           </div>)}
+          <button type="button" disabled={busy} onClick={() => void leaveGroup()} style={leaveButton}>
+            {isArabic ? "مغادرة القروب" : "Leave group"}
+          </button>
         </div>
       </div>}
       {showMembers && <div style={{ marginBottom: 12, display: "grid", gap: 8 }}>
@@ -289,3 +314,5 @@ const managementLabel: React.CSSProperties = { fontSize: 12, opacity: .75, margi
 const memberRow: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" };
 const memberAvatar: React.CSSProperties = { width: 36, height: 36, borderRadius: "50%", objectFit: "cover", background: "rgba(34,197,94,.12)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
 const miniAction: React.CSSProperties = { border: "1px solid rgba(255,255,255,.12)", borderRadius: 8, background: "rgba(34,197,94,.1)", color: "#86efac", padding: 7, display: "inline-flex", alignItems: "center", justifyContent: "center" };
+
+const leaveButton: React.CSSProperties = { width: "100%", marginTop: 10, border: "1px solid rgba(248,113,113,.35)", borderRadius: 10, background: "rgba(248,113,113,.08)", color: "#fca5a5", padding: "10px 12px", fontWeight: 700 };
