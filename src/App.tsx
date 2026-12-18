@@ -2118,7 +2118,7 @@ export default function App() {
         .from("posts")
         .select("id, user_id, content, media_url, created_at")
         .order("created_at", { ascending: false })
-        .limit(20);
+        .limit(100);
 
       if (error) {
         console.error("Could not load LIVORA posts:", error.message);
