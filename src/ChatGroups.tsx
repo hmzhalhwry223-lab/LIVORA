@@ -37,7 +37,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [showGroupActions, setShowGroupActions] = useState(false);
-  const [, setOpenMessageActions] = useState<string | null>(null);
+  const [openMessageActions, setOpenMessageActions] = useState<string | null>(null);
   const messageLongPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -531,10 +531,10 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
               const senderRole = groupMembers.find(member => member.id === message.sender_id)?.role;
               const canDelete = message.sender_id === userId || myGroupRole === "owner" || (myGroupRole === "admin" && senderRole === "member");
               if (!canPin && !canDelete) return null;
-              return <div style={{ position: "absolute", zIndex: 20, bottom: "calc(100% + 7px)", insetInlineEnd: 0, minWidth: 176, padding: 6, display: "grid", gap: 5, border: "1px solid rgba(134,239,172,.22)", borderRadius: 14, background: "rgba(10,35,23,.98)", boxShadow: "0 12px 30px rgba(0,0,0,.42)", backdropFilter: "blur(12px)" }}>
+              return openMessageActions === message.id ? <div style={{ position: "absolute", zIndex: 20, bottom: "calc(100% + 7px)", insetInlineEnd: 0, minWidth: 176, padding: 6, display: "grid", gap: 5, border: "1px solid rgba(134,239,172,.22)", borderRadius: 14, background: "rgba(10,35,23,.98)", boxShadow: "0 12px 30px rgba(0,0,0,.42)", backdropFilter: "blur(12px)" }}>
                 {canPin && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void toggleMessagePin(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: 0, borderRadius: 9, padding: "11px 12px", background: "rgba(30,100,62,.22)", color: "#a7e9bf", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Pin size={16}/>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت" : "Pin")}</button>}
                 {canDelete && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void deleteGroupMessage(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: "1px solid rgba(248,113,113,.16)", borderRadius: 9, padding: "11px 12px", background: "rgba(100,25,30,.22)", color: "#fca5a5", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Trash2 size={16}/>{isArabic ? "حذف" : "Delete"}</button>}
-              </div>;
+              </div> : null;
             })()}
           </div>;
         })}
