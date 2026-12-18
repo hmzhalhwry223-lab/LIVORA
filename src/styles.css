@@ -7022,7 +7022,7 @@ body:has(.reel-card.reel-fullscreen-active){
 .story-reply-bar input{min-width:0;flex:1;height:38px;padding:0 12px;border:0;outline:0;background:transparent;color:#f3fff6;font:inherit;font-size:13px}
 .story-reply-bar input::placeholder{color:rgba(235,255,242,.68)}
 .story-reply-bar button{display:grid;place-items:center;width:38px;height:38px;flex:0 0 38px;border:0;border-radius:50%;cursor:pointer}
-.story-reply-heart{background:rgba(255,92,139,.14);color:#ff729b}
+.story-reply-heart{background:rgba(255,255,255,.10)!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;transition:color .18s ease,background .18s ease,transform .18s ease!important}.story-reply-heart svg{color:inherit!important;stroke:currentColor!important;fill:none!important}.story-reply-heart.is-reacted{background:rgba(255,65,91,.16)!important;color:#ff405b!important;border-color:rgba(255,65,91,.32)!important}.story-reply-heart:disabled{opacity:1!important;cursor:default!important}.story-reply-heart:active{transform:scale(.92)!important}
 .story-reply-send{background:#72e5a4;color:#062213}
 .story-reply-send:disabled{opacity:.4;cursor:default}
 .story-viewer-caption{bottom:68px!important;padding-bottom:24px!important}
