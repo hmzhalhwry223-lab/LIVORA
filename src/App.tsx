@@ -3301,6 +3301,32 @@ export default function App() {
     return date.toLocaleDateString(language === "ar" ? "ar" : language, { month: "short", day: "numeric" });
   }
 
+  function formatStoryRelativeTime(value?: string) {
+    if (!value) return "";
+    const timestamp = new Date(value).getTime();
+    if (!Number.isFinite(timestamp)) return "";
+    const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+    if (seconds < 45) return language === "ar" ? "الآن" : "now";
+    const units: Array<[number, Intl.RelativeTimeFormatUnit]> = [
+      [60, "second"],
+      [60, "minute"],
+      [24, "hour"],
+      [7, "day"],
+      [4.345, "week"],
+      [12, "month"],
+      [Number.POSITIVE_INFINITY, "year"]
+    ];
+    let amount = seconds;
+    let unit: Intl.RelativeTimeFormatUnit = "second";
+    for (const [step, nextUnit] of units) {
+      if (amount < step) { unit = nextUnit; break; }
+      amount = Math.floor(amount / step);
+      unit = nextUnit;
+    }
+    const locale = language || "en";
+    return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-amount, unit);
+  }
+
   async function uploadChatAttachment(file: File, kind: "image" | "file" | "audio" | "video" = "file") {
     if (!piUser || !activeConversation || chatAttachmentUploading) return;
     if (file.size > 25 * 1024 * 1024) {
@@ -6280,7 +6306,7 @@ export default function App() {
             </div>
             <header>
               <div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div>
-              <div className="story-viewer-identity"><strong>{activeStory.display_name || activeStory.username}</strong><small>{new Date(activeStory.created_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>{activeStory.user_id === piUser?.id && <button type="button" className="story-view-count" onClick={() => void openStoryViewers()}><Eye size={17}/><strong>{storyViewerCount}</strong></button>}
+              <div className="story-viewer-identity"><strong>{activeStory.display_name || activeStory.username}</strong><small>{formatStoryRelativeTime(activeStory.created_at)}</small></div>{activeStory.user_id === piUser?.id && <button type="button" className="story-view-count" onClick={() => void openStoryViewers()}><Eye size={17}/><strong>{storyViewerCount}</strong></button>}
               {activeStory.user_id === piUser?.id && (
                 <div className="story-options">
                   <button
