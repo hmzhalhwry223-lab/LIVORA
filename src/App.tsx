@@ -2130,7 +2130,7 @@ export default function App() {
       const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
 
       // Load only data needed to paint the first feed immediately. Comments are deferred.
-      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, signedMediaResponse] = await Promise.all([
+      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, signedMediaResponse, collaboratorsResult] = await Promise.all([
         userIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         piUser && postIds.length ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
@@ -2138,6 +2138,7 @@ export default function App() {
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         mediaPaths.length ? supabase.storage.from("livora-post-media").createSignedUrls(mediaPaths, LIVORA_POST_MEDIA_URL_TTL_SECONDS) : Promise.resolve({ data: [], error: null }),
+        postIds.length ? supabase.from("post_collaborators").select("post_id, collaborator_id").eq("status", "accepted").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
       ]);
       if (!active) return;
 
@@ -2157,6 +2158,12 @@ export default function App() {
       const repostCountMap = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
       const myRepostedIds = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
       const shareCountMap = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
+      const coauthorIds = [...new Set((collaboratorsResult.data || []).map((row: any) => row.collaborator_id))];
+      const { data: coauthorProfiles } = coauthorIds.length
+        ? await supabase.from("profiles").select("id, username, display_name").in("id", coauthorIds)
+        : { data: [] as any[] };
+      const coauthorNameMap = new Map((coauthorProfiles || []).map((profile: any) => [profile.id, profile.display_name || profile.username || ""]));
+      const coauthorByPost = new Map((collaboratorsResult.data || []).map((row: any) => [String(row.post_id), coauthorNameMap.get(row.collaborator_id) || ""]));
 
       const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
@@ -2185,6 +2192,7 @@ export default function App() {
           reposted: myRepostedIds.has(String(row.id)),
           reposts: repostCountMap.get(String(row.id)) || 0,
           shares: shareCountMap.get(String(row.id)) || 0,
+          coauthorName: coauthorByPost.get(String(row.id)) || null,
         };
       });
 
@@ -5809,7 +5817,8 @@ export default function App() {
                           <div className="post-user">
                             <div className="post-avatar">{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} loading="lazy" /> : post.avatar}</div>
                             <div className="post-user-info">
-                              <strong>{post.name}</strong>
+                              <strong>{post.coauthorName ? `${post.name} & ${post.coauthorName}` : post.name}</strong>
+                              {post.coauthorName && <small style={{display:"block",color:"#8ee8b3",fontSize:10}}>{language === "ar" ? "منشور مشترك" : "Collaborative post"}</small>}
                               <small><span className="post-timestamp">{post.time}</span></small>
                             </div>
                           </div>
