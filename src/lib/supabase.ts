@@ -4,8 +4,15 @@ export const supabasePublishableKey = "sb_publishable_73ufmb15Z2whK8tIOiDnnw_wCF
 const createAccountClient = (uid?: string) => createClient(supabaseUrl, supabasePublishableKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, ...(uid ? { storageKey: `livora-auth-${uid}` } : {}) },
 });
-let activeClient = createAccountClient();
+const ACTIVE_ACCOUNT_KEY = "livora-active-pi-account";
+const readActiveUid = (): string | null => {
+  try { return typeof localStorage === "undefined" ? null : localStorage.getItem(ACTIVE_ACCOUNT_KEY); }
+  catch { return null; }
+};
+const initialActiveUid = readActiveUid();
+let activeClient = createAccountClient(initialActiveUid || undefined);
 const accountClients = new Map<string, ReturnType<typeof createAccountClient>>();
+if (initialActiveUid) accountClients.set(initialActiveUid, activeClient);
 const activeClientListeners = new Set<() => void>();
 export const supabase = new Proxy(activeClient, {
   get(_target, property) {
@@ -37,19 +44,26 @@ export function getPiAccountClient(uid: string) {
   return client;
 }
 export async function activatePiAccount(uid: string): Promise<void> {
-  const nextClient = getPiAccountClient(uid);
+  const normalizedUid = String(uid || "").trim();
+  const nextClient = getPiAccountClient(normalizedUid);
   const { data, error } = await nextClient.auth.getSession();
   if (error) throw error;
   if (!data.session) throw new Error("This account session has expired. Please sign in again.");
-  if (activeClient === nextClient) return;
-  const previousClient = activeClient;
-  try { await previousClient.removeAllChannels(); } catch (error) { console.warn("Could not close previous account realtime channels:", error); }
-  activeClient = nextClient;
+  if (activeClient !== nextClient) {
+    const previousClient = activeClient;
+    try { await previousClient.removeAllChannels(); } catch (error) { console.warn("Could not close previous account realtime channels:", error); }
+    activeClient = nextClient;
+  }
+  try { localStorage.setItem(ACTIVE_ACCOUNT_KEY, normalizedUid); }
+  catch (error) { console.warn("Could not persist the active LIVORA account:", error); }
   activeClientListeners.forEach(listener => listener());
 }
 export function registerActivePiAccount(uid: string): void {
   const normalizedUid = String(uid || "").trim();
-  if (normalizedUid) accountClients.set(normalizedUid, activeClient);
+  if (!normalizedUid) return;
+  accountClients.set(normalizedUid, activeClient);
+  try { localStorage.setItem(ACTIVE_ACCOUNT_KEY, normalizedUid); }
+  catch (error) { console.warn("Could not persist the active LIVORA account:", error); }
 }
 
 export function subscribeToActiveSupabaseClient(listener: () => void): () => void {
