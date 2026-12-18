@@ -6246,11 +6246,6 @@ export default function App() {
                 </>
               ) : activePage === "messages" ? (
                 <section className={`chat-page ${activeConversation ? "chat-page-conversation" : ""}`}>
-                  {!activeConversation && <div className="chat-heading chat-heading-compact">
-                    <span className="chat-heading-icon"><MessageCircle size={22}/></span>
-                    <div className="chat-heading-copy"><h2>{language === "ar" ? "الرسائل" : "Messages"}</h2><p>{language === "ar" ? "تواصل مع مجتمع LIVORA" : "Connect with the LIVORA community"}</p></div>
-                    <span className="chat-heading-count">{chatConversations.length}</span>
-                  </div>}
                   {!piUser ? (
                     <div className="chat-empty"><MessageCircle size={30}/><h3>{language === "ar" ? "سجّل الدخول أولاً" : "Sign in first"}</h3><p>{language === "ar" ? "سجّل الدخول بحساب Pi لبدء المحادثات." : "Sign in with Pi to start messaging."}</p></div>
                   ) : activeConversation ? (
