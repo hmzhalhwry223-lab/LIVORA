@@ -7547,3 +7547,50 @@ body:has(.reel-card.reel-fullscreen-active){
     border-radius:13px!important;
   }
 }
+
+
+/* Consistent circular profile photos in the home feed */
+.post-header .post-user > .post-avatar{
+  position:relative!important;
+  width:54px!important;
+  height:54px!important;
+  min-width:54px!important;
+  min-height:54px!important;
+  max-width:54px!important;
+  max-height:54px!important;
+  flex:0 0 54px!important;
+  display:grid!important;
+  place-items:center!important;
+  overflow:hidden!important;
+  box-sizing:border-box!important;
+  border-radius:50%!important;
+  background:#123a27!important;
+  border:2px solid rgba(105,235,153,.62)!important;
+  padding:0!important;
+}
+.post-header .post-user > .post-avatar > img{
+  display:block!important;
+  width:100%!important;
+  height:100%!important;
+  min-width:100%!important;
+  min-height:100%!important;
+  max-width:none!important;
+  max-height:none!important;
+  object-fit:cover!important;
+  object-position:center center!important;
+  border-radius:50%!important;
+}
+.post-header .post-user > .post-avatar:has(>span){
+  overflow:visible!important;
+}
+@media(max-width:700px){
+  .post-header .post-user > .post-avatar{
+    width:52px!important;
+    height:52px!important;
+    min-width:52px!important;
+    min-height:52px!important;
+    max-width:52px!important;
+    max-height:52px!important;
+    flex-basis:52px!important;
+  }
+}
