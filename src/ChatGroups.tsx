@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical } from "lucide-react";
 
-type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string };
+type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string; avatar_url?: string | null };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null };
 type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };
 type GroupMember = GroupProfile & { role: "owner" | "admin" | "member" };
@@ -38,7 +38,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const loadGroups = useCallback(async () => {
     const { data, error: loadError } = await supabase
       .from("chat_group_members")
-      .select("group_id, chat_groups(id,name,description,created_by,updated_at)")
+      .select("group_id, chat_groups(id,name,description,created_by,updated_at,avatar_url)")
       .eq("user_id", userId);
     if (loadError) { console.error("LIVORA group list:", loadError); setError(isArabic ? "تعذر تحميل القروبات." : "Could not load groups."); return; }
     const rows = (data || []).map((row: any) => row.chat_groups).filter(Boolean) as GroupRow[];
@@ -296,12 +296,13 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   return <section style={selected ? fullScreenShell : groupListShell} dir={isArabic ? "rtl" : "ltr"}>
     {selected ? <>
       <div style={groupHeader}>
-        <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={iconButton}><ArrowRight size={18}/></button>
+        <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); setShowGroupActions(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={chatHeaderBack}><ArrowRight size={19}/></button>
+        <span style={chatHeaderAvatar}>{selected.avatar_url ? <img src={selected.avatar_url} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}/> : <Users size={23}/>}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ display: "block", fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selected.name}</strong>
-          <small style={{ opacity: .6 }}>{isArabic ? "محادثة جماعية" : "Group conversation"}</small>
+          <small style={{ opacity: .65 }}>{isArabic ? "محادثة جماعية" : "Group conversation"}</small>
         </span>
-        <button type="button" onClick={() => setShowGroupActions(value => !value)} style={iconButton} title={isArabic ? "خيارات القروب" : "Group options"}><MoreVertical size={19}/></button>
+        <button type="button" onClick={() => setShowGroupActions(value => !value)} style={chatHeaderMore} title={isArabic ? "خيارات القروب" : "Group options"}><MoreVertical size={20}/></button>
       </div>
       {showGroupActions && <div style={groupActionsPanel}>
         <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); void loadGroupMembers(); }}><UserPlus size={17}/>{isArabic ? "إضافة أعضاء" : "Add members"}</button>
@@ -417,18 +418,21 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
 const groupListShell: React.CSSProperties = { display: "contents" };
 const groupToolbar: React.CSSProperties = { display: "flex", justifyContent: "flex-start", alignItems: "center", padding: "5px 0", margin: "0 0 4px" };
 const groupConversationItem: React.CSSProperties = { width: "100%" };
-const fullScreenShell: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10050, width: "100%", height: "100dvh", boxSizing: "border-box", margin: 0, padding: "max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom))", border: 0, borderRadius: 0, background: "#06100b", display: "flex", flexDirection: "column", overflow: "hidden" };
-const groupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "10px 11px", marginBottom: 12, borderRadius: 15, background: "linear-gradient(110deg, rgba(34,197,94,.13), rgba(255,255,255,.025))", border: "1px solid rgba(34,197,94,.2)" };
-const messagesPanel: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "14px 10px", margin: "8px 0", borderRadius: 15, background: "rgba(0,0,0,.18)", border: "1px solid rgba(255,255,255,.07)" };
+const fullScreenShell: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10050, width: "100%", height: "100dvh", boxSizing: "border-box", margin: 0, padding: "max(4px, env(safe-area-inset-top)) 0 max(5px, env(safe-area-inset-bottom))", border: 0, borderRadius: 0, background: "#06100b", display: "flex", flexDirection: "column", overflow: "hidden" };
+const chatHeaderBack: React.CSSProperties = { border: 0, width: 42, height: 42, borderRadius: "50%", background: "rgba(20,65,42,.3)", color: "#91e5b6", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+const chatHeaderAvatar: React.CSSProperties = { width: 56, height: 56, borderRadius: "50%", background: "rgba(34,197,94,.14)", color: "#83e6ae", display: "flex", alignItems: "center", justifyContent: "center", overflow: "hidden", flexShrink: 0 };
+const chatHeaderMore: React.CSSProperties = { border: 0, width: 42, height: 42, borderRadius: "50%", background: "rgba(20,65,42,.3)", color: "#91e5b6", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+const groupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 11, minHeight: 76, padding: "9px 17px", margin: 0, borderRadius: 0, background: "rgba(5,24,15,.96)", borderBottom: "1px solid rgba(116,220,165,.16)", flexShrink: 0 };
+const messagesPanel: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, padding: "14px 16px", margin: 0, borderRadius: 0, background: "#03120b", border: 0, overscrollBehavior: "contain" };
 const groupActionsPanel: React.CSSProperties = { display: "flex", gap: 8, padding: 9, marginBottom: 8, borderRadius: 12, background: "#09251a", border: "1px solid rgba(34,197,94,.22)" };
-const composerStyle: React.CSSProperties = { display: "grid", gap: 8, marginTop: 8, padding: 9, borderRadius: 15, background: "rgba(9,35,23,.95)", border: "1px solid rgba(34,197,94,.2)", flexShrink: 0 };
-const composerTools: React.CSSProperties = { display: "flex", alignItems: "center", gap: 7, minWidth: 0 };
+const composerStyle: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 6, margin: 0, padding: "9px 12px max(10px, env(safe-area-inset-bottom))", borderRadius: 0, background: "rgba(3,19,11,.98)", borderTop: "1px solid rgba(116,220,165,.15)", flexShrink: 0 };
+const composerTools: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, minWidth: 0, direction: "rtl" };
 const attachmentPreview: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "6px 8px", borderRadius: 9, background: "rgba(255,255,255,.06)", fontSize: 12 };
 const managementActions: React.CSSProperties = { display: "grid", gap: 8, borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 12, marginTop: 6 };
 const iconButton: React.CSSProperties = { border: "1px solid rgba(255,255,255,.12)", borderRadius: 10, background: "rgba(255,255,255,.05)", color: "inherit", padding: 9, display: "inline-flex", alignItems: "center", justifyContent: "center" };
-const fieldStyle: React.CSSProperties = { minWidth: 0, border: "1px solid rgba(255,255,255,.13)", borderRadius: 11, background: "rgba(255,255,255,.06)", color: "inherit", padding: "11px 12px", outline: "none" };
+const fieldStyle: React.CSSProperties = { minWidth: 0, width: "100%", boxSizing: "border-box", border: "1px solid rgba(116,220,165,.16)", borderRadius: 18, background: "rgba(255,255,255,.035)", color: "inherit", padding: "14px 15px", outline: "none", fontSize: 15, minHeight: 54 };
 const createButton: React.CSSProperties = { width: "auto", minWidth: 0, maxWidth: "fit-content", flex: "0 0 auto", border: 0, borderRadius: 10, background: "#16a34a", color: "#fff", padding: "8px 12px", display: "inline-flex", gap: 6, alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", fontSize: 13, fontWeight: 700 };
-const sendButton: React.CSSProperties = { border: 0, borderRadius: 11, background: "#16a34a", color: "#fff", padding: "10px 13px", display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700 };
+const sendButton: React.CSSProperties = { border: 0, borderRadius: 15, background: "#087b3c", color: "#fff", width: 54, height: 54, padding: 0, flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 700 };
 const personButton: React.CSSProperties = { width: "100%", border: "1px solid rgba(255,255,255,.08)", borderRadius: 10, background: "rgba(255,255,255,.04)", color: "inherit", padding: 10, display: "flex", alignItems: "center", gap: 8, textAlign: "start" };
 
 const warningOverlay: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 };
