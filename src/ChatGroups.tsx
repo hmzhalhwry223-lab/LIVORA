@@ -310,13 +310,35 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
 
   async function loadCreateGroupPeople() {
     setCreateGroupPeopleLoading(true);
-    const { data: relations, error: relationError } = await supabase.from("user_follows").select("following_id").eq("follower_id", userId);
-    if (relationError) { console.error("LIVORA create group followers:", relationError); setError(isArabic ? "تعذر تحميل قائمة الأصدقاء." : "Could not load friends."); setCreateGroupPeopleLoading(false); return; }
-    const ids = [...new Set((relations || []).map((row: any) => String(row.following_id)).filter((id: string) => id && id !== userId))];
-    if (!ids.length) { setCreateGroupPeople([]); setCreateGroupPeopleLoading(false); return; }
-    const { data: people, error: peopleError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
-    if (peopleError) { console.error("LIVORA create group profiles:", peopleError); setError(isArabic ? "تعذر تحميل بيانات الأصدقاء." : "Could not load friend profiles."); }
-    else setCreateGroupPeople((people || []) as GroupProfile[]);
+    setCreateGroupPeople([]);
+    const [followingResult, followersResult] = await Promise.all([
+      supabase.from("user_follows").select("following_id").eq("follower_id", userId),
+      supabase.from("user_follows").select("follower_id").eq("following_id", userId)
+    ]);
+    if (followingResult.error || followersResult.error) {
+      console.error("LIVORA create group relationships:", followingResult.error || followersResult.error);
+      setError(isArabic ? "تعذر تحميل قائمة الأصدقاء. حاول تحديث الصفحة." : "Could not load friends. Please refresh and try again.");
+      setCreateGroupPeopleLoading(false);
+      return;
+    }
+    const ids = [...new Set([
+      ...(followingResult.data || []).map((row: any) => String(row.following_id)),
+      ...(followersResult.data || []).map((row: any) => String(row.follower_id))
+    ].filter((id: string) => id && id !== userId))];
+    if (!ids.length) {
+      setCreateGroupPeople([]);
+      setCreateGroupPeopleLoading(false);
+      return;
+    }
+    const { data: people, error: peopleError } = await supabase.from("profiles")
+      .select("id,username,display_name,avatar_url").in("id", ids);
+    if (peopleError) {
+      console.error("LIVORA create group profiles:", peopleError);
+      setError(isArabic ? "تعذر تحميل بيانات الأصدقاء." : "Could not load friend profiles.");
+    } else {
+      const byId = new Map((people || []).map((person: any) => [String(person.id), person as GroupProfile]));
+      setCreateGroupPeople(ids.map(id => byId.get(id)).filter(Boolean) as GroupProfile[]);
+    }
     setCreateGroupPeopleLoading(false);
   }
 
