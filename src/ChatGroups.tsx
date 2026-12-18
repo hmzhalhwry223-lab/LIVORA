@@ -106,10 +106,12 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     try {
       let avatarUrl: string | null = null;
       if (groupAvatarFile) {
-        const ext = groupAvatarFile.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "") || "jpg";
-        const path = userId + "/group-avatars/" + selected.id + "-" + Date.now() + "." + ext;
-        const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, groupAvatarFile, { upsert: true, contentType: groupAvatarFile.type });
-        if (uploadError) throw uploadError;
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError || !authData.user?.id) throw new Error("AUTH_REQUIRED: " + (authError?.message || "No authenticated Supabase user"));
+        const ext = groupAvatarFile.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "jpg";
+        const path = authData.user.id + "/group-avatars/" + selected.id + "-" + Date.now() + "." + ext;
+        const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, groupAvatarFile, { upsert: true, contentType: groupAvatarFile.type || "image/jpeg" });
+        if (uploadError) throw new Error("STORAGE_UPLOAD: " + uploadError.message);
         avatarUrl = supabase.storage.from("livora-profile-media").getPublicUrl(path).data.publicUrl;
       }
       const { error: updateError } = await supabase.rpc("update_chat_group_details", {
@@ -121,8 +123,13 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
       if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = "";
       await loadGroups();
     } catch (updateError) {
-      console.error("LIVORA group details:", updateError);
-      setError(isArabic ? "فشل رفع الصورة. تأكد من نوعها وحجمها (حتى 8 ميغابايت)، ثم حاول مجدداً." : "Image upload failed. Check its format and size (up to 8 MB), then try again.");
+      const detail = updateError instanceof Error ? updateError.message : String(updateError);
+      console.error("LIVORA group details save failed:", detail, updateError);
+      const isStorage = detail.startsWith("STORAGE_UPLOAD:");
+      const isAuth = detail.startsWith("AUTH_REQUIRED:");
+      setError(isArabic
+        ? (isStorage ? "فشل رفع الصورة: " + detail.replace("STORAGE_UPLOAD: ", "") : isAuth ? "انتهت جلسة تسجيل الدخول. حدّث الصفحة وسجّل الدخول مجدداً." : "فشل حفظ بيانات القروب: " + detail)
+        : "Could not save group details: " + detail);
     } finally { setBusy(false); }
   }
 
