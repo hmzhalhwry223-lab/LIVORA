@@ -340,6 +340,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           <button type="button" disabled={busy} onClick={() => void leaveGroup()} style={leaveButton}>{isArabic ? "مغادرة القروب" : "Leave group"}</button>
         </div>
         </div>
+        </div>
       </div>}
       {showMembers && <div style={{ marginBottom: 12, display: "grid", gap: 8 }}>
         <input value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={isArabic ? "ابحث عن اسم المستخدم لإضافته" : "Search username to add"} style={fieldStyle}/>
