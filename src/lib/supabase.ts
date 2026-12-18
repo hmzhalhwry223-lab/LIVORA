@@ -1,6 +1,24 @@
 import { createClient } from "@supabase/supabase-js";
-export const supabaseUrl = "https://kjisrmzulifukhglftnr.supabase.co";
-export const supabasePublishableKey = "sb_publishable_73ufmb15Z2whK8tIOiDnnw_wCF7WwK-";
+
+interface ImportMetaEnv {
+  readonly VITE_SUPABASE_URL?: string;
+  readonly VITE_SUPABASE_ANON_KEY?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
+const configuredSupabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
+const configuredSupabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
+
+if (Boolean(configuredSupabaseUrl) !== Boolean(configuredSupabaseKey)) {
+  throw new Error("Both VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be configured together.");
+}
+
+export const supabaseUrl = configuredSupabaseUrl || "https://kjisrmzulifukhglftnr.supabase.co";
+export const supabasePublishableKey = configuredSupabaseKey || "sb_publishable_73ufmb15Z2whK8tIOiDnnw_wCF7WwK-";
+
 const createAccountClient = (uid?: string) => createClient(supabaseUrl, supabasePublishableKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, ...(uid ? { storageKey: `livora-auth-${uid}` } : {}) },
 });
