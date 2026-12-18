@@ -122,7 +122,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
       await loadGroups();
     } catch (updateError) {
       console.error("LIVORA group details:", updateError);
-      setError(isArabic ? "تعذر حفظ بيانات القروب أو رفع الصورة." : "Could not save group details or upload the image.");
+      setError(isArabic ? "فشل رفع الصورة. تأكد من نوعها وحجمها (حتى 8 ميغابايت)، ثم حاول مجدداً." : "Image upload failed. Check its format and size (up to 8 MB), then try again.");
     } finally { setBusy(false); }
   }
 
@@ -337,7 +337,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <label style={managementLabel}>{isArabic ? "اسم القروب" : "Group name"}</label>
         <input value={editGroupName} onChange={event => setEditGroupName(event.target.value)} maxLength={80} style={fieldStyle}/>
         <label style={managementLabel}>{isArabic ? "صورة القروب" : "Group photo"}</label>
-        <input ref={groupAvatarInputRef} type="file" accept="image/*" hidden onChange={event => setGroupAvatarFile(event.target.files?.[0] || null)}/>
+        <input ref={groupAvatarInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif" hidden onChange={event => { const file = event.target.files?.[0] || null; setGroupAvatarFile(file); if (file && (!file.type.startsWith("image/") || file.size > 8 * 1024 * 1024)) setError(isArabic ? "الصورة غير مدعومة أو أكبر من 8 ميغابايت." : "Unsupported image or larger than 8 MB."); else setError(""); }}/>
         <div style={avatarPickerRow}>
           <button type="button" onClick={() => groupAvatarInputRef.current?.click()} disabled={busy} style={avatarPickerButton}><Paperclip size={18}/>{isArabic ? "اختيار صورة من المعرض" : "Choose photo from gallery"}</button>
           <span style={avatarFileName}>{groupAvatarFile?.name || (isArabic ? "لم يتم اختيار صورة" : "No image selected")}</span>
