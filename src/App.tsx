@@ -6,7 +6,7 @@ import { supabase, supabasePublishableKey } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import {
-  ArrowRight, Bell, Bookmark, Copy, ChevronDown, Clock3, Film, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Paperclip, Mic, Archive,
+  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, Clock3, Film, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, RadioTower, Paperclip, Mic, Archive,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
@@ -772,6 +772,7 @@ export default function App() {
     setStoryPaused(false);
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
+  const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   useEffect(() => {
     let cancelled = false; setShowStoryViewers(false); setStoryViewerList([]); setStoryViewerCount(0);
     if (!activeStory || !piUser || activeStory.user_id !== piUser.id) return;
@@ -819,7 +820,6 @@ export default function App() {
     };
   }, [activeStory?.id, activeStory?.user_id, stories, storyPaused]);
   const [notice, setNotice] = useState("");
-  const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [piLoginLoading, setPiLoginLoading] = useState(false);
   const [accountDeleting, setAccountDeleting] = useState(false);
   const [showDeleteAccountConfirm, setShowDeleteAccountConfirm] = useState(false);
