@@ -326,22 +326,28 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
       if (createError || !data) throw createError || new Error("Group creation returned no data");
       const groupId = String((data as any).id || (data as any).group_id || "");
       if (!groupId) throw new Error("Created group ID was not returned");
+      let followUpWarning = "";
       if (createGroupAvatar) {
-        const { data: authData, error: authError } = await supabase.auth.getUser();
-        if (authError || !authData.user?.id) throw new Error("AUTH_REQUIRED");
-        const ext = createGroupAvatar.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "jpg";
-        const path = authData.user.id + "/group-avatars/" + groupId + "-" + Date.now() + "." + ext;
-        const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, createGroupAvatar, { upsert: false, contentType: createGroupAvatar.type || "image/jpeg" });
-        if (uploadError) throw new Error("GROUP_AVATAR_UPLOAD: " + uploadError.message);
-        const avatarUrl = supabase.storage.from("livora-profile-media").getPublicUrl(path).data.publicUrl;
-        const { error: avatarError } = await supabase.rpc("update_chat_group_details", { p_group_id: groupId, p_name: name, p_avatar_url: avatarUrl });
-        if (avatarError) throw avatarError;
+        try {
+          const { data: authData, error: authError } = await supabase.auth.getUser();
+          if (authError || !authData.user?.id) throw new Error("AUTH_REQUIRED");
+          const ext = createGroupAvatar.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "jpg";
+          const path = authData.user.id + "/group-avatars/" + groupId + "-" + Date.now() + "." + ext;
+          const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, createGroupAvatar, { upsert: false, contentType: createGroupAvatar.type || "image/jpeg" });
+          if (uploadError) throw uploadError;
+          const avatarUrl = supabase.storage.from("livora-profile-media").getPublicUrl(path).data.publicUrl;
+          const { error: avatarError } = await supabase.rpc("update_chat_group_details", { p_group_id: groupId, p_name: name, p_avatar_url: avatarUrl });
+          if (avatarError) throw avatarError;
+        } catch (avatarError) {
+          console.error("LIVORA group avatar after create:", avatarError);
+          followUpWarning = isArabic ? "تم إنشاء القروب، لكن تعذر حفظ الصورة. يمكنك إضافتها لاحقاً من إدارة القروب." : "Group created, but the photo could not be saved. You can add it later.";
+        }
       }
       if (selectedCreateMemberIds.length) {
         const { error: membersError } = await supabase.rpc("add_chat_group_members", { p_group_id: groupId, p_user_ids: selectedCreateMemberIds });
-        if (membersError) { console.error("LIVORA create group add members:", membersError); setError(isArabic ? "تم إنشاء القروب، لكن تعذرت إضافة بعض الأعضاء. يمكنك إضافتهم من داخل القروب." : "Group created, but some members could not be added. You can add them from the group."); }
+        if (membersError) { console.error("LIVORA create group add members:", membersError); followUpWarning = isArabic ? "تم إنشاء القروب، لكن تعذرت إضافة بعض الأعضاء. يمكنك إضافتهم من داخل القروب." : "Group created, but some members could not be added. You can add them from the group."; }
       }
-      setGroupName(""); setGroupDescription(""); setCreateGroupAvatar(null); setCreateGroupAvatarPreview(""); setSelectedCreateMemberIds([]); setShowCreate(false);
+      setGroupName(""); setGroupDescription(""); setCreateGroupAvatar(null); setCreateGroupAvatarPreview(""); setSelectedCreateMemberIds([]); setShowCreate(false); setError(followUpWarning);
       if (createGroupAvatarInputRef.current) createGroupAvatarInputRef.current.value = "";
       await loadGroups(); setSelected(null); setShowManagement(false); setShowMembers(false);
     } catch (createError) {
