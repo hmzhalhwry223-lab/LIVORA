@@ -345,9 +345,9 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   }
 
   useEffect(() => {
-    if (!showCreate && !showFriendsTest) return;
+    if (!showCreate) return;
     void loadCreateGroupPeople();
-  }, [showCreate, showFriendsTest, userId]);
+  }, [showCreate, userId]);
 
   useEffect(() => {
     const term = createMemberSearch.trim().replace(/^@/, "").replace(/[,%()]/g, "").trim();
