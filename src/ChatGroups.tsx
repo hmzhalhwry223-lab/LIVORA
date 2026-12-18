@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, RefreshCw, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin, UserMinus, Search, LockKeyhole, Eye } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin, UserMinus, Search, LockKeyhole, Eye } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string; avatar_url?: string | null };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null; pinned_at?: string | null; pinned_by?: string | null };
