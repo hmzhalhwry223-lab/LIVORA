@@ -56,6 +56,7 @@ type Post = {
   shares?: number;
   likerAvatars?: Array<{ id: string; url: string | null; initial: string }>;
   coauthorName?: string | null;
+  coauthorId?: string | null;
 };
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
@@ -2193,6 +2194,7 @@ export default function App() {
           reposts: repostCountMap.get(String(row.id)) || 0,
           shares: shareCountMap.get(String(row.id)) || 0,
           coauthorName: coauthorByPost.get(String(row.id)) || null,
+          coauthorId: (collaboratorsResult.data || []).find((item: any) => String(item.post_id) === String(row.id))?.collaborator_id || null,
         };
       });
 
@@ -6104,7 +6106,7 @@ export default function App() {
                       </div>, document.body)}
                       {profileQrOpen && createPortal(<div className="profile-qr-overlay" role="dialog" aria-modal="true" onClick={() => setProfileQrOpen(false)}><div className="profile-qr-card" onClick={(event) => event.stopPropagation()}><button type="button" className="profile-image-preview-close" onClick={() => setProfileQrOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button><h3>{language === "ar" ? "رمز QR للملف الشخصي" : "Profile QR code"}</h3><img src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(getProfileShareUrl(viewedProfile?.username || piUser?.username))}`} alt="Profile QR code"/><p>{language === "ar" ? "امسح الرمز لفتح الملف الشخصي" : "Scan to open this profile"}</p></div></div>, document.body)}
                       <div className="profile-stats-row profile-stats-pro">
-                        <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
+                        <button type="button" onClick={() => setProfileTab("posts")}><strong>{posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{language === "ar" ? "منشور" : "Posts"}</span></button>
                         <button type="button" onClick={() => void openFollowList("followers", viewedProfile?.id)}><strong>{(viewedProfile ? viewedFollowerCount : followerCount).toLocaleString()}</strong><span>{language === "ar" ? "متابع" : "Followers"}</span></button>
                         <button type="button" onClick={() => void openFollowList("following", viewedProfile?.id)}><strong>{(viewedProfile ? viewedFollowingCount : followingCount).toLocaleString()}</strong><span>{language === "ar" ? "يتابع" : "Following"}</span></button>
                       </div>
@@ -6129,7 +6131,7 @@ export default function App() {
                   </div>
                   {profileTab === "posts" || (!viewedProfile && (profileTab === "likes" || profileTab === "saved" || profileTab === "reposts")) ? (
                     <div className="profile-posts-list">
-                      {(profileTab === "posts" ? posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).length === 0 ? (
+                      {(profileTab === "posts" ? posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).length === 0 ? (
                         <div className="profile-empty"><Heart size={30}/><strong>{profileTab === "posts" ? (language === "ar" ? "ما نشرت أي شيء لسه" : "No posts yet") : profileTab === "likes" ? (language === "ar" ? "ما في إعجابات لحد الآن" : "No liked posts yet") : profileTab === "saved" ? (language === "ar" ? "ما في منشورات محفوظة" : "No saved posts") : (language === "ar" ? "ما في إعادة نشر لحد الآن" : "No reposts yet")}</strong><span>{language === "ar" ? "رح تظهر منشوراتك هون لما تتفاعل معها." : "Posts will appear here as you interact with them."}</span></div>
                       ) : null}
                       {(profileTab === "posts" ? posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id)) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).map((post) => (
@@ -6143,9 +6145,9 @@ export default function App() {
                     </div>
                   ) : profileTab === "media" ? (
                     <div className="profile-media-grid">
-                      {posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) && post.mediaUrl).length === 0 ? (
+                      {posts.filter((post) => (post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)) && post.mediaUrl).length === 0 ? (
                         <div className="profile-empty"><ImagePlus size={30}/><strong>{language === "ar" ? "ما في صور أو فيديوهات لسه" : "No photos or videos yet"}</strong><span>{language === "ar" ? "أي صورة أو فيديو تنشره رح يظهر هون تلقائياً." : "Photos and videos you publish will appear here."}</span></div>
-                      ) : posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) && post.mediaUrl).map((post) => {
+                      ) : posts.filter((post) => (post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)) && post.mediaUrl).map((post) => {
                         const mediaUrl = post.mediaUrl || "";
                         const isVideo = /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(mediaUrl);
                         return (
