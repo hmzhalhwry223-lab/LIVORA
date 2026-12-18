@@ -23,6 +23,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [pendingAdd, setPendingAdd] = useState<GroupProfile | null>(null);
   const [pendingManage, setPendingManage] = useState<{ member: GroupMember; action: "remove" | "promote" | "demote" } | null>(null);
   const [pendingDeleteGroup, setPendingDeleteGroup] = useState(false);
+  const [pendingLeaveGroup, setPendingLeaveGroup] = useState(false);
   const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
   const [showManagement, setShowManagement] = useState(false);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
@@ -186,22 +187,23 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
 
   async function leaveGroup() {
     if (!selected || busy) return;
-    const myMembership = groupMembers.find(member => member.id === userId);
-    const isOwner = myMembership?.role === "owner";
-    const confirmText = isOwner
-      ? (isArabic ? "مغادرة القروب؟ سيتم نقل الملكية تلقائياً إلى أقدم مشرف، أو أقدم عضو إذا لم يوجد مشرف." : "Leave this group? Ownership will transfer to the longest-serving admin, or member if there is no admin.")
-      : (isArabic ? "متأكد إنك بدك تغادر القروب؟" : "Are you sure you want to leave this group?");
-    if (!window.confirm(confirmText)) return;
+    setPendingLeaveGroup(true);
+  }
+
+  async function confirmLeaveGroup() {
+    if (!selected || !pendingLeaveGroup || busy) return;
     setBusy(true); setError("");
     const { error: leaveError } = await supabase.rpc("leave_chat_group", { p_group_id: selected.id });
     setBusy(false);
     if (leaveError) {
       console.error("LIVORA group leave:", leaveError);
+      setPendingLeaveGroup(false);
       setError(leaveError.message?.includes("owner_cannot_leave_without_successor")
         ? (isArabic ? "لا يمكن للمالك مغادرة القروب قبل إضافة عضو آخر." : "The owner cannot leave until another member is added.")
         : (isArabic ? "تعذرت مغادرة القروب. حاول مرة ثانية." : "Could not leave the group. Please try again."));
       return;
     }
+    setPendingLeaveGroup(false);
     setSelected(null); setShowManagement(false); setGroupMembers([]);
     await loadGroups();
   }
@@ -529,6 +531,23 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); setBlockConflicts([]); }} style={{ ...iconButton, padding: "10px 14px" }}>
             {isArabic ? "إلغاء" : "Cancel"}
           </button>
+        </div>
+      </div>
+    </div>}
+    {pendingLeaveGroup && <div role="alertdialog" aria-modal="true" aria-labelledby="leave-group-confirm-title" style={{ position: "fixed", inset: 0, zIndex: 11002, display: "flex", alignItems: "center", justifyContent: "center", padding: 22, background: "rgba(0,8,4,.8)", backdropFilter: "blur(9px)" }}>
+      <div style={{ width: "100%", maxWidth: 390, padding: 22, borderRadius: 22, border: "1px solid rgba(248,180,90,.25)", background: "linear-gradient(160deg,#19251b,#0b160f)", boxShadow: "0 22px 70px rgba(0,0,0,.52)" }}>
+        <div style={{ width: 50, height: 50, borderRadius: 16, display: "grid", placeItems: "center", marginBottom: 15, color: "#f6c779", background: "rgba(246,199,121,.12)" }}><ArrowRight size={24}/></div>
+        <strong id="leave-group-confirm-title" style={{ display: "block", fontSize: 19, color: "#f2fff6" }}>{isArabic ? "مغادرة القروب؟" : "Leave this group?"}</strong>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0", padding: 12, borderRadius: 15, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.07)" }}>
+          {selected?.avatar_url ? <img src={selected.avatar_url} alt="" style={{ width: 48, height: 48, borderRadius: 14, objectFit: "cover" }}/> : <span style={{ width: 48, height: 48, borderRadius: 14, display: "grid", placeItems: "center", background: "rgba(246,199,121,.12)", color: "#f6c779" }}><Users size={22}/></span>}
+          <span style={{ minWidth: 0 }}><strong style={{ display: "block", color: "#fff" }}>{selected?.name}</strong><small style={{ color: "#b8c9bd" }}>{isArabic ? "مغادرة المجموعة" : "Group membership"}</small></span>
+        </div>
+        <p style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.8, color: "#c5d3c9" }}>{groupMembers.find(member => member.id === userId)?.role === "owner"
+          ? (isArabic ? "بمغادرتك سيتم نقل الملكية تلقائياً إلى أقدم مشرف، أو أقدم عضو إذا لم يوجد مشرف. إذا كنت العضو الوحيد فلن تتمكن من المغادرة." : "Ownership will transfer to the longest-serving admin, or member if there is no admin. You cannot leave if you are the only member.")
+          : (isArabic ? "ستتم إزالتك من أعضاء القروب ولن تتمكن من متابعة المحادثة إلا إذا تمت إضافتك مجدداً." : "You will be removed from the group and will no longer be able to participate unless added again.")}</p>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button type="button" disabled={busy} onClick={() => void confirmLeaveGroup()} style={{ ...sendButton, flex: 1, minHeight: 48, background: "linear-gradient(135deg,#a66b18,#805014)", border: "1px solid rgba(246,199,121,.3)" }}>{busy ? (isArabic ? "جارٍ التنفيذ..." : "Working...") : (isArabic ? "تأكيد المغادرة" : "Confirm leave")}</button>
+          <button type="button" disabled={busy} onClick={() => setPendingLeaveGroup(false)} style={{ ...iconButton, flex: 1, minHeight: 48 }}>{isArabic ? "إلغاء" : "Cancel"}</button>
         </div>
       </div>
     </div>}
