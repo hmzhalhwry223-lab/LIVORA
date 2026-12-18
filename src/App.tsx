@@ -1083,6 +1083,11 @@ export default function App() {
   const [chatAttachment, setChatAttachment] = useState<File | null>(null);
   const [chatMediaUrls, setChatMediaUrls] = useState<Record<string, string>>({});
   const chatPosterJobsRef = useRef<Set<string>>(new Set());
+  const chatLocalPosterUrlsRef = useRef<Set<string>>(new Set());
+  useEffect(() => () => {
+    chatLocalPosterUrlsRef.current.forEach(url => URL.revokeObjectURL(url));
+    chatLocalPosterUrlsRef.current.clear();
+  }, [activeConversation?.id]);
   const [chatImagePreview, setChatImagePreview] = useState<{ url: string; path: string; name: string } | null>(null);
   const [chatImageDownloading, setChatImageDownloading] = useState(false);
   const [chatImageZoom, setChatImageZoom] = useState({ scale: 1, x: 0, y: 0 });
@@ -4080,7 +4085,6 @@ export default function App() {
     let cancelled = false;
     const mediaMessages = chatMessages.filter((message) => message.content.startsWith("LIVORA_CHAT_MEDIA::"));
     if (!mediaMessages.length) return;
-    const generatedPosterUrls: string[] = [];
     let nextIndex = 0;
     const worker = async () => {
       while (nextIndex < mediaMessages.length) {
@@ -4110,8 +4114,11 @@ export default function App() {
               const posterBlob = await createChatVideoPosterFromUrl(mediaUrl);
               if (posterBlob) {
                 const localPosterUrl = URL.createObjectURL(posterBlob);
-                generatedPosterUrls.push(localPosterUrl);
-                entries.push([message.id + ":poster", localPosterUrl]);
+                if (cancelled) URL.revokeObjectURL(localPosterUrl);
+                else {
+                  chatLocalPosterUrlsRef.current.add(localPosterUrl);
+                  entries.push([message.id + ":poster", localPosterUrl]);
+                }
               }
             } finally {
               chatPosterJobsRef.current.delete(message.id);
@@ -4126,10 +4133,7 @@ export default function App() {
       }
     };
     void Promise.all(Array.from({ length: Math.min(3, mediaMessages.length) }, () => worker()));
-    return () => {
-      cancelled = true;
-      generatedPosterUrls.forEach(url => URL.revokeObjectURL(url));
-    };
+    return () => { cancelled = true; };
   }, [chatMessages, activeConversation?.id, showChatGallery]);
 
   useEffect(() => {
