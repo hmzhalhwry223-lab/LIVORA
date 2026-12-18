@@ -752,6 +752,7 @@ export default function App() {
   const [storyReplySending, setStoryReplySending] = useState(false);
   const [storyHeartSending, setStoryHeartSending] = useState(false);
   const [storyHeartSentIds, setStoryHeartSentIds] = useState<Set<string>>(new Set());
+  const [seenStoryIds, setSeenStoryIds] = useState<Set<string>>(new Set());
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
   const [storyMediaReady, setStoryMediaReady] = useState(false);
   const [storyPaused, setStoryPaused] = useState(false);
@@ -779,7 +780,14 @@ export default function App() {
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
-  const orderedStoryGroups = [...groupedStories].sort((a, b) => Number(b.userId === piUser?.id) - Number(a.userId === piUser?.id));
+  const orderedStoryGroups = [...groupedStories].sort((a, b) => {
+    const aOwn = a.userId === piUser?.id;
+    const bOwn = b.userId === piUser?.id;
+    if (aOwn !== bOwn) return aOwn ? -1 : 1;
+    const aSeen = !aOwn && a.stories.every((story) => seenStoryIds.has(story.id));
+    const bSeen = !bOwn && b.stories.every((story) => seenStoryIds.has(story.id));
+    return Number(aSeen) - Number(bSeen);
+  });
   const orderedStories = orderedStoryGroups.flatMap((group) => group.stories);
   const navigateAcrossStories = (direction: -1 | 1) => {
     if (!activeStory) return;
@@ -821,8 +829,37 @@ export default function App() {
   async function recordStoryView(story: LivoraStory) {
     if (!piUser || story.user_id === piUser.id || new Date(story.expires_at).getTime() <= Date.now()) return;
     const { error } = await supabase.rpc("record_story_view", { p_story_id: story.id });
-    if (error) console.warn("Could not record story view:", error);
+    if (error) {
+      console.warn("Could not record story view:", error);
+      return;
+    }
+    setSeenStoryIds((current) => {
+      if (current.has(story.id)) return current;
+      const next = new Set(current);
+      next.add(story.id);
+      return next;
+    });
   }
+  useEffect(() => {
+    let cancelled = false;
+    if (!piUser) {
+      setSeenStoryIds(new Set());
+      return;
+    }
+    void (async () => {
+      const { data, error } = await supabase
+        .from("story_views")
+        .select("story_id")
+        .eq("viewer_id", piUser.id);
+      if (cancelled) return;
+      if (error) {
+        console.warn("Could not load previously viewed stories:", error);
+        return;
+      }
+      setSeenStoryIds(new Set((data || []).map((row: { story_id: string }) => row.story_id)));
+    })();
+    return () => { cancelled = true; };
+  }, [piUser?.id]);
   // Record each opened story independently of media load events (cached images/videos may skip expected timing).
   useEffect(() => {
     if (!activeStory || !piUser || activeStory.user_id === piUser.id) return;
@@ -5549,10 +5586,11 @@ export default function App() {
                     <button className="story story-add" type="button" onClick={() => { if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first."); return; } setShowStoryCreate(true); }}>
                       <span className="story-ring"><span className="story-add-inner"><Plus size={24}/></span></span><small>{language === "ar" ? "أضف قصتك" : "Add story"}</small>
                     </button>
-                    {[...groupedStories].sort((a, b) => Number(b.userId === piUser?.id) - Number(a.userId === piUser?.id)).map((group) => {
-                      const story = group.stories[0];
+                    {orderedStoryGroups.map((group) => {
+                      const story = group.stories.find((item) => !seenStoryIds.has(item.id)) || group.stories[0];
+                      const groupSeen = group.userId !== piUser?.id && group.stories.every((item) => seenStoryIds.has(item.id));
                       return (
-                        <button className="story" key={group.userId} type="button" onPointerUp={(event) => { if (event.pointerType === "touch") event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => { try { video.pause(); } catch (pauseError) { console.warn("Could not pause background video:", pauseError); } }); } catch (videoError) { console.warn("Background video pause failed:", videoError); } try { storyAudioRef.current?.pause(); } catch (audioError) { console.warn("Could not stop previous story audio:", audioError); } storyAudioRef.current = null; }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause()); } catch (error) { console.warn("Could not pause background videos:", error); } storyAudioRef.current?.pause(); storyAudioRef.current = null; } }}>
+                        <button className={`story ${groupSeen ? "story-seen" : "story-unseen"}`} key={group.userId} type="button" onPointerUp={(event) => { if (event.pointerType === "touch") event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => { try { video.pause(); } catch (pauseError) { console.warn("Could not pause background video:", pauseError); } }); } catch (videoError) { console.warn("Background video pause failed:", videoError); } try { storyAudioRef.current?.pause(); } catch (audioError) { console.warn("Could not stop previous story audio:", audioError); } storyAudioRef.current = null; }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); flushSync(() => { setActiveStory(story); }); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause()); } catch (error) { console.warn("Could not pause background videos:", error); } storyAudioRef.current?.pause(); storyAudioRef.current = null; } }}>
                           <span className="story-ring story-photo-ring"><span>{story.avatar_url ? <img src={story.avatar_url} alt=""/> : <b>{(story.username || "P").slice(0,1).toUpperCase()}</b>}</span></span>
                           <small>{group.userId === piUser?.id ? (language === "ar" ? "قصتك" : "Your story") : (story.display_name || story.username)}{group.stories.length > 1 ? <span className="story-count">{group.stories.length}</span> : null}</small>
                         </button>
