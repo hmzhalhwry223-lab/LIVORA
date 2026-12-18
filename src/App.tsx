@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
-import { supabase, supabasePublishableKey } from "./lib/supabase";
+import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import ChatGroups from "./ChatGroups";
@@ -900,6 +900,9 @@ export default function App() {
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
+  const [activeClientRevision, setActiveClientRevision] = useState(0);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [savedPiAccounts, setSavedPiAccounts] = useState(() => getSavedPiAccounts());
   const orderedStoryGroups = [...groupedStories].sort((a, b) => {
     const aOwn = a.userId === piUser?.id;
     const bOwn = b.userId === piUser?.id;
@@ -1271,9 +1274,16 @@ export default function App() {
 
 
 
+  useEffect(() => subscribeToActiveSupabaseClient(() => setActiveClientRevision(value => value + 1)), []);
+
   useEffect(() => {
     let mounted = true;
+    setAuthReady(false);
+    setPiUser(null);
     const resolveSessionUser = async (user: any) => {
+      await activatePiAccount(String(data.user.uid));
+      rememberPiAccount({ uid: String(data.user.uid), userId: sessionData.user.id, username: String(data.user.username) });
+      setSavedPiAccounts(getSavedPiAccounts());
       const { data: deletionStatus, error: deletionStatusError } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "status" } });
       if (!mounted) return;
       if (deletionStatusError) {
@@ -1326,7 +1336,7 @@ export default function App() {
       mounted = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [activeClientRevision]);
 
 
 
@@ -2578,7 +2588,7 @@ export default function App() {
   }, [activePage, feedCursor, feedHasMore, feedLoadingMore, postsLoading, piUser?.id, language]);
 
   async function signInWithPi() {
-    if (piLoginLoading || piUser) return;
+    if (piLoginLoading) return;
 
     if (!window.Pi) {
       showMessage(language === "ar"
@@ -2604,7 +2614,8 @@ export default function App() {
         throw new Error(data?.error || "Pi identity verification failed.");
       }
 
-      const { data: sessionData, error: sessionError } = await supabase.auth.verifyOtp({
+      const accountClient = getPiAccountClient(String(data.user.uid));
+      const { data: sessionData, error: sessionError } = await accountClient.auth.verifyOtp({
         token_hash: data.tokenHash,
         type: "magiclink",
       });
@@ -5725,10 +5736,20 @@ export default function App() {
             </>}
           </div>
 
-          <button className="pi-signin-button" onClick={() => void signInWithPi()} type="button" disabled={!authReady || piLoginLoading || !!piUser} title={piUser ? piUser.username : "Sign in with Pi"}>
-            <span className="pi-signin-mark">π</span>
-            <span>{!authReady ? (language === "ar" ? "تحميل..." : "Loading...") : piLoginLoading ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...") : piUser ? piUser.username : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
-          </button>
+          <div className="livora-account-switcher" style={{ position: "relative" }}>
+            <button className="pi-signin-button" onClick={() => piUser ? setShowAccountMenu(value => !value) : void signInWithPi()} type="button" disabled={!authReady || piLoginLoading} aria-expanded={showAccountMenu} title={piUser ? piUser.username : "Sign in with Pi"}>
+              <span className="pi-signin-mark">π</span>
+              <span>{!authReady ? (language === "ar" ? "تحميل..." : "Loading...") : piLoginLoading ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...") : piUser ? piUser.username : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
+              {piUser && <ChevronDown size={14}/>}
+            </button>
+            {showAccountMenu && piUser && <div role="menu" aria-label={language === "ar" ? "الحسابات" : "Accounts"} style={{ position: "absolute", top: "calc(100% + 9px)", insetInlineEnd: 0, zIndex: 3000, width: 245, maxWidth: "85vw", padding: 10, border: "1px solid rgba(101,230,160,.22)", borderRadius: 15, background: "#0b1711", boxShadow: "0 16px 42px rgba(0,0,0,.4)" }}>
+              <div style={{ padding: "8px 10px", color: "#8af5b6", fontSize: 11, fontWeight: 800 }}>{language === "ar" ? "الحساب الحالي" : "CURRENT ACCOUNT"}</div>
+              <div style={{ padding: "8px 10px 12px", color: "#effff4", fontWeight: 750 }}>@{piUser.username}</div>
+              {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <button key={account.uid} type="button" role="menuitem" onClick={async () => { setShowAccountMenu(false); setAuthReady(false); try { await activatePiAccount(account.uid); } catch (error) { setAuthReady(true); showMessage(error instanceof Error ? error.message : (language === "ar" ? "تعذر تبديل الحساب." : "Could not switch account.")); } }} style={{ width: "100%", display: "block", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "transparent", color: "#dfffea", cursor: "pointer" }}>@{account.username}</button>)}
+              <div style={{ height: 1, background: "rgba(255,255,255,.08)", margin: "7px 0" }}/>
+              <button type="button" role="menuitem" onClick={() => { setShowAccountMenu(false); void signInWithPi(); }} style={{ width: "100%", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "rgba(56,217,149,.1)", color: "#8af5b6", fontWeight: 800, cursor: "pointer" }}>{language === "ar" ? "+ إضافة حساب" : "+ Add account"}</button>
+            </div>}
+          </div>
         </div>
         <div className="topbar-wordmark" aria-label="LIVORA">LIVORA</div>
       </header>
