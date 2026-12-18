@@ -108,6 +108,28 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     await loadGroupMembers();
   }
 
+  async function deleteGroup() {
+    if (!selected || busy) return;
+    if (groupMembers.find(member => member.id === userId)?.role !== "owner") {
+      setError(isArabic ? "حذف القروب متاح للمالك فقط." : "Only the group owner can delete this group.");
+      return;
+    }
+    const confirmText = isArabic
+      ? "تحذير: هل أنت متأكد من حذف القروب نهائياً؟ سيتم حذف جميع الأعضاء والرسائل، ولا يمكن التراجع عن هذا الإجراء."
+      : "Permanently delete this group? All members and messages will be deleted. This cannot be undone.";
+    if (!window.confirm(confirmText)) return;
+    setBusy(true); setError("");
+    const { error: deleteError } = await supabase.rpc("delete_chat_group", { p_group_id: selected.id });
+    setBusy(false);
+    if (deleteError) {
+      console.error("LIVORA group delete:", deleteError);
+      setError(isArabic ? "تعذر حذف القروب. تأكد أنك المالك." : "Could not delete the group. Make sure you are the owner.");
+      return;
+    }
+    setSelected(null); setShowManagement(false); setGroupMembers([]); setMessages([]);
+    await loadGroups();
+  }
+
   async function leaveGroup() {
     if (!selected || busy) return;
     const myMembership = groupMembers.find(member => member.id === userId);
@@ -243,6 +265,9 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 4, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
         </div>)}
       </div>
+      {groupMembers.find(member => member.id === userId)?.role === "owner" && <button type="button" disabled={busy} onClick={() => void deleteGroup()} style={deleteGroupButton}>
+        {isArabic ? "حذف القروب نهائياً" : "Delete group permanently"}
+      </button>}
       <button type="button" disabled={busy} onClick={() => void leaveGroup()} style={leaveButton}>
         {isArabic ? "مغادرة القروب" : "Leave group"}
       </button>
@@ -316,3 +341,5 @@ const memberAvatar: React.CSSProperties = { width: 36, height: 36, borderRadius:
 const miniAction: React.CSSProperties = { border: "1px solid rgba(255,255,255,.12)", borderRadius: 8, background: "rgba(34,197,94,.1)", color: "#86efac", padding: 7, display: "inline-flex", alignItems: "center", justifyContent: "center" };
 
 const leaveButton: React.CSSProperties = { width: "100%", marginTop: 10, border: "1px solid rgba(248,113,113,.35)", borderRadius: 10, background: "rgba(248,113,113,.08)", color: "#fca5a5", padding: "10px 12px", fontWeight: 700 };
+
+const deleteGroupButton: React.CSSProperties = { width: "100%", marginTop: 8, border: "1px solid rgba(248,113,113,.55)", borderRadius: 10, background: "rgba(220,38,38,.18)", color: "#fca5a5", padding: "10px 12px", fontWeight: 800 };
