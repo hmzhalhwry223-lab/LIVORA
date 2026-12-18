@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, UserPlus, X } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Pencil } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string };
-type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };
+type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };\ntype GroupMember = GroupProfile & { role: "owner" | "admin" | "member" };
 
 export default function ChatGroups({ userId, isArabic }: { userId: string; isArabic: boolean }) {
   const [groups, setGroups] = useState<GroupRow[]>([]);
@@ -18,7 +18,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [memberSearch, setMemberSearch] = useState("");
   const [memberResults, setMemberResults] = useState<GroupProfile[]>([]);
   const [pendingAdd, setPendingAdd] = useState<GroupProfile | null>(null);
-  const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
+  const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);\n  const [showManagement, setShowManagement] = useState(false);\n  const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);\n  const [groupAvatarUrl, setGroupAvatarUrl] = useState("");\n  const [editGroupName, setEditGroupName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -59,6 +59,49 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [selected?.id, loadMessages]);
+
+  async function loadGroupMembers() {
+    if (!selected) return;
+    const { data, error: membersError } = await supabase.from("chat_group_members")
+      .select("user_id,role").eq("group_id", selected.id);
+    if (membersError) { console.error("LIVORA group members:", membersError); setError(isArabic ? "تعذر تحميل أعضاء القروب." : "Could not load group members."); return; }
+    const ids = (data || []).map((row: any) => row.user_id);
+    const { data: people, error: peopleError } = await supabase.from("profiles")
+      .select("id,username,display_name,avatar_url").in("id", ids);
+    if (peopleError) { console.error("LIVORA group profiles:", peopleError); return; }
+    const byId = Object.fromEntries((people || []).map((person: any) => [person.id, person]));
+    setGroupMembers((data || []).map((row: any) => ({ ...byId[row.user_id], id: row.user_id, role: row.role }))
+      .filter((person: GroupMember) => person.username || person.display_name));
+  }
+
+  async function saveGroupDetails() {
+    if (!selected || busy) return;
+    setBusy(true); setError("");
+    const { error: updateError } = await supabase.rpc("update_chat_group_details", {
+      p_group_id: selected.id, p_name: editGroupName, p_avatar_url: groupAvatarUrl
+    });
+    setBusy(false);
+    if (updateError) { console.error("LIVORA group details:", updateError); setError(isArabic ? "تعذر حفظ بيانات القروب." : "Could not save group details."); return; }
+    setSelected({ ...selected, name: editGroupName.trim() });
+    await loadGroups();
+  }
+
+  async function manageMember(member: GroupMember, action: "remove" | "promote" | "demote") {
+    if (!selected || busy) return;
+    const prompt = action === "remove"
+      ? (isArabic ? "متأكد إنك بدك تزيل هذا العضو من القروب؟" : "Remove this member from the group?")
+      : action === "promote"
+        ? (isArabic ? "ترقية هذا العضو إلى مشرف؟" : "Promote this member to admin?")
+        : (isArabic ? "إرجاع هذا المشرف إلى عضو؟" : "Demote this admin to member?");
+    if (!window.confirm(prompt)) return;
+    setBusy(true); setError("");
+    const { error: actionError } = await supabase.rpc("manage_chat_group_member", {
+      p_group_id: selected.id, p_target_user_id: member.id, p_action: action
+    });
+    setBusy(false);
+    if (actionError) { console.error("LIVORA group member action:", actionError); setError(isArabic ? "تعذر تنفيذ الإجراء. تحقق من صلاحياتك." : "Could not complete the action. Check permissions."); return; }
+    await loadGroupMembers();
+  }
 
   async function createGroup() {
     const name = groupName.trim();
@@ -137,8 +180,31 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <button type="button" onClick={() => { setSelected(null); setShowMembers(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={iconButton}><ArrowRight size={18}/></button>
         <span style={groupAvatar}><Users size={19}/></span>
         <strong style={{ flex: 1 }}>{selected.name}</strong>
-        <button type="button" onClick={() => setShowMembers(value => !value)} style={iconButton} title={isArabic ? "إضافة أعضاء" : "Add members"}><UserPlus size={18}/></button>
+        <button type="button" onClick={() => { setShowMembers(value => !value); setShowManagement(false); }} style={iconButton} title={isArabic ? "إضافة أعضاء" : "Add members"}><UserPlus size={18}/></button>
+        <button type="button" onClick={() => { const next = !showManagement; setShowManagement(next); setShowMembers(false); if (next) { setEditGroupName(selected.name); setGroupAvatarUrl(""); void loadGroupMembers(); } }} style={iconButton} title={isArabic ? "إدارة القروب" : "Manage group"}><Settings size={18}/></button>
       </div>
+      {showManagement && <div style={managementPanel}>
+        <strong>{isArabic ? "إدارة القروب" : "Group management"}</strong>
+        <label style={managementLabel}>{isArabic ? "اسم القروب" : "Group name"}</label>
+        <input value={editGroupName} onChange={event => setEditGroupName(event.target.value)} maxLength={80} style={fieldStyle}/>
+        <label style={managementLabel}>{isArabic ? "رابط صورة القروب" : "Group image URL"}</label>
+        <input value={groupAvatarUrl} onChange={event => setGroupAvatarUrl(event.target.value)} placeholder={isArabic ? "https://..." : "https://..."} style={fieldStyle}/>
+        <button type="button" disabled={busy || !editGroupName.trim()} onClick={() => void saveGroupDetails()} style={sendButton}><Save size={16}/>{isArabic ? "حفظ التعديلات" : "Save changes"}</button>
+        <div style={{ borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 10, marginTop: 4 }}>
+          <strong>{isArabic ? "أعضاء القروب" : "Group members"} ({groupMembers.length})</strong>
+          {groupMembers.map(member => <div key={member.id} style={memberRow}>
+            {member.avatar_url ? <img src={member.avatar_url} alt="" style={memberAvatar}/> : <span style={memberAvatar}><Users size={16}/></span>}
+            <span style={{ minWidth: 0, flex: 1 }}>
+              <strong style={{ display: "block" }}>{member.display_name || member.username || "User"}</strong>
+              <small style={{ opacity: .65 }}>@{member.username || "—"} · {member.role === "owner" ? (isArabic ? "المالك" : "Owner") : member.role === "admin" ? (isArabic ? "مشرف" : "Admin") : (isArabic ? "عضو" : "Member")}</small>
+            </span>
+            {member.role !== "owner" && <span style={{ display: "flex", gap: 5 }}>
+              {groupMembers.find(item => item.id === userId)?.role === "owner" && <button type="button" disabled={busy} onClick={() => void manageMember(member, member.role === "admin" ? "demote" : "promote")} style={miniAction} title={member.role === "admin" ? (isArabic ? "إزالة الإشراف" : "Demote") : (isArabic ? "ترقية لمشرف" : "Promote")}><Crown size={15}/></button>}
+              {(groupMembers.find(item => item.id === userId)?.role === "owner" || (groupMembers.find(item => item.id === userId)?.role === "admin" && member.role === "member")) && <button type="button" disabled={busy} onClick={() => void manageMember(member, "remove")} style={miniAction} title={isArabic ? "إزالة العضو" : "Remove member"}><Trash2 size={15}/></button>}
+            </span>}
+          </div>)}
+        </div>
+      </div>}
       {showMembers && <div style={{ marginBottom: 12, display: "grid", gap: 8 }}>
         <input value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={isArabic ? "ابحث عن اسم المستخدم لإضافته" : "Search username to add"} style={fieldStyle}/>
         {memberResults.map(person => <button key={person.id} type="button" onClick={() => void addMember(person)} style={personButton}><span>{person.display_name || person.username || "User"}</span><small>@{person.username}</small><Plus size={16}/></button>)}
@@ -212,3 +278,9 @@ const warningOverlay: React.CSSProperties = { position: "fixed", inset: 0, zInde
 const warningCard: React.CSSProperties = { width: "100%", maxWidth: 390, border: "1px solid rgba(251,191,36,.35)", borderRadius: 16, background: "#101813", color: "#f8fafc", padding: 17, boxShadow: "0 18px 60px rgba(0,0,0,.45)" };
 const conflictPerson: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, borderRadius: 11, padding: 9, background: "rgba(255,255,255,.05)" };
 const conflictAvatar: React.CSSProperties = { width: 42, height: 42, borderRadius: "50%", objectFit: "cover", background: "rgba(255,255,255,.1)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+
+const managementPanel: React.CSSProperties = { display: "grid", gap: 8, padding: 12, marginBottom: 12, borderRadius: 13, background: "rgba(255,255,255,.035)", border: "1px solid rgba(34,197,94,.18)" };
+const managementLabel: React.CSSProperties = { fontSize: 12, opacity: .75, marginTop: 4 };
+const memberRow: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" };
+const memberAvatar: React.CSSProperties = { width: 36, height: 36, borderRadius: "50%", objectFit: "cover", background: "rgba(34,197,94,.12)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
+const miniAction: React.CSSProperties = { border: "1px solid rgba(255,255,255,.12)", borderRadius: 8, background: "rgba(34,197,94,.1)", color: "#86efac", padding: 7, display: "inline-flex", alignItems: "center", justifyContent: "center" };
