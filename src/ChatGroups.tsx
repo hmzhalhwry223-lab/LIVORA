@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Copy, Reply, Pencil, CheckSquare } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null };
@@ -29,12 +29,6 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [attachment, setAttachment] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
-  const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [editingDraft, setEditingDraft] = useState("");
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
-  const [selectionMode, setSelectionMode] = useState(false);
   const [showGroupActions, setShowGroupActions] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
