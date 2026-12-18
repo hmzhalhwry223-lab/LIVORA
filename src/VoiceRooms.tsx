@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, MicOff, PhoneOff, Plus, RadioTower, Users, RefreshCw, Headphones } from "lucide-react";
-import { Room, RoomEvent, ConnectionState } from "livekit-client";
+import { Room, RoomEvent } from "livekit-client";
 import { supabase } from "./lib/supabase";
 
 type VoiceRoomItem = {
@@ -13,9 +13,9 @@ type VoiceRoomItem = {
   host?: { id: string; username: string; display_name: string | null; avatar_url: string | null } | null;
 };
 
-type VoiceRoomsProps = { userId: string; username: string; isArabic: boolean };
+type VoiceRoomsProps = { isArabic: boolean };
 
-export default function VoiceRooms({ userId, username, isArabic }: VoiceRoomsProps) {
+export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
   const [rooms, setRooms] = useState<VoiceRoomItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
