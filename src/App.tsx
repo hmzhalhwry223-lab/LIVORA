@@ -749,6 +749,8 @@ export default function App() {
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
   const [storyReplyDraft, setStoryReplyDraft] = useState("");
   const [storyReplySending, setStoryReplySending] = useState(false);
+  const [storyHeartSending, setStoryHeartSending] = useState(false);
+  const [storyHeartSentIds, setStoryHeartSentIds] = useState<Set<string>>(new Set());
   const [storyVideoProgress, setStoryVideoProgress] = useState(0);
   const [storyMediaReady, setStoryMediaReady] = useState(false);
   const [storyPaused, setStoryPaused] = useState(false);
@@ -6306,17 +6308,29 @@ export default function App() {
     finally { setStoryReplySending(false); }
   }}>
     <input value={storyReplyDraft} onChange={(event) => setStoryReplyDraft(event.target.value)} placeholder={language === "ar" ? "الرد على القصة..." : "Reply to story..."} aria-label={language === "ar" ? "الرد على القصة" : "Reply to story"} />
-    <button className="story-reply-heart" type="button" aria-label={language === "ar" ? "إرسال قلب" : "Send heart"} onClick={async () => {
+    <button className={`story-reply-heart ${storyHeartSentIds.has(activeStory.id) ? "is-reacted" : ""}`} type="button" aria-label={language === "ar" ? "إرسال قلب" : "Send heart"} aria-pressed={storyHeartSentIds.has(activeStory.id)} disabled={storyHeartSending || storyHeartSentIds.has(activeStory.id)} onClick={async (event) => {
+      event.preventDefault();
+      event.stopPropagation();
       if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi للتفاعل." : "Sign in with Pi to react."); return; }
+      if (storyHeartSending || storyHeartSentIds.has(activeStory.id)) return;
+      setStoryHeartSending(true);
       try {
-        const conversation = chatConversations.find((item) => item.other.id === activeStory.user_id);
-        if (!conversation) { showMessage(language === "ar" ? "ابدأ محادثة مع صاحب القصة أولاً لإرسال التفاعل." : "Start a conversation with this story owner first."); return; }
+        const [participant_1, participant_2] = [piUser.id, activeStory.user_id].sort();
+        let { data: conversation, error: conversationError } = await supabase.from("conversations").select("id").eq("participant_1", participant_1).eq("participant_2", participant_2).maybeSingle();
+        if (conversationError) throw conversationError;
+        if (!conversation) {
+          const created = await supabase.from("conversations").insert({ participant_1, participant_2 }).select("id").single();
+          if (created.error) throw created.error;
+          conversation = created.data;
+        }
         const { error } = await supabase.from("messages").insert({ conversation_id: conversation.id, sender_id: piUser.id, content: "LIVORA_STORY_REACTION::" + JSON.stringify({ storyId: activeStory.id, storyOwnerId: activeStory.user_id, reaction: "❤️" }) });
         if (error) throw error;
         await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
+        setStoryHeartSentIds((current) => new Set(current).add(activeStory.id));
         showMessage(language === "ar" ? "أرسلت ❤️ على القصة." : "❤️ sent to story.");
-      } catch (error) { console.error("Story reaction failed:", error); showMessage(language === "ar" ? "تعذر إرسال التفاعل." : "Could not send reaction."); }
-    }}><Heart size={21} fill="currentColor"/></button>
+      } catch (error) { console.error("Story reaction failed:", error); showMessage(language === "ar" ? "تعذر إرسال التفاعل. حاول مرة ثانية." : "Could not send reaction. Try again."); }
+      finally { setStoryHeartSending(false); }
+    }}><Heart size={21} fill={storyHeartSentIds.has(activeStory.id) ? "currentColor" : "none"} strokeWidth={2.2}/></button>
     <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim() || storyReplySending} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"} onClick={(event) => { event.stopPropagation(); }}>{storyReplySending ? <span className="story-reply-spinner"/> : <Send size={18}/>}</button>
   </form>
 )}
