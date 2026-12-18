@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string };
@@ -26,6 +26,13 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [editGroupName, setEditGroupName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [attachment, setAttachment] = useState<File | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const recordingChunksRef = useRef<Blob[]>([]);
 
   const loadGroups = useCallback(async () => {
     const { data, error: loadError } = await supabase
@@ -46,6 +53,15 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     if (loadError) { console.error("LIVORA group messages:", loadError); setError(isArabic ? "تعذر تحميل رسائل القروب." : "Could not load group messages."); return; }
     const rows = (data || []) as GroupMessage[];
     setMessages(rows);
+    const mediaRows = rows.filter(row => row.content.startsWith("LIVORA_CHAT_MEDIA::"));
+    const signedEntries = await Promise.all(mediaRows.map(async row => {
+      try {
+        const payload = JSON.parse(row.content.slice("LIVORA_CHAT_MEDIA::".length)) as { path: string };
+        const { data } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 3600);
+        return data?.signedUrl ? [row.id, data.signedUrl] as const : null;
+      } catch { return null; }
+    }));
+    setMediaUrls(current => ({ ...current, ...Object.fromEntries(signedEntries.filter((entry): entry is readonly [string, string] => !!entry)) }));
     const ids = [...new Set(rows.map(row => row.sender_id))];
     if (ids.length) {
       const { data: people } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
@@ -165,6 +181,59 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     await loadGroups(); setSelected(null); setShowManagement(false); setShowMembers(false);
   }
 
+  async function uploadGroupAttachment(file: File, kind: "image" | "file" | "audio" | "video") {
+    if (!selected || uploading) return;
+    if (file.size > 25 * 1024 * 1024) { setError(isArabic ? "الحد الأقصى لحجم الملف 25 ميغابايت." : "Maximum file size is 25 MB."); return; }
+    setUploading(true); setError("");
+    let uploadedPath: string | null = null;
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-90) || "attachment";
+      const path = `${userId}/group-${selected.id}/${Date.now()}-${safeName}`;
+      const { error: uploadError } = await supabase.storage.from("livora-chat-media").upload(path, file, { upsert: false, contentType: file.type || "application/octet-stream" });
+      if (uploadError) throw uploadError;
+      uploadedPath = path;
+      const payload = { kind, path, name: file.name || safeName, mime: file.type || "application/octet-stream", size: file.size };
+      const { data, error: insertError } = await supabase.from("chat_group_messages").insert({
+        group_id: selected.id, sender_id: userId, content: "LIVORA_CHAT_MEDIA::" + JSON.stringify(payload)
+      }).select("id,group_id,sender_id,content,created_at").single();
+      if (insertError) throw insertError;
+      if (data) {
+        setMessages(current => current.some(item => item.id === data.id) ? current : [...current, data as GroupMessage]);
+        const { data: signed } = await supabase.storage.from("livora-chat-media").createSignedUrl(path, 3600);
+        if (signed?.signedUrl) setMediaUrls(current => ({ ...current, [data.id]: signed.signedUrl }));
+      }
+      setAttachment(null);
+      await supabase.from("chat_groups").update({ updated_at: new Date().toISOString() }).eq("id", selected.id);
+    } catch (uploadError) {
+      console.error("LIVORA group attachment failed:", uploadError);
+      if (uploadedPath) await supabase.storage.from("livora-chat-media").remove([uploadedPath]);
+      setError(isArabic ? "تعذر إرسال المرفق. حاول مرة ثانية." : "Could not send attachment. Please try again.");
+    } finally { setUploading(false); }
+  }
+
+  async function toggleGroupRecording() {
+    if (!selected || uploading) return;
+    if (recording && recorderRef.current) { recorderRef.current.stop(); setRecording(false); return; }
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError(isArabic ? "تسجيل الصوت غير مدعوم في هذا المتصفح." : "Audio recording is not supported in this browser."); return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const recorder = new MediaRecorder(stream);
+      recorderRef.current = recorder; recordingChunksRef.current = [];
+      recorder.ondataavailable = event => { if (event.data.size) recordingChunksRef.current.push(event.data); };
+      recorder.onstop = () => {
+        stream.getTracks().forEach(track => track.stop());
+        const blob = new Blob(recordingChunksRef.current, { type: recorder.mimeType || "audio/webm" });
+        if (blob.size) void uploadGroupAttachment(new File([blob], `livora-group-voice-${Date.now()}.webm`, { type: blob.type }), "audio");
+      };
+      recorder.start(); setRecording(true);
+    } catch (recordError) {
+      console.error("LIVORA group microphone permission:", recordError);
+      setError(isArabic ? "اسمح باستخدام الميكروفون لتسجيل رسالة صوتية." : "Allow microphone access to record a voice message.");
+    }
+  }
+
   async function sendMessage(event: React.FormEvent) {
     event.preventDefault();
     const content = draft.trim();
@@ -266,15 +335,33 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         {memberResults.map(person => <button key={person.id} type="button" onClick={() => void addMember(person)} style={personButton}><span>{person.display_name || person.username || "User"}</span><small>@{person.username}</small><Plus size={16}/></button>)}
       </div>}
       <div style={messagesPanel}>
-        {messages.length === 0 ? <p style={{ opacity: .65, textAlign: "center" }}>{isArabic ? "ابدأ أول محادثة في القروب 💚" : "Start the group conversation 💚"}</p> : messages.map(message => <div key={message.id} style={{ justifySelf: message.sender_id === userId ? "end" : "start", maxWidth: "85%", padding: "9px 12px", borderRadius: 14, background: message.sender_id === userId ? "rgba(34,197,94,.18)" : "rgba(255,255,255,.07)" }}>
-          {message.sender_id !== userId && <small style={{ display: "block", color: "#4ade80", marginBottom: 3 }}>{profiles[message.sender_id]?.display_name || profiles[message.sender_id]?.username || (isArabic ? "عضو" : "Member")}</small>}
-          <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>
-          <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 4, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
-        </div>)}
+        {messages.length === 0 ? <p style={{ opacity: .65, textAlign: "center" }}>{isArabic ? "ابدأ أول محادثة في القروب 💚" : "Start the group conversation 💚"}</p> : messages.map(message => {
+          const isMedia = message.content.startsWith("LIVORA_CHAT_MEDIA::");
+          let media: { kind: string; path: string; name: string; mime: string; size: number } | null = null;
+          if (isMedia) { try { media = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)); } catch { media = null; } }
+          const url = mediaUrls[message.id];
+          return <div key={message.id} style={{ alignSelf: message.sender_id === userId ? "flex-end" : "flex-start", maxWidth: "86%", minWidth: 100, padding: 10, borderRadius: 14, background: message.sender_id === userId ? "rgba(34,197,94,.18)" : "rgba(255,255,255,.07)" }}>
+            {message.sender_id !== userId && <small style={{ display: "block", color: "#4ade80", marginBottom: 5 }}>{profiles[message.sender_id]?.display_name || profiles[message.sender_id]?.username || (isArabic ? "عضو" : "Member")}</small>}
+            {media ? <div style={{ display: "grid", gap: 7 }}>
+              {media.kind === "image" && url ? <img src={url} alt={media.name} style={{ maxWidth: "100%", maxHeight: 300, borderRadius: 10, objectFit: "contain" }}/> : null}
+              {media.kind === "video" && url ? <video src={url} controls playsInline preload="metadata" style={{ maxWidth: "100%", maxHeight: 300, borderRadius: 10 }}/> : null}
+              {media.kind === "audio" && url ? <audio src={url} controls style={{ width: "min(260px, 65vw)" }}/> : null}
+              {media.kind === "file" && url ? <a href={url} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 8, color: "#bbf7d0", textDecoration: "none" }}><FileText size={18}/><span>{media.name}</span><Download size={16}/></a> : null}
+              {!url && <small>{isArabic ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</small>}
+            </div> : <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>}
+            <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 5, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
+          </div>;
+        })}
       </div>
-      <form onSubmit={sendMessage} style={{ display: "flex", gap: 8, marginTop: 10 }}>
-        <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={isArabic ? "اكتب رسالة للقروب..." : "Message the group..."} style={{ ...fieldStyle, flex: 1 }}/>
-        <button type="submit" disabled={!draft.trim() || busy} style={sendButton}><Send size={18}/></button>
+      <form onSubmit={sendMessage} style={composerStyle}>
+        <input ref={fileInputRef} type="file" accept="image/*,audio/*,video/mp4,video/webm,application/pdf,text/plain" hidden onChange={event => { const file = event.target.files?.[0]; if (file) setAttachment(file); event.currentTarget.value = ""; }}/>
+        {attachment && <div style={attachmentPreview}><span>{attachment.name}</span><button type="button" onClick={() => setAttachment(null)} style={iconButton}><X size={15}/></button></div>}
+        <div style={composerTools}>
+          <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading || busy} style={iconButton} title={isArabic ? "إرفاق صورة أو ملف" : "Attach image or file"}><Paperclip size={18}/></button>
+          <button type="button" onClick={() => void toggleGroupRecording()} disabled={uploading || busy} style={{ ...iconButton, color: recording ? "#f87171" : "inherit" }} title={recording ? (isArabic ? "إيقاف التسجيل" : "Stop recording") : (isArabic ? "تسجيل صوتي" : "Voice message")}><Mic size={18}/></button>
+          <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={recording ? (isArabic ? "جارٍ تسجيل الصوت..." : "Recording audio...") : (isArabic ? "اكتب رسالة للقروب..." : "Message the group...")} style={{ ...fieldStyle, flex: 1 }} disabled={recording || uploading}/>
+          {attachment ? <button type="button" disabled={uploading || busy} onClick={() => void uploadGroupAttachment(attachment, attachment.type.startsWith("image/") ? "image" : attachment.type.startsWith("audio/") ? "audio" : attachment.type.startsWith("video/") ? "video" : "file")} style={sendButton}>{uploading ? "…" : <Send size={18}/>}</button> : <button type="submit" disabled={!draft.trim() || busy || uploading} style={sendButton}><Send size={18}/></button>}
+        </div>
       </form>
     </> : <>
       <div style={groupToolbar}>
@@ -330,6 +417,9 @@ const groupConversationItem: React.CSSProperties = { width: "100%" };
 const fullScreenShell: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10050, width: "100%", height: "100dvh", boxSizing: "border-box", margin: 0, padding: "max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom))", border: 0, borderRadius: 0, background: "#06100b", display: "flex", flexDirection: "column", overflow: "hidden" };
 const groupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "10px 11px", marginBottom: 12, borderRadius: 15, background: "linear-gradient(110deg, rgba(34,197,94,.13), rgba(255,255,255,.025))", border: "1px solid rgba(34,197,94,.2)" };
 const messagesPanel: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "14px 10px", margin: "8px 0", borderRadius: 15, background: "rgba(0,0,0,.18)", border: "1px solid rgba(255,255,255,.07)" };
+const composerStyle: React.CSSProperties = { display: "grid", gap: 8, marginTop: 8, padding: 9, borderRadius: 15, background: "rgba(9,35,23,.95)", border: "1px solid rgba(34,197,94,.2)", flexShrink: 0 };
+const composerTools: React.CSSProperties = { display: "flex", alignItems: "center", gap: 7, minWidth: 0 };
+const attachmentPreview: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "6px 8px", borderRadius: 9, background: "rgba(255,255,255,.06)", fontSize: 12 };
 const managementActions: React.CSSProperties = { display: "grid", gap: 8, borderTop: "1px solid rgba(255,255,255,.1)", paddingTop: 12, marginTop: 6 };
 const iconButton: React.CSSProperties = { border: "1px solid rgba(255,255,255,.12)", borderRadius: 10, background: "rgba(255,255,255,.05)", color: "inherit", padding: 9, display: "inline-flex", alignItems: "center", justifyContent: "center" };
 const fieldStyle: React.CSSProperties = { minWidth: 0, border: "1px solid rgba(255,255,255,.13)", borderRadius: 11, background: "rgba(255,255,255,.06)", color: "inherit", padding: "11px 12px", outline: "none" };
