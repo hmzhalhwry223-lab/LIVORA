@@ -6173,7 +6173,7 @@ export default function App() {
                               </button>
                               <div className="reel-more-menu" role="menu" onClick={(event) => { const target = event.target as HTMLElement; if (target.closest("button")) { const root = event.currentTarget.parentElement; root?.classList.remove("is-open"); root?.querySelector(".reel-more-trigger")?.setAttribute("aria-expanded", "false"); } }}>
                                 <button type="button" role="menuitem" onClick={() => { void copyReelLink(post); }}><Copy size={18}/><span>{language === "ar" ? "نسخ الرابط" : "Copy link"}</span></button>
-                                <button type="button" role="menuitem" onClick={() => { void addReelToStory(post); }}><PlusCircle size={18}/><span>{language === "ar" ? "إضافة إلى قصتي" : "Add to my story"}</span></button>
+                                <button type="button" role="menuitem" onClick={() => { void addReelToStory(post); }}><Plus size={18}/><span>{language === "ar" ? "إضافة إلى قصتي" : "Add to my story"}</span></button>
 
 
                                 <button type="button" role="menuitem" onClick={() => { setReelZoom({ scale: 1, x: 0, y: 0 }); reelGestureRef.current = null; setFullscreenReelId((current) => current === post.id ? null : post.id); }}><Maximize size={18}/><span>{fullscreenReelId === post.id ? (language === "ar" ? "الخروج من ملء الشاشة" : "Exit full screen") : (language === "ar" ? "ملء الشاشة" : "Full screen")}</span></button>
