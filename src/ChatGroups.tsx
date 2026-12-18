@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "./lib/supabase";
 import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin, UserMinus } from "lucide-react";
 
@@ -8,7 +9,7 @@ type GroupReaction = { id: string; message_id: string; user_id: string; emoji: s
 type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };
 type GroupMember = GroupProfile & { role: "owner" | "admin" | "member" };
 
-export default function ChatGroups({ userId, isArabic }: { userId: string; isArabic: boolean }) {
+export default function ChatGroups({ userId, isArabic, createButtonTargetId }: { userId: string; isArabic: boolean; createButtonTargetId?: string }) {
   const [groups, setGroups] = useState<GroupRow[]>([]);
   const [selected, setSelected] = useState<GroupRow | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
@@ -609,9 +610,14 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         </div>
       </form>
     </> : <>
-      <div className="chat-groups-toolbar" style={groupToolbar}>
+      {createButtonTargetId && typeof document !== "undefined" && document.getElementById(createButtonTargetId) ? createPortal(
+        <div className="chat-groups-toolbar" style={{ ...groupToolbar, justifyContent: "flex-start", margin: 0 }}>
+          <button className="chat-groups-create" type="button" onClick={() => setShowCreate(value => !value)} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
+        </div>,
+        document.getElementById(createButtonTargetId)!
+      ) : <div className="chat-groups-toolbar" style={groupToolbar}>
         <button className="chat-groups-create" type="button" onClick={() => setShowCreate(value => !value)} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
-      </div>
+      </div>}
       {showCreate && <form onSubmit={event => { event.preventDefault(); void createGroup(); }} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         <input value={groupName} onChange={event => setGroupName(event.target.value)} maxLength={80} placeholder={isArabic ? "اسم القروب" : "Group name"} style={{ ...fieldStyle, flex: 1 }}/>
         <button type="submit" disabled={!groupName.trim() || busy} style={sendButton}>{isArabic ? "إنشاء" : "Create"}</button>
