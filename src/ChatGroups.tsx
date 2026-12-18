@@ -20,6 +20,13 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   const [profiles, setProfiles] = useState<Record<string, GroupProfile>>({});
   const [draft, setDraft] = useState("");
   const [groupName, setGroupName] = useState("");
+  const [groupDescription, setGroupDescription] = useState("");
+  const [createGroupAvatar, setCreateGroupAvatar] = useState<File | null>(null);
+  const [createGroupAvatarPreview, setCreateGroupAvatarPreview] = useState("");
+  const [createGroupPeople, setCreateGroupPeople] = useState<GroupProfile[]>([]);
+  const [createGroupPeopleLoading, setCreateGroupPeopleLoading] = useState(false);
+  const [selectedCreateMemberIds, setSelectedCreateMemberIds] = useState<string[]>([]);
+  const createGroupAvatarInputRef = useRef<HTMLInputElement | null>(null);
   const [showCreate, setShowCreate] = useState(false);
   const [showMembers, setShowMembers] = useState(false);
   const [memberSearch, setMemberSearch] = useState("");
@@ -298,17 +305,51 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     await loadGroups();
   }
 
+  async function loadCreateGroupPeople() {
+    setCreateGroupPeopleLoading(true);
+    const { data: relations, error: relationError } = await supabase.from("user_follows").select("follower_id").eq("following_id", userId);
+    if (relationError) { console.error("LIVORA create group followers:", relationError); setError(isArabic ? "تعذر تحميل قائمة الأصدقاء." : "Could not load friends."); setCreateGroupPeopleLoading(false); return; }
+    const ids = [...new Set((relations || []).map((row: any) => String(row.follower_id)).filter((id: string) => id && id !== userId))];
+    if (!ids.length) { setCreateGroupPeople([]); setCreateGroupPeopleLoading(false); return; }
+    const { data: people, error: peopleError } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);
+    if (peopleError) { console.error("LIVORA create group profiles:", peopleError); setError(isArabic ? "تعذر تحميل بيانات الأصدقاء." : "Could not load friend profiles."); }
+    else setCreateGroupPeople((people || []) as GroupProfile[]);
+    setCreateGroupPeopleLoading(false);
+  }
+
   async function createGroup() {
     const name = groupName.trim();
     if (!name || busy) return;
     setBusy(true); setError("");
-    const { data, error: createError } = await supabase.rpc("create_chat_group", {
-      p_name: name, p_description: ""
-    }).single();
-    setBusy(false);
-    if (createError || !data) { console.error("LIVORA group create:", createError); setError(isArabic ? "تعذر إنشاء القروب." : "Could not create group."); return; }
-    setGroupName(""); setShowCreate(false);
-    await loadGroups(); setSelected(null); setShowManagement(false); setShowMembers(false);
+    try {
+      const { data, error: createError } = await supabase.rpc("create_chat_group", { p_name: name, p_description: groupDescription.trim() }).single();
+      if (createError || !data) throw createError || new Error("Group creation returned no data");
+      const groupId = String((data as any).id || (data as any).group_id || "");
+      if (!groupId) throw new Error("Created group ID was not returned");
+      if (createGroupAvatar) {
+        const { data: authData, error: authError } = await supabase.auth.getUser();
+        if (authError || !authData.user?.id) throw new Error("AUTH_REQUIRED");
+        const ext = createGroupAvatar.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").toLowerCase() || "jpg";
+        const path = authData.user.id + "/group-avatars/" + groupId + "-" + Date.now() + "." + ext;
+        const { error: uploadError } = await supabase.storage.from("livora-profile-media").upload(path, createGroupAvatar, { upsert: false, contentType: createGroupAvatar.type || "image/jpeg" });
+        if (uploadError) throw new Error("GROUP_AVATAR_UPLOAD: " + uploadError.message);
+        const avatarUrl = supabase.storage.from("livora-profile-media").getPublicUrl(path).data.publicUrl;
+        const { error: avatarError } = await supabase.rpc("update_chat_group_details", { p_group_id: groupId, p_name: name, p_avatar_url: avatarUrl });
+        if (avatarError) throw avatarError;
+      }
+      if (selectedCreateMemberIds.length) {
+        const { error: membersError } = await supabase.rpc("add_chat_group_members", { p_group_id: groupId, p_user_ids: selectedCreateMemberIds });
+        if (membersError) { console.error("LIVORA create group add members:", membersError); setError(isArabic ? "تم إنشاء القروب، لكن تعذرت إضافة بعض الأعضاء. يمكنك إضافتهم من داخل القروب." : "Group created, but some members could not be added. You can add them from the group."); }
+      }
+      setGroupName(""); setGroupDescription(""); setCreateGroupAvatar(null); setCreateGroupAvatarPreview(""); setSelectedCreateMemberIds([]); setShowCreate(false);
+      if (createGroupAvatarInputRef.current) createGroupAvatarInputRef.current.value = "";
+      await loadGroups(); setSelected(null); setShowManagement(false); setShowMembers(false);
+    } catch (createError) {
+      console.error("LIVORA group create:", createError);
+      const detail = createError instanceof Error ? createError.message : String(createError);
+      setError(isArabic ? (detail.startsWith("GROUP_AVATAR_UPLOAD:") ? "تم إنشاء القروب لكن تعذر رفع صورته. يمكنك إضافتها لاحقاً من إدارة القروب." : detail === "AUTH_REQUIRED" ? "انتهت جلسة تسجيل الدخول. حدّث الصفحة وسجّل الدخول مجدداً." : "تعذر إنشاء القروب. حاول مرة ثانية.") : "Could not create group. Please try again.");
+      await loadGroups();
+    } finally { setBusy(false); }
   }
 
   async function uploadGroupAttachment(file: File, kind: "image" | "file" | "audio" | "video") {
@@ -612,7 +653,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     </> : <>
       {createButtonTargetId && typeof document !== "undefined" && document.getElementById(createButtonTargetId) ? createPortal(
         <div className="chat-groups-toolbar" style={{ ...groupToolbar, justifyContent: "flex-start", margin: 0 }}>
-          <button className="chat-groups-create" type="button" onClick={() => { setError(""); setShowCreate(true); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
+          <button className="chat-groups-create" type="button" onClick={() => { setError(""); setShowCreate(true); setCreateGroupPeople([]); setSelectedCreateMemberIds([]); void loadCreateGroupPeople(); }} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
         </div>,
         document.getElementById(createButtonTargetId)!
       ) : <div className="chat-groups-toolbar" style={groupToolbar}>
@@ -625,16 +666,23 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
             <strong id="create-group-title" style={{ flex: 1, textAlign: "center", fontSize: 18 }}>{isArabic ? "إنشاء قروب جديد" : "Create a new group"}</strong>
             <span style={{ width: 44, flex: "0 0 44px" }} />
           </header>
-          <form onSubmit={event => { event.preventDefault(); void createGroup(); }} style={createGroupForm}>
-            <div style={createGroupIcon}><Users size={30}/></div>
-            <h2 style={{ margin: "4px 0 0", fontSize: 22 }}>{isArabic ? "أنشئ مجموعتك" : "Create your group"}</h2>
-            <p style={{ margin: "0 0 12px", color: "#9db9a8", fontSize: 13, lineHeight: 1.7 }}>{isArabic ? "اختر اسماً واضحاً ليسهل على أصدقائك التعرف على القروب." : "Choose a name your friends will recognize."}</p>
+          <form onSubmit={event => { event.preventDefault(); void createGroup(); }} style={{ ...createGroupForm, overflowY: "auto", maxHeight: "calc(100dvh - 70px)" }}>
+            <input ref={createGroupAvatarInputRef} type="file" accept="image/*" hidden onChange={event => { const file = event.target.files?.[0] || null; if (file && file.size > 8 * 1024 * 1024) { setError(isArabic ? "حجم الصورة يجب ألا يتجاوز 8 ميغابايت." : "Image must be 8 MB or smaller."); event.target.value = ""; return; } setCreateGroupAvatar(file); setCreateGroupAvatarPreview(file ? URL.createObjectURL(file) : ""); setError(""); }}/>
+            <button type="button" onClick={() => createGroupAvatarInputRef.current?.click()} style={{ ...createGroupIcon, width: 104, height: 104, borderRadius: 28, alignSelf: "center", padding: 0, overflow: "hidden", cursor: "pointer" }}>{createGroupAvatarPreview ? <img src={createGroupAvatarPreview} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }}/> : <Users size={34}/>}</button>
+            <small style={{ textAlign: "center", color: "#9be8bd", marginTop: -5 }}>{isArabic ? "إضافة صورة للقروب (اختياري)" : "Add group photo (optional)"}</small>
+            <h2 style={{ margin: "4px 0 0", fontSize: 22, textAlign: "center" }}>{isArabic ? "أنشئ مجموعتك" : "Create your group"}</h2>
+            <p style={{ margin: "0 0 8px", color: "#9db9a8", fontSize: 13, lineHeight: 1.7, textAlign: "center" }}>{isArabic ? "اختر اسماً وأضف التفاصيل والأعضاء." : "Choose a name and add details and members."}</p>
             <label htmlFor="livora-create-group-name" style={createGroupLabel}>{isArabic ? "اسم القروب" : "Group name"}</label>
             <input id="livora-create-group-name" autoFocus value={groupName} onChange={event => setGroupName(event.target.value)} maxLength={80} placeholder={isArabic ? "اكتب اسم القروب..." : "Enter group name..."} style={fieldStyle}/>
             <small style={{ color: "#83a18f", textAlign: "end", fontSize: 11 }}>{groupName.length}/80</small>
+            <label htmlFor="livora-create-group-description" style={createGroupLabel}>{isArabic ? "وصف القروب (اختياري)" : "Group description (optional)"}</label>
+            <textarea id="livora-create-group-description" value={groupDescription} onChange={event => setGroupDescription(event.target.value)} maxLength={240} rows={3} placeholder={isArabic ? "عن ماذا يتحدث هذا القروب؟" : "What is this group about?"} style={{ ...fieldStyle, height: "auto", minHeight: 82, maxHeight: 120, resize: "vertical" }}/>
+            <small style={{ color: "#83a18f", textAlign: "end", fontSize: 11 }}>{groupDescription.length}/240</small>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, marginTop: 5 }}><strong style={{ fontSize: 14 }}>{isArabic ? "إضافة الأعضاء" : "Add members"}</strong><span style={{ fontSize: 12, color: "#9be8bd", background: "rgba(49,190,119,.12)", borderRadius: 20, padding: "5px 9px" }}>{selectedCreateMemberIds.length} {isArabic ? "محدد" : "selected"}</span></div>
+            {createGroupPeopleLoading ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : createGroupPeople.length ? <div style={{ display: "grid", gap: 7, maxHeight: 230, overflowY: "auto" }}>{createGroupPeople.map(person => { const chosen = selectedCreateMemberIds.includes(person.id); return <button key={person.id} type="button" onClick={() => setSelectedCreateMemberIds(current => chosen ? current.filter(id => id !== person.id) : [...current, person.id])} style={{ display: "flex", alignItems: "center", gap: 10, padding: 9, borderRadius: 13, border: "1px solid " + (chosen ? "rgba(116,220,165,.55)" : "rgba(116,220,165,.14)"), background: chosen ? "rgba(22,163,74,.16)" : "rgba(255,255,255,.025)", color: "#e8f5ec", textAlign: "start" }}>{person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: 40, height: 40, borderRadius: "50%", objectFit: "cover" }}/> : <span style={{ width: 40, height: 40, borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(34,197,94,.14)" }}><Users size={18}/></span>}<span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span><span style={{ width: 25, height: 25, borderRadius: 8, display: "grid", placeItems: "center", background: chosen ? "#16a34a" : "rgba(255,255,255,.06)", color: "#fff" }}>{chosen ? "✓" : <Plus size={15}/>}</span></button>; })}</div> : <p style={{ color: "#9db9a8", fontSize: 12, lineHeight: 1.6 }}>{isArabic ? "لا يوجد متابعون متاحون للإضافة حالياً. يمكنك إنشاء القروب وإضافة الأعضاء لاحقاً." : "No followers available. You can create the group and add members later."}</p>}
             {error && <p role="alert" style={{ color: "#fca5a5", fontSize: 13 }}>{error}</p>}
             <button type="submit" disabled={!groupName.trim() || busy} style={{ ...createGroupSubmit, opacity: !groupName.trim() || busy ? .55 : 1 }}>{busy ? (isArabic ? "جارٍ الإنشاء..." : "Creating...") : <><Plus size={18}/>{isArabic ? "إنشاء القروب" : "Create group"}</>}</button>
-          </form>
+          </form>    </form>
         </div>
       </div>}
       {groups.map(group => <div key={group.id} className="chat-conversation-item" style={groupConversationItem}>
