@@ -2020,14 +2020,18 @@ export default function App() {
     .filter(post => post.likes + post.comments > 0)
     .sort((a, b) => (b.likes * 2 + b.comments * 3) - (a.likes * 2 + a.comments * 3))
     .slice(0, 5), [textOnlyPosts]);
-  // The Home feed displays every community post (text, image, and video).
+  // Keep video reels in the Reels tab; the Home feed shows text and image posts only.
+  const homeFeedPosts = useMemo(
+    () => visiblePosts.filter((post) => !post.mediaUrl || !/\\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl)),
+    [visiblePosts]
+  );
   const filteredPosts = useMemo(() => {
     const query = search.trim().toLowerCase();
-    if (!query) return visiblePosts;
-    return visiblePosts.filter((post) =>
+    if (!query) return homeFeedPosts;
+    return homeFeedPosts.filter((post) =>
       `${post.name} ${post.handle} ${post.text}`.toLowerCase().includes(query)
     );
-  }, [visiblePosts, search]);
+  }, [homeFeedPosts, search]);
 
   const filteredReelPosts = useMemo(() => {
     const query = reelSearchSettled.trim().toLowerCase().replace(/^#/, "");
