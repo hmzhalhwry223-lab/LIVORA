@@ -1281,9 +1281,6 @@ export default function App() {
     setAuthReady(false);
     setPiUser(null);
     const resolveSessionUser = async (user: any) => {
-      await activatePiAccount(String(data.user.uid));
-      rememberPiAccount({ uid: String(data.user.uid), userId: sessionData.user.id, username: String(data.user.username) });
-      setSavedPiAccounts(getSavedPiAccounts());
       const { data: deletionStatus, error: deletionStatusError } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "status" } });
       if (!mounted) return;
       if (deletionStatusError) {
@@ -2628,6 +2625,9 @@ export default function App() {
       if (sessionError || !sessionData.user || !sessionData.session) {
         throw sessionError || new Error("Could not establish a LIVORA session.");
       }
+      await activatePiAccount(String(data.user.uid));
+      rememberPiAccount({ uid: String(data.user.uid), userId: sessionData.user.id, username: String(data.user.username) });
+      setSavedPiAccounts(getSavedPiAccounts());
 
       const { data: deletionStatus, error: deletionStatusError } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "status" } });
       if (deletionStatusError) throw deletionStatusError;
