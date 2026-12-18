@@ -97,6 +97,18 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     return () => { void supabase.removeChannel(channel); };
   }, [selected?.id, loadMessages]);
 
+  useEffect(() => {
+    if (!selected) { setMyGroupRole(null); return; }
+    let active = true;
+    void supabase.from("chat_group_members").select("role").eq("group_id", selected.id).eq("user_id", userId).maybeSingle()
+      .then(({ data, error: roleError }) => {
+        if (!active) return;
+        if (roleError) { console.error("LIVORA group role:", roleError); return; }
+        setMyGroupRole((data?.role as "owner" | "admin" | "member" | undefined) || null);
+      });
+    return () => { active = false; };
+  }, [selected?.id, userId]);
+
   async function loadGroupMembers() {
     if (!selected) return;
     const { data, error: membersError } = await supabase.from("chat_group_members")
