@@ -129,6 +129,49 @@ async function createChatVideoPoster(file: File): Promise<Blob | null> {
   }
 }
 
+async function createChatVideoPosterFromUrl(sourceUrl: string): Promise<Blob | null> {
+  if (typeof document === "undefined" || !sourceUrl) return null;
+  const video = document.createElement("video");
+  video.crossOrigin = "anonymous";
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.src = sourceUrl;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timeout = window.setTimeout(() => reject(new Error("Remote video preview timed out")), 15000);
+      video.onloadeddata = () => { window.clearTimeout(timeout); resolve(); };
+      video.onerror = () => { window.clearTimeout(timeout); reject(new Error("Remote video preview could not be decoded")); };
+      video.load();
+    });
+    if (Number.isFinite(video.duration) && video.duration > 0.25) {
+      await new Promise<void>((resolve) => {
+        const timeout = window.setTimeout(resolve, 5000);
+        video.onseeked = () => { window.clearTimeout(timeout); resolve(); };
+        try { video.currentTime = Math.min(0.8, Math.max(0.15, video.duration / 5)); }
+        catch { window.clearTimeout(timeout); resolve(); }
+      });
+    }
+    const width = video.videoWidth, height = video.videoHeight;
+    if (!width || !height) return null;
+    const scale = Math.min(1, 640 / Math.max(width, height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return null;
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", 0.82));
+  } catch (error) {
+    console.warn("LIVORA legacy chat video preview generation failed:", error);
+    return null;
+  } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
+}
+
 async function downloadChatMediaFile(path: string, filename: string) {
   const safeName = (filename || "LIVORA-video").replace(/[\\\\/:*?"<>|]+/g, "_");
   // Ask Supabase to return the private object with Content-Disposition: attachment.
@@ -1039,6 +1082,7 @@ export default function App() {
   const [chatActionMenu, setChatActionMenu] = useState<string | null>(null);
   const [chatAttachment, setChatAttachment] = useState<File | null>(null);
   const [chatMediaUrls, setChatMediaUrls] = useState<Record<string, string>>({});
+  const chatPosterJobsRef = useRef<Set<string>>(new Set());
   const [chatImagePreview, setChatImagePreview] = useState<{ url: string; path: string; name: string } | null>(null);
   const [chatImageDownloading, setChatImageDownloading] = useState(false);
   const [chatImageZoom, setChatImageZoom] = useState({ scale: 1, x: 0, y: 0 });
@@ -4036,33 +4080,57 @@ export default function App() {
     let cancelled = false;
     const mediaMessages = chatMessages.filter((message) => message.content.startsWith("LIVORA_CHAT_MEDIA::"));
     if (!mediaMessages.length) return;
-    void Promise.all(mediaMessages.map(async (message) => {
-      try {
-        const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
-        if (!payload.path) return null;
-        const entries: Array<readonly [string, string]> = [];
-        if (!chatMediaUrls[message.id]) {
-          const { data, error } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 604800);
-          if (error) throw error;
-          if (data?.signedUrl) entries.push([message.id, data.signedUrl]);
+    const generatedPosterUrls: string[] = [];
+    let nextIndex = 0;
+    const worker = async () => {
+      while (nextIndex < mediaMessages.length) {
+        const message = mediaMessages[nextIndex++];
+        try {
+          const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
+          if (!payload.path) continue;
+          const entries: Array<readonly [string, string]> = [];
+          let mediaUrl = chatMediaUrls[message.id] || "";
+          if (!mediaUrl) {
+            const { data, error } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 604800);
+            if (error) throw error;
+            mediaUrl = data?.signedUrl || "";
+            if (mediaUrl) entries.push([message.id, mediaUrl]);
+          }
+          let posterUrl = chatMediaUrls[message.id + ":poster"] || "";
+          if (payload.poster_path && !posterUrl) {
+            const { data: posterData, error: posterError } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.poster_path, 604800);
+            if (posterError) console.warn("LIVORA chat poster URL failed:", posterError);
+            else posterUrl = posterData?.signedUrl || "";
+            if (posterUrl) entries.push([message.id + ":poster", posterUrl]);
+          }
+          const isVideo = payload.kind === "video" || String(payload.mime || "").toLowerCase().startsWith("video/");
+          if (showChatGallery && isVideo && mediaUrl && !posterUrl && !chatPosterJobsRef.current.has(message.id)) {
+            chatPosterJobsRef.current.add(message.id);
+            try {
+              const posterBlob = await createChatVideoPosterFromUrl(mediaUrl);
+              if (posterBlob) {
+                const localPosterUrl = URL.createObjectURL(posterBlob);
+                generatedPosterUrls.push(localPosterUrl);
+                entries.push([message.id + ":poster", localPosterUrl]);
+              }
+            } finally {
+              chatPosterJobsRef.current.delete(message.id);
+            }
+          }
+          if (entries.length && !cancelled) {
+            setChatMediaUrls(current => ({ ...current, ...Object.fromEntries(entries) }));
+          }
+        } catch (error) {
+          console.error("LIVORA chat attachment URL or preview failed:", error);
         }
-        if (payload.poster_path && !chatMediaUrls[message.id + ":poster"]) {
-          const { data: posterData, error: posterError } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.poster_path, 604800);
-          if (posterError) console.warn("LIVORA chat poster URL failed:", posterError);
-          else if (posterData?.signedUrl) entries.push([message.id + ":poster", posterData.signedUrl]);
-        }
-        return entries.length ? entries : null;
-      } catch (error) {
-        console.error("LIVORA chat attachment URL failed:", error);
-        return null;
       }
-    })).then((entries) => {
-      if (cancelled) return;
-      const resolved = Object.fromEntries(entries.flat().filter((entry): entry is readonly [string, string] => !!entry));
-      if (Object.keys(resolved).length) setChatMediaUrls((current) => ({ ...current, ...resolved }));
-    });
-    return () => { cancelled = true; };
-  }, [chatMessages, activeConversation?.id]);
+    };
+    void Promise.all(Array.from({ length: Math.min(3, mediaMessages.length) }, () => worker()));
+    return () => {
+      cancelled = true;
+      generatedPosterUrls.forEach(url => URL.revokeObjectURL(url));
+    };
+  }, [chatMessages, activeConversation?.id, showChatGallery]);
 
   useEffect(() => {
     if (!activeConversation || !piUser) return;
