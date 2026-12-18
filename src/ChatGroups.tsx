@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Copy, Reply, Pencil, CheckSquare } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string };
-type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string };
+type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null };
 type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };
 type GroupMember = GroupProfile & { role: "owner" | "admin" | "member" };
 
@@ -29,6 +29,13 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [attachment, setAttachment] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [replyTo, setReplyTo] = useState<GroupMessage | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingDraft, setEditingDraft] = useState("");
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [selectedMessageIds, setSelectedMessageIds] = useState<string[]>([]);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [showGroupActions, setShowGroupActions] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -296,14 +303,16 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     {selected ? <>
       <div style={groupHeader}>
         <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={iconButton}><ArrowRight size={18}/></button>
-        <span style={groupAvatar}><Users size={20}/></span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ display: "block", fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selected.name}</strong>
           <small style={{ opacity: .6 }}>{isArabic ? "محادثة جماعية" : "Group conversation"}</small>
         </span>
-        <button type="button" onClick={() => { setShowMembers(value => !value); setShowManagement(false); }} style={iconButton} title={isArabic ? "إضافة أعضاء" : "Add members"}><UserPlus size={18}/></button>
-        <button type="button" onClick={() => { const next = !showManagement; setShowManagement(next); setShowMembers(false); if (next) { setEditGroupName(selected.name); setGroupAvatarUrl(""); void loadGroupMembers(); } }} style={iconButton} title={isArabic ? "إدارة القروب" : "Manage group"}><Settings size={18}/></button>
+        <button type="button" onClick={() => setShowGroupActions(value => !value)} style={iconButton} title={isArabic ? "خيارات القروب" : "Group options"}><MoreVertical size={19}/></button>
       </div>
+      {showGroupActions && <div style={groupActionsPanel}>
+        <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); void loadGroupMembers(); }}><UserPlus size={17}/>{isArabic ? "إضافة أعضاء" : "Add members"}</button>
+        <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarUrl(""); void loadGroupMembers(); }}><Settings size={17}/>{isArabic ? "إدارة القروب" : "Manage group"}</button>
+      </div>}
       {showManagement && <div style={managementPanel}>
         <strong>{isArabic ? "إدارة القروب" : "Group management"}</strong>
         <label style={managementLabel}>{isArabic ? "اسم القروب" : "Group name"}</label>
@@ -417,6 +426,7 @@ const groupConversationItem: React.CSSProperties = { width: "100%" };
 const fullScreenShell: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10050, width: "100%", height: "100dvh", boxSizing: "border-box", margin: 0, padding: "max(12px, env(safe-area-inset-top)) 14px max(12px, env(safe-area-inset-bottom))", border: 0, borderRadius: 0, background: "#06100b", display: "flex", flexDirection: "column", overflow: "hidden" };
 const groupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "10px 11px", marginBottom: 12, borderRadius: 15, background: "linear-gradient(110deg, rgba(34,197,94,.13), rgba(255,255,255,.025))", border: "1px solid rgba(34,197,94,.2)" };
 const messagesPanel: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 10, padding: "14px 10px", margin: "8px 0", borderRadius: 15, background: "rgba(0,0,0,.18)", border: "1px solid rgba(255,255,255,.07)" };
+const groupActionsPanel: React.CSSProperties = { display: "flex", gap: 8, padding: 9, marginBottom: 8, borderRadius: 12, background: "#09251a", border: "1px solid rgba(34,197,94,.22)" };
 const composerStyle: React.CSSProperties = { display: "grid", gap: 8, marginTop: 8, padding: 9, borderRadius: 15, background: "rgba(9,35,23,.95)", border: "1px solid rgba(34,197,94,.2)", flexShrink: 0 };
 const composerTools: React.CSSProperties = { display: "flex", alignItems: "center", gap: 7, minWidth: 0 };
 const attachmentPreview: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "6px 8px", borderRadius: 9, background: "rgba(255,255,255,.06)", fontSize: 12 };
