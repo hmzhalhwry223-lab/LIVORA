@@ -410,7 +410,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     setShowMembers(false);
   }
 
-  return <section onPointerDownCapture={event => { if (openMessageActions && !(event.target as HTMLElement).closest("[data-message-actions]")) setOpenMessageActions(null); }} style={selected ? fullScreenShell : groupListShell} dir={isArabic ? "rtl" : "ltr"}>
+  return <section className="chat-groups-root" onPointerDownCapture={event => { if (openMessageActions && !(event.target as HTMLElement).closest("[data-message-actions]")) setOpenMessageActions(null); }} style={selected ? fullScreenShell : groupListShell} dir={isArabic ? "rtl" : "ltr"}>
     {selected ? <>
       <div style={groupHeader}>
         <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); setShowGroupActions(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={chatHeaderBack}><ArrowRight size={19}/></button>
@@ -558,8 +558,8 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         </div>
       </form>
     </> : <>
-      <div style={groupToolbar}>
-        <button type="button" onClick={() => setShowCreate(value => !value)} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
+      <div className="chat-groups-toolbar" style={groupToolbar}>
+        <button className="chat-groups-create" type="button" onClick={() => setShowCreate(value => !value)} style={createButton}><Plus size={15}/>{isArabic ? "إنشاء قروب" : "New group"}</button>
       </div>
       {showCreate && <form onSubmit={event => { event.preventDefault(); void createGroup(); }} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         <input value={groupName} onChange={event => setGroupName(event.target.value)} maxLength={80} placeholder={isArabic ? "اسم القروب" : "Group name"} style={{ ...fieldStyle, flex: 1 }}/>
