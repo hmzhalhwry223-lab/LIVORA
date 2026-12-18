@@ -7518,3 +7518,32 @@ body:has(.reel-card.reel-fullscreen-active){
     transform:none!important;
   }
 }
+
+
+/* Feed media sizing: preserve the original photo/video proportions */
+.post-card .post-media-image,
+.profile-post-media:not(video){
+  display:block!important;
+  width:100%!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:min(72dvh,680px)!important;
+  aspect-ratio:auto!important;
+  object-fit:contain!important;
+  object-position:center center!important;
+  margin:14px auto 8px!important;
+  border:1px solid rgba(116,197,145,.16)!important;
+  border-radius:16px!important;
+  background:#020805!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:700px){
+  .post-card .post-media-image,
+  .profile-post-media:not(video){
+    width:100%!important;
+    max-width:100%!important;
+    max-height:68dvh!important;
+    margin:12px auto 8px!important;
+    border-radius:13px!important;
+  }
+}
