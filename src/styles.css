@@ -7084,3 +7084,50 @@ body:has(.reel-card.reel-fullscreen-active){
 .story-viewer-names strong{color:#fff!important;font-size:14px!important;font-weight:650}
 .story-viewer-person time{color:#aeb4be!important;font-size:11px!important;white-space:nowrap}
 .story-viewers-empty{padding:24px 8px!important;text-align:center;color:#c1c5cc!important;font-size:13px}
+
+/* Premium story viewers polish */
+.story-viewers-sheet{
+  background:linear-gradient(180deg,#292d35 0%,#22262e 100%)!important;
+  border-top:1px solid rgba(255,255,255,.09)!important;
+  box-shadow:0 -18px 48px rgba(0,0,0,.38)!important;
+  padding:9px 20px calc(26px + env(safe-area-inset-bottom,0px))!important;
+}
+.story-viewers-handle{width:46px!important;height:4px!important;background:#aeb5c0!important;opacity:.78;margin:1px auto 20px!important}
+.story-viewers-sheet>header{
+  min-height:46px!important;
+  padding:0 0 13px!important;
+  margin:0 0 8px!important;
+  border-bottom:1px solid rgba(255,255,255,.075)!important;
+  font-size:15px!important;
+  font-weight:700!important;
+  letter-spacing:.1px;
+}
+.story-viewers-actions{gap:9px!important}
+.story-viewers-actions button{
+  width:38px!important;height:38px!important;min-width:38px!important;flex-basis:38px!important;
+  border:1px solid rgba(255,255,255,.075)!important;
+  background:#343943!important;
+  color:#f4f6f8!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.16)!important;
+  transition:background .18s ease,transform .18s ease!important;
+}
+.story-viewers-actions button:last-child{
+  background:rgba(48,190,116,.14)!important;
+  border-color:rgba(74,220,143,.22)!important;
+  color:#75e3a6!important;
+}
+.story-viewers-actions button:active{transform:scale(.94)!important}
+.story-viewers-empty{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  min-height:104px!important;margin:0!important;padding:20px 12px!important;
+  color:#aeb5c0!important;font-size:13px!important;font-weight:500!important;
+}
+.story-viewer-person{
+  border-bottom:1px solid rgba(255,255,255,.055)!important;
+  border-radius:12px!important;
+  padding:10px 8px!important;
+}
+.story-viewer-person:last-child{border-bottom:0!important}
+.story-viewer-person img,.story-viewer-person>span{
+  box-shadow:0 0 0 2px rgba(255,255,255,.08)!important;
+}
