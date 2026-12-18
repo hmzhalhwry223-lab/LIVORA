@@ -5624,7 +5624,7 @@ export default function App() {
                           const isStructuredPostShare = message.content.startsWith("LIVORA_POST_SHARE::");
                           const isStoryReply = message.content.startsWith("LIVORA_STORY_REPLY::");
                           const isStoryReaction = message.content.startsWith("LIVORA_STORY_REACTION::");
-                          let storyMessageData: { message?: string; storyCaption?: string; reaction?: string; storyMediaUrl?: string; storyMediaType?: "image" | "video" } | null = null;
+                          let storyMessageData: { storyId?: string; storyOwnerId?: string; message?: string; storyCaption?: string; reaction?: string; storyMediaUrl?: string; storyMediaType?: "image" | "video" } | null = null;
                           if (isStoryReply || isStoryReaction) {
                             try { storyMessageData = JSON.parse(message.content.slice(isStoryReply ? "LIVORA_STORY_REPLY::".length : "LIVORA_STORY_REACTION::".length)); } catch { storyMessageData = null; }
                           }
