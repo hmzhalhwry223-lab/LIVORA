@@ -22,7 +22,6 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
   const [showManagement, setShowManagement] = useState(false);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
-  const [groupAvatarUrl, setGroupAvatarUrl] = useState("");
   const [groupAvatarFile, setGroupAvatarFile] = useState<File | null>(null);
   const groupAvatarInputRef = useRef<HTMLInputElement | null>(null);
   const [editGroupName, setEditGroupName] = useState("");
