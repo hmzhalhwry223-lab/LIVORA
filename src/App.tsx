@@ -1624,7 +1624,20 @@ export default function App() {
 
   async function openMemberProfile(target: ChatProfile) {
     setProfileReturnPage(activePage);
-    if (target.id === piUser?.id) { setViewedProfile(null); setActivePage("profile"); setProfileTab("posts"); return; }
+    const scrollProfileToTop = () => {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      const main = document.querySelector<HTMLElement>(".main-content");
+      if (main) main.scrollTop = 0;
+    };
+    if (target.id === piUser?.id) {
+      setViewedProfile(null);
+      setActivePage("profile");
+      setProfileTab("posts");
+      requestAnimationFrame(scrollProfileToTop);
+      return;
+    }
     setFollowListLoading(true);
     const [profileResult, followers, following] = await Promise.all([
       supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url, is_private").eq("id", target.id).maybeSingle(),
@@ -1633,6 +1646,7 @@ export default function App() {
     ]);
     if (profileResult.error || !profileResult.data) { console.error("Could not load member profile:", profileResult.error); showMessage(language === "ar" ? "تعذر فتح الملف الشخصي." : "Could not open profile."); setFollowListLoading(false); return; }
     setViewedProfile(profileResult.data as ChatProfile); setViewedFollowerCount(followers.count || 0); setViewedFollowingCount(following.data?.length || 0); setProfileTab("posts"); setActivePage("profile"); setFollowListLoading(false);
+    requestAnimationFrame(scrollProfileToTop);
   }
 
   function getProfileShareUrl(username?: string | null) {
