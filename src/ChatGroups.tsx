@@ -13,7 +13,9 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [selected, setSelected] = useState<GroupRow | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [messageReactions, setMessageReactions] = useState<GroupReaction[]>([]);
+  const [expandedReactionPicker, setExpandedReactionPicker] = useState<string | null>(null);
   const reactionEmojis = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
+  const extraReactionEmojis = ["😍", "🥰", "😘", "😭", "🤣", "😡", "👏", "🙏", "💯", "🎉", "🥳", "🤔", "😎", "🤩", "💔", "✨", "💚", "🙌", "👀", "🤝", "😴", "🤯", "😅", "🫡"];
   const [profiles, setProfiles] = useState<Record<string, GroupProfile>>({});
   const [draft, setDraft] = useState("");
   const [groupName, setGroupName] = useState("");
@@ -574,7 +576,11 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
                 const selectedByMe = matching.some(item => item.user_id === userId);
                 return <button key={emoji} type="button" aria-label={(isArabic ? "تفاعل " : "React ") + emoji} aria-pressed={selectedByMe} onClick={() => void toggleMessageReaction(message, emoji)} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", position: "relative", width: 36, minWidth: 36, maxWidth: 36, height: 36, minHeight: 36, maxHeight: 36, aspectRatio: "1 / 1", flex: "0 0 36px", padding: 0, margin: 0, borderRadius: 8, overflow: "visible", boxSizing: "border-box", border: selectedByMe ? "1px solid rgba(74,222,128,.8)" : "1px solid rgba(190,230,202,.14)", background: selectedByMe ? "rgba(34,197,94,.28)" : "rgba(3,18,10,.38)", color: "#e8f5ec", fontSize: 16, lineHeight: 1, cursor: "pointer" }}>{emoji}{matching.length > 0 && <small style={{ position: "absolute", bottom: -5, insetInlineEnd: -4, minWidth: 12, height: 12, padding: "0 2px", borderRadius: 7, background: "#14532d", color: "#dcfce7", fontSize: 8, lineHeight: "12px", fontWeight: 700 }}>{matching.length}</small>}</button>;
               })}
+              <button type="button" aria-label={isArabic ? "إيموجيات إضافية" : "More reactions"} aria-expanded={expandedReactionPicker === message.id} onClick={() => setExpandedReactionPicker(current => current === message.id ? null : message.id)} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, minWidth: 36, maxWidth: 36, height: 36, minHeight: 36, maxHeight: 36, aspectRatio: "1 / 1", flex: "0 0 36px", padding: 0, margin: 0, borderRadius: 8, boxSizing: "border-box", border: "1px solid rgba(134,239,172,.28)", background: "rgba(20,65,42,.7)", color: "#a7e9bf", fontSize: 20, lineHeight: 1, cursor: "pointer" }}>+</button>
             </div>
+            {expandedReactionPicker === message.id && <div data-extra-reactions="true" style={{ display: "grid", gridTemplateColumns: "repeat(6, 30px)", gap: 6, width: "max-content", maxWidth: "100%", marginTop: 7, padding: 8, borderRadius: 12, border: "1px solid rgba(134,239,172,.18)", background: "rgba(3,18,10,.96)", boxShadow: "0 8px 20px rgba(0,0,0,.28)" }}>
+              {extraReactionEmojis.map(emoji => <button key={emoji} type="button" aria-label={(isArabic ? "تفاعل " : "React ") + emoji} onClick={() => { setExpandedReactionPicker(null); void toggleMessageReaction(message, emoji); }} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, minWidth: 30, padding: 0, borderRadius: 8, border: "1px solid rgba(190,230,202,.12)", background: "rgba(20,50,35,.72)", color: "#e8f5ec", fontSize: 16, lineHeight: 1, cursor: "pointer" }}>{emoji}</button>)}
+            </div>}
             {message.pinned_at && <small style={{ display: "block", color: "#86efac", marginTop: 5 }}>📌 {isArabic ? "مثبتة" : "Pinned"}</small>}
             {(() => {
               const canPin = myGroupRole === "owner" || myGroupRole === "admin";
