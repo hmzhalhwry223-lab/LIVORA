@@ -4102,9 +4102,45 @@ export default function App() {
           let posterPath = "";
           let isVideo = isReelShare;
           if (isReelShare) {
-            const shared = JSON.parse(message.content.slice("LIVORA_REEL_SHARE::".length)) as { videoUrl?: string; poster_path?: string };
+            const shared = JSON.parse(message.content.slice("LIVORA_REEL_SHARE::".length)) as { videoUrl?: string; poster_path?: string; postId?: string | number };
             mediaUrl = shared.videoUrl || "";
             posterPath = shared.poster_path || "";
+            // Older shared reels may contain expired signed URLs. Refresh from the
+            // original post's stored media path before trying to generate a poster.
+            if (shared.postId) {
+              const { data: originalPost, error: postLookupError } = await supabase
+                .from("posts")
+                .select("media_url")
+                .eq("id", String(shared.postId))
+                .maybeSingle();
+              if (postLookupError) console.warn("LIVORA shared reel source lookup failed:", postLookupError);
+              const sourceUrl = originalPost?.media_url || mediaUrl;
+              if (sourceUrl) {
+                try {
+                  const parsedUrl = new URL(sourceUrl);
+                  const marker = "/storage/v1/object/sign/livora-post-media/";
+                  const publicMarker = "/storage/v1/object/public/livora-post-media/";
+                  const markerIndex = parsedUrl.pathname.indexOf(marker);
+                  const publicIndex = parsedUrl.pathname.indexOf(publicMarker);
+                  const startIndex = markerIndex >= 0 ? markerIndex + marker.length : publicIndex >= 0 ? publicIndex + publicMarker.length : -1;
+                  if (startIndex >= 0) {
+                    const storagePath = decodeURIComponent(parsedUrl.pathname.slice(startIndex));
+                    const { data: refreshed, error: refreshError } = await supabase.storage
+                      .from("livora-post-media")
+                      .createSignedUrl(storagePath, 604800);
+                    if (refreshError) console.warn("LIVORA shared reel URL refresh failed:", refreshError);
+                    else if (refreshed?.signedUrl) mediaUrl = refreshed.signedUrl;
+                  } else if (originalPost?.media_url) {
+                    mediaUrl = originalPost.media_url;
+                  }
+                } catch (urlError) {
+                  console.warn("LIVORA shared reel URL could not be refreshed:", urlError);
+                }
+              }
+            }
+            if (mediaUrl && mediaUrl !== shared.videoUrl) {
+              setChatMediaUrls(current => ({ ...current, [message.id]: mediaUrl }));
+            }
             if (!mediaUrl) continue;
           } else {
             const payload = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)) as ChatMediaPayload;
