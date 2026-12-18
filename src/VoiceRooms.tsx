@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mic, MicOff, PhoneOff, Plus, RadioTower, Users, RefreshCw, Headphones } from "lucide-react";
-import { Room, RoomEvent } from "livekit-client";
+import { Room, RoomEvent, Track } from "livekit-client";
 import { supabase } from "./lib/supabase";
 
 type VoiceRoomItem = {
@@ -28,6 +28,7 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
   const [participantCount, setParticipantCount] = useState(1);
   const [error, setError] = useState("");
   const roomRef = useRef<Room | null>(null);
+  const remoteAudioElementsRef = useRef<Set<HTMLAudioElement>>(new Set());
 
   const t = (ar: string, en: string) => isArabic ? ar : en;
 
@@ -45,9 +46,52 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
   const connectToRoom = async (roomData: any, host: boolean) => {
     const room = new Room({ adaptiveStream: true, dynacast: true });
     roomRef.current = room;
+
+    // The core LiveKit client does not render subscribed audio automatically.
+    // Attach every remote audio track to a real audio element so mobile browsers
+    // can play it, and keep the elements for autoplay retry from a user gesture.
+    const removeRemoteAudio = () => {
+      for (const audio of remoteAudioElementsRef.current) {
+        audio.pause();
+        audio.srcObject = null;
+        audio.remove();
+      }
+      remoteAudioElementsRef.current.clear();
+    };
+
+    room.on(RoomEvent.TrackSubscribed, (track) => {
+      if (track.kind !== Track.Kind.Audio) return;
+      for (const element of track.attach()) {
+        if (!(element instanceof HTMLAudioElement)) continue;
+        element.autoplay = true;
+        element.muted = false;
+        element.volume = 1;
+        element.playsInline = true;
+        element.setAttribute("data-livora-voice-audio", "true");
+        element.style.display = "none";
+        document.body.appendChild(element);
+        remoteAudioElementsRef.current.add(element);
+        void element.play().catch((playError) => {
+          console.warn("LIVORA remote audio autoplay was blocked:", playError);
+          setError(t(
+            "تم الاتصال، لكن المتصفح منع تشغيل الصوت تلقائياً. اضغط زر الميكروفون مرة أخرى لتفعيل الصوت.",
+            "Connected, but the browser blocked audio autoplay. Tap the microphone button again to enable audio."
+          ));
+        });
+      }
+    });
+
+    room.on(RoomEvent.TrackUnsubscribed, (track) => {
+      for (const element of track.detach()) {
+        if (element instanceof HTMLAudioElement) remoteAudioElementsRef.current.delete(element);
+        element.remove();
+      }
+    });
+
     room.on(RoomEvent.ParticipantConnected, () => setParticipantCount(room.remoteParticipants.size + 1));
     room.on(RoomEvent.ParticipantDisconnected, () => setParticipantCount(room.remoteParticipants.size + 1));
     room.on(RoomEvent.Disconnected, () => {
+      removeRemoteAudio();
       setConnected(false);
       setMicEnabled(false);
       setParticipantCount(1);
@@ -55,7 +99,8 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
       setActiveRoom(null);
       setIsHost(false);
     });
-    await room.connect(roomData.serverUrl, roomData.token);
+
+    await room.connect(roomData.serverUrl, roomData.token, { autoSubscribe: true });
     await room.localParticipant.setMicrophoneEnabled(false);
     setActiveRoom(roomData.room);
     setIsHost(host);
@@ -99,6 +144,16 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
     try {
       await room.localParticipant.setMicrophoneEnabled(!micEnabled);
       setMicEnabled(!micEnabled);
+
+      // A tap is a user gesture: retry any remote audio elements that the
+      // browser may have blocked during automatic playback.
+      for (const audio of remoteAudioElementsRef.current) {
+        if (audio.paused) {
+          void audio.play().catch((playError) => {
+            console.warn("LIVORA remote audio playback is still blocked:", playError);
+          });
+        }
+      }
     } catch {
       setError(t("تعذر تشغيل الميكروفون. تحقق من إذن الميكروفون.", "Could not access the microphone. Check microphone permission."));
     }
