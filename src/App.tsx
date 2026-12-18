@@ -6198,7 +6198,7 @@ export default function App() {
                               <span className="chat-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt="" /> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span>
                               <span className="chat-conversation-meta">
                                 <strong>{conversation.other.display_name || conversation.other.username}{settings.is_pinned && <Pin size={12} fill="currentColor"/>}{settings.is_muted && <VolumeX size={12}/>}</strong>
-                                <small className="chat-last-message-preview">{last?.sender_id === piUser?.id ? (language === "ar" ? "أنت: " : "You: ") : ""}{preview}</small>
+                                <small className="chat-last-message-preview" title={preview} style={{display:"block",maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",opacity:unread?1:.72,fontWeight:unread?700:400}}>{last?.sender_id === piUser?.id ? <><span style={{color:last.read_at?"#75dca5":"#8b9b91",marginInlineEnd:4}}>{last.read_at?"✓✓":"✓"}</span>{language === "ar" ? "أنت: " : "You: "}</> : ""}{preview}</small>
                                 <small className={isUserOnline(conversation.other.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(conversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small>
                               </span>
                               <span className="chat-conversation-side">{last && <time>{formatChatListTime(last.created_at)}</time>}{unread > 0 && <b>{unread > 99 ? "99+" : unread}</b>}</span>
