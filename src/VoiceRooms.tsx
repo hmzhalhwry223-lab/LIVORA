@@ -199,6 +199,8 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
         .voice-room-controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:20px}
         .voice-room-mic{width:64px;height:64px;border-radius:50%;border:1px solid #3a8e62;background:#123e29;color:#a7f5c8;display:grid;place-items:center}
         .voice-room-mic.on{background:#55e69b;color:#032414}
+        .voice-room-speaking{display:inline-flex;align-items:center;gap:7px;margin:0 auto 12px;padding:7px 12px;border:1px solid #286846;border-radius:999px;background:#0b2417;color:#a8f2c8;font-size:12px}
+        .voice-room-speaking-dot{width:8px;height:8px;border-radius:50%;background:#56e99c;box-shadow:0 0 0 4px #56e99c22}
         @media(max-width:520px){.voice-rooms-create{flex-direction:column}.voice-room-card{gap:10px;padding:12px}.voice-rooms-hero{padding:19px}}
       `}</style>
 
