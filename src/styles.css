@@ -7244,3 +7244,17 @@ body:has(.reel-card.reel-fullscreen-active){
 .story-viewers-sheet .story-viewer-names time{
   text-align:right!important;
 }
+
+/* Story reaction indicator in the viewers list */
+.story-viewer-reaction-heart{
+  display:inline-flex!important;
+  flex:0 0 30px!important;
+  width:30px!important;height:30px!important;
+  align-items:center!important;justify-content:center!important;
+  margin-inline-start:auto!important;
+  border-radius:50%!important;
+  background:rgba(255,72,105,.12)!important;
+  border:1px solid rgba(255,95,125,.18)!important;
+  font-size:16px!important;line-height:1!important;
+  box-shadow:0 2px 8px rgba(0,0,0,.12)!important;
+}
