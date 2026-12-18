@@ -6217,7 +6217,23 @@ export default function App() {
           <section
             className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
             dir={rtl ? "rtl" : "ltr"}
-            onClick={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (storyHoldTriggered.current) {
+                storyHoldTriggered.current = false;
+                return;
+              }
+              const target = event.target as HTMLElement;
+              if (target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              const tapX = event.clientX - rect.left;
+              const currentIndex = activeUserStories.findIndex((story) => story.id === activeStory.id);
+              if (tapX < rect.width / 2) {
+                if (currentIndex > 0) setActiveStory(activeUserStories[currentIndex - 1]);
+              } else if (currentIndex >= 0 && currentIndex < activeUserStories.length - 1) {
+                setActiveStory(activeUserStories[currentIndex + 1]);
+              }
+            }}
             onTouchStart={(event) => {
               if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
               storyHoldTriggered.current = false;
