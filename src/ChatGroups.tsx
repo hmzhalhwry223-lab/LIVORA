@@ -21,6 +21,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [followerProfiles, setFollowerProfiles] = useState<GroupProfile[]>([]);
   const [followersLoading, setFollowersLoading] = useState(false);
   const [pendingAdd, setPendingAdd] = useState<GroupProfile | null>(null);
+  const [pendingManage, setPendingManage] = useState<{ member: GroupMember; action: "remove" | "promote" | "demote" } | null>(null);
   const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
   const [showManagement, setShowManagement] = useState(false);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
@@ -137,18 +138,23 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
 
   async function manageMember(member: GroupMember, action: "remove" | "promote" | "demote") {
     if (!selected || busy) return;
-    const prompt = action === "remove"
-      ? (isArabic ? "متأكد إنك بدك تزيل هذا العضو من القروب؟" : "Remove this member from the group?")
-      : action === "promote"
-        ? (isArabic ? "ترقية هذا العضو إلى مشرف؟" : "Promote this member to admin?")
-        : (isArabic ? "إرجاع هذا المشرف إلى عضو؟" : "Demote this admin to member?");
-    if (!window.confirm(prompt)) return;
+    setPendingManage({ member, action });
+  }
+
+  async function confirmManageMember() {
+    if (!selected || !pendingManage || busy) return;
+    const { member, action } = pendingManage;
     setBusy(true); setError("");
     const { error: actionError } = await supabase.rpc("manage_chat_group_member", {
       p_group_id: selected.id, p_target_user_id: member.id, p_action: action
     });
     setBusy(false);
-    if (actionError) { console.error("LIVORA group member action:", actionError); setError(isArabic ? "تعذر تنفيذ الإجراء. تحقق من صلاحياتك." : "Could not complete the action. Check permissions."); return; }
+    if (actionError) {
+      console.error("LIVORA group member action:", actionError);
+      setError(isArabic ? "تعذر تنفيذ الإجراء. تحقق من صلاحياتك." : "Could not complete the action. Check permissions.");
+      return;
+    }
+    setPendingManage(null);
     await loadGroupMembers();
   }
 
@@ -519,6 +525,27 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); setBlockConflicts([]); }} style={{ ...iconButton, padding: "10px 14px" }}>
             {isArabic ? "إلغاء" : "Cancel"}
           </button>
+        </div>
+      </div>
+    </div>}
+    {pendingManage && <div role="alertdialog" aria-modal="true" aria-labelledby="group-manage-confirm-title" style={{ position: "fixed", inset: 0, zIndex: 11000, display: "flex", alignItems: "center", justifyContent: "center", padding: 22, background: "rgba(0,8,4,.78)", backdropFilter: "blur(8px)" }}>
+      <div style={{ width: "100%", maxWidth: 390, padding: 22, borderRadius: 22, border: "1px solid rgba(120,220,165,.24)", background: "linear-gradient(160deg,#102b1d,#07170f)", boxShadow: "0 22px 70px rgba(0,0,0,.48)" }}>
+        <div style={{ width: 48, height: 48, borderRadius: 16, display: "grid", placeItems: "center", marginBottom: 15, color: pendingManage.action === "remove" ? "#fca5a5" : "#9be8bd", background: pendingManage.action === "remove" ? "rgba(248,113,113,.12)" : "rgba(49,190,119,.13)" }}>
+          {pendingManage.action === "remove" ? <Trash2 size={23}/> : pendingManage.action === "promote" ? <Crown size={23}/> : <Users size={23}/>}
+        </div>
+        <strong id="group-manage-confirm-title" style={{ display: "block", fontSize: 18, color: "#effcf3" }}>
+          {pendingManage.action === "remove" ? (isArabic ? "إزالة العضو من المجموعة؟" : "Remove member?") : pendingManage.action === "promote" ? (isArabic ? "ترقية إلى مشرف؟" : "Promote to admin?") : (isArabic ? "إرجاع المشرف إلى عضو؟" : "Change admin to member?")}
+        </strong>
+        <div style={{ display: "flex", alignItems: "center", gap: 11, margin: "16px 0", padding: 12, borderRadius: 15, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.07)" }}>
+          {pendingManage.member.avatar_url ? <img src={pendingManage.member.avatar_url} alt="" style={{ width: 46, height: 46, borderRadius: "50%", objectFit: "cover" }}/> : <span style={{ width: 46, height: 46, borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(49,190,119,.14)", color: "#9be8bd" }}><Users size={20}/></span>}
+          <span style={{ minWidth: 0 }}><strong style={{ display: "block", color: "#e8f5ec" }}>{pendingManage.member.display_name || pendingManage.member.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{pendingManage.member.username || "—"}</small></span>
+        </div>
+        <p style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.7, color: "#a9c5b4" }}>
+          {pendingManage.action === "remove" ? (isArabic ? "لن يتمكن هذا الشخص من متابعة محادثة المجموعة بعد إزالته." : "This person will no longer be able to participate in this group.") : pendingManage.action === "promote" ? (isArabic ? "سيحصل هذا العضو على صلاحيات إدارة أعضاء المجموعة." : "This member will gain group member management permissions.") : (isArabic ? "سيفقد هذا الشخص صلاحيات المشرف وسيبقى عضواً في المجموعة." : "This person will lose admin permissions and remain a group member.")}
+        </p>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button type="button" disabled={busy} onClick={() => void confirmManageMember()} style={{ ...sendButton, flex: 1, minHeight: 46 }}>{busy ? (isArabic ? "جارٍ التنفيذ..." : "Working...") : (isArabic ? "تأكيد" : "Confirm")}</button>
+          <button type="button" disabled={busy} onClick={() => setPendingManage(null)} style={{ ...iconButton, flex: 1, minHeight: 46 }}>{isArabic ? "إلغاء" : "Cancel"}</button>
         </div>
       </div>
     </div>}
