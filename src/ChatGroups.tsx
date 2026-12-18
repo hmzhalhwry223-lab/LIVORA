@@ -78,7 +78,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     if (!selected || busy) return;
     setBusy(true); setError("");
     const { error: updateError } = await supabase.rpc("update_chat_group_details", {
-      p_group_id: selected.id, p_name: editGroupName, p_avatar_url: groupAvatarUrl
+      p_group_id: selected.id, p_name: editGroupName, p_avatar_url: groupAvatarUrl.trim() || null
     });
     setBusy(false);
     if (updateError) { console.error("LIVORA group details:", updateError); setError(isArabic ? "تعذر حفظ بيانات القروب." : "Could not save group details."); return; }
