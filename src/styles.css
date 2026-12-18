@@ -7267,3 +7267,13 @@ body:has(.reel-card.reel-fullscreen-active){
   font-size:17px!important;line-height:1!important;
   box-shadow:none!important;
 }
+
+
+/* Keep the Arabic stories rail ordered from the right edge */
+.stories-section.stories-real .stories-row {
+  direction: rtl !important;
+  flex-direction: row !important;
+  justify-content: flex-start;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
