@@ -1222,6 +1222,7 @@ export default function App() {
   const [reportReason, setReportReason] = useState("harassment");
   const [reportDetails, setReportDetails] = useState("");
   const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [profileSafetyMenuOpen, setProfileSafetyMenuOpen] = useState(false);
   const [profileReturnPage, setProfileReturnPage] = useState("home");
   const [viewedFollowerCount, setViewedFollowerCount] = useState(0);
   const [viewedFollowingCount, setViewedFollowingCount] = useState(0);
@@ -6530,8 +6531,16 @@ export default function App() {
                     <div className="profile-action-buttons profile-actions-pro">
                       {viewedProfile ? <button className="profile-primary-action" type="button" onClick={() => void toggleFollowProfile(viewedProfile)}>{followingIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : viewedProfile.is_private && outgoingFollowRequestIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء طلب المتابعة" : "Cancel request") : viewedProfile.is_private ? (language === "ar" ? "طلب متابعة" : "Request to follow") : (language === "ar" ? "متابعة" : "Follow")}</button> : <button className="profile-primary-action" type="button" onClick={() => setShowProfileEditor(true)}><UserRound size={18}/>{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</button>}
                       <button className="profile-secondary-action" type="button" onClick={() => { const url = getProfileShareUrl(viewedProfile?.username || piUser?.username); if (navigator.share) void navigator.share({ title: "LIVORA", url }).catch(() => {}); else void navigator.clipboard?.writeText(url).then(() => showMessage(language === "ar" ? "تم نسخ رابط الملف الشخصي" : "Profile link copied")); }}><Send size={17}/>{language === "ar" ? "مشاركة الملف" : "Share profile"}</button>
-                      {viewedProfile && piUser && <button className="profile-secondary-action" type="button" disabled={blockActionBusy} onClick={() => void toggleBlockProfile(viewedProfile)}><ShieldCheck size={17}/>{blockedUserIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء الحظر" : "Unblock") : (language === "ar" ? "حظر" : "Block")}</button>}
-                      {viewedProfile && piUser && <button className="profile-secondary-action" type="button" onClick={() => setReportTarget(viewedProfile)}><ShieldCheck size={17}/>{language === "ar" ? "إبلاغ" : "Report"}</button>}
+                      {viewedProfile && piUser && <div className="profile-safety-menu-wrap">
+                        <button className="profile-safety-menu-trigger" type="button" aria-label={language === "ar" ? "المزيد من الخيارات" : "More options"} aria-expanded={profileSafetyMenuOpen} onClick={() => setProfileSafetyMenuOpen(open => !open)}><MoreHorizontal size={22}/></button>
+                        {profileSafetyMenuOpen && <>
+                          <button className="profile-safety-menu-dismiss" type="button" aria-label={language === "ar" ? "إغلاق القائمة" : "Close menu"} onClick={() => setProfileSafetyMenuOpen(false)}/>
+                          <div className="profile-safety-menu" role="menu">
+                            <button type="button" role="menuitem" onClick={() => { setProfileSafetyMenuOpen(false); setReportTarget(viewedProfile); }}><ShieldCheck size={17}/>{language === "ar" ? "إبلاغ عن الحساب" : "Report account"}</button>
+                            <button type="button" role="menuitem" disabled={blockActionBusy} onClick={() => { setProfileSafetyMenuOpen(false); void toggleBlockProfile(viewedProfile); }}><ShieldCheck size={17}/>{blockedUserIds.includes(viewedProfile.id) ? (language === "ar" ? "إلغاء الحظر" : "Unblock") : (language === "ar" ? "حظر الحساب" : "Block account")}</button>
+                          </div>
+                        </>}
+                      </div>}
                     </div>
                   </div>
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
