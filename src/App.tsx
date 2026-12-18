@@ -763,6 +763,7 @@ export default function App() {
   const storyTimerCompleted = useRef(false);
   const storyHoldTimer = useRef<number | null>(null);
   const storyAudioRef = useRef<HTMLAudioElement | null>(null);
+  const storyViewersPlaybackRef = useRef<{ wasPlaying: boolean; wasPaused: boolean } | null>(null);
   const storyHoldTriggered = useRef(false);
   useEffect(() => {
     setShowStoryMenu(false);
@@ -784,6 +785,32 @@ export default function App() {
     const { error } = await supabase.from("story_views").upsert({ story_id: story.id, viewer_id: piUser.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true });
     if (error) console.warn("Could not record story view:", error);
   }
+  useEffect(() => {
+    if (!activeStory) {
+      storyViewersPlaybackRef.current = null;
+      return;
+    }
+    const video = document.querySelector<HTMLVideoElement>(".story-viewer video.story-viewer-image");
+    if (showStoryViewers) {
+      if (!storyViewersPlaybackRef.current) {
+        storyViewersPlaybackRef.current = {
+          wasPlaying: Boolean(video && !video.paused && !video.ended),
+          wasPaused: storyPaused,
+        };
+      }
+      setStoryPaused(true);
+      video?.pause();
+      return;
+    }
+    const previousPlayback = storyViewersPlaybackRef.current;
+    if (!previousPlayback) return;
+    storyViewersPlaybackRef.current = null;
+    setStoryPaused(previousPlayback.wasPaused);
+    if (previousPlayback.wasPlaying && video && !video.ended) {
+      void video.play().catch((error) => console.warn("Story video resume failed:", error));
+    }
+  }, [showStoryViewers, activeStory?.id]);
+
   async function openStoryViewers() {
     if (!activeStory || activeStory.user_id !== piUser?.id) return;
     setShowStoryViewers(true); setStoryViewersLoading(true);
