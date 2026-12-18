@@ -308,8 +308,14 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><UserPlus size={21} style={groupActionIcon}/><span>{isArabic ? "إضافة أعضاء" : "Add members"}</span></button>
         <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarUrl(""); void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><Settings size={21} style={groupActionIcon}/><span>{isArabic ? "إدارة القروب" : "Manage group"}</span></button>
       </div>}
-      {showManagement && <div style={managementPanel}>
-        <strong>{isArabic ? "إدارة القروب" : "Group management"}</strong>
+      {showManagement && <div style={managementOverlay}>
+        <div style={managementScreenHeader}>
+          <button type="button" onClick={() => setShowManagement(false)} style={chatHeaderBack} aria-label={isArabic ? "رجوع للمحادثة" : "Back to chat"}><ArrowRight size={20}/></button>
+          <strong style={{ fontSize: 19, flex: 1 }}>{isArabic ? "إدارة القروب" : "Group management"}</strong>
+          <button type="button" onClick={() => setShowManagement(false)} style={chatHeaderMore} aria-label={isArabic ? "إغلاق" : "Close"}><X size={19}/></button>
+        </div>
+        <div style={managementScreenContent}>
+        <div style={managementPanel}>
         <label style={managementLabel}>{isArabic ? "اسم القروب" : "Group name"}</label>
         <input value={editGroupName} onChange={event => setEditGroupName(event.target.value)} maxLength={80} style={fieldStyle}/>
         <label style={managementLabel}>{isArabic ? "رابط صورة القروب" : "Group image URL"}</label>
@@ -332,6 +338,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <div style={managementActions}>
           {groupMembers.find(member => member.id === userId)?.role === "owner" && <button type="button" disabled={busy} onClick={() => void deleteGroup()} style={deleteGroupButton}>{isArabic ? "حذف القروب نهائياً" : "Delete group permanently"}</button>}
           <button type="button" disabled={busy} onClick={() => void leaveGroup()} style={leaveButton}>{isArabic ? "مغادرة القروب" : "Leave group"}</button>
+        </div>
         </div>
       </div>}
       {showMembers && <div style={{ marginBottom: 12, display: "grid", gap: 8 }}>
@@ -442,7 +449,10 @@ const warningCard: React.CSSProperties = { width: "100%", maxWidth: 390, border:
 const conflictPerson: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, borderRadius: 11, padding: 9, background: "rgba(255,255,255,.05)" };
 const conflictAvatar: React.CSSProperties = { width: 42, height: 42, borderRadius: "50%", objectFit: "cover", background: "rgba(255,255,255,.1)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
 
-const managementPanel: React.CSSProperties = { display: "grid", gap: 8, padding: 12, marginBottom: 12, borderRadius: 13, background: "rgba(255,255,255,.035)", border: "1px solid rgba(34,197,94,.18)" };
+const managementOverlay: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10080, display: "flex", flexDirection: "column", background: "#06120b", color: "#e8f5ec", overflow: "hidden" };
+const managementScreenHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 12, minHeight: 70, padding: "8px 15px", background: "#071b11", borderBottom: "1px solid rgba(116,220,165,.16)", flexShrink: 0 };
+const managementScreenContent: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", padding: "16px 14px max(24px, env(safe-area-inset-bottom))", display: "block", overscrollBehavior: "contain" };
+const managementPanel: React.CSSProperties = { display: "grid", gap: 12, width: "100%", maxWidth: 680, boxSizing: "border-box", padding: 15, margin: "0 auto", borderRadius: 16, background: "rgba(255,255,255,.035)", border: "1px solid rgba(34,197,94,.18)" };
 const managementLabel: React.CSSProperties = { fontSize: 12, opacity: .75, marginTop: 4 };
 const memberRow: React.CSSProperties = { display: "flex", alignItems: "center", gap: 9, padding: "9px 0", borderBottom: "1px solid rgba(255,255,255,.06)" };
 const memberAvatar: React.CSSProperties = { width: 36, height: 36, borderRadius: "50%", objectFit: "cover", background: "rgba(34,197,94,.12)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
