@@ -7048,3 +7048,11 @@ body:has(.reel-card.reel-fullscreen-active){
 .chat-story-reply-label{margin:0 0 6px;color:#8ce8ad;font-size:11px;font-weight:850}
 .chat-story-reply-caption{display:block;margin:0 0 7px;color:#9eb6a5;font-size:11px;line-height:1.4}
 .chat-story-reply-message p{margin:0;color:#f2fff5;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+
+
+.chat-story-reply-preview-button{display:block;width:100%;padding:0;border:0;text-align:inherit;cursor:pointer}
+.chat-story-reply-preview-button:active{filter:brightness(.86)}
+.chat-story-reply-preview-button>span{background:rgba(7,36,22,.82);border:1px solid rgba(255,255,255,.18)}
+.chat-story-reply-unavailable{height:112px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:linear-gradient(145deg,rgba(15,47,31,.98),rgba(5,23,14,.98));color:#9bc9aa;text-align:center}
+.chat-story-reply-unavailable strong{color:#e4f4e9;font-size:12px}
+.chat-story-reply-unavailable small{color:#8aa595;font-size:10px}
