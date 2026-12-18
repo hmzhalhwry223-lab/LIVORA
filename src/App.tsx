@@ -755,6 +755,7 @@ export default function App() {
   const [storyDeleting, setStoryDeleting] = useState(false);
   const [storyViewerCount, setStoryViewerCount] = useState(0);
   const [storyViewerList, setStoryViewerList] = useState<Array<{id:string;display_name:string;username:string;avatar_url:string|null;viewed_at:string}>>([]);
+  const [storyReactionViewerIds, setStoryReactionViewerIds] = useState<Set<string>>(new Set());
   const [showStoryViewers, setShowStoryViewers] = useState(false);
   const [storyViewersLoading, setStoryViewersLoading] = useState(false);
   const [showStoryMenu, setShowStoryMenu] = useState(false);
@@ -775,7 +776,7 @@ export default function App() {
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   useEffect(() => {
-    let cancelled = false; setShowStoryViewers(false); setStoryViewerList([]); setStoryViewerCount(0);
+    let cancelled = false; setShowStoryViewers(false); setStoryViewerList([]); setStoryViewerCount(0); setStoryReactionViewerIds(new Set());
     if (!activeStory || !piUser || activeStory.user_id !== piUser.id) return;
     void (async () => { const { count, error } = await supabase.from("story_views").select("id", { count: "exact", head: true }).eq("story_id", activeStory.id); if (!cancelled && !error) setStoryViewerCount(count || 0); })();
     return () => { cancelled = true; };
@@ -822,11 +823,25 @@ export default function App() {
     try {
       const { data, error } = await supabase.from("story_views").select("viewer_id,viewed_at").eq("story_id", activeStory.id).order("viewed_at", { ascending: false });
       if (error) throw error;
-      const ids = [...new Set((data || []).map((item:any) => item.viewer_id))];
+      // Story hearts are stored as structured messages; associate them with this story.
+      const { data: reactionMessages, error: reactionError } = await supabase.from("messages").select("sender_id,content,created_at").like("content", "LIVORA_STORY_REACTION::%");
+      if (reactionError) console.warn("Could not load story reactions:", reactionError);
+      const reactionsByViewer = new Map<string, string>();
+      (reactionMessages || []).forEach((message:any) => {
+        try {
+          const payload = JSON.parse(String(message.content || "").slice("LIVORA_STORY_REACTION::".length));
+          if (payload?.storyId === activeStory.id && message.sender_id) reactionsByViewer.set(message.sender_id, message.created_at || new Date().toISOString());
+        } catch { /* Ignore malformed legacy reaction messages. */ }
+      });
+      const viewedAtById = new Map<string, string>();
+      (data || []).forEach((item:any) => { if (item.viewer_id && !viewedAtById.has(item.viewer_id)) viewedAtById.set(item.viewer_id, item.viewed_at); });
+      reactionsByViewer.forEach((createdAt, viewerId) => { if (!viewedAtById.has(viewerId)) viewedAtById.set(viewerId, createdAt); });
+      const ids = [...viewedAtById.keys()];
       const { data: profiles, error: profileError } = ids.length ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", ids) : { data: [], error: null };
       if (profileError) throw profileError;
       const byId = new Map((profiles || []).map((profile:any) => [profile.id, profile]));
-      setStoryViewerList((data || []).map((item:any) => { const profile:any = byId.get(item.viewer_id); return { id:item.viewer_id, display_name:profile?.display_name || profile?.username || "Pi Pioneer", username:profile?.username || "pioneer", avatar_url:profile?.avatar_url || null, viewed_at:item.viewed_at }; }));
+      setStoryReactionViewerIds(new Set(reactionsByViewer.keys()));
+      setStoryViewerList(ids.map((viewerId) => { const profile:any = byId.get(viewerId); return { id:viewerId, display_name:profile?.display_name || profile?.username || "Pi Pioneer", username:profile?.username || "pioneer", avatar_url:profile?.avatar_url || null, viewed_at:viewedAtById.get(viewerId) || new Date().toISOString() }; }));
       setStoryViewerCount(ids.length);
     } catch (error) { console.error("Could not load story viewers:", error); showMessage(language === "ar" ? "تعذر تحميل قائمة المشاهدين." : "Could not load viewers."); }
     finally { setStoryViewersLoading(false); }
@@ -6241,7 +6256,7 @@ export default function App() {
                   >
                     <MoreHorizontal size={21}/>
                   </button>
-                  {showStoryViewers && <div className="story-viewers-backdrop" onClick={() => setShowStoryViewers(false)}><section className="story-viewers-sheet" dir={language === "ar" ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}><div className="story-viewers-handle" /><div className="story-viewers-topbar"><div className="story-viewers-heading"><strong>{language === "ar" ? "مشاهدو القصة" : "Story viewers"}</strong><small>{storyViewerCount} {language === "ar" ? "مشاهدة" : "views"}</small></div><div className="story-viewers-actions"><button type="button" onClick={() => setShowStoryViewers(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={19}/></button><button type="button" onClick={() => void openStoryViewers()} disabled={storyViewersLoading} aria-label={language === "ar" ? "تحديث المشاهدات" : "Refresh viewers"} title={language === "ar" ? "تحديث" : "Refresh"}><RotateCw size={18} className={storyViewersLoading ? "story-viewers-refreshing" : ""}/></button></div></div>{storyViewersLoading ? <p className="story-viewers-empty">{language === "ar" ? "جارٍ تحميل المشاهدين..." : "Loading viewers..."}</p> : storyViewerList.length ? storyViewerList.map((viewer) => <div className="story-viewer-person" key={viewer.id}>{viewer.avatar_url ? <img src={viewer.avatar_url} alt=""/> : <span>{viewer.display_name.slice(0,1).toUpperCase()}</span>}<div className="story-viewer-names"><strong>{viewer.display_name}</strong><small>@{viewer.username}</small><time>{new Date(viewer.viewed_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</time></div></div>) : <p className="story-viewers-empty">{language === "ar" ? "لا توجد مشاهدات بعد." : "No views yet."}</p>}</section></div>}{showStoryMenu && (
+                  {showStoryViewers && <div className="story-viewers-backdrop" onClick={() => setShowStoryViewers(false)}><section className="story-viewers-sheet" dir={language === "ar" ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}><div className="story-viewers-handle" /><div className="story-viewers-topbar"><div className="story-viewers-heading"><strong>{language === "ar" ? "مشاهدو القصة" : "Story viewers"}</strong><small>{storyViewerCount} {language === "ar" ? "مشاهدة" : "views"}</small></div><div className="story-viewers-actions"><button type="button" onClick={() => setShowStoryViewers(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={19}/></button><button type="button" onClick={() => void openStoryViewers()} disabled={storyViewersLoading} aria-label={language === "ar" ? "تحديث المشاهدات" : "Refresh viewers"} title={language === "ar" ? "تحديث" : "Refresh"}><RotateCw size={18} className={storyViewersLoading ? "story-viewers-refreshing" : ""}/></button></div></div>{storyViewersLoading ? <p className="story-viewers-empty">{language === "ar" ? "جارٍ تحميل المشاهدين..." : "Loading viewers..."}</p> : storyViewerList.length ? storyViewerList.map((viewer) => <div className="story-viewer-person" key={viewer.id}>{viewer.avatar_url ? <img src={viewer.avatar_url} alt=""/> : <span>{viewer.display_name.slice(0,1).toUpperCase()}</span>}<div className="story-viewer-names"><strong>{viewer.display_name}</strong><small>@{viewer.username}</small><time>{new Date(viewer.viewed_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</time></div>{storyReactionViewerIds.has(viewer.id) && <span className="story-viewer-reaction-heart" title={language === "ar" ? "تفاعل مع القصة" : "Reacted to story"} aria-label={language === "ar" ? "تفاعل مع القصة" : "Reacted to story"}>❤️</span>}</div>) : <p className="story-viewers-empty">{language === "ar" ? "لا توجد مشاهدات بعد." : "No views yet."}</p>}</section></div>}{showStoryMenu && (
                     <div className="story-options-menu" role="menu">
                       <button
                         type="button"
