@@ -6449,9 +6449,10 @@ export default function App() {
                             return true;
                           })
                           .sort((a, b) => {
-                            const pinDiff = Number(!!chatSettings[b.id]?.is_pinned) - Number(!!chatSettings[a.id]?.is_pinned);
-                            if (pinDiff) return pinDiff;
-                            return new Date(chatLastMessages[b.id]?.created_at || b.updated_at).getTime() - new Date(chatLastMessages[a.id]?.created_at || a.updated_at).getTime();
+                            // New activity always wins; pinning only breaks ties.
+                            const activityDiff = new Date(chatLastMessages[b.id]?.created_at || b.updated_at).getTime() - new Date(chatLastMessages[a.id]?.created_at || a.updated_at).getTime();
+                            if (activityDiff) return activityDiff;
+                            return Number(!!chatSettings[b.id]?.is_pinned) - Number(!!chatSettings[a.id]?.is_pinned);
                           });
                         return <div className="chat-conversation-list"><ChatGroups userId={piUser.id} isArabic={language === "ar"} />{visibleConversations.length ? <>{visibleConversations.map((conversation) => {
                           const settings = chatSettings[conversation.id] || { is_pinned: false, is_muted: false, is_archived: false };
