@@ -779,6 +779,19 @@ export default function App() {
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
+  const orderedStoryGroups = [...groupedStories].sort((a, b) => Number(b.userId === piUser?.id) - Number(a.userId === piUser?.id));
+  const orderedStories = orderedStoryGroups.flatMap((group) => group.stories);
+  const navigateAcrossStories = (direction: -1 | 1) => {
+    if (!activeStory) return;
+    const currentIndex = orderedStories.findIndex((story) => story.id === activeStory.id);
+    const target = currentIndex >= 0 ? orderedStories[currentIndex + direction] : null;
+    if (target) setActiveStory(target);
+    else if (direction === 1) {
+      storyAudioRef.current?.pause();
+      storyAudioRef.current = null;
+      setActiveStory(null);
+    }
+  };
   useEffect(() => {
     if (!activeStory || !piUser || activeStory.user_id === piUser.id) return;
     let cancelled = false;
@@ -879,14 +892,13 @@ export default function App() {
   useEffect(() => { setStoryVideoProgress(0); }, [activeStory?.id]);
   useEffect(() => {
     if (!activeStory || activeStory.media_type === "video" || storyPaused) return;
-    const userStories = stories.filter((story) => story.user_id === activeStory.user_id);
-    const currentIndex = userStories.findIndex((story) => story.id === activeStory.id);
+    const currentIndex = orderedStories.findIndex((story) => story.id === activeStory.id);
     storyStartedAt.current = Date.now();
     storyTimerCompleted.current = false;
     const timer = window.setTimeout(() => {
       storyTimerCompleted.current = true;
       storyRemainingMs.current = 6000;
-      setActiveStory(currentIndex >= 0 && currentIndex < userStories.length - 1 ? userStories[currentIndex + 1] : null);
+      setActiveStory(currentIndex >= 0 && currentIndex < orderedStories.length - 1 ? orderedStories[currentIndex + 1] : null);
     }, Math.max(0, storyRemainingMs.current));
     return () => {
       window.clearTimeout(timer);
@@ -6217,7 +6229,15 @@ export default function App() {
           <section
             className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
             dir={rtl ? "rtl" : "ltr"}
-            onClick={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              if (storyHoldTriggered.current) { storyHoldTriggered.current = false; return; }
+              const target = event.target as HTMLElement;
+              if (target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              const tapX = event.clientX - rect.left;
+              navigateAcrossStories(tapX < rect.width / 2 ? -1 : 1);
+            }}
             onTouchStart={(event) => {
               if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
               storyHoldTriggered.current = false;
@@ -6340,7 +6360,7 @@ export default function App() {
               <button type="button" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
             </header>
             {activeStory.media_type === "video"
-              ? <video className="story-viewer-image" src={activeStory.media_url} muted={activeStory.mute_original_audio === true} autoPlay playsInline webkit-playsinline="true" preload="metadata" onLoadedData={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }} onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = activeStory.mute_original_audio === true; void video.play().catch((error) => console.warn("Story video autoplay was blocked by the browser:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); setActiveStory(i>=0 && i<userStories.length-1 ? userStories[i+1] : null); }}/>
+              ? <video className="story-viewer-image" src={activeStory.media_url} muted={activeStory.mute_original_audio === true} autoPlay playsInline webkit-playsinline="true" preload="metadata" onLoadedData={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }} onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = activeStory.mute_original_audio === true; void video.play().catch((error) => console.warn("Story video autoplay was blocked by the browser:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { navigateAcrossStories(1); }}/>
               : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"} onLoad={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }}/>}
             {!storyMediaReady && <div className="story-media-loading" role="status"><span className="story-media-spinner"/><small>{language === "ar" ? "جاري تحميل القصة..." : "Loading story..."}</small></div>}
             
@@ -6393,8 +6413,8 @@ export default function App() {
     <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim() || storyReplySending} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"} onClick={(event) => { event.stopPropagation(); }}>{storyReplySending ? <span className="story-reply-spinner"/> : <Send size={18}/>}</button>
   </form>
 )}
-<button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={(event) => { event.stopPropagation(); const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>=0 && i<userStories.length-1) setActiveStory(userStories[i+1]); }}/>
-            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={(event) => { event.stopPropagation(); const userStories=stories.filter((story)=>story.user_id===activeStory.user_id); const i=userStories.findIndex((story)=>story.id===activeStory.id); if(i>0) setActiveStory(userStories[i-1]); }}/>
+<button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(-1); }}/>
+            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(1); }}/>
           </section>
         </div>
       )}
