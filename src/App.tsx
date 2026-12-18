@@ -2608,12 +2608,24 @@ export default function App() {
             ? "انتهت مهلة تسجيل الدخول من Pi. تأكد أنك تستخدم Pi Browser وأن نطاق LIVORA معتمد في تطبيق Pi."
             : "Pi sign-in timed out. Make sure you are using Pi Browser and the LIVORA domain is approved in the Pi app."));
         }, 45000);
-        Promise.resolve().then(() => window.Pi!.authenticate(
-          ["username"],
-          (payment) => {
-            console.warn("LIVORA received an incomplete Pi payment:", payment);
-          }
-        )).then((result) => {
+
+        // Invoke Pi.authenticate immediately in the click call stack.
+        // Deferring it to a microtask can lose Pi Browser's user-gesture context.
+        let authPromise: Promise<PiAuthResult>;
+        try {
+          authPromise = window.Pi!.authenticate(
+            ["username"],
+            (payment) => {
+              console.warn("LIVORA received an incomplete Pi payment:", payment);
+            }
+          );
+        } catch (error) {
+          window.clearTimeout(timeout);
+          reject(error);
+          return;
+        }
+
+        authPromise.then((result) => {
           window.clearTimeout(timeout);
           resolve(result);
         }).catch((error) => {
