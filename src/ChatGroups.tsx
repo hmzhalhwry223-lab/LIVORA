@@ -4,6 +4,7 @@ import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Sa
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string; avatar_url?: string | null };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null; pinned_at?: string | null; pinned_by?: string | null };
+type GroupReaction = { id: string; message_id: string; user_id: string; emoji: string };
 type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };
 type GroupMember = GroupProfile & { role: "owner" | "admin" | "member" };
 
@@ -11,6 +12,8 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [groups, setGroups] = useState<GroupRow[]>([]);
   const [selected, setSelected] = useState<GroupRow | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
+  const [messageReactions, setMessageReactions] = useState<GroupReaction[]>([]);
+  const reactionEmojis = ["❤️", "😂", "😮", "😢", "👍", "🔥"];
   const [profiles, setProfiles] = useState<Record<string, GroupProfile>>({});
   const [draft, setDraft] = useState("");
   const [groupName, setGroupName] = useState("");
@@ -63,6 +66,12 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     if (loadError) { console.error("LIVORA group messages:", loadError); setError(isArabic ? "تعذر تحميل رسائل القروب." : "Could not load group messages."); return; }
     const rows = (data || []) as GroupMessage[];
     setMessages(rows);
+    const messageIds = rows.map(row => row.id);
+    if (messageIds.length) {
+      const { data: reactions, error: reactionsError } = await supabase.from("chat_group_message_reactions").select("id,message_id,user_id,emoji").in("message_id", messageIds);
+      if (reactionsError) console.error("LIVORA group reactions:", reactionsError);
+      else setMessageReactions((reactions || []) as GroupReaction[]);
+    } else setMessageReactions([]);
     const mediaRows = rows.filter(row => row.content.startsWith("LIVORA_CHAT_MEDIA::"));
     const signedEntries = await Promise.all(mediaRows.map(async row => {
       try {
@@ -93,7 +102,14 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
       })
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_group_messages", filter: "group_id=eq." + selected.id }, payload => {
         const oldMessage = payload.old as { id?: string };
-        if (oldMessage.id) setMessages(current => current.filter(item => item.id !== oldMessage.id));
+        if (oldMessage.id) { setMessages(current => current.filter(item => item.id !== oldMessage.id)); setMessageReactions(current => current.filter(item => item.message_id !== oldMessage.id)); }
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "chat_group_message_reactions" }, payload => {
+        const reaction = (payload.eventType === "DELETE" ? payload.old : payload.new) as GroupReaction;
+        if (!reaction?.message_id) return;
+        setMessageReactions(current => payload.eventType === "INSERT"
+          ? (current.some(item => item.id === reaction.id) ? current : [...current, reaction])
+          : payload.eventType === "DELETE" ? current.filter(item => item.id !== reaction.id) : current);
       })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
@@ -130,6 +146,21 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     if (selected) void loadGroupMembers();
     else setGroupMembers([]);
   }, [selected?.id, userId]);
+
+  async function toggleMessageReaction(message: GroupMessage, emoji: string) {
+    if (!selected) return;
+    const existing = messageReactions.find(item => item.message_id === message.id && item.user_id === userId && item.emoji === emoji);
+    if (existing) {
+      const { error: removeError } = await supabase.from("chat_group_message_reactions").delete().eq("id", existing.id);
+      if (removeError) { console.error("LIVORA reaction remove:", removeError); setError(isArabic ? "تعذر إزالة التفاعل." : "Could not remove reaction."); }
+      else setMessageReactions(current => current.filter(item => item.id !== existing.id));
+      return;
+    }
+    const { data, error: addError } = await supabase.from("chat_group_message_reactions")
+      .insert({ message_id: message.id, user_id: userId, emoji }).select("id,message_id,user_id,emoji").single();
+    if (addError) { console.error("LIVORA reaction add:", addError); setError(isArabic ? "تعذر إضافة التفاعل." : "Could not add reaction."); return; }
+    if (data) setMessageReactions(current => current.some(item => item.id === data.id) ? current : [...current, data as GroupReaction]);
+  }
 
   async function toggleMessagePin(message: GroupMessage) {
     if (!selected || busy || !["owner", "admin"].includes(myGroupRole || "")) return;
@@ -530,6 +561,13 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
               {!url && <small>{isArabic ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</small>}
             </div> : <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>}
             <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 5, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
+            <div data-reaction-bar="true" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 5, marginTop: 8, paddingTop: 7, borderTop: "1px solid rgba(190,230,202,.08)" }}>
+              {reactionEmojis.map(emoji => {
+                const matching = messageReactions.filter(item => item.message_id === message.id && item.emoji === emoji);
+                const selectedByMe = matching.some(item => item.user_id === userId);
+                return <button key={emoji} type="button" aria-label={(isArabic ? "تفاعل " : "React ") + emoji} aria-pressed={selectedByMe} onClick={() => void toggleMessageReaction(message, emoji)} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 4, minWidth: matching.length ? 39 : 30, height: 29, padding: "0 7px", borderRadius: 15, border: selectedByMe ? "1px solid rgba(74,222,128,.65)" : "1px solid rgba(190,230,202,.12)", background: selectedByMe ? "rgba(34,197,94,.2)" : "rgba(3,18,10,.32)", color: "#e8f5ec", fontSize: 14, lineHeight: 1, cursor: "pointer" }}>{emoji}{matching.length > 0 && <small style={{ fontSize: 10, fontWeight: 700 }}>{matching.length}</small>}</button>;
+              })}
+            </div>
             {message.pinned_at && <small style={{ display: "block", color: "#86efac", marginTop: 5 }}>📌 {isArabic ? "مثبتة" : "Pinned"}</small>}
             {(() => {
               const canPin = myGroupRole === "owner" || myGroupRole === "admin";
