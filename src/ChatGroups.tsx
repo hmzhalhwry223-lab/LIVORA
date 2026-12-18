@@ -526,7 +526,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
             {message.pinned_at && <small style={{ display: "block", color: "#86efac", marginTop: 5 }}>📌 {isArabic ? "مثبتة" : "Pinned"}</small>}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 7 }}>
               {(myGroupRole === "owner" || myGroupRole === "admin") && <button type="button" disabled={busy} onClick={() => void toggleMessagePin(message)} style={{ border: "1px solid rgba(134,239,172,.2)", borderRadius: 8, padding: "4px 8px", background: "rgba(20,70,42,.45)", color: "#a7e9bf", fontSize: 11 }}>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت" : "Pin")}</button>}
-              {(message.sender_id === userId || myGroupRole === "owner" || myGroupRole === "admin") && <button type="button" disabled={busy} onClick={() => void deleteGroupMessage(message)} style={{ border: "1px solid rgba(248,113,113,.2)", borderRadius: 8, padding: "4px 8px", background: "rgba(100,25,30,.28)", color: "#fca5a5", fontSize: 11 }}>{isArabic ? "حذف" : "Delete"}</button>}
+              {(message.sender_id === userId || myGroupRole === "owner" || (myGroupRole === "admin" && groupMembers.find(member => member.id === message.sender_id)?.role === "member")) && <button type="button" disabled={busy} onClick={() => void deleteGroupMessage(message)} style={{ border: "1px solid rgba(248,113,113,.2)", borderRadius: 8, padding: "4px 8px", background: "rgba(100,25,30,.28)", color: "#fca5a5", fontSize: 11 }}>{isArabic ? "حذف" : "Delete"}</button>}
             </div>
           </div>;
         })}
