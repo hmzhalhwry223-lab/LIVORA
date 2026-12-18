@@ -305,8 +305,8 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <button type="button" onClick={() => setShowGroupActions(value => !value)} style={chatHeaderMore} title={isArabic ? "خيارات القروب" : "Group options"}><MoreVertical size={20}/></button>
       </div>
       {showGroupActions && <div style={groupActionsPanel}>
-        <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); void loadGroupMembers(); }}><UserPlus size={17}/>{isArabic ? "إضافة أعضاء" : "Add members"}</button>
-        <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarUrl(""); void loadGroupMembers(); }}><Settings size={17}/>{isArabic ? "إدارة القروب" : "Manage group"}</button>
+        <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><UserPlus size={21} style={groupActionIcon}/><span>{isArabic ? "إضافة أعضاء" : "Add members"}</span></button>
+        <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarUrl(""); void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><Settings size={21} style={groupActionIcon}/><span>{isArabic ? "إدارة القروب" : "Manage group"}</span></button>
       </div>}
       {showManagement && <div style={managementPanel}>
         <strong>{isArabic ? "إدارة القروب" : "Group management"}</strong>
@@ -424,7 +424,9 @@ const chatHeaderAvatar: React.CSSProperties = { width: 56, height: 56, borderRad
 const chatHeaderMore: React.CSSProperties = { appearance: "none", border: 0, width: 44, minWidth: 44, maxWidth: 44, height: 44, minHeight: 44, maxHeight: 44, padding: 0, borderRadius: "50%", background: "rgba(20,65,42,.3)", color: "#91e5b6", display: "flex", alignItems: "center", justifyContent: "center", flex: "0 0 44px" };
 const groupHeader: React.CSSProperties = { display: "flex", alignItems: "center", gap: 11, minHeight: 76, padding: "9px 17px", margin: 0, borderRadius: 0, background: "rgba(5,24,15,.96)", borderBottom: "1px solid rgba(116,220,165,.16)", flexShrink: 0 };
 const messagesPanel: React.CSSProperties = { flex: 1, minHeight: 0, overflowY: "auto", display: "flex", flexDirection: "column", gap: 12, padding: "14px 16px", margin: 0, borderRadius: 0, background: "#03120b", border: 0, overscrollBehavior: "contain" };
-const groupActionsPanel: React.CSSProperties = { display: "flex", gap: 8, padding: 9, marginBottom: 8, borderRadius: 12, background: "#09251a", border: "1px solid rgba(34,197,94,.22)" };
+const groupActionsPanel: React.CSSProperties = { display: "flex", gap: 10, padding: 10, marginBottom: 8, borderRadius: 14, background: "#09251a", border: "1px solid rgba(34,197,94,.22)" };
+const groupActionButton: React.CSSProperties = { appearance: "none", flex: "1 1 0", minWidth: 0, minHeight: 66, padding: "12px 14px", display: "flex", flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, border: "1px solid rgba(116,220,165,.16)", borderRadius: 14, background: "rgba(255,255,255,.035)", color: "#c7f5d9", fontSize: 15, fontWeight: 600, lineHeight: 1.3, whiteSpace: "nowrap", direction: "inherit" };
+const groupActionIcon: React.CSSProperties = { color: "#78dba4", flex: "0 0 auto", width: 21, height: 21 };
 const composerStyle: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 6, margin: 0, padding: "9px 12px max(10px, env(safe-area-inset-bottom))", borderRadius: 0, background: "rgba(3,19,11,.98)", borderTop: "1px solid rgba(116,220,165,.15)", flexShrink: 0 };
 const composerTools: React.CSSProperties = { display: "flex", alignItems: "center", gap: 8, minWidth: 0, width: "100%", direction: "rtl" };
 const attachmentPreview: React.CSSProperties = { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: "6px 8px", borderRadius: 9, background: "rgba(255,255,255,.06)", fontSize: 12 };
