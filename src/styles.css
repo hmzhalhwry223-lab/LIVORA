@@ -7604,3 +7604,14 @@ body:has(.reel-card.reel-fullscreen-active){
 .profile-safety-menu button:active{background:rgba(116,220,165,.12)}
 .profile-safety-menu button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:700px){.profile-safety-menu-trigger{width:40px;min-width:40px;height:40px}.profile-safety-menu{width:190px}}
+
+
+/* Profile follow status and direct message actions */
+.profile-actions-pro .profile-relationship-action.is-following{background:#173c27!important;color:#c5f4d6!important;border:1px solid rgba(112,220,158,.24)!important}
+.profile-actions-pro .profile-message-action{display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;background:rgba(35,112,72,.2)!important;border:1px solid rgba(112,220,158,.3)!important;color:#baf0d0!important}
+.profile-actions-pro .profile-message-action:active{transform:scale(.97)}
+@media(max-width:700px){
+ .profile-actions-pro{display:flex!important;flex-direction:row!important;align-items:stretch!important;gap:8px!important}
+ .profile-actions-pro .profile-relationship-action,.profile-actions-pro .profile-message-action{min-width:0!important;flex:1 1 0!important;min-height:46px!important;padding:0 9px!important;font-size:13px!important;white-space:nowrap!important}
+ .profile-actions-pro .profile-safety-menu-wrap{flex:0 0 40px!important}
+}
