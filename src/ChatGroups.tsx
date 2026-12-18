@@ -330,7 +330,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         <button type="button" onClick={() => setShowGroupActions(value => !value)} style={chatHeaderMore} title={isArabic ? "خيارات القروب" : "Group options"}><MoreVertical size={20}/></button>
       </div>
       {showGroupActions && <div style={groupActionsPanel}>
-        <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><UserPlus size={21} style={groupActionIcon}/><span>{isArabic ? "إضافة أعضاء" : "Add members"}</span></button>
+        <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); setMemberSearch(""); setMemberResults([]); setError(""); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><UserPlus size={21} style={groupActionIcon}/><span>{isArabic ? "إضافة أعضاء" : "Add members"}</span></button>
         <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarFile(null); if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = ""; void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><Settings size={21} style={groupActionIcon}/><span>{isArabic ? "إدارة القروب" : "Manage group"}</span></button>
       </div>}
       {showManagement && <div style={managementOverlay}>
@@ -371,9 +371,27 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         </div>
         </div>
       </div>}
-      {showMembers && <div style={{ marginBottom: 12, display: "grid", gap: 8 }}>
-        <input value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={isArabic ? "ابحث عن اسم المستخدم لإضافته" : "Search username to add"} style={fieldStyle}/>
-        {memberResults.map(person => <button key={person.id} type="button" onClick={() => void addMember(person)} style={personButton}><span>{person.display_name || person.username || "User"}</span><small>@{person.username}</small><Plus size={16}/></button>)}
+      {showMembers && <div style={managementOverlay}>
+        <div style={managementScreenHeader}>
+          <button type="button" onClick={() => { setShowMembers(false); setMemberSearch(""); setMemberResults([]); setError(""); }} style={chatHeaderBack} aria-label={isArabic ? "رجوع للمحادثة" : "Back to chat"}><ArrowRight size={20}/></button>
+          <strong style={{ fontSize: 19, flex: 1 }}>{isArabic ? "إضافة أعضاء" : "Add members"}</strong>
+          <button type="button" onClick={() => { setShowMembers(false); setMemberSearch(""); setMemberResults([]); setError(""); }} style={chatHeaderMore} aria-label={isArabic ? "إغلاق" : "Close"}><X size={19}/></button>
+        </div>
+        <div style={managementScreenContent}>
+          <div style={managementPanel}>
+            <p style={{ margin: "0 0 4px", opacity: .72, fontSize: 13 }}>{isArabic ? "ابحث عن الأشخاص باستخدام اسم المستخدم لإضافتهم إلى القروب." : "Search people by username to add them to this group."}</p>
+            <input autoFocus value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={isArabic ? "ابحث باسم المستخدم..." : "Search by username..."} style={fieldStyle}/>
+            {memberSearch.trim().length > 0 && memberSearch.trim().replace(/^@/, "").length < 2 && <p style={{ opacity: .65, fontSize: 13 }}>{isArabic ? "اكتب حرفين على الأقل للبحث." : "Enter at least 2 characters to search."}</p>}
+            {memberResults.map(person => <button key={person.id} type="button" disabled={busy} onClick={() => void addMember(person)} style={{ ...personButton, marginTop: 8, color: "#e8f5ec", borderColor: "rgba(116,220,165,.16)", background: "rgba(20,65,42,.22)" }}>
+              {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
+              <span style={{ minWidth: 0, flex: 1, textAlign: "start" }}><strong style={{ display: "block" }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .7 }}>@{person.username || "—"}</small></span>
+              <Plus size={18}/>
+            </button>)}
+            {memberSearch.trim().replace(/^@/, "").length >= 2 && memberResults.length === 0 && <p style={{ opacity: .65, textAlign: "center", padding: 18 }}>{isArabic ? "لا توجد نتائج حالياً." : "No results found."}</p>}
+            {busy && <p style={{ color: "#86efac", textAlign: "center" }}>{isArabic ? "جارٍ تنفيذ الطلب..." : "Working..."}</p>}
+            {error && <p role="alert" style={{ color: "#f87171", fontSize: 13 }}>{error}</p>}
+          </div>
+        </div>
       </div>}
       <div style={messagesPanel}>
         {messages.length === 0 ? <p style={{ opacity: .65, textAlign: "center" }}>{isArabic ? "ابدأ أول محادثة في القروب 💚" : "Start the group conversation 💚"}</p> : messages.map(message => {
