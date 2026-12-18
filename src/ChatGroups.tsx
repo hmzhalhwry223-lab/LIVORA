@@ -412,7 +412,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           <div style={managementPanel}>
             <p style={{ margin: "0 0 4px", opacity: .72, fontSize: 13 }}>{isArabic ? "ابحث عن الأشخاص باستخدام اسم المستخدم لإضافتهم إلى القروب." : "Search people by username to add them to this group."}</p>
             <div style={{ marginTop: 14, marginBottom: 18 }}>
-              <strong style={{ display: "block", marginBottom: 10, color: "#a7f3d0" }}>{isArabic ? "متابعوك" : "Your followers"}</strong>
+              <strong style={{ display: "block", marginBottom: 10, color: "#a7f3d0" }}>{isArabic ? "إضافة أصدقاء" : "Add friends"}</strong>
               {followersLoading ? <p style={{ opacity: .65, textAlign: "center" }}>{isArabic ? "جارٍ تحميل المتابعين..." : "Loading followers..."}</p> : followerProfiles.length === 0 ? <p style={{ opacity: .65, textAlign: "center", padding: 12 }}>{isArabic ? "لا يوجد متابعون متاحون للإضافة حالياً." : "No followers available to add right now."}</p> : followerProfiles.map(person => <button key={person.id} type="button" disabled={busy} onClick={() => void addMember(person)} style={{ ...personButton, marginTop: 8, color: "#e8f5ec", borderColor: "rgba(116,220,165,.16)", background: "rgba(20,65,42,.22)" }}>
                 {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
                 <span style={{ minWidth: 0, flex: 1, textAlign: "start" }}><strong style={{ display: "block" }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .7 }}>@{person.username || "—"}</small></span><Plus size={18}/>
