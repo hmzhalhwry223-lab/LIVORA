@@ -245,7 +245,7 @@ async function createLivoraMediaUrl(value: string | null | undefined): Promise<s
 
 type NotificationItem = {
   id: string | number;
-  type: "like" | "comment" | "commentLike" | "message";
+  type: "like" | "comment" | "commentLike" | "message" | "story_reaction";
   title: string;
   message: string;
   postId: string | number;
@@ -256,6 +256,7 @@ type NotificationItem = {
   actorAvatar?: string | null;
   postPreview?: string;
   conversationId?: string | null;
+  storyId?: string | null;
   createdAt: string;
   read: boolean;
 };
@@ -1721,7 +1722,9 @@ export default function App() {
 
     const toNotificationItem = (row: any): NotificationItem => {
       const type = row.type === "comment_like" ? "commentLike" : row.type;
-      const title = type === "message"
+      const title = type === "story_reaction"
+        ? (language === "ar" ? "إعجاب بالقصة" : "Story like")
+        : type === "message"
         ? (language === "ar" ? "رسالة جديدة" : "New message")
         : type === "commentLike"
           ? (language === "ar" ? "إعجاب بتعليق" : "Comment liked")
@@ -1732,7 +1735,9 @@ export default function App() {
         id: row.id,
         type,
         title,
-        message: type === "comment"
+        message: type === "story_reaction"
+          ? (language === "ar" ? "أعجب بقصتك ❤️" : "liked your story ❤️")
+          : type === "comment"
           ? (language === "ar" ? "أضاف تعليقاً على أحد منشوراتك" : "commented on one of your posts")
           : type === "commentLike"
             ? (language === "ar" ? "أعجب بتعليقك" : "liked your comment")
@@ -1743,6 +1748,7 @@ export default function App() {
         commentId: row.comment_id || null,
         actorId: row.actor_id || null,
         conversationId: row.conversation_id || null,
+        storyId: type === "story_reaction" ? row.message || null : null,
         createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
         read: row.is_read,
       };
@@ -3953,6 +3959,10 @@ export default function App() {
       }
     } else if (item.type === "comment" || item.type === "commentLike") {
       void openComments(item.postId);
+    } else if (item.type === "story_reaction") {
+      setActivePage("home");
+      const targetStory = stories.find((story) => story.id === item.storyId && new Date(story.expires_at).getTime() > Date.now());
+      if (targetStory) setActiveStory(targetStory);
     } else {
       setActivePage("home");
     }
@@ -5694,7 +5704,7 @@ export default function App() {
                         }
                       }}>
                         {returnToChatMessageId && <button type="button" className="chat-return-to-reply" onClick={() => { const id = returnToChatMessageId; setReturnToChatMessageId(null); jumpToQuotedChatMessage(id); }}><span aria-hidden="true">↩</span>{language === "ar" ? "العودة إلى رسالتك" : "Back to your message"}</button>}
-                        {chatMessagesLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل الرسائل..." : "Loading messages..."}</div> : chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.filter((message) => !hiddenChatMessageIds.includes(message.id)).map((message) => {
+                        {chatMessagesLoading ? <div className="chat-empty-inline">{language === "ar" ? "جارٍ تحميل الرسائل..." : "Loading messages..."}</div> : chatMessages.length === 0 ? <div className="chat-empty-inline">{language === "ar" ? "ابدأ المحادثة برسالة لطيفة 💚" : "Start the conversation with a friendly message 💚"}</div> : chatMessages.filter((message) => !hiddenChatMessageIds.includes(message.id) && !message.content.startsWith("LIVORA_STORY_REACTION::")).map((message) => {
                           const isChatMedia = message.content.startsWith("LIVORA_CHAT_MEDIA::");
                           let chatMedia: ChatMediaPayload | null = null;
                           if (isChatMedia) { try { chatMedia = JSON.parse(message.content.slice("LIVORA_CHAT_MEDIA::".length)); } catch { chatMedia = null; } }
@@ -5846,7 +5856,7 @@ export default function App() {
                           const settings = chatSettings[conversation.id] || { is_pinned: false, is_muted: false, is_archived: false };
                           const last = chatLastMessages[conversation.id];
                           const unread = chatUnreadByConversation[conversation.id] || 0;
-                          const preview = last ? (last.content.startsWith("LIVORA_REEL_SHARE::") ? (language === "ar" ? "🎬 تمت مشاركة مقطع" : "🎬 Shared a reel") : last.content.startsWith("LIVORA_CHAT_MEDIA::") ? (language === "ar" ? "📎 مرفق" : "📎 Attachment") : last.content.startsWith("LIVORA_STORY_REPLY::") ? (language === "ar" ? "↩ رد على قصتك" : "↩ Replied to your story") : last.content.startsWith("LIVORA_STORY_REACTION::") ? (language === "ar" ? "❤️ تفاعل مع قصتك" : "❤️ Reacted to your story") : last.content) : (language === "ar" ? "ابدأ المحادثة الآن" : "Start chatting");
+                          const preview = last ? (last.content.startsWith("LIVORA_REEL_SHARE::") ? (language === "ar" ? "🎬 تمت مشاركة مقطع" : "🎬 Shared a reel") : last.content.startsWith("LIVORA_CHAT_MEDIA::") ? (language === "ar" ? "📎 مرفق" : "📎 Attachment") : last.content.startsWith("LIVORA_STORY_REPLY::") ? (language === "ar" ? "↩ رد على قصتك" : "↩ Replied to your story") : last.content.startsWith("LIVORA_STORY_REACTION::") ? (language === "ar" ? "ابدأ المحادثة الآن" : "Start chatting") : last.content) : (language === "ar" ? "ابدأ المحادثة الآن" : "Start chatting");
                           return <div className={`chat-conversation-item ${unread ? "has-unread" : ""} ${settings.is_pinned ? "is-pinned" : ""}`} key={conversation.id}>
                             <button className="chat-conversation-open" type="button" onClick={() => void startChatWith(conversation.other)}>
                               <span className="chat-avatar">{conversation.other.avatar_url ? <img src={conversation.other.avatar_url} alt="" /> : (conversation.other.display_name || conversation.other.username).slice(0,1).toUpperCase()}</span>
@@ -6315,17 +6325,8 @@ export default function App() {
       if (storyHeartSending || storyHeartSentIds.has(activeStory.id)) return;
       setStoryHeartSending(true);
       try {
-        const [participant_1, participant_2] = [piUser.id, activeStory.user_id].sort();
-        let { data: conversation, error: conversationError } = await supabase.from("conversations").select("id").eq("participant_1", participant_1).eq("participant_2", participant_2).maybeSingle();
-        if (conversationError) throw conversationError;
-        if (!conversation) {
-          const created = await supabase.from("conversations").insert({ participant_1, participant_2 }).select("id").single();
-          if (created.error) throw created.error;
-          conversation = created.data;
-        }
-        const { error } = await supabase.from("messages").insert({ conversation_id: conversation.id, sender_id: piUser.id, content: "LIVORA_STORY_REACTION::" + JSON.stringify({ storyId: activeStory.id, storyOwnerId: activeStory.user_id, reaction: "❤️" }) });
+        const { error } = await supabase.rpc("notify_story_reaction", { p_story_id: activeStory.id });
         if (error) throw error;
-        await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
         setStoryHeartSentIds((current) => new Set(current).add(activeStory.id));
         showMessage(language === "ar" ? "أرسلت ❤️ على القصة." : "❤️ sent to story.");
       } catch (error) { console.error("Story reaction failed:", error); showMessage(language === "ar" ? "تعذر إرسال التفاعل. حاول مرة ثانية." : "Could not send reaction. Try again."); }
