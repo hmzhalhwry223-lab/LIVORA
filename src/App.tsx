@@ -6423,6 +6423,7 @@ export default function App() {
                     </div>
                   ) : (
                     <div className="chat-layout">
+                      <div id="chat-groups-create-top" style={{ display: "flex", justifyContent: "flex-start", marginBottom: 12 }} />
                       <div className="chat-search-box"><Search size={18}/><input value={chatSearch} onChange={(event) => void searchChatUsers(event.target.value)} placeholder={language === "ar" ? "ابحث عن مستخدم بالاسم..." : "Search users by username..."}/></div>
                       {chatResults.length > 0 && <div className="chat-search-results">{chatResults.map((profile) => <button key={profile.id} type="button" onClick={() => void startChatWith(profile)}><span className="chat-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt="" /> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span><span><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small><small className={isUserOnline(profile.id) ? "chat-presence-online" : "chat-presence-offline"}><i/>{isUserOnline(profile.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</small></span><MessageCircle size={17}/></button>)}</div>}
                       <div className="chat-list-heading"><strong>{language === "ar" ? "محادثاتك" : "Your conversations"}</strong><span>{chatConversations.length}</span></div>
@@ -6472,7 +6473,7 @@ export default function App() {
                               <button type="button" className="chat-conversation-delete-trigger" onClick={() => { setChatConversationDeleteTarget(conversation.id); setChatActionMenu(null); }}><Trash2 size={15}/>{language === "ar" ? "حذف المحادثة" : "Delete conversation"}</button>
                             </div>}
                           </div>;
-                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>}<ChatGroups userId={piUser.id} isArabic={language === "ar"} /></div>;
+                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>}<ChatGroups userId={piUser.id} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" /></div>;
                       })()}
                     </div>
                   )}
