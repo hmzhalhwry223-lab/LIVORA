@@ -22,6 +22,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [followersLoading, setFollowersLoading] = useState(false);
   const [pendingAdd, setPendingAdd] = useState<GroupProfile | null>(null);
   const [pendingManage, setPendingManage] = useState<{ member: GroupMember; action: "remove" | "promote" | "demote" } | null>(null);
+  const [pendingDeleteGroup, setPendingDeleteGroup] = useState(false);
   const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
   const [showManagement, setShowManagement] = useState(false);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
@@ -164,18 +165,21 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
       setError(isArabic ? "حذف القروب متاح للمالك فقط." : "Only the group owner can delete this group.");
       return;
     }
-    const confirmText = isArabic
-      ? "تحذير: هل أنت متأكد من حذف القروب نهائياً؟ سيتم حذف جميع الأعضاء والرسائل، ولا يمكن التراجع عن هذا الإجراء."
-      : "Permanently delete this group? All members and messages will be deleted. This cannot be undone.";
-    if (!window.confirm(confirmText)) return;
+    setPendingDeleteGroup(true);
+  }
+
+  async function confirmDeleteGroup() {
+    if (!selected || !pendingDeleteGroup || busy) return;
     setBusy(true); setError("");
     const { error: deleteError } = await supabase.rpc("delete_chat_group", { p_group_id: selected.id });
     setBusy(false);
     if (deleteError) {
       console.error("LIVORA group delete:", deleteError);
+      setPendingDeleteGroup(false);
       setError(isArabic ? "تعذر حذف القروب. تأكد أنك المالك." : "Could not delete the group. Make sure you are the owner.");
       return;
     }
+    setPendingDeleteGroup(false);
     setSelected(null); setShowManagement(false); setGroupMembers([]); setMessages([]);
     await loadGroups();
   }
@@ -525,6 +529,21 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); setBlockConflicts([]); }} style={{ ...iconButton, padding: "10px 14px" }}>
             {isArabic ? "إلغاء" : "Cancel"}
           </button>
+        </div>
+      </div>
+    </div>}
+    {pendingDeleteGroup && <div role="alertdialog" aria-modal="true" aria-labelledby="delete-group-confirm-title" style={{ position: "fixed", inset: 0, zIndex: 11001, display: "flex", alignItems: "center", justifyContent: "center", padding: 22, background: "rgba(0,8,4,.8)", backdropFilter: "blur(9px)" }}>
+      <div style={{ width: "100%", maxWidth: 390, padding: 22, borderRadius: 22, border: "1px solid rgba(248,113,113,.28)", background: "linear-gradient(160deg,#251513,#100b0b)", boxShadow: "0 22px 70px rgba(0,0,0,.52)" }}>
+        <div style={{ width: 50, height: 50, borderRadius: 16, display: "grid", placeItems: "center", marginBottom: 15, color: "#fca5a5", background: "rgba(248,113,113,.13)" }}><Trash2 size={24}/></div>
+        <strong id="delete-group-confirm-title" style={{ display: "block", fontSize: 19, color: "#fff1f1" }}>{isArabic ? "حذف القروب نهائياً؟" : "Delete group permanently?"}</strong>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0", padding: 12, borderRadius: 15, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.07)" }}>
+          {selected?.avatar_url ? <img src={selected.avatar_url} alt="" style={{ width: 48, height: 48, borderRadius: 14, objectFit: "cover" }}/> : <span style={{ width: 48, height: 48, borderRadius: 14, display: "grid", placeItems: "center", background: "rgba(248,113,113,.12)", color: "#fca5a5" }}><Users size={22}/></span>}
+          <span style={{ minWidth: 0 }}><strong style={{ display: "block", color: "#fff" }}>{selected?.name}</strong><small style={{ color: "#c4a7a7" }}>{isArabic ? "مجموعة · حذف نهائي" : "Group · Permanent deletion"}</small></span>
+        </div>
+        <p style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.8, color: "#d6bcbc" }}>{isArabic ? "سيتم حذف المجموعة وجميع أعضائها ورسائلها نهائياً. لا يمكن التراجع عن هذا الإجراء." : "The group, all its members and messages will be permanently deleted. This action cannot be undone."}</p>
+        <div style={{ display: "flex", gap: 10 }}>
+          <button type="button" disabled={busy} onClick={() => void confirmDeleteGroup()} style={{ ...sendButton, flex: 1, minHeight: 48, background: "linear-gradient(135deg,#b91c1c,#7f1d1d)", border: "1px solid rgba(248,113,113,.35)" }}>{busy ? (isArabic ? "جارٍ الحذف..." : "Deleting...") : (isArabic ? "حذف نهائياً" : "Delete permanently")}</button>
+          <button type="button" disabled={busy} onClick={() => setPendingDeleteGroup(false)} style={{ ...iconButton, flex: 1, minHeight: 48 }}>{isArabic ? "إلغاء" : "Cancel"}</button>
         </div>
       </div>
     </div>}
