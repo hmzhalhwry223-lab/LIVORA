@@ -3,7 +3,7 @@ import { supabase } from "./lib/supabase";
 import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string; avatar_url?: string | null };
-type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null };
+type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null; pinned_at?: string | null; pinned_by?: string | null };
 type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };
 type GroupMember = GroupProfile & { role: "owner" | "admin" | "member" };
 
@@ -27,6 +27,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
   const [showManagement, setShowManagement] = useState(false);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
+  const [myGroupRole, setMyGroupRole] = useState<"owner" | "admin" | "member" | null>(null);
   const [groupAvatarFile, setGroupAvatarFile] = useState<File | null>(null);
   const groupAvatarInputRef = useRef<HTMLInputElement | null>(null);
   const [editGroupName, setEditGroupName] = useState("");
@@ -55,7 +56,7 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
 
   const loadMessages = useCallback(async (group: GroupRow) => {
     const { data, error: loadError } = await supabase.from("chat_group_messages")
-      .select("id,group_id,sender_id,content,created_at")
+      .select("id,group_id,sender_id,content,created_at,pinned_at,pinned_by")
       .eq("group_id", group.id).order("created_at", { ascending: true }).limit(300);
     if (loadError) { console.error("LIVORA group messages:", loadError); setError(isArabic ? "تعذر تحميل رسائل القروب." : "Could not load group messages."); return; }
     const rows = (data || []) as GroupMessage[];
@@ -84,6 +85,14 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
         const message = payload.new as GroupMessage;
         setMessages(current => current.some(item => item.id === message.id) ? current : [...current, message]);
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "chat_group_messages", filter: "group_id=eq." + selected.id }, payload => {
+        const message = payload.new as GroupMessage;
+        setMessages(current => current.map(item => item.id === message.id ? { ...item, ...message } : item));
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "chat_group_messages", filter: "group_id=eq." + selected.id }, payload => {
+        const oldMessage = payload.old as { id?: string };
+        if (oldMessage.id) setMessages(current => current.filter(item => item.id !== oldMessage.id));
+      })
       .subscribe();
     return () => { void supabase.removeChannel(channel); };
   }, [selected?.id, loadMessages]);
@@ -100,6 +109,27 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     const byId = Object.fromEntries((people || []).map((person: any) => [person.id, person]));
     setGroupMembers((data || []).map((row: any) => ({ ...byId[row.user_id], id: row.user_id, role: row.role }))
       .filter((person: GroupMember) => person.username || person.display_name));
+    setMyGroupRole((data || []).find((row: any) => row.user_id === userId)?.role || null);
+  }
+
+  async function toggleMessagePin(message: GroupMessage) {
+    if (!selected || busy || !["owner", "admin"].includes(myGroupRole || "")) return;
+    setBusy(true); setError("");
+    const { error: pinError } = await supabase.rpc("set_chat_group_message_pin", { p_message_id: message.id, p_pinned: !message.pinned_at });
+    setBusy(false);
+    if (pinError) { console.error("LIVORA group message pin:", pinError); setError(isArabic ? "تعذر تثبيت الرسالة." : "Could not update pinned message."); return; }
+    setMessages(current => current.map(item => item.id === message.id ? { ...item, pinned_at: message.pinned_at ? null : new Date().toISOString(), pinned_by: message.pinned_at ? null : userId } : item));
+  }
+
+  async function deleteGroupMessage(message: GroupMessage) {
+    const canModerate = myGroupRole === "owner" || myGroupRole === "admin";
+    if (!selected || busy || (message.sender_id !== userId && !canModerate)) return;
+    if (!window.confirm(isArabic ? "هل تريد حذف هذه الرسالة من القروب؟" : "Delete this group message?")) return;
+    setBusy(true); setError("");
+    const { error: deleteError } = await supabase.rpc("delete_chat_group_message", { p_message_id: message.id });
+    setBusy(false);
+    if (deleteError) { console.error("LIVORA group message delete:", deleteError); setError(isArabic ? "تعذر حذف الرسالة." : "Could not delete message."); return; }
+    setMessages(current => current.filter(item => item.id !== message.id));
   }
 
   async function saveGroupDetails() {
@@ -461,6 +491,10 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
           </div>
         </div>
       </div>}
+      {messages.some(message => message.pinned_at) && <div style={{ margin: "8px 14px", padding: "10px 13px", borderRadius: 13, border: "1px solid rgba(110,220,160,.22)", background: "rgba(30,100,62,.18)", color: "#b8f3ce", fontSize: 12 }}>
+        <strong style={{ display: "block", marginBottom: 4 }}>📌 {isArabic ? "رسالة مثبتة" : "Pinned message"}</strong>
+        <span>{messages.filter(message => message.pinned_at).slice(-1)[0]?.content.startsWith("LIVORA_CHAT_MEDIA::") ? (isArabic ? "مرفق مثبت" : "Pinned attachment") : messages.filter(message => message.pinned_at).slice(-1)[0]?.content}</span>
+      </div>}
       <div style={messagesPanel}>
         {messages.length === 0 ? <p style={{ opacity: .65, textAlign: "center" }}>{isArabic ? "ابدأ أول محادثة في القروب 💚" : "Start the group conversation 💚"}</p> : messages.map(message => {
           const isMedia = message.content.startsWith("LIVORA_CHAT_MEDIA::");
@@ -477,6 +511,11 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
               {!url && <small>{isArabic ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</small>}
             </div> : <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>}
             <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 5, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
+            {message.pinned_at && <small style={{ display: "block", color: "#86efac", marginTop: 5 }}>📌 {isArabic ? "مثبتة" : "Pinned"}</small>}
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 6, marginTop: 7 }}>
+              {(myGroupRole === "owner" || myGroupRole === "admin") && <button type="button" disabled={busy} onClick={() => void toggleMessagePin(message)} style={{ border: "1px solid rgba(134,239,172,.2)", borderRadius: 8, padding: "4px 8px", background: "rgba(20,70,42,.45)", color: "#a7e9bf", fontSize: 11 }}>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت" : "Pin")}</button>}
+              {(message.sender_id === userId || myGroupRole === "owner" || myGroupRole === "admin") && <button type="button" disabled={busy} onClick={() => void deleteGroupMessage(message)} style={{ border: "1px solid rgba(248,113,113,.2)", borderRadius: 8, padding: "4px 8px", background: "rgba(100,25,30,.28)", color: "#fca5a5", fontSize: 11 }}>{isArabic ? "حذف" : "Delete"}</button>}
+            </div>
           </div>;
         })}
       </div>
