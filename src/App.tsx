@@ -754,7 +754,7 @@ export default function App() {
   const [storyPaused, setStoryPaused] = useState(false);
   const [storyDeleting, setStoryDeleting] = useState(false);
   const [storyViewerCount, setStoryViewerCount] = useState(0);
-  const [storyViewerList, setStoryViewerList] = useState<Array<{id:string;display_name:string;avatar_url:string|null;viewed_at:string}>>([]);
+  const [storyViewerList, setStoryViewerList] = useState<Array<{id:string;display_name:string;username:string;avatar_url:string|null;viewed_at:string}>>([]);
   const [showStoryViewers, setShowStoryViewers] = useState(false);
   const [storyViewersLoading, setStoryViewersLoading] = useState(false);
   const [showStoryMenu, setShowStoryMenu] = useState(false);
@@ -794,7 +794,7 @@ export default function App() {
       const { data: profiles, error: profileError } = ids.length ? await supabase.from("profiles").select("id,display_name,username,avatar_url").in("id", ids) : { data: [], error: null };
       if (profileError) throw profileError;
       const byId = new Map((profiles || []).map((profile:any) => [profile.id, profile]));
-      setStoryViewerList((data || []).map((item:any) => { const profile:any = byId.get(item.viewer_id); return { id:item.viewer_id, display_name:profile?.display_name || profile?.username || "Pi Pioneer", avatar_url:profile?.avatar_url || null, viewed_at:item.viewed_at }; }));
+      setStoryViewerList((data || []).map((item:any) => { const profile:any = byId.get(item.viewer_id); return { id:item.viewer_id, display_name:profile?.display_name || profile?.username || "Pi Pioneer", username:profile?.username || "pioneer", avatar_url:profile?.avatar_url || null, viewed_at:item.viewed_at }; }));
       setStoryViewerCount(ids.length);
     } catch (error) { console.error("Could not load story viewers:", error); showMessage(language === "ar" ? "تعذر تحميل قائمة المشاهدين." : "Could not load viewers."); }
     finally { setStoryViewersLoading(false); }
@@ -6209,7 +6209,7 @@ export default function App() {
                   >
                     <MoreHorizontal size={21}/>
                   </button>
-                  {showStoryViewers && <div className="story-viewers-backdrop" onClick={() => setShowStoryViewers(false)}><section className="story-viewers-sheet" onClick={(event) => event.stopPropagation()}><header><strong>{language === "ar" ? "المشاهدات" : "Views"} · {storyViewerCount}</strong><button type="button" onClick={() => setShowStoryViewers(false)}><X size={19}/></button></header>{storyViewersLoading ? <p className="story-viewers-empty">...</p> : storyViewerList.map((viewer) => <div className="story-viewer-person" key={viewer.id}>{viewer.avatar_url ? <img src={viewer.avatar_url} alt=""/> : <span>{viewer.display_name.slice(0,1).toUpperCase()}</span>}<strong>{viewer.display_name}</strong><small>{new Date(viewer.viewed_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</small></div>)}</section></div>}{showStoryMenu && (
+                  {showStoryViewers && <div className="story-viewers-backdrop" onClick={() => setShowStoryViewers(false)}><section className="story-viewers-sheet" dir={language === "ar" ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}><div className="story-viewers-handle" /><header><strong>{language === "ar" ? "المشاهدات" : "Viewers"} · {storyViewerCount}</strong><button type="button" onClick={() => setShowStoryViewers(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={19}/></button></header>{storyViewersLoading ? <p className="story-viewers-empty">{language === "ar" ? "جارٍ تحميل المشاهدين..." : "Loading viewers..."}</p> : storyViewerList.length ? storyViewerList.map((viewer) => <div className="story-viewer-person" key={viewer.id}>{viewer.avatar_url ? <img src={viewer.avatar_url} alt=""/> : <span>{viewer.display_name.slice(0,1).toUpperCase()}</span>}<div className="story-viewer-names"><small>@{viewer.username}</small><strong>{viewer.display_name}</strong></div><time>{new Date(viewer.viewed_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</time></div>) : <p className="story-viewers-empty">{language === "ar" ? "لا توجد مشاهدات بعد." : "No views yet."}</p>}</section></div>}{showStoryMenu && (
                     <div className="story-options-menu" role="menu">
                       <button
                         type="button"
