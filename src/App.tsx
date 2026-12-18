@@ -4107,7 +4107,8 @@ export default function App() {
             else posterUrl = posterData?.signedUrl || "";
             if (posterUrl) entries.push([message.id + ":poster", posterUrl]);
           }
-          const isVideo = payload.kind === "video" || String(payload.mime || "").toLowerCase().startsWith("video/");
+          const mediaName = String(payload.name || payload.path || "").toLowerCase();
+          const isVideo = payload.kind === "video" || String(payload.mime || "").toLowerCase().startsWith("video/") || /\.(mp4|webm|mov|m4v|ogv|mkv)(?:$|\?)/i.test(mediaName);
           if (showChatGallery && isVideo && mediaUrl && !posterUrl && !chatPosterJobsRef.current.has(message.id)) {
             chatPosterJobsRef.current.add(message.id);
             try {
