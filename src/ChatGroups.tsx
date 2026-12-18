@@ -4,7 +4,8 @@ import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Sa
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string };
-type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };\ntype GroupMember = GroupProfile & { role: "owner" | "admin" | "member" };
+type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };
+type GroupMember = GroupProfile & { role: "owner" | "admin" | "member" };
 
 export default function ChatGroups({ userId, isArabic }: { userId: string; isArabic: boolean }) {
   const [groups, setGroups] = useState<GroupRow[]>([]);
@@ -18,7 +19,11 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
   const [memberSearch, setMemberSearch] = useState("");
   const [memberResults, setMemberResults] = useState<GroupProfile[]>([]);
   const [pendingAdd, setPendingAdd] = useState<GroupProfile | null>(null);
-  const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);\n  const [showManagement, setShowManagement] = useState(false);\n  const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);\n  const [groupAvatarUrl, setGroupAvatarUrl] = useState("");\n  const [editGroupName, setEditGroupName] = useState("");
+  const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
+  const [showManagement, setShowManagement] = useState(false);
+  const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
+  const [groupAvatarUrl, setGroupAvatarUrl] = useState("");
+  const [editGroupName, setEditGroupName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
