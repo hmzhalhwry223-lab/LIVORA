@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Pencil } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string };
