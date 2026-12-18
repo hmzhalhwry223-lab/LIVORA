@@ -61,24 +61,22 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
 
     room.on(RoomEvent.TrackSubscribed, (track) => {
       if (track.kind !== Track.Kind.Audio) return;
-      for (const element of track.attach()) {
-        if (!(element instanceof HTMLAudioElement)) continue;
-        element.autoplay = true;
-        element.muted = false;
-        element.volume = 1;
-        element.playsInline = true;
-        element.setAttribute("data-livora-voice-audio", "true");
-        element.style.display = "none";
-        document.body.appendChild(element);
-        remoteAudioElementsRef.current.add(element);
-        void element.play().catch((playError) => {
-          console.warn("LIVORA remote audio autoplay was blocked:", playError);
-          setError(t(
-            "تم الاتصال، لكن المتصفح منع تشغيل الصوت تلقائياً. اضغط زر الميكروفون مرة أخرى لتفعيل الصوت.",
-            "Connected, but the browser blocked audio autoplay. Tap the microphone button again to enable audio."
-          ));
-        });
-      }
+      const element = track.attach();
+      if (!(element instanceof HTMLAudioElement)) return;
+      element.autoplay = true;
+      element.muted = false;
+      element.volume = 1;
+      element.setAttribute("data-livora-voice-audio", "true");
+      element.style.display = "none";
+      document.body.appendChild(element);
+      remoteAudioElementsRef.current.add(element);
+      void element.play().catch((playError) => {
+        console.warn("LIVORA remote audio autoplay was blocked:", playError);
+        setError(t(
+          "تم الاتصال، لكن المتصفح منع تشغيل الصوت تلقائياً. اضغط زر الميكروفون مرة أخرى لتفعيل الصوت.",
+          "Connected, but the browser blocked audio autoplay. Tap the microphone button again to enable audio."
+        ));
+      });
     });
 
     room.on(RoomEvent.TrackUnsubscribed, (track) => {
