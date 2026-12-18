@@ -4288,7 +4288,7 @@ export default function App() {
         .story-count { display:inline-grid; place-items:center; min-width:17px; height:17px; margin-inline-start:5px; padding:0 4px; border-radius:9px; background:rgba(84,224,151,.18); color:#8df0b9; font-size:9px; font-weight:800; vertical-align:middle; }
         .story-viewer-progress { position:absolute; z-index:4; top:12px; left:14px; right:14px; display:flex; gap:4px; height:3px; overflow:hidden; }
         .story-viewer-progress-segment { position:relative; display:block; flex:1 1 0; min-width:3px; height:3px; overflow:hidden; border-radius:8px; background:rgba(255,255,255,.32); }
-        .story-viewer-progress-segment i { position:absolute; inset:0 auto 0 0; display:block; width:0; height:100%; border-radius:8px; background:#fff; }
+        .story-viewer-progress-segment i { position:absolute; inset:0 0 0 auto; display:block; width:0; height:100%; border-radius:8px; background:#fff; transform-origin:right center; }
         .story-viewer-progress-segment i.is-complete { width:100%; }
         .story-viewer-progress-segment i.is-current { width:100%; animation:livoraStoryProgress 6s linear forwards; }
         .story-viewer.is-paused .story-viewer-progress-segment i.is-current { animation-play-state:paused; }
