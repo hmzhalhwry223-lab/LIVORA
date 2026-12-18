@@ -26,6 +26,7 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
   const [connected, setConnected] = useState(false);
   const [micEnabled, setMicEnabled] = useState(false);
   const [participantCount, setParticipantCount] = useState(1);
+  const [activeSpeakerIds, setActiveSpeakerIds] = useState<string[]>([]);
   const [error, setError] = useState("");
   const roomRef = useRef<Room | null>(null);
   const remoteAudioElementsRef = useRef<Set<HTMLAudioElement>>(new Set());
@@ -86,6 +87,9 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
       }
     });
 
+    room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      setActiveSpeakerIds(speakers.map((speaker) => speaker.identity));
+    });
     room.on(RoomEvent.ParticipantConnected, () => setParticipantCount(room.remoteParticipants.size + 1));
     room.on(RoomEvent.ParticipantDisconnected, () => setParticipantCount(room.remoteParticipants.size + 1));
     room.on(RoomEvent.Disconnected, () => {
@@ -104,7 +108,7 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
     setIsHost(host);
     setConnected(true);
     setMicEnabled(false);
-    setParticipantCount(room.remoteParticipants.size + 1);
+    setParticipantCount(room.remoteParticipants.size + 1);\n    setActiveSpeakerIds([]);
   };
 
   const createRoom = async () => {
@@ -213,7 +217,7 @@ export default function VoiceRooms({ isArabic }: VoiceRoomsProps) {
         <div className="voice-room-active">
           <span className="voice-rooms-kicker">LIVE AUDIO</span>
           <h3>{activeRoom.title}</h3>
-          <div className="voice-room-count"><Users size={16} style={{verticalAlign:"middle"}}/> {participantCount} {t("مشارك", "participants")}</div>
+          <div className="voice-room-count"><Users size={16} style={{verticalAlign:"middle"}}/> {participantCount} {t("مشارك", "participants")}</div>\n          <div className="voice-room-speaking"><span className="voice-room-speaking-dot"/> {activeSpeakerIds.length > 0 ? t("يوجد متحدث الآن", "Someone is speaking") : t("بانتظار الحديث", "Waiting for someone to speak")}</div>
           <div className="voice-room-controls">
             <button className={`voice-room-mic ${micEnabled ? "on" : ""}`} onClick={() => void toggleMic()} aria-label={micEnabled ? t("كتم الميكروفون", "Mute microphone") : t("تشغيل الميكروفون", "Unmute microphone")} title={micEnabled ? t("كتم الميكروفون", "Mute microphone") : t("تشغيل الميكروفون", "Unmute microphone")}>{micEnabled ? <Mic size={25}/> : <MicOff size={25}/>}</button>
             <button className="voice-rooms-button voice-rooms-secondary" onClick={() => void leaveRoom(isHost)}><PhoneOff size={18}/>{isHost ? t("إنهاء الغرفة للجميع", "End room for everyone") : t("مغادرة الغرفة", "Leave room")}</button>
