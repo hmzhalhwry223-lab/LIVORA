@@ -198,9 +198,13 @@ Deno.serve(async (req: Request) => {
 
       // Block future refresh/login and revoke refresh sessions. Existing access JWTs
       // remain valid until expiry, so clients must also enforce account status on use.
-      await admin.auth.admin.updateUserById(target.auth_user_id, { ban_duration: "876000h" });
-      await admin.auth.admin.signOut(target.auth_user_id, "global");
-      return reply(200, { revoked: true }, origin);
+      const { error: banError } = await admin.auth.admin.updateUserById(target.auth_user_id, { ban_duration: "876000h" });
+      if (banError) {
+        await admin.from("livora_accounts").update({ status: "active" }).eq("id", target.id);
+        console.error("Account disable failed:", banError.message);
+        return reply(500, { error: "Could not disable the linked account." }, origin);
+      }
+      return reply(200, { revoked: true, accessTokenExpiryRequired: true }, origin);
     }
 
     return reply(400, { error: "Unsupported action." }, origin);
