@@ -785,6 +785,11 @@ export default function App() {
     const { error } = await supabase.from("story_views").upsert({ story_id: story.id, viewer_id: piUser.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true });
     if (error) console.warn("Could not record story view:", error);
   }
+  // Record each opened story independently of media load events (cached images/videos may skip expected timing).
+  useEffect(() => {
+    if (!activeStory || !piUser || activeStory.user_id === piUser.id) return;
+    void recordStoryView(activeStory);
+  }, [activeStory?.id, piUser?.id]);
   useEffect(() => {
     if (!activeStory) {
       storyViewersPlaybackRef.current = null;
