@@ -57,6 +57,7 @@ type Post = {
   likerAvatars?: Array<{ id: string; url: string | null; initial: string }>;
   coauthorName?: string | null;
   coauthorId?: string | null;
+  coauthorAvatarUrl?: string | null;
 };
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
@@ -2218,10 +2219,12 @@ export default function App() {
       const shareCountMap = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
       const coauthorIds = [...new Set((collaboratorsResult.data || []).map((row: any) => row.collaborator_id))];
       const { data: coauthorProfiles } = coauthorIds.length
-        ? await supabase.from("profiles").select("id, username, display_name").in("id", coauthorIds)
+        ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", coauthorIds)
         : { data: [] as any[] };
       const coauthorNameMap = new Map((coauthorProfiles || []).map((profile: any) => [profile.id, profile.display_name || profile.username || ""]));
+      const coauthorAvatarMap = new Map((coauthorProfiles || []).map((profile: any) => [profile.id, profile.avatar_url || null]));
       const coauthorByPost = new Map((collaboratorsResult.data || []).map((row: any) => [String(row.post_id), coauthorNameMap.get(row.collaborator_id) || ""]));
+      const coauthorAvatarByPost = new Map((collaboratorsResult.data || []).map((row: any) => [String(row.post_id), coauthorAvatarMap.get(row.collaborator_id) || null]));
 
       const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
@@ -2252,6 +2255,7 @@ export default function App() {
           shares: shareCountMap.get(String(row.id)) || 0,
           coauthorName: coauthorByPost.get(String(row.id)) || null,
           coauthorId: (collaboratorsResult.data || []).find((item: any) => String(item.post_id) === String(row.id))?.collaborator_id || null,
+          coauthorAvatarUrl: coauthorAvatarByPost.get(String(row.id)) || null,
         };
       });
 
@@ -5874,7 +5878,7 @@ export default function App() {
                       <article className="post-card" data-feed-post-id={String(post.id)} key={post.id}>
                         <div className="post-header">
                           <div className="post-user">
-                            <div className="post-avatar">{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} loading="lazy" /> : post.avatar}</div>
+                            <div className="post-avatar" style={post.coauthorName ? {position:"relative",overflow:"visible"} : undefined}>{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} loading="lazy" /> : post.avatar}{post.coauthorName && <span style={{position:"absolute",right:-9,bottom:-3,width:29,height:29,borderRadius:"50%",border:"2px solid #06150f",background:"#102b20",overflow:"hidden",display:"grid",placeItems:"center",zIndex:2}}>{post.coauthorAvatarUrl ? <img src={post.coauthorAvatarUrl} alt={post.coauthorName} style={{width:"100%",height:"100%",objectFit:"cover"}} loading="lazy"/> : post.coauthorName.slice(0,1).toUpperCase()}</span>}</div>
                             <div className="post-user-info">
                               <strong>{post.coauthorName ? `${post.name} & ${post.coauthorName}` : post.name}</strong>
                               {post.coauthorName && <small style={{display:"block",color:"#8ee8b3",fontSize:10}}>{language === "ar" ? "منشور مشترك" : "Collaborative post"}</small>}
@@ -6193,7 +6197,7 @@ export default function App() {
                       ) : null}
                       {(profileTab === "posts" ? posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).map((post) => (
                         <article className="profile-post-card" key={post.id}>
-                          <div className="profile-post-meta"><span className="profile-post-avatar">{(viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span><div><strong>{post.coauthorName ? `${post.name} & ${post.coauthorName}` : (post.name || viewedProfile?.display_name || viewedProfile?.username || profileDisplayName || piUser?.username)}</strong>{post.coauthorName && <small className="profile-post-collaboration-label">{language === "ar" ? "منشور مشترك" : "Collaborative post"}</small>}<small>{post.time}</small></div><MoreHorizontal size={20}/></div>
+                          <div className="profile-post-meta"><span className="profile-post-avatar" style={post.coauthorName ? {position:"relative",overflow:"visible"} : undefined}>{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:"50%"}} loading="lazy"/> : (post.name || "L").slice(0,1).toUpperCase()}{post.coauthorName && <span style={{position:"absolute",right:-8,bottom:-2,width:25,height:25,borderRadius:"50%",border:"2px solid #06150f",background:"#102b20",overflow:"hidden",display:"grid",placeItems:"center",zIndex:2}}>{post.coauthorAvatarUrl ? <img src={post.coauthorAvatarUrl} alt={post.coauthorName} style={{width:"100%",height:"100%",objectFit:"cover"}} loading="lazy"/> : post.coauthorName.slice(0,1).toUpperCase()}</span>}</span><div><strong>{post.coauthorName ? `${post.name} & ${post.coauthorName}` : (post.name || viewedProfile?.display_name || viewedProfile?.username || profileDisplayName || piUser?.username)}</strong>{post.coauthorName && <small className="profile-post-collaboration-label">{language === "ar" ? "منشور مشترك" : "Collaborative post"}</small>}<small>{post.time}</small></div><MoreHorizontal size={20}/></div>
                           <p>{post.text}</p>
                           {post.mediaUrl && (/\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl) ? <video className="profile-post-media" src={post.mediaUrl} controls playsInline preload="metadata"/> : <img className="profile-post-media" src={post.mediaUrl} alt={post.text || "Post media"} loading="lazy"/>)}
                           <div className="profile-post-stats"><span><Heart size={16}/>{post.likes}</span><span><MessageCircle size={16}/>{post.comments}</span><button type="button" className="profile-repost-button" onClick={() => void toggleProfileRepost(post.id)}><Repeat2 size={15}/>{profileRepostedIds.includes(String(post.id)) ? (language === "ar" ? "إلغاء إعادة النشر" : "Undo repost") : (language === "ar" ? "إعادة نشر" : "Repost")} <span className="profile-repost-count">{(post.reposts || 0).toLocaleString()}</span></button></div>
