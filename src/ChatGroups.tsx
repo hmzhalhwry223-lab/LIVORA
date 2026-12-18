@@ -64,8 +64,9 @@ export default function ChatGroups({ userId, isArabic }: { userId: string; isAra
     const name = groupName.trim();
     if (!name || busy) return;
     setBusy(true); setError("");
-    const { data, error: createError } = await supabase.from("chat_groups")
-      .insert({ name, created_by: userId }).select("id,name,description,created_by,updated_at").single();
+    const { data, error: createError } = await supabase.rpc("create_chat_group", {
+      p_name: name, p_description: ""
+    }).single();
     setBusy(false);
     if (createError || !data) { console.error("LIVORA group create:", createError); setError(isArabic ? "تعذر إنشاء القروب." : "Could not create group."); return; }
     setGroupName(""); setShowCreate(false);
