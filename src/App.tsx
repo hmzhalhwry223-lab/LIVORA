@@ -5401,7 +5401,7 @@ export default function App() {
 
         <main className="main-content">
           {activePage === "voice" ? (
-            <VoiceRooms userId={piUser?.id || ""} username={piUser?.username || ""} isArabic={language === "ar"} />
+            <VoiceRooms isArabic={language === "ar"} />
           ) : activePage === "follow" ? (
             <section className="follow-page settings-page">
               <div className="settings-page-heading follow-page-heading">
