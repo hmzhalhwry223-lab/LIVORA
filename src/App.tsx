@@ -1334,6 +1334,62 @@ export default function App() {
     return () => { active = false; };
   }, [piUser?.id]);
 
+  useEffect(() => {
+    if (!showCreate || !piUser?.id) {
+      if (!showCreate) {
+        setCollaborationCandidates([]);
+        setSelectedPostCollaboratorId("");
+      }
+      return;
+    }
+
+    let active = true;
+    const loadCollaborationCandidates = async () => {
+      setCollaborationCandidatesLoading(true);
+      setCollaborationCandidates([]);
+      setSelectedPostCollaboratorId("");
+
+      const { data: follows, error: followsError } = await supabase
+        .from("user_follows")
+        .select("following_id")
+        .eq("follower_id", piUser.id);
+
+      if (followsError) {
+        console.error("LIVORA collaboration following list load failed:", followsError);
+        if (active) {
+          setCollaborationCandidatesLoading(false);
+          showMessage(language === "ar" ? "تعذر تحميل قائمة الأصدقاء." : "Could not load your following list.");
+        }
+        return;
+      }
+
+      const ids = [...new Set((follows || []).map((row: any) => String(row.following_id)))]
+        .filter((id) => id && id !== piUser.id);
+
+      if (!ids.length) {
+        if (active) setCollaborationCandidatesLoading(false);
+        return;
+      }
+
+      const { data: profiles, error: profilesError } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .in("id", ids);
+
+      if (profilesError) {
+        console.error("LIVORA collaboration profiles load failed:", profilesError);
+        if (active) showMessage(language === "ar" ? "تعذر تحميل بيانات الأصدقاء." : "Could not load friend profiles.");
+      } else if (active) {
+        setCollaborationCandidates((profiles || []) as ChatProfile[]);
+      }
+
+      if (active) setCollaborationCandidatesLoading(false);
+    };
+
+    void loadCollaborationCandidates();
+    return () => { active = false; };
+  }, [showCreate, piUser?.id, language]);
+
   async function openFollowList(kind: "followers" | "following" | "suggestions", ownerId?: string) {
     if (!piUser) return;
     const listOwnerId = ownerId || viewedProfile?.id || piUser.id;
