@@ -7174,3 +7174,73 @@ body:has(.reel-card.reel-fullscreen-active){
   min-height:100px!important;margin:0!important;padding:20px 12px!important;
   color:#b6bdc8!important;font-size:13px!important;font-weight:500!important;text-align:center!important;
 }
+
+/* Dedicated viewers topbar: avoid inherited global header rules */
+.story-viewers-sheet .story-viewers-topbar{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) auto!important;
+  direction:rtl!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  column-gap:12px!important;
+  width:100%!important;
+  min-width:0!important;
+  box-sizing:border-box!important;
+  padding:0 8px 12px!important;
+  margin:0 0 8px!important;
+  border:0!important;
+  border-bottom:1px solid rgba(255,255,255,.08)!important;
+  background:transparent!important;
+}
+.story-viewers-sheet .story-viewers-heading{
+  grid-column:1!important;
+  grid-row:1!important;
+  width:100%!important;
+  min-width:0!important;
+  align-items:flex-start!important;
+  text-align:right!important;
+  overflow:visible!important;
+}
+.story-viewers-sheet .story-viewers-heading strong,
+.story-viewers-sheet .story-viewers-heading small{
+  text-align:right!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+.story-viewers-sheet .story-viewers-actions{
+  grid-column:2!important;
+  grid-row:1!important;
+  justify-self:start!important;
+  align-self:center!important;
+  display:flex!important;
+  flex-direction:row!important;
+  flex-wrap:nowrap!important;
+  direction:ltr!important;
+}
+.story-viewers-sheet .story-viewer-person{
+  display:grid!important;
+  grid-template-columns:46px minmax(0,1fr)!important;
+  direction:rtl!important;
+  justify-content:stretch!important;
+  align-items:center!important;
+  gap:12px!important;
+  padding:10px 8px!important;
+}
+.story-viewers-sheet .story-viewer-person img,
+.story-viewers-sheet .story-viewer-person>span{
+  grid-column:1!important;
+  grid-row:1!important;
+}
+.story-viewers-sheet .story-viewer-names{
+  grid-column:2!important;
+  grid-row:1!important;
+  min-width:0!important;
+  width:100%!important;
+  align-items:flex-start!important;
+  text-align:right!important;
+}
+.story-viewers-sheet .story-viewer-names strong,
+.story-viewers-sheet .story-viewer-names small,
+.story-viewers-sheet .story-viewer-names time{
+  text-align:right!important;
+}
