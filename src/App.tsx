@@ -6413,8 +6413,8 @@ export default function App() {
     <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim() || storyReplySending} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"} onClick={(event) => { event.stopPropagation(); }}>{storyReplySending ? <span className="story-reply-spinner"/> : <Send size={18}/>}</button>
   </form>
 )}
-<button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(-1); }}/>
-            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(1); }}/>
+<button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(1); }}/>
+            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(-1); }}/>
           </section>
         </div>
       )}
