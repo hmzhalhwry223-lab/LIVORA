@@ -63,8 +63,9 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return reply(401, { error: "LIVORA session is invalid." }, origin);
     const caller = authData.user;
 
-    // All account-management actions are controlled by the verified primary identity.
-    const { data: owner, error: ownerError } = await admin
+    // Resolve the verified owner. The primary account manages linked accounts;
+    // an active child may only request a session for another child of that owner.
+    const { data: primaryOwner, error: ownerError } = await admin
       .from("account_owners")
       .select("id, pi_uid, primary_auth_user_id")
       .eq("primary_auth_user_id", caller.id)
@@ -74,16 +75,42 @@ Deno.serve(async (req: Request) => {
       console.error("Owner lookup failed:", ownerError.message);
       return reply(503, { error: "Multi-account setup is not available yet." }, origin);
     }
+
+    let owner = primaryOwner;
+    let callerIsActiveChild = false;
+    if (!owner && body.action === "session") {
+      const { data: callerAccount, error: callerAccountError } = await admin
+        .from("livora_accounts")
+        .select("owner_id, account_type, status")
+        .eq("auth_user_id", caller.id)
+        .maybeSingle();
+      if (callerAccountError) {
+        console.error("Caller account lookup failed:", callerAccountError.message);
+        return reply(503, { error: "Could not verify the current account." }, origin);
+      }
+      if (callerAccount?.account_type === "sub" && callerAccount.status === "active") {
+        const { data: childOwner, error: childOwnerError } = await admin
+          .from("account_owners")
+          .select("id, pi_uid, primary_auth_user_id")
+          .eq("id", callerAccount.owner_id)
+          .maybeSingle();
+        if (childOwnerError) {
+          console.error("Child owner lookup failed:", childOwnerError.message);
+          return reply(503, { error: "Could not verify the linked account owner." }, origin);
+        }
+        owner = childOwner;
+        callerIsActiveChild = !!owner;
+      }
+    }
+
     if (!owner) return reply(403, { error: "Only the primary account can manage linked accounts." }, origin);
 
-    // A valid JWT alone is not enough: the primary LIVORA account must still
-    // be active, and an account with a pending deletion request cannot manage
-    // linked identities.
+    // Every session change is tied to an active primary account and has no
+    // pending deletion request, regardless of whether the caller is primary or child.
     const { data: primaryAccount, error: primaryAccountError } = await admin
       .from("livora_accounts")
       .select("id, status")
       .eq("owner_id", owner.id)
-      .eq("auth_user_id", caller.id)
       .eq("account_type", "primary")
       .maybeSingle();
     if (primaryAccountError) {
@@ -97,7 +124,7 @@ Deno.serve(async (req: Request) => {
     const { data: deletionRequest, error: deletionError } = await admin
       .from("account_deletion_requests")
       .select("user_id")
-      .eq("user_id", caller.id)
+      .eq("user_id", owner.primary_auth_user_id)
       .eq("status", "pending")
       .maybeSingle();
     if (deletionError) {
