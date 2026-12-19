@@ -813,7 +813,7 @@ const groupTranslations: Record<string, Partial<Record<ChatGroupLanguage, string
     "pt": "Alterar administrador para membro?",
     "ko": "관리자를 멤버로 변경하시겠습니까?",
     "tr": "Yöneticiyi üyeye dönüştürmek istiyor musunuz?"
-  }
+  },
   "Could not complete the action. Check permissions.": {"es":"No se pudo completar la acción. Comprueba los permisos.","fr":"Impossible d’effectuer cette action. Vérifiez les autorisations.","zh":"无法完成此操作。请检查权限。","ja":"操作を完了できませんでした。権限を確認してください。","pt":"Não foi possível concluir a ação. Verifique as permissões.","ko":"작업을 완료할 수 없습니다. 권한을 확인하세요.","tr":"İşlem tamamlanamadı. İzinlerinizi kontrol edin."},
   "Could not delete the group. Make sure you are the owner.": {"es":"No se pudo eliminar el grupo. Asegúrate de ser el propietario.","fr":"Impossible de supprimer le groupe. Vérifiez que vous en êtes propriétaire.","zh":"无法删除群组。请确认你是群主。","ja":"グループを削除できませんでした。オーナーであることを確認してください。","pt":"Não foi possível excluir o grupo. Confirme que você é o proprietário.","ko":"그룹을 삭제할 수 없습니다. 소유자인지 확인하세요.","tr":"Grup silinemedi. Sahibi olduğunuzdan emin olun."},
   "The owner cannot leave until another member is added.": {"es":"El propietario no puede salir hasta que se añada otro miembro.","fr":"Le propriétaire ne peut pas quitter le groupe avant l’ajout d’un autre membre.","zh":"添加其他成员之前，群主不能退出群组。","ja":"別のメンバーが追加されるまで、オーナーはグループを退出できません。","pt":"O proprietário não pode sair até que outro membro seja adicionado.","ko":"다른 멤버가 추가되기 전에는 소유자가 그룹을 나갈 수 없습니다.","tr":"Başka bir üye eklenmeden grup sahibi ayrılamaz."},
