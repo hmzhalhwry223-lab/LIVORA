@@ -474,6 +474,215 @@ const translations: Record<Language, string[]> = {
   ],
 };
 
+const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
+  "Could not load viewers.": {
+    "ar": "تعذر تحميل قائمة المشاهدين.",
+    "es": "No se pudieron cargar los espectadores.",
+    "fr": "Impossible de charger la liste des spectateurs.",
+    "zh": "无法加载观看者列表。",
+    "ja": "視聴者リストを読み込めませんでした。",
+    "pt": "Não foi possível carregar a lista de visualizadores.",
+    "ko": "시청자 목록을 불러오지 못했습니다.",
+    "tr": "İzleyici listesi yüklenemedi."
+  },
+  "Could not load your following list.": {
+    "ar": "تعذر تحميل قائمة الأصدقاء.",
+    "es": "No se pudo cargar tu lista de seguidos.",
+    "fr": "Impossible de charger votre liste d’abonnements.",
+    "zh": "无法加载关注列表。",
+    "ja": "フォローリストを読み込めませんでした。",
+    "pt": "Não foi possível carregar sua lista de seguindo.",
+    "ko": "팔로잉 목록을 불러오지 못했습니다.",
+    "tr": "Takip listen yüklenemedi."
+  },
+  "Could not load friend profiles.": {
+    "ar": "تعذر تحميل بيانات الأصدقاء.",
+    "es": "No se pudieron cargar los perfiles de amigos.",
+    "fr": "Impossible de charger les profils des amis.",
+    "zh": "无法加载好友资料。",
+    "ja": "友達のプロフィールを読み込めませんでした。",
+    "pt": "Não foi possível carregar os perfis dos amigos.",
+    "ko": "친구 프로필을 불러오지 못했습니다.",
+    "tr": "Arkadaş profilleri yüklenemedi."
+  },
+  "Could not load suggestions.": {
+    "ar": "تعذر تحميل الاقتراحات.",
+    "es": "No se pudieron cargar las sugerencias.",
+    "fr": "Impossible de charger les suggestions.",
+    "zh": "无法加载推荐内容。",
+    "ja": "おすすめを読み込めませんでした。",
+    "pt": "Não foi possível carregar as sugestões.",
+    "ko": "추천 항목을 불러오지 못했습니다.",
+    "tr": "Öneriler yüklenemedi."
+  },
+  "Could not load follow list.": {
+    "ar": "تعذر تحميل قائمة المتابعة.",
+    "es": "No se pudo cargar la lista de seguidos.",
+    "fr": "Impossible de charger la liste des abonnements.",
+    "zh": "无法加载关注名单。",
+    "ja": "フォロー一覧を読み込めませんでした。",
+    "pt": "Não foi possível carregar a lista de seguindo.",
+    "ko": "팔로잉 목록을 불러오지 못했습니다.",
+    "tr": "Takip listesi yüklenemedi."
+  },
+  "Could not load profiles.": {
+    "ar": "تعذر تحميل الحسابات.",
+    "es": "No se pudieron cargar los perfiles.",
+    "fr": "Impossible de charger les profils.",
+    "zh": "无法加载用户资料。",
+    "ja": "プロフィールを読み込めませんでした。",
+    "pt": "Não foi possível carregar os perfis.",
+    "ko": "프로필을 불러오지 못했습니다.",
+    "tr": "Profiller yüklenemedi."
+  },
+  "Could not update your blocked users.": {
+    "ar": "تعذر تحديث قائمة الحظر. حاول مرة أخرى.",
+    "es": "No se pudo actualizar tu lista de bloqueados. Inténtalo de nuevo.",
+    "fr": "Impossible de mettre à jour vos utilisateurs bloqués. Réessayez.",
+    "zh": "无法更新屏蔽用户列表，请重试。",
+    "ja": "ブロックリストを更新できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível atualizar sua lista de bloqueados. Tente novamente.",
+    "ko": "차단 사용자 목록을 업데이트하지 못했습니다. 다시 시도하세요.",
+    "tr": "Engellenen kullanıcılar listen güncellenemedi. Tekrar deneyin."
+  },
+  "User unblocked.": {
+    "ar": "تم إلغاء حظر المستخدم.",
+    "es": "Se desbloqueó al usuario.",
+    "fr": "Utilisateur débloqué.",
+    "zh": "已取消屏蔽该用户。",
+    "ja": "ユーザーのブロックを解除しました。",
+    "pt": "Usuário desbloqueado.",
+    "ko": "사용자 차단이 해제되었습니다.",
+    "tr": "Kullanıcının engeli kaldırıldı."
+  },
+  "Could not update report status.": {
+    "ar": "تعذر تحديث حالة البلاغ.",
+    "es": "No se pudo actualizar el estado del informe.",
+    "fr": "Impossible de mettre à jour le statut du signalement.",
+    "zh": "无法更新举报状态。",
+    "ja": "報告の状態を更新できませんでした。",
+    "pt": "Não foi possível atualizar o status da denúncia.",
+    "ko": "신고 상태를 업데이트하지 못했습니다.",
+    "tr": "Rapor durumu güncellenemedi."
+  },
+  "Report status updated.": {
+    "ar": "تم تحديث حالة البلاغ.",
+    "es": "Estado del informe actualizado.",
+    "fr": "Statut du signalement mis à jour.",
+    "zh": "举报状态已更新。",
+    "ja": "報告の状態を更新しました。",
+    "pt": "Status da denúncia atualizado.",
+    "ko": "신고 상태가 업데이트되었습니다.",
+    "tr": "Rapor durumu güncellendi."
+  },
+  "Could not submit the report. Please try again.": {
+    "ar": "تعذر إرسال البلاغ. حاول مرة أخرى.",
+    "es": "No se pudo enviar el informe. Inténtalo de nuevo.",
+    "fr": "Impossible d’envoyer le signalement. Réessayez.",
+    "zh": "无法提交举报，请重试。",
+    "ja": "報告を送信できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível enviar a denúncia. Tente novamente.",
+    "ko": "신고를 제출하지 못했습니다. 다시 시도하세요.",
+    "tr": "Rapor gönderilemedi. Tekrar deneyin."
+  },
+  "Your report has been submitted for review.": {
+    "ar": "تم استلام بلاغك وسيتم مراجعته.",
+    "es": "Hemos recibido tu informe y lo revisaremos.",
+    "fr": "Votre signalement a été reçu et sera examiné.",
+    "zh": "已收到你的举报，我们将进行审核。",
+    "ja": "報告を受け付けました。確認いたします。",
+    "pt": "Sua denúncia foi recebida e será analisada.",
+    "ko": "신고가 접수되었으며 검토될 예정입니다.",
+    "tr": "Raporunuz alındı ve incelenecek."
+  },
+  "Could not open profile.": {
+    "ar": "تعذر فتح الملف الشخصي.",
+    "es": "No se pudo abrir el perfil.",
+    "fr": "Impossible d’ouvrir le profil.",
+    "zh": "无法打开个人资料。",
+    "ja": "プロフィールを開けませんでした。",
+    "pt": "Não foi possível abrir o perfil.",
+    "ko": "프로필을 열지 못했습니다.",
+    "tr": "Profil açılamadı."
+  },
+  "This profile could not be found.": {
+    "ar": "تعذر العثور على هذا الملف الشخصي.",
+    "es": "No se encontró este perfil.",
+    "fr": "Ce profil est introuvable.",
+    "zh": "找不到此个人资料。",
+    "ja": "このプロフィールは見つかりませんでした。",
+    "pt": "Este perfil não foi encontrado.",
+    "ko": "이 프로필을 찾을 수 없습니다.",
+    "tr": "Bu profil bulunamadı."
+  },
+  "Could not update follow.": {
+    "ar": "تعذر تحديث المتابعة.",
+    "es": "No se pudo actualizar el seguimiento.",
+    "fr": "Impossible de mettre à jour l’abonnement.",
+    "zh": "无法更新关注状态。",
+    "ja": "フォロー状態を更新できませんでした。",
+    "pt": "Não foi possível atualizar o seguimento.",
+    "ko": "팔로우 상태를 업데이트하지 못했습니다.",
+    "tr": "Takip durumu güncellenemedi."
+  },
+  "Follow request canceled.": {
+    "ar": "تم إلغاء طلب المتابعة.",
+    "es": "Solicitud de seguimiento cancelada.",
+    "fr": "Demande d’abonnement annulée.",
+    "zh": "关注请求已取消。",
+    "ja": "フォローリクエストを取り消しました。",
+    "pt": "Solicitação para seguir cancelada.",
+    "ko": "팔로우 요청이 취소되었습니다.",
+    "tr": "Takip isteği iptal edildi."
+  },
+  "Follow request sent.": {
+    "ar": "تم إرسال طلب المتابعة.",
+    "es": "Solicitud de seguimiento enviada.",
+    "fr": "Demande d’abonnement envoyée.",
+    "zh": "关注请求已发送。",
+    "ja": "フォローリクエストを送信しました。",
+    "pt": "Solicitação para seguir enviada.",
+    "ko": "팔로우 요청이 전송되었습니다.",
+    "tr": "Takip isteği gönderildi."
+  },
+  "Could not update repost.": {
+    "ar": "تعذر تحديث إعادة النشر.",
+    "es": "No se pudo actualizar la republicación.",
+    "fr": "Impossible de mettre à jour le repartage.",
+    "zh": "无法更新转发。",
+    "ja": "再投稿を更新できませんでした。",
+    "pt": "Não foi possível atualizar a republicação.",
+    "ko": "게시물 재공유를 업데이트하지 못했습니다.",
+    "tr": "Yeniden paylaşım güncellenemedi."
+  },
+  "Repost removed": {
+    "ar": "تم إلغاء إعادة النشر",
+    "es": "Se eliminó la republicación",
+    "fr": "Repartage supprimé",
+    "zh": "已取消转发",
+    "ja": "再投稿を取り消しました",
+    "pt": "Republicação removida",
+    "ko": "재공유가 취소되었습니다",
+    "tr": "Yeniden paylaşım kaldırıldı"
+  },
+  "Post reposted": {
+    "ar": "تمت إعادة النشر",
+    "es": "Publicación republicada",
+    "fr": "Publication repartagée",
+    "zh": "帖子已转发",
+    "ja": "投稿を再投稿しました",
+    "pt": "Publicação republicada",
+    "ko": "게시물이 재공유되었습니다",
+    "tr": "Gönderi yeniden paylaşıldı"
+  }
+};
+
+function translateAppMessage(language: Language, arabic: string, english: string): string {
+  if (language === "ar") return arabic;
+  if (language === "en") return english;
+  return appMessageTranslations[english]?.[language] || english;
+}
+
 export default function App() {
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [language, setLanguage] = useState<Language>(() => {
@@ -1095,7 +1304,7 @@ export default function App() {
       setStoryReactionViewerIds(new Set(reactionsByViewer.keys()));
       setStoryViewerList(ids.map((viewerId) => { const profile:any = byId.get(viewerId); return { id:viewerId, display_name:profile?.display_name || profile?.username || "Pi Pioneer", username:profile?.username || "pioneer", avatar_url:profile?.avatar_url || null, viewed_at:viewedAtById.get(viewerId) || new Date().toISOString() }; }));
       setStoryViewerCount(ids.length);
-    } catch (error) { console.error("Could not load story viewers:", error); showMessage(language === "ar" ? "تعذر تحميل قائمة المشاهدين." : "Could not load viewers."); }
+    } catch (error) { console.error("Could not load story viewers:", error); showMessage(translateAppMessage(language, "تعذر تحميل قائمة المشاهدين.", "Could not load viewers.")); }
     finally { setStoryViewersLoading(false); }
   }
   const activeStoryIndex = activeStory ? activeUserStories.findIndex((story) => story.id === activeStory.id) : -1;
@@ -1560,7 +1769,7 @@ export default function App() {
         console.error("LIVORA collaboration following list load failed:", followsError);
         if (active) {
           setCollaborationCandidatesLoading(false);
-          showMessage(language === "ar" ? "تعذر تحميل قائمة الأصدقاء." : "Could not load your following list.");
+          showMessage(translateAppMessage(language, "تعذر تحميل قائمة الأصدقاء.", "Could not load your following list."));
         }
         return;
       }
@@ -1580,7 +1789,7 @@ export default function App() {
 
       if (profilesError) {
         console.error("LIVORA collaboration profiles load failed:", profilesError);
-        if (active) showMessage(language === "ar" ? "تعذر تحميل بيانات الأصدقاء." : "Could not load friend profiles.");
+        if (active) showMessage(translateAppMessage(language, "تعذر تحميل بيانات الأصدقاء.", "Could not load friend profiles."));
       } else if (active) {
         setCollaborationCandidates((profiles || []) as ChatProfile[]);
       }
@@ -1603,7 +1812,7 @@ export default function App() {
       const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").neq("id", piUser.id).limit(30);
       if (error) {
         console.error("LIVORA suggested profiles load failed:", error);
-        showMessage(language === "ar" ? "تعذر تحميل الاقتراحات." : "Could not load suggestions.");
+        showMessage(translateAppMessage(language, "تعذر تحميل الاقتراحات.", "Could not load suggestions."));
       } else {
         setFollowProfiles(((data || []) as ChatProfile[]).filter((profile) => !followingIds.includes(profile.id)));
       }
@@ -1615,7 +1824,7 @@ export default function App() {
       : await supabase.from("user_follows").select("following_id").eq("follower_id", listOwnerId);
     if (relation.error) {
       console.error("LIVORA follow list load failed:", relation.error);
-      showMessage(language === "ar" ? "تعذر تحميل قائمة المتابعة." : "Could not load follow list.");
+      showMessage(translateAppMessage(language, "تعذر تحميل قائمة المتابعة.", "Could not load follow list."));
       setFollowListLoading(false);
       return;
     }
@@ -1624,7 +1833,7 @@ export default function App() {
     const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", ids);
     if (error) {
       console.error("LIVORA follow profiles load failed:", error);
-      showMessage(language === "ar" ? "تعذر تحميل الحسابات." : "Could not load profiles.");
+      showMessage(translateAppMessage(language, "تعذر تحميل الحسابات.", "Could not load profiles."));
     } else setFollowProfiles((data || []) as ChatProfile[]);
     setFollowListLoading(false);
   }
@@ -1678,13 +1887,13 @@ export default function App() {
       : await supabase.from("user_blocks").insert({ blocker_id: piUser.id, blocked_user_id: target.id });
     if (result.error) {
       console.error("LIVORA block action failed:", result.error);
-      showMessage(language === "ar" ? "تعذر تحديث قائمة الحظر. حاول مرة أخرى." : "Could not update your blocked users.");
+      showMessage(translateAppMessage(language, "تعذر تحديث قائمة الحظر. حاول مرة أخرى.", "Could not update your blocked users."));
     } else {
       setBlockedUserIds(current => isBlocked ? current.filter(id => id !== target.id) : [...current, target.id]);
       if (!isBlocked) {
         setFollowingIds(current => current.filter(id => id !== target.id));
         showMessage(language === "ar" ? "تم حظر المستخدم. ستبقى المحادثة وسجل الرسائل، لكن لن تتمكنوا من إرسال رسائل جديدة." : "User blocked. The conversation and message history remain, but neither of you can send new messages.");
-      } else showMessage(language === "ar" ? "تم إلغاء حظر المستخدم." : "User unblocked.");
+      } else showMessage(translateAppMessage(language, "تم إلغاء حظر المستخدم.", "User unblocked."));
     }
     setBlockActionBusy(false);
   }
@@ -1695,10 +1904,10 @@ export default function App() {
     const { error } = await supabase.from("user_reports").update({ status }).eq("id", reportId);
     if (error) {
       console.error("LIVORA moderation update failed:", error);
-      showMessage(language === "ar" ? "تعذر تحديث حالة البلاغ." : "Could not update report status.");
+      showMessage(translateAppMessage(language, "تعذر تحديث حالة البلاغ.", "Could not update report status."));
     } else {
       setAdminReports(current => current.map(report => report.id === reportId ? { ...report, status } : report));
-      showMessage(language === "ar" ? "تم تحديث حالة البلاغ." : "Report status updated.");
+      showMessage(translateAppMessage(language, "تم تحديث حالة البلاغ.", "Report status updated."));
     }
     setAdminReportBusyId(null);
   }
@@ -1716,10 +1925,10 @@ export default function App() {
         showMessage(language === "ar" ? "سبق وأرسلت بلاغاً عن هذا المحتوى، وبلاغك الحالي ما زال قيد المراجعة." : "You already have an open report for this content.");
       } else {
         console.error("LIVORA report submission failed:", error);
-        showMessage(language === "ar" ? "تعذر إرسال البلاغ. حاول مرة أخرى." : "Could not submit the report. Please try again.");
+        showMessage(translateAppMessage(language, "تعذر إرسال البلاغ. حاول مرة أخرى.", "Could not submit the report. Please try again."));
       }
     } else {
-      showMessage(language === "ar" ? "تم استلام بلاغك وسيتم مراجعته." : "Your report has been submitted for review.");
+      showMessage(translateAppMessage(language, "تم استلام بلاغك وسيتم مراجعته.", "Your report has been submitted for review."));
       setReportTarget(null); setReportDetails(""); setReportReason("harassment");
     }
     setReportSubmitting(false);
@@ -1748,7 +1957,7 @@ export default function App() {
       supabase.from("user_follows").select("following_id").eq("follower_id", target.id),
       piUser ? supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("follower_id", target.id).eq("following_id", piUser.id) : Promise.resolve({ count: 0, error: null }),
     ]);
-    if (profileResult.error || !profileResult.data) { console.error("Could not load member profile:", profileResult.error); showMessage(language === "ar" ? "تعذر فتح الملف الشخصي." : "Could not open profile."); setFollowListLoading(false); return; }
+    if (profileResult.error || !profileResult.data) { console.error("Could not load member profile:", profileResult.error); showMessage(translateAppMessage(language, "تعذر فتح الملف الشخصي.", "Could not open profile.")); setFollowListLoading(false); return; }
     setViewedProfile(profileResult.data as ChatProfile); setViewedFollowerCount(followers.count || 0); setViewedFollowingCount(following.data?.length || 0); setViewedFollowsMe((followsMe.count || 0) > 0); setProfileTab("posts"); setActivePage("profile"); setFollowListLoading(false);
     requestAnimationFrame(scrollProfileToTop);
   }
@@ -1767,7 +1976,7 @@ export default function App() {
     const loadSharedProfile = async () => {
       const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url").eq("username", requestedUsername).maybeSingle();
       if (!active) return;
-      if (error || !data) { console.error("Could not load shared profile:", error); showMessage(language === "ar" ? "تعذر العثور على هذا الملف الشخصي." : "This profile could not be found."); return; }
+      if (error || !data) { console.error("Could not load shared profile:", error); showMessage(translateAppMessage(language, "تعذر العثور على هذا الملف الشخصي.", "This profile could not be found.")); return; }
       await openMemberProfile(data as ChatProfile);
     };
     void loadSharedProfile();
@@ -1788,10 +1997,10 @@ export default function App() {
         : await supabase.from("user_follows").insert({ follower_id: piUser.id, following_id: target.id });
     if (result.error) {
       console.error("LIVORA follow action failed:", result.error);
-      showMessage(language === "ar" ? "تعذر تحديث المتابعة." : "Could not update follow.");
+      showMessage(translateAppMessage(language, "تعذر تحديث المتابعة.", "Could not update follow."));
     } else if (target.is_private && !isFollowing) {
       setOutgoingFollowRequestIds((current) => alreadyRequested ? current.filter((id) => id !== target.id) : [...current, target.id]);
-      showMessage(alreadyRequested ? (language === "ar" ? "تم إلغاء طلب المتابعة." : "Follow request canceled.") : (language === "ar" ? "تم إرسال طلب المتابعة." : "Follow request sent."));
+      showMessage(alreadyRequested ? (translateAppMessage(language, "تم إلغاء طلب المتابعة.", "Follow request canceled.")) : (translateAppMessage(language, "تم إرسال طلب المتابعة.", "Follow request sent.")));
     } else {
       setFollowingIds((current) => isFollowing ? current.filter((id) => id !== target.id) : [...current, target.id]);
       setFollowingCount((count) => Math.max(0, count + (isFollowing ? -1 : 1)));
@@ -1819,14 +2028,14 @@ export default function App() {
       : await supabase.from("post_reposts").insert({ user_id: piUser.id, post_id: id });
     if (result.error) {
       console.error("Could not update repost:", result.error.message);
-      showMessage(language === "ar" ? "تعذر تحديث إعادة النشر." : "Could not update repost.");
+      showMessage(translateAppMessage(language, "تعذر تحديث إعادة النشر.", "Could not update repost."));
       return;
     }
     setProfileRepostedIds((current) => exists ? current.filter((item) => item !== id) : [...current, id]);
     setPosts((current) => current.map((item) => String(item.id) === id
       ? { ...item, reposted: !exists, reposts: Math.max(0, (item.reposts || 0) + (exists ? -1 : 1)) }
       : item));
-    showMessage(exists ? (language === "ar" ? "تم إلغاء إعادة النشر" : "Repost removed") : (language === "ar" ? "تمت إعادة النشر" : "Post reposted"));
+    showMessage(exists ? (translateAppMessage(language, "تم إلغاء إعادة النشر", "Repost removed")) : (translateAppMessage(language, "تمت إعادة النشر", "Post reposted")));
   }
 
   async function saveProfileDetails() {
