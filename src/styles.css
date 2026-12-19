@@ -7889,3 +7889,53 @@ body:has(.reel-card.reel-fullscreen-active){
     border-radius:13px!important;
   }
 }
+
+
+/* Profile post author avatar: keep it a true 42px circle.
+   Prevent global image/flex rules from stretching it into a vertical pill. */
+.profile-post-meta>.profile-post-avatar{
+  display:block!important;
+  position:relative!important;
+  flex:0 0 42px!important;
+  width:42px!important;
+  min-width:42px!important;
+  max-width:42px!important;
+  height:42px!important;
+  min-height:42px!important;
+  max-height:42px!important;
+  aspect-ratio:1/1!important;
+  align-self:center!important;
+  overflow:hidden!important;
+  border-radius:50%!important;
+  box-sizing:border-box!important;
+  padding:0!important;
+}
+.profile-post-meta>.profile-post-avatar>img{
+  display:block!important;
+  position:static!important;
+  width:100%!important;
+  min-width:100%!important;
+  max-width:100%!important;
+  height:100%!important;
+  min-height:100%!important;
+  max-height:100%!important;
+  aspect-ratio:1/1!important;
+  object-fit:cover!important;
+  object-position:center!important;
+  border-radius:50%!important;
+}
+.profile-post-meta>div{
+  flex:1 1 auto;
+  min-width:0;
+}
+@media(max-width:700px){
+  .profile-post-meta>.profile-post-avatar{
+    flex-basis:40px!important;
+    width:40px!important;
+    min-width:40px!important;
+    max-width:40px!important;
+    height:40px!important;
+    min-height:40px!important;
+    max-height:40px!important;
+  }
+}
