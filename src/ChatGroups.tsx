@@ -348,7 +348,7 @@ const groupTranslations: Record<string, Partial<Record<ChatGroupLanguage, string
   }
 };
 
-function translateGroup(language, language: ChatGroupLanguage, arabic: string, english: string): string {
+function translateGroup(language: ChatGroupLanguage, arabic: string, english: string): string {
   if (language === "ar") return arabic;
   if (language === "en") return english;
   return groupTranslations[english]?.[language] || english;
