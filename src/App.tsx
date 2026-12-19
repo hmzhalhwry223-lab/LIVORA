@@ -7196,7 +7196,7 @@ export default function App() {
                 {followListLoading ? <div className="profile-empty">{language === "ar" ? "جارٍ تحميل القائمة..." : "Loading..."}</div> : followProfiles.length === 0 ? <div className="profile-empty">{followModal === "followers" ? (language === "ar" ? "لا يوجد متابعون حتى الآن." : "No followers yet.") : followModal === "following" ? (language === "ar" ? "لا تتابع أي شخص حتى الآن." : "You are not following anyone yet.") : (language === "ar" ? "لا توجد اقتراحات حالياً." : "No suggestions right now.")}</div> : followProfiles.map((profile) => {
                   const isFollowing = followingIds.includes(profile.id);
                   return <div className="follow-page-person" key={profile.id}>
-                    <button type="button" className="follow-page-person-identity" onClick={() => void openMemberProfile(profile)} aria-label={language === "ar" ? "فتح الملف الشخصي" : "Open profile"}><span className="follow-page-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span>
+                    <button type="button" className="follow-page-person-identity" onClick={() => void openMemberProfile(profile)} aria-label={translateAppMessage(language, "فتح الملف الشخصي", "Open profile")}><span className="follow-page-avatar">{profile.avatar_url ? <img src={profile.avatar_url} alt=""/> : (profile.display_name || profile.username).slice(0,1).toUpperCase()}</span>
                     <span className="follow-page-person-name"><strong>{profile.display_name || profile.username}</strong><small>@{profile.username}</small></span></button>
                     <button type="button" className={isFollowing ? "follow-page-action is-following" : "follow-page-action"} disabled={followActionBusyId === profile.id} onClick={() => void toggleFollowProfile(profile)}>{isFollowing ? (language === "ar" ? "إلغاء المتابعة" : "Unfollow") : (followModal === "followers" ? (language === "ar" ? "رد المتابعة" : "Follow back") : (language === "ar" ? "متابعة" : "Follow"))}</button>
                   </div>;
@@ -7454,7 +7454,7 @@ export default function App() {
                           className="notification-delete-button"
                           type="button"
                           aria-label={translateAppMessage(language, "حذف الإشعار", "Delete notification")}
-                          title={language === "ar" ? "حذف الإشعار" : "Delete notification"}
+                          title={translateAppMessage(language, "حذف الإشعار", "Delete notification")}
                           onClick={() => void deleteOneNotification(item)}
                         >
                           <Trash2 size={17} />
