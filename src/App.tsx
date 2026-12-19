@@ -960,6 +960,115 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
     "tr": "sana yeni bir mesaj gönderdi"
   },
 
+  "Could not save your reaction.": {
+    "es": "No se pudo guardar tu reacción. Inténtalo de nuevo.",
+    "fr": "Impossible d’enregistrer votre réaction. Réessayez.",
+    "zh": "无法保存你的互动，请重试。",
+    "ja": "リアクションを保存できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível salvar sua reação. Tente novamente.",
+    "ko": "반응을 저장하지 못했습니다. 다시 시도하세요.",
+    "tr": "Tepkiniz kaydedilemedi. Tekrar deneyin."
+  },
+  "Could not repost. Please try again.": {
+    "es": "No se pudo republicar. Inténtalo de nuevo.",
+    "fr": "Impossible de repartager. Réessayez.",
+    "zh": "无法转发，请重试。",
+    "ja": "再投稿できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível republicar. Tente novamente.",
+    "ko": "게시물을 다시 공유하지 못했습니다. 다시 시도하세요.",
+    "tr": "Yeniden paylaşılamadı. Tekrar deneyin."
+  },
+  "Could not delete the post. Please try again.": {
+    "es": "No se pudo eliminar la publicación. Inténtalo de nuevo.",
+    "fr": "Impossible de supprimer la publication. Réessayez.",
+    "zh": "无法删除帖子，请重试。",
+    "ja": "投稿を削除できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível excluir a publicação. Tente novamente.",
+    "ko": "게시물을 삭제하지 못했습니다. 다시 시도하세요.",
+    "tr": "Gönderi silinemedi. Tekrar deneyin."
+  },
+  "Post deleted successfully.": {
+    "es": "Publicación eliminada correctamente.",
+    "fr": "Publication supprimée avec succès.",
+    "zh": "帖子已成功删除。",
+    "ja": "投稿を削除しました。",
+    "pt": "Publicação excluída com sucesso.",
+    "ko": "게시물이 삭제되었습니다.",
+    "tr": "Gönderi başarıyla silindi."
+  },
+  "Could not edit the comment.": {
+    "es": "No se pudo editar el comentario.",
+    "fr": "Impossible de modifier le commentaire.",
+    "zh": "无法编辑评论。",
+    "ja": "コメントを編集できませんでした。",
+    "pt": "Não foi possível editar o comentário.",
+    "ko": "댓글을 수정하지 못했습니다.",
+    "tr": "Yorum düzenlenemedi."
+  },
+  "Comment updated.": {
+    "es": "Comentario actualizado.",
+    "fr": "Commentaire mis à jour.",
+    "zh": "评论已更新。",
+    "ja": "コメントを更新しました。",
+    "pt": "Comentário atualizado.",
+    "ko": "댓글이 수정되었습니다.",
+    "tr": "Yorum güncellendi."
+  },
+  "Could not delete the comment. Please try again.": {
+    "es": "No se pudo eliminar el comentario. Inténtalo de nuevo.",
+    "fr": "Impossible de supprimer le commentaire. Réessayez.",
+    "zh": "无法删除评论，请重试。",
+    "ja": "コメントを削除できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível excluir o comentário. Tente novamente.",
+    "ko": "댓글을 삭제하지 못했습니다. 다시 시도하세요.",
+    "tr": "Yorum silinemedi. Tekrar deneyin."
+  },
+  "Comment deleted successfully.": {
+    "es": "Comentario eliminado correctamente.",
+    "fr": "Commentaire supprimé avec succès.",
+    "zh": "评论已成功删除。",
+    "ja": "コメントを削除しました。",
+    "pt": "Comentário excluído com sucesso.",
+    "ko": "댓글이 삭제되었습니다.",
+    "tr": "Yorum başarıyla silindi."
+  },
+  "Could not pin the comment. Please try again.": {
+    "es": "No se pudo fijar el comentario. Inténtalo de nuevo.",
+    "fr": "Impossible d’épingler le commentaire. Réessayez.",
+    "zh": "无法置顶评论，请重试。",
+    "ja": "コメントを固定できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível fixar o comentário. Tente novamente.",
+    "ko": "댓글을 고정하지 못했습니다. 다시 시도하세요.",
+    "tr": "Yorum sabitlenemedi. Tekrar deneyin."
+  },
+  "Comment pinned.": {
+    "es": "Comentario fijado.",
+    "fr": "Commentaire épinglé.",
+    "zh": "评论已置顶。",
+    "ja": "コメントを固定しました。",
+    "pt": "Comentário fixado.",
+    "ko": "댓글이 고정되었습니다.",
+    "tr": "Yorum sabitlendi."
+  },
+  "Comment unpinned.": {
+    "es": "Comentario desfijado.",
+    "fr": "Commentaire désépinglé.",
+    "zh": "已取消置顶评论。",
+    "ja": "コメントの固定を解除しました。",
+    "pt": "Comentário desafixado.",
+    "ko": "댓글 고정이 해제되었습니다.",
+    "tr": "Yorumun sabitlemesi kaldırıldı."
+  },
+  "Could not download this Reel. Please refresh and try again.": {
+    "es": "No se pudo descargar este Reel. Actualiza la página e inténtalo de nuevo.",
+    "fr": "Impossible de télécharger ce Reel. Actualisez la page et réessayez.",
+    "zh": "无法下载此短视频，请刷新页面后重试。",
+    "ja": "このリールをダウンロードできませんでした。ページを更新して再試行してください。",
+    "pt": "Não foi possível baixar este Reel. Atualize a página e tente novamente.",
+    "ko": "이 릴스를 다운로드하지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요.",
+    "tr": "Bu Reels videosu indirilemedi. Sayfayı yenileyip tekrar deneyin."
+  },
+
 function translateAppMessage(language: Language, arabic: string, english: string): string {
   if (language === "ar") return arabic;
   if (language === "en") return english;
@@ -2790,7 +2899,7 @@ export default function App() {
       showMessage(language === "ar" ? "تم تجهيز رابط التنزيل. تحقق من مجلد التنزيلات." : "Download link is ready. Check your Downloads folder.");
     } catch (error) {
       console.error("LIVORA reel download failed:", error);
-      showMessage(language === "ar" ? "تعذر تنزيل الريلز. حاول مرة أخرى بعد تحديث الصفحة." : "Could not download this Reel. Please refresh and try again.");
+      showMessage(translateAppMessage(language, "تعذّر تنزيل مقطع الريلز. يُرجى تحديث الصفحة ثم المحاولة مرة أخرى.", "Could not download this Reel. Please refresh and try again."));
     } finally {
       setDownloadingReelId(null);
     }
@@ -3505,7 +3614,7 @@ export default function App() {
           postId: id,
           table,
         });
-        showMessage(language === "ar" ? "تعذر حفظ التفاعل. حاول مرة أخرى." : "Could not save your reaction.");
+        showMessage(translateAppMessage(language, "تعذّر حفظ التفاعل. يُرجى المحاولة مرة أخرى.", "Could not save your reaction."));
         return;
       }
     }
@@ -3755,7 +3864,7 @@ export default function App() {
     const { error } = await action;
     if (error) {
       console.error("LIVORA repost failed:", error);
-      showMessage(language === "ar" ? "تعذرت إعادة النشر. حاول مرة أخرى." : "Could not repost. Please try again.");
+      showMessage(translateAppMessage(language, "تعذّرت إعادة نشر المنشور. يُرجى المحاولة مرة أخرى.", "Could not repost. Please try again."));
       return;
     }
     setProfileRepostedIds((current) => isReposted ? current.filter((id) => id !== String(post.id)) : [...current, String(post.id)]);
@@ -5168,7 +5277,7 @@ export default function App() {
         const { error } = await supabase.rpc("delete_livora_post", { p_post_id: post.id as string });
         if (error) {
           console.error("LIVORA post deletion failed:", error);
-          showMessage(language === "ar" ? "تعذر حذف المنشور. حاول مرة ثانية." : "Could not delete the post. Please try again.");
+          showMessage(translateAppMessage(language, "تعذّر حذف المنشور. يُرجى المحاولة مرة أخرى.", "Could not delete the post. Please try again."));
           return;
         }
         // The database RPC removes the post and its related rows; remove its uploaded media separately.
@@ -5192,7 +5301,7 @@ export default function App() {
         });
         setNotifications((current) => current.filter((item) => item.postId !== post.id));
         if (activeCommentPost === post.id) setActiveCommentPost(null);
-        showMessage(language === "ar" ? "تم حذف المنشور بنجاح." : "Post deleted successfully.");
+        showMessage(translateAppMessage(language, "حُذف المنشور بنجاح.", "Post deleted successfully."));
       },
     });
   }
@@ -5203,7 +5312,7 @@ export default function App() {
     const { error } = await supabase.from("comments").update({ content }).eq("id", comment.id).eq("user_id", piUser.id);
     if (error) {
       console.error("LIVORA comment edit failed:", error);
-      showMessage(language === "ar" ? "تعذر تعديل التعليق." : "Could not edit the comment.");
+      showMessage(translateAppMessage(language, "تعذّر تعديل التعليق.", "Could not edit the comment."));
       return;
     }
     const updateThread = (items: PostComment[]): PostComment[] => items.map((item) =>
@@ -5212,7 +5321,7 @@ export default function App() {
     setCommentsByPost((current) => ({ ...current, [postId]: updateThread(current[postId] || []) }));
     setEditingCommentId(null);
     setEditingCommentDraft("");
-    showMessage(language === "ar" ? "تم تعديل التعليق." : "Comment updated.");
+    showMessage(translateAppMessage(language, "تم تحديث التعليق.", "Comment updated."));
   }
 
   async function deleteOwnComment(postId: string | number, comment: PostComment) {
@@ -5225,7 +5334,7 @@ export default function App() {
         const { error } = await supabase.rpc("delete_livora_comment", { p_comment_id: comment.id as string });
         if (error) {
           console.error("LIVORA comment deletion failed:", error);
-          showMessage(language === "ar" ? "تعذر حذف التعليق. حاول مرة ثانية." : "Could not delete the comment. Please try again.");
+          showMessage(translateAppMessage(language, "تعذّر حذف التعليق. يُرجى المحاولة مرة أخرى.", "Could not delete the comment. Please try again."));
           return;
         }
         const removeFromThread = (items: PostComment[]): PostComment[] => items
@@ -5241,7 +5350,7 @@ export default function App() {
           ));
         }
         setNotifications((current) => current.filter((item) => item.commentId !== comment.id));
-        showMessage(language === "ar" ? "تم حذف التعليق بنجاح." : "Comment deleted successfully.");
+        showMessage(translateAppMessage(language, "حُذف التعليق بنجاح.", "Comment deleted successfully."));
       },
     });
   }
@@ -5253,7 +5362,7 @@ export default function App() {
     const { data, error } = await supabase.rpc("toggle_livora_comment_pin", { p_comment_id: comment.id });
     if (error) {
       console.error("LIVORA comment pin failed:", error);
-      showMessage(language === "ar" ? "تعذر تثبيت التعليق. حاول مرة ثانية." : "Could not pin the comment. Please try again.");
+      showMessage(translateAppMessage(language, "تعذّر تثبيت التعليق. يُرجى المحاولة مرة أخرى.", "Could not pin the comment. Please try again."));
       return;
     }
     const pinned = !!data;
@@ -5263,8 +5372,8 @@ export default function App() {
       return { ...current, [postId]: next };
     });
     showMessage(pinned
-      ? (language === "ar" ? "تم تثبيت التعليق." : "Comment pinned.")
-      : (language === "ar" ? "تم إلغاء تثبيت التعليق." : "Comment unpinned."));
+      ? (translateAppMessage(language, "تم تثبيت التعليق.", "Comment pinned."))
+      : (translateAppMessage(language, "تم إلغاء تثبيت التعليق.", "Comment unpinned.")));
   }
 
   async function deleteOneNotification(item: NotificationItem) {
