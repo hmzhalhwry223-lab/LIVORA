@@ -229,8 +229,19 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
       if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = "";
       await loadGroups();
     } catch (updateError) {
-      const detail = updateError instanceof Error ? updateError.message : String(updateError);
-      console.error("LIVORA group details save failed:", detail, updateError);
+      const errorRecord = updateError && typeof updateError === "object" ? updateError as Record<string, unknown> : null;
+      const detail = updateError instanceof Error
+        ? updateError.message
+        : typeof errorRecord?.message === "string"
+          ? errorRecord.message
+          : typeof errorRecord?.details === "string"
+            ? errorRecord.details
+            : typeof errorRecord?.hint === "string"
+              ? errorRecord.hint
+              : typeof updateError === "string"
+                ? updateError
+                : "Unknown error";
+      console.error("LIVORA group details save failed:", { detail, code: errorRecord?.code, updateError });
       const isStorage = detail.startsWith("STORAGE_UPLOAD:");
       const isAuth = detail.startsWith("AUTH_REQUIRED:");
       setError(isArabic
@@ -247,8 +258,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   async function confirmManageMember() {
     if (!selected || !pendingManage || busy) return;
     const { member, action } = pendingManage;
-    setBusy(true); setError("");
-    const { error: actionError } = await supabase.rpc("manage_chat_group_member", {
+    setBusy(true); setError("");    const { error: actionError } = await supabase.rpc("manage_chat_group_member", {
       p_group_id: selected.id, p_target_user_id: member.id, p_action: action
     });
     setBusy(false);
@@ -497,8 +507,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     }
     const ids = [...new Set((relations || []).map((row: any) => String(row.follower_id)).filter(Boolean))];
     const existingIds = new Set(groupMembers.map(member => member.id));
-    const availableIds = ids.filter(id => id !== userId && !existingIds.has(id));
-    if (!availableIds.length) { setFollowerProfiles([]); setFollowersLoading(false); return; }
+    const availableIds = ids.filter(id => id !== userId && !existingIds.has(id));    if (!availableIds.length) { setFollowerProfiles([]); setFollowersLoading(false); return; }
     const { data: people, error: peopleError } = await supabase.from("profiles")
       .select("id,username,display_name,avatar_url").in("id", availableIds);
     if (peopleError) {
@@ -747,8 +756,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
                   <strong style={{ color: "#a8f0c5", fontSize: 14 }}>{isArabic ? "أصدقاؤك" : "Your friends"}</strong>
                   <span style={{ color: "#91b5a0", fontSize: 11 }}>{createGroupPeople.length} {isArabic ? "حساب" : "accounts"}</span>
                 </div>
-                {createGroupPeopleLoading ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : createGroupPeople.length ? <div style={{ display: "grid", gap: 7, maxHeight: 330, overflowY: "auto", overscrollBehavior: "contain" }}>
-                  {createGroupPeople.map(person => {
+                {createGroupPeopleLoading ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : createGroupPeople.length ? <div style={{ display: "grid", gap: 7, maxHeight: 330, overflowY: "auto", overscrollBehavior: "contain" }}>                  {createGroupPeople.map(person => {
                     const chosen = selectedCreateMemberIds.includes(person.id);
                     return <button key={person.id} type="button" onClick={() => setSelectedCreateMemberIds(current => chosen ? current.filter(id => id !== person.id) : [...current, person.id])} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 11, padding: 11, borderRadius: 14, border: "1px solid " + (chosen ? "rgba(116,220,165,.58)" : "rgba(116,220,165,.12)"), background: chosen ? "rgba(22,163,74,.16)" : "rgba(2,15,8,.32)", color: "#e8f5ec", textAlign: "start" }}>
                       {person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", objectFit: "cover" }}/> : <span style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(34,197,94,.14)" }}><Users size={18}/></span>}
