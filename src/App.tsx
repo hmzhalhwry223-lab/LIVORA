@@ -909,6 +909,7 @@ export default function App() {
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [savedPiAccounts, setSavedPiAccounts] = useState(() => getSavedPiAccounts());
   const [showAddSubAccountForm, setShowAddSubAccountForm] = useState(false);
+  const [showSubAccountSetupPage, setShowSubAccountSetupPage] = useState(false);
   const [subAccountUsername, setSubAccountUsername] = useState("");
   const [subAccountDisplayName, setSubAccountDisplayName] = useState("");
   const [subAccountSaving, setSubAccountSaving] = useState(false);
@@ -2730,6 +2731,7 @@ export default function App() {
       setSavedPiAccounts(getSavedPiAccounts());
       setPiUser({ id: sessionData.user.id, uid: accountKey, username: data.user.username, accountType: "sub" });
       setShowAddSubAccountForm(false);
+      setShowSubAccountSetupPage(false);
       setSubAccountUsername("");
       setSubAccountDisplayName("");
       setShowAccountMenu(false);
@@ -5970,11 +5972,7 @@ export default function App() {
                   </div>)}
                   <div style={{ height: 1, background: "rgba(255,255,255,.08)", margin: "7px 0" }}/>
                   {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => setShowAddSubAccountForm(value => !value)} style={{ width: "100%", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "rgba(56,217,149,.1)", color: "#8af5b6", fontWeight: 800, cursor: "pointer" }}>{language === "ar" ? "+ إضافة حساب فرعي" : "+ Add linked account"}</button>}
-                  {showAddSubAccountForm && piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <div style={{ display: "grid", gap: 8, padding: "10px 4px 4px" }}>
-                    <input value={subAccountUsername} onChange={event => setSubAccountUsername(event.target.value)} placeholder={language === "ar" ? "اسم المستخدم" : "Username"} autoComplete="off" maxLength={24} style={{ width: "100%", boxSizing: "border-box", border: "1px solid rgba(138,245,182,.22)", borderRadius: 9, padding: 10, background: "#12231a", color: "#effff4" }}/>
-                    <input value={subAccountDisplayName} onChange={event => setSubAccountDisplayName(event.target.value)} placeholder={language === "ar" ? "الاسم الظاهر" : "Display name"} autoComplete="off" maxLength={40} style={{ width: "100%", boxSizing: "border-box", border: "1px solid rgba(138,245,182,.22)", borderRadius: 9, padding: 10, background: "#12231a", color: "#effff4" }}/>
-                    <button type="button" disabled={subAccountSaving || piLoginLoading} onClick={() => void createLinkedSubAccount()} style={{ width: "100%", border: 0, borderRadius: 9, padding: 10, background: "#38d995", color: "#062015", fontWeight: 800, opacity: subAccountSaving || piLoginLoading ? .6 : 1 }}>{subAccountSaving ? (language === "ar" ? "جارٍ الإنشاء..." : "Creating...") : (language === "ar" ? "إنشاء الحساب" : "Create account")}</button>
-                  </div>}
+                  {showAddSubAccountForm && piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" onClick={() => { setShowAccountMenu(false); setShowAddSubAccountForm(false); setShowSubAccountSetupPage(true); }} style={{ width: "100%", marginTop: 9, border: 0, borderRadius: 10, padding: 12, background: "#38d995", color: "#062015", fontWeight: 900, cursor: "pointer" }}>{language === "ar" ? "إنشاء الحساب" : "Create account"}</button>}
                 </div>
               </>,
               document.body
@@ -7849,6 +7847,40 @@ export default function App() {
               </button>
             ))}
           </section>
+        </div>
+      )}
+
+
+      {showSubAccountSetupPage && piUser && (
+        <div role="dialog" aria-modal="true" aria-labelledby="sub-account-setup-title" dir={rtl ? "rtl" : "ltr"} style={{position:"fixed",inset:0,zIndex:10050,overflowY:"auto",background:"radial-gradient(ellipse at 50% -15%,rgba(47,210,137,.22),transparent 48%),linear-gradient(160deg,#07150e,#030a07 58%,#06140d)",color:"#effff5",padding:"max(18px,env(safe-area-inset-top)) 18px max(28px,env(safe-area-inset-bottom))",boxSizing:"border-box"}}>
+          <div style={{width:"min(100%,680px)",margin:"0 auto"}}>
+            <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"8px 0 22px",borderBottom:"1px solid rgba(151,235,183,.12)"}}>
+              <button type="button" onClick={() => setShowSubAccountSetupPage(false)} aria-label={language === "ar" ? "رجوع" : "Back"} style={{width:44,height:44,borderRadius:15,border:"1px solid rgba(151,235,183,.18)",background:"rgba(255,255,255,.045)",color:"#dfffea",display:"grid",placeItems:"center"}}><ArrowRight size={20}/></button>
+              <div style={{textAlign:"center",flex:1}}><div style={{fontSize:12,fontWeight:900,letterSpacing:".22em",color:"#80e8ae"}}>LIVORA</div><div style={{fontSize:11,color:"#789887",marginTop:4}}>{language === "ar" ? "إعداد حساب جديد" : "NEW ACCOUNT SETUP"}</div></div>
+              <Sparkles size={22} color="#83efb2"/>
+            </header>
+            <section style={{padding:"30px 4px 22px",textAlign:"center"}}>
+              <div style={{width:76,height:76,margin:"0 auto 18px",borderRadius:25,display:"grid",placeItems:"center",background:"linear-gradient(145deg,#a4ffd0,#35d994)",color:"#062416",boxShadow:"0 12px 40px rgba(44,220,137,.2)"}}><UserRound size={34}/></div>
+              <div style={{fontSize:11,fontWeight:900,letterSpacing:".16em",color:"#72dca2",marginBottom:9}}>{language === "ar" ? "مساحة جديدة • هوية مستقلة" : "A NEW SPACE • YOUR OWN IDENTITY"}</div>
+              <h2 id="sub-account-setup-title" style={{fontSize:"clamp(25px,6vw,34px)",lineHeight:1.25,margin:"0 0 10px",fontWeight:950}}>{language === "ar" ? "أنشئ هويتك الجديدة" : "Create your new identity"}</h2>
+              <p style={{maxWidth:470,margin:"0 auto",fontSize:14,lineHeight:1.9,color:"#9ab4a4"}}>{language === "ar" ? "اختر اسماً يعبّر عنك. سيكون لهذا الحساب ملفه الشخصي ومساحته الخاصة داخل LIVORA." : "Choose a name that represents you. This account gets its own profile and space on LIVORA."}</p>
+            </section>
+            <section style={{border:"1px solid rgba(132,235,172,.18)",borderRadius:24,padding:18,background:"linear-gradient(145deg,rgba(20,54,36,.78),rgba(8,22,14,.92))",boxShadow:"0 20px 55px rgba(0,0,0,.22)"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:17}}><strong style={{fontSize:15}}>{language === "ar" ? "معلومات الحساب" : "Account details"}</strong><span style={{fontSize:11,color:"#85e8ae",background:"rgba(74,218,143,.1)",padding:"7px 10px",borderRadius:30}}>{language === "ar" ? "الخطوة 1 من 1" : "STEP 1 OF 1"}</span></div>
+              <label style={{display:"block",fontSize:12,fontWeight:800,color:"#a9c7b4",marginBottom:8}}>{language === "ar" ? "اسم المستخدم" : "USERNAME"}</label>
+              <div style={{display:"flex",alignItems:"center",gap:9,border:"1px solid rgba(135,225,166,.22)",borderRadius:15,background:"#091a11",padding:"0 14px",marginBottom:7}}><span style={{fontSize:16,color:"#78e7a8",fontWeight:900}}>@</span><input value={subAccountUsername} onChange={event => setSubAccountUsername(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} placeholder="my_new_account" autoComplete="off" maxLength={24} style={{width:"100%",height:53,border:0,outline:0,background:"transparent",color:"#f2fff6",fontSize:15}}/></div>
+              <div style={{fontSize:11,color:"#789888",marginBottom:19}}>{language === "ar" ? "3–24 حرفاً، أحرف إنجليزية أو أرقام أو _" : "3–24 characters, letters, numbers or _"}</div>
+              <label style={{display:"block",fontSize:12,fontWeight:800,color:"#a9c7b4",marginBottom:8}}>{language === "ar" ? "الاسم الظاهر" : "DISPLAY NAME"}</label>
+              <input value={subAccountDisplayName} onChange={event => setSubAccountDisplayName(event.target.value)} placeholder={language === "ar" ? "كيف تريد أن يراك الآخرون؟" : "How should people see you?"} autoComplete="off" maxLength={40} style={{width:"100%",height:53,boxSizing:"border-box",border:"1px solid rgba(135,225,166,.22)",borderRadius:15,padding:"0 15px",outline:0,background:"#091a11",color:"#f2fff6",fontSize:15,marginBottom:20}}/>
+              <div style={{border:"1px solid rgba(129,232,168,.14)",borderRadius:18,padding:14,background:"rgba(2,12,7,.42)"}}>
+                <div style={{fontSize:10,fontWeight:900,letterSpacing:".14em",color:"#79dca4",marginBottom:12}}>{language === "ar" ? "معاينة ملفك الشخصي" : "PROFILE PREVIEW"}</div>
+                <div style={{display:"flex",alignItems:"center",gap:12}}><div style={{width:54,height:54,flex:"0 0 54px",borderRadius:"50%",display:"grid",placeItems:"center",background:"linear-gradient(145deg,#a5ffd0,#36ce8b)",color:"#062416",fontSize:21,fontWeight:950}}>{(subAccountDisplayName.trim() || subAccountUsername.trim() || "L").slice(0,1).toUpperCase()}</div><div style={{minWidth:0}}><strong style={{display:"block",fontSize:15}}>{subAccountDisplayName.trim() || (language === "ar" ? "اسمك الظاهر" : "Your display name")}</strong><span style={{display:"block",fontSize:12,color:"#8eaa99",marginTop:5}}>@{subAccountUsername.trim() || "username"}</span></div><span style={{marginInlineStart:"auto",fontSize:10,color:"#7ce6a9",border:"1px solid rgba(124,230,169,.22)",borderRadius:30,padding:"6px 9px"}}>LIVORA</span></div>
+              </div>
+            </section>
+            <div style={{display:"flex",alignItems:"flex-start",gap:10,padding:"15px 4px 20px",color:"#91ad9b",fontSize:12,lineHeight:1.8}}><ShieldCheck size={18} color="#75e4a5"/><span>{language === "ar" ? "سيتم التحقق من ملكية الحساب عبر Pi Browser. لن نطلب منك أبداً عبارة استرداد المحفظة أو كلمة مرورها." : "Account ownership is verified through Pi Browser. We will never ask for your wallet passphrase or recovery phrase."}</span></div>
+            <button type="button" disabled={subAccountSaving || piLoginLoading} onClick={() => void createLinkedSubAccount()} style={{width:"100%",minHeight:58,border:0,borderRadius:17,background:"linear-gradient(100deg,#9af7bd,#35d995)",color:"#052315",fontSize:16,fontWeight:950,boxShadow:"0 12px 32px rgba(44,220,137,.18)",opacity:subAccountSaving || piLoginLoading ? .65 : 1}}>{subAccountSaving || piLoginLoading ? (language === "ar" ? "جارٍ التحقق وإنشاء الحساب..." : "Verifying and creating account...") : (language === "ar" ? "إنشاء الحساب والانتقال إليه" : "Create account and switch to it")}</button>
+            <button type="button" onClick={() => setShowSubAccountSetupPage(false)} style={{width:"100%",minHeight:48,marginTop:9,border:0,background:"transparent",color:"#8eaa99",fontSize:13,fontWeight:800}}>{language === "ar" ? "العودة لاحقاً" : "Maybe later"}</button>
+          </div>
         </div>
       )}
 
