@@ -7659,3 +7659,94 @@ body:has(.reel-card.reel-fullscreen-active){
     margin-left:0!important;
   }
 }
+
+
+/* Mobile header layout, read from right to left:
+   Notifications | Language | centered LIVORA | Pi sign-in */
+@media(max-width:700px){
+  .topbar{
+    position:sticky!important;
+    isolation:isolate;
+    min-height:62px!important;
+    height:62px!important;
+    padding:0 10px!important;
+    display:flex!important;
+    align-items:center!important;
+    justify-content:center!important;
+  }
+  .topbar>.top-actions.top-actions-reordered{
+    position:static!important;
+    display:contents!important;
+  }
+  .topbar>.top-actions.top-actions-reordered>.notification-button{
+    position:absolute!important;
+    top:50%!important;
+    right:10px!important;
+    left:auto!important;
+    transform:translateY(-50%)!important;
+    order:initial!important;
+    z-index:4!important;
+    width:36px!important;
+    height:36px!important;
+    min-width:36px!important;
+    margin:0!important;
+  }
+  .topbar>.top-actions.top-actions-reordered>.language-picker{
+    position:absolute!important;
+    top:50%!important;
+    right:54px!important;
+    left:auto!important;
+    transform:translateY(-50%)!important;
+    order:initial!important;
+    z-index:4!important;
+    height:36px!important;
+    margin:0!important;
+  }
+  .topbar>.top-actions.top-actions-reordered>.language-picker>.language-picker-trigger{
+    height:36px!important;
+    max-width:94px!important;
+    padding:0 7px!important;
+    gap:5px!important;
+  }
+  .topbar>.top-actions.top-actions-reordered>div:has(>.pi-signin-button){
+    position:absolute!important;
+    top:50%!important;
+    left:10px!important;
+    right:auto!important;
+    transform:translateY(-50%)!important;
+    order:initial!important;
+    z-index:4!important;
+    margin:0!important;
+  }
+  .topbar>.top-actions.top-actions-reordered .pi-signin-button{
+    width:112px!important;
+    max-width:112px!important;
+    min-height:36px!important;
+    height:36px!important;
+    padding:0 7px!important;
+    gap:6px!important;
+  }
+  .topbar>.top-actions.top-actions-reordered .pi-signin-button>span:last-child{
+    max-width:68px!important;
+    overflow:hidden!important;
+    text-overflow:ellipsis!important;
+    white-space:nowrap!important;
+  }
+  .topbar>.topbar-wordmark{
+    position:absolute!important;
+    left:50%!important;
+    right:auto!important;
+    top:50%!important;
+    transform:translate(-50%,-50%)!important;
+    z-index:2!important;
+    font-size:20px!important;
+    letter-spacing:1.8px!important;
+    pointer-events:none!important;
+  }
+}
+@media(max-width:370px){
+  .topbar>.top-actions.top-actions-reordered>.language-picker{right:49px!important}
+  .topbar>.top-actions.top-actions-reordered>.language-picker>.language-picker-trigger{max-width:82px!important;padding-inline:5px!important}
+  .topbar>.top-actions.top-actions-reordered .pi-signin-button{width:100px!important;max-width:100px!important}
+  .topbar>.topbar-wordmark{font-size:17px!important;letter-spacing:1.2px!important}
+}
