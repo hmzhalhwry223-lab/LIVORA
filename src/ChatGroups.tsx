@@ -551,7 +551,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     const { error: addError } = await supabase.rpc("add_chat_group_members", { p_group_id: selected.id, p_user_ids: [profile.id] });
     setBusy(false);
     if (addError) { console.error("LIVORA group add member:", addError); setError(isArabic ? "تعذرت إضافة العضو. تأكد من صلاحياتك." : "Could not add member. Check your group permissions."); return; }
-    setPendingAdd(null); setBlockConflicts([]);
+    setPendingAdd(null); setBlockConflicts(false);
     setMemberResults(current => current.filter(person => person.id !== profile.id));
     setFollowerProfiles(current => current.filter(person => person.id !== profile.id));
     setMemberSearch("");
@@ -828,7 +828,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
           <button type="button" disabled={busy} onClick={() => void confirmAddMember(pendingAdd)} style={{ ...sendButton, flex: 1 }}>
             {busy ? (isArabic ? "جارٍ الإضافة..." : "Adding...") : (isArabic ? "متابعة وإضافة" : "Continue and add")}
           </button>
-          <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); setBlockConflicts([]); }} style={{ ...iconButton, padding: "10px 14px" }}>
+          <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); setBlockConflicts(false); }} style={{ ...iconButton, padding: "10px 14px" }}>
             {isArabic ? "إلغاء" : "Cancel"}
           </button>
         </div>
