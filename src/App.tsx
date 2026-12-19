@@ -1194,6 +1194,29 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Block user": {"ar":"حظر المستخدم","es":"Bloquear usuario","fr":"Bloquer l’utilisateur","zh":"屏蔽用户","ja":"ユーザーをブロック","pt":"Bloquear usuário","ko":"사용자 차단","tr":"Kullanıcıyı engelle"},
   "Block account": {"ar":"حظر الحساب","es":"Bloquear cuenta","fr":"Bloquer le compte","zh":"屏蔽账户","ja":"アカウントをブロック","pt":"Bloquear conta","ko":"계정 차단","tr":"Hesabı engelle"},
   "This conversation is kept, but messaging is disabled because of a block.": {"ar":"ستظل هذه المحادثة محفوظة، لكن إرسال الرسائل متوقف بسبب الحظر.","es":"Esta conversación se conserva, pero el envío de mensajes está desactivado debido a un bloqueo.","fr":"Cette conversation est conservée, mais l’envoi de messages est désactivé en raison d’un blocage.","zh":"此对话仍会保留，但由于屏蔽设置，消息发送功能已停用。","ja":"この会話は保持されますが、ブロックによりメッセージの送信は無効になっています。","pt":"Esta conversa será mantida, mas o envio de mensagens está desativado devido a um bloqueio.","ko":"이 대화는 유지되지만 차단으로 인해 메시지를 보낼 수 없습니다.","tr":"Bu sohbet korunur ancak engelleme nedeniyle mesaj gönderimi devre dışıdır."},
+  "Account & privacy": {"ar":"الحساب والخصوصية","es":"Cuenta y privacidad","fr":"Compte et confidentialité","zh":"账户与隐私","ja":"アカウントとプライバシー","pt":"Conta e privacidade","ko":"계정 및 개인정보 보호","tr":"Hesap ve gizlilik"},
+  "Manage your account information, privacy and activity.": {"ar":"إدارة معلومات حسابك وخصوصيتك ونشاطك.","es":"Administra la información, privacidad y actividad de tu cuenta.","fr":"Gérez les informations, la confidentialité et l’activité de votre compte.","zh":"管理账户信息、隐私和活动。","ja":"アカウント情報、プライバシー、アクティビティを管理します。","pt":"Gerencie as informações, a privacidade e a atividade da sua conta.","ko":"계정 정보, 개인정보 보호 및 활동을 관리하세요.","tr":"Hesap bilgilerinizi, gizliliğinizi ve etkinliğinizi yönetin."},
+  "Account information": {"ar":"معلومات الحساب","es":"Información de la cuenta","fr":"Informations du compte","zh":"账户信息","ja":"アカウント情報","pt":"Informações da conta","ko":"계정 정보","tr":"Hesap bilgileri"},
+  "View and edit your profile information": {"ar":"عرض معلومات ملفك الشخصي وتعديلها","es":"Consulta y edita la información de tu perfil","fr":"Consultez et modifiez les informations de votre profil","zh":"查看并编辑个人资料信息","ja":"プロフィール情報を表示・編集します","pt":"Veja e edite as informações do seu perfil","ko":"프로필 정보를 확인하고 수정하세요","tr":"Profil bilgilerinizi görüntüleyin ve düzenleyin"},
+  "Private account": {"ar":"حساب خاص","es":"Cuenta privada","fr":"Compte privé","zh":"私人账户","ja":"非公開アカウント","pt":"Conta privada","ko":"비공개 계정","tr":"Gizli hesap"},
+  "Only approved followers can see your posts and stories": {"ar":"لا يمكن رؤية منشوراتك وقصصك إلا للمتابعين الذين توافق عليهم","es":"Solo los seguidores aprobados pueden ver tus publicaciones e historias","fr":"Seuls les abonnés approuvés peuvent voir vos publications et stories","zh":"只有获准的关注者才能查看你的帖子和快拍","ja":"承認したフォロワーのみが投稿とストーリーを閲覧できます","pt":"Somente seguidores aprovados podem ver suas publicações e stories","ko":"승인된 팔로워만 게시물과 스토리를 볼 수 있습니다","tr":"Gönderilerinizi yalnızca onayladığınız takipçiler görebilir"},
+  "Follow requests": {"ar":"طلبات المتابعة","es":"Solicitudes de seguimiento","fr":"Demandes d’abonnement","zh":"关注请求","ja":"フォローリクエスト","pt":"Solicitações para seguir","ko":"팔로우 요청","tr":"Takip istekleri"},
+  "User": {"ar":"مستخدم","es":"Usuario","fr":"Utilisateur","zh":"用户","ja":"ユーザー","pt":"Usuário","ko":"사용자","tr":"Kullanıcı"},
+  "Accept": {"ar":"قبول","es":"Aceptar","fr":"Accepter","zh":"接受","ja":"承認","pt":"Aceitar","ko":"수락","tr":"Kabul et"},
+  "Decline": {"ar":"رفض","es":"Rechazar","fr":"Refuser","zh":"拒绝","ja":"拒否","pt":"Recusar","ko":"거절","tr":"Reddet"},
+  "Activity status": {"ar":"حالة النشاط","es":"Estado de actividad","fr":"Statut d’activité","zh":"活动状态","ja":"アクティビティステータス","pt":"Status de atividade","ko":"활동 상태","tr":"Hareket durumu"},
+  "Privacy policy": {"ar":"سياسة الخصوصية","es":"Política de privacidad","fr":"Politique de confidentialité","zh":"隐私政策","ja":"プライバシーポリシー","pt":"Política de privacidade","ko":"개인정보 처리방침","tr":"Gizlilik politikası"},
+  "How we handle your information and data": {"ar":"كيفية تعاملنا مع معلوماتك وبياناتك","es":"Cómo tratamos tu información y tus datos","fr":"Comment nous traitons vos informations et vos données","zh":"了解我们如何处理你的信息和数据","ja":"お客様の情報とデータの取り扱いについて","pt":"Como tratamos suas informações e seus dados","ko":"정보와 데이터를 처리하는 방법","tr":"Bilgilerinizi ve verilerinizi nasıl işlediğimiz"},
+  "Request account deletion": {"ar":"طلب حذف الحساب","es":"Solicitar la eliminación de la cuenta","fr":"Demander la suppression du compte","zh":"申请删除账户","ja":"アカウント削除を申請","pt":"Solicitar a exclusão da conta","ko":"계정 삭제 요청","tr":"Hesap silme talebi"},
+  "30-day suspension before permanent deletion": {"ar":"تعليق الحساب لمدة 30 يوماً قبل الحذف النهائي","es":"Suspensión de 30 días antes de la eliminación permanente","fr":"Suspension de 30 jours avant la suppression définitive","zh":"永久删除前暂停账户 30 天","ja":"完全削除の前に30日間アカウントを停止します","pt":"Suspensão de 30 dias antes da exclusão permanente","ko":"영구 삭제 전 30일간 계정이 정지됩니다","tr":"Kalıcı silme öncesinde 30 günlük hesap askıya alma süresi"},
+  "Settings": {"ar":"الإعدادات","es":"Configuración","fr":"Paramètres","zh":"设置","ja":"設定","pt":"Configurações","ko":"설정","tr":"Ayarlar"},
+  "Manage your account and preferences in one place.": {"ar":"إدارة حسابك وتفضيلاتك من مكان واحد.","es":"Administra tu cuenta y tus preferencias desde un solo lugar.","fr":"Gérez votre compte et vos préférences au même endroit.","zh":"在同一处管理账户和偏好设置。","ja":"アカウントと各種設定をまとめて管理できます。","pt":"Gerencie sua conta e suas preferências em um só lugar.","ko":"한곳에서 계정과 환경설정을 관리하세요.","tr":"Hesabınızı ve tercihlerinizi tek bir yerden yönetin."},
+  "Profile": {"ar":"الملف الشخصي","es":"Perfil","fr":"Profil","zh":"个人资料","ja":"プロフィール","pt":"Perfil","ko":"프로필","tr":"Profil"},
+  "Account information and privacy controls": {"ar":"معلومات الحساب وعناصر التحكم في الخصوصية","es":"Información de la cuenta y controles de privacidad","fr":"Informations du compte et paramètres de confidentialité","zh":"账户信息和隐私控制","ja":"アカウント情報とプライバシー設定","pt":"Informações da conta e controles de privacidade","ko":"계정 정보 및 개인정보 보호 설정","tr":"Hesap bilgileri ve gizlilik denetimleri"},
+  "App language": {"ar":"لغة التطبيق","es":"Idioma de la aplicación","fr":"Langue de l’application","zh":"应用语言","ja":"アプリの言語","pt":"Idioma do aplicativo","ko":"앱 언어","tr":"Uygulama dili"},
+  "Change the LIVORA interface language": {"ar":"تغيير لغة واجهة LIVORA","es":"Cambia el idioma de la interfaz de LIVORA","fr":"Modifiez la langue de l’interface de LIVORA","zh":"更改 LIVORA 界面语言","ja":"LIVORAの表示言語を変更します","pt":"Altere o idioma da interface do LIVORA","ko":"LIVORA 인터페이스 언어 변경","tr":"LIVORA arayüz dilini değiştirin"},
+  "Likes": {"ar":"الإعجابات","es":"Me gusta","fr":"J’aime","zh":"赞","ja":"いいね","pt":"Curtidas","ko":"좋아요","tr":"Beğenmeler"},
+  "Posts you liked": {"ar":"المنشورات التي أعجبتك","es":"Publicaciones que te gustaron","fr":"Publications que vous avez aimées","zh":"你点赞过的帖子","ja":"「いいね」した投稿","pt":"Publicações que você curtiu","ko":"좋아요를 누른 게시물","tr":"Beğendiğiniz gönderiler"},
   "Manage accounts you have blocked": {"ar":"إدارة الحسابات التي حظرتها","es":"Administrar las cuentas que has bloqueado","fr":"Gérer les comptes que vous avez bloqués","zh":"管理你已屏蔽的账户","ja":"ブロックしたアカウントを管理","pt":"Gerenciar as contas que você bloqueou","ko":"차단한 계정 관리","tr":"Engellediğiniz hesapları yönetin"},
 };
 
@@ -2654,7 +2677,7 @@ export default function App() {
     } catch (error) {
       console.error("LIVORA account deletion request failed:", error);
       const message = error instanceof Error ? error.message : "";
-      showMessage(language === "ar" ? (message || "تعذر إرسال طلب حذف الحساب. حاول مرة أخرى.") : (message || "Could not submit the deletion request. Please try again."));
+      showMessage(message || translateAppMessage(language, "تعذر إرسال طلب حذف الحساب. يُرجى المحاولة مرة أخرى.", "Could not submit the deletion request. Please try again."));
     } finally {
       setAccountDeleting(false);
     }
@@ -6704,7 +6727,7 @@ export default function App() {
 
       <header className={`topbar ${activeConversation !== null ? "chat-mode-hidden" : ""}`}>
         {activePage === "profile" && !showSubAccountProfilePreview && (
-          <button className="icon-button mobile-menu-button" onClick={() => changePage("settings")} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
+          <button className="icon-button mobile-menu-button" onClick={() => changePage("settings")} aria-label={translateAppMessage(language, "الإعدادات", "Settings")} title={translateAppMessage(language, "الإعدادات", "Settings")} type="button">
             <Settings size={17}/>
           </button>
         )}
@@ -6722,7 +6745,7 @@ export default function App() {
             {showLanguageMenu && <>
               <button className="language-menu-dismiss" type="button" aria-label="Close language menu" onClick={() => setShowLanguageMenu(false)}/>
               <div className="language-menu" role="menu" aria-label={language === "ar" ? "اختر اللغة" : "Choose language"}>
-                <div className="language-menu-heading"><Globe size={16}/><span>{language === "ar" ? "لغة التطبيق" : "App language"}</span></div>
+                <div className="language-menu-heading"><Globe size={16}/><span>{translateAppMessage(language, "لغة التطبيق", "App language")}</span></div>
                 {languages.map(item => <button key={item.code} type="button" role="menuitemradio" aria-checked={language === item.code} className={`language-menu-option ${language === item.code ? "active" : ""}`} onClick={() => { setLanguage(item.code); setShowLanguageMenu(false); }}><span>{item.name}</span>{language === item.code && <Check size={17}/>}</button>)}
               </div>
             </>}
@@ -6814,7 +6837,7 @@ export default function App() {
             <section className="follow-page settings-page">
               <div className="settings-page-heading follow-page-heading">
                 <div><span className="section-kicker">LIVORA COMMUNITY</span><h2>{language === "ar" ? "الأصدقاء والمتابعة" : "Connections"}</h2><p>{language === "ar" ? "تابع الأشخاص وتواصل مع مجتمع LIVORA." : "Follow people and connect with the LIVORA community."}</p></div>
-                <button type="button" className="settings-back-button" onClick={() => changePage("profile")}><ArrowRight size={18}/>{language === "ar" ? "الملف الشخصي" : "Profile"}</button>
+                <button type="button" className="settings-back-button" onClick={() => changePage("profile")}><ArrowRight size={18}/>{translateAppMessage(language, "الملف الشخصي", "Profile")}</button>
               </div>
               <div className="follow-page-tabs" role="tablist" aria-label={language === "ar" ? "قوائم المتابعة" : "Follow lists"}>
                 <button type="button" role="tab" aria-selected={followModal === "followers"} className={followModal === "followers" ? "active" : ""} onClick={() => void openFollowList("followers", viewedProfile?.id)}>{language === "ar" ? "المتابعون" : "Followers"} <span>{viewedProfile ? viewedFollowerCount : followerCount}</span></button>
@@ -6840,7 +6863,7 @@ export default function App() {
                   <h2>{language === "ar" ? "سياسة الخصوصية" : "Privacy Policy"}</h2>
                   <p>{language === "ar" ? "آخر تحديث: 15 ديسمبر 2026" : "Last updated: December 15, 2026"}</p>
                 </div>
-                <button type="button" className="settings-back-button" onClick={() => changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+                <button type="button" className="settings-back-button" onClick={() => changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
               </div>
               {language === "ar" ? (
                 <div className="privacy-document" dir="rtl">
@@ -6904,7 +6927,7 @@ export default function App() {
             <section className="settings-page moderation-page">
               <div className="settings-page-heading">
                 <div><span className="section-kicker">LIVORA · TRUST & SAFETY</span><h2>{language === "ar" ? "لوحة مراجعة البلاغات" : "Report moderation"}</h2><p>{language === "ar" ? "راجع البلاغات الواردة وحدّث حالتها بعد اتخاذ القرار." : "Review incoming reports and update each case after a decision."}</p></div>
-                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
               </div>
               <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:9,margin:"8px 0 18px"}}>
                 {[
@@ -6953,7 +6976,7 @@ export default function App() {
                   <h2>{translateAppMessage(language, "الحسابات المحظورة", "Blocked accounts")}</h2>
                   <p>{translateAppMessage(language, "يمكنك إدارة الحسابات التي حظرتها وإلغاء حظر أي حساب في أي وقت.", "Manage the people you've blocked. You can unblock an account at any time.")}</p>
                 </div>
-                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
               </div>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,margin:"8px 0 18px",padding:"16px 18px",borderRadius:20,border:"1px solid rgba(72,220,145,.2)",background:"linear-gradient(135deg,rgba(17,112,69,.24),rgba(4,25,20,.72))"}}>
                 <div style={{display:"grid",gap:5}}>
@@ -6993,52 +7016,52 @@ export default function App() {
           ) : activePage === "accountPrivacy" ? (
             <section className="settings-page account-privacy-page">
               <div className="settings-page-heading">
-                <div><span className="section-kicker">LIVORA ACCOUNT</span><h2>{language === "ar" ? "الحساب والخصوصية" : "Account & privacy"}</h2><p>{language === "ar" ? "تحكم بمعلومات حسابك وخصوصيتك ونشاطك." : "Manage your account information, privacy and activity."}</p></div>
-                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{language === "ar" ? "الإعدادات" : "Settings"}</button>
+                <div><span className="section-kicker">LIVORA ACCOUNT</span><h2>{translateAppMessage(language, "الحساب والخصوصية", "Account & privacy")}</h2><p>{translateAppMessage(language, "إدارة معلومات حسابك وخصوصيتك ونشاطك.", "Manage your account information, privacy and activity.")}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
               </div>
               <div className="settings-page-list">
                 <button type="button" className="settings-page-item" onClick={() => { void changePage("profile"); setProfileTab("about"); }}>
-                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "معلومات الحساب" : "Account information"}</strong><small>{language === "ar" ? "عرض معلومات ملفك الشخصي وتعديلها" : "View and edit your profile information"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "معلومات الحساب", "Account information")}</strong><small>{translateAppMessage(language, "عرض معلومات ملفك الشخصي وتعديلها", "View and edit your profile information")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
-                <button type="button" className="settings-page-item settings-page-toggle-item" onClick={() => void updatePrivateAccount(!isPrivateAccount)} disabled={!piUser || privateAccountSaving} role="switch" aria-checked={isPrivateAccount} aria-label={language === "ar" ? "الحساب الخاص" : "Private account"}>
-                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب الخاص" : "Private account"}</strong><small>{language === "ar" ? "المتابعون المقبولون فقط يمكنهم رؤية منشوراتك وقصصك" : "Only approved followers can see your posts and stories"}</small></span><span className={"settings-toggle-switch " + (isPrivateAccount ? "is-on" : "")} aria-hidden="true"><i/></span>
+                <button type="button" className="settings-page-item settings-page-toggle-item" onClick={() => void updatePrivateAccount(!isPrivateAccount)} disabled={!piUser || privateAccountSaving} role="switch" aria-checked={isPrivateAccount} aria-label={translateAppMessage(language, "حساب خاص", "Private account")}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "حساب خاص", "Private account")}</strong><small>{translateAppMessage(language, "لا يمكن رؤية منشوراتك وقصصك إلا للمتابعين الذين توافق عليهم", "Only approved followers can see your posts and stories")}</small></span><span className={"settings-toggle-switch " + (isPrivateAccount ? "is-on" : "")} aria-hidden="true"><i/></span>
                 </button>
                 {incomingFollowRequests.length > 0 && <div className="settings-page-item account-follow-requests" style={{display:"block",cursor:"default"}}>
-                  <strong>{language === "ar" ? "طلبات المتابعة" : "Follow requests"} ({incomingFollowRequests.length})</strong>
+                  <strong>{translateAppMessage(language, "طلبات المتابعة", "Follow requests")} ({incomingFollowRequests.length})</strong>
                   {incomingFollowRequests.map((request) => <div key={request.id} className="account-follow-request-row">
-                    <span>{request.profile?.display_name || request.profile?.username || (language === "ar" ? "مستخدم" : "User")}</span>
-                    <span className="account-follow-request-actions"><button type="button" onClick={() => void respondToFollowRequest(request.id,true)}>{language === "ar" ? "قبول" : "Accept"}</button><button type="button" onClick={() => void respondToFollowRequest(request.id,false)}>{language === "ar" ? "رفض" : "Decline"}</button></span>
+                    <span>{request.profile?.display_name || request.profile?.username || translateAppMessage(language, "مستخدم", "User")}</span>
+                    <span className="account-follow-request-actions"><button type="button" onClick={() => void respondToFollowRequest(request.id,true)}>{translateAppMessage(language, "قبول", "Accept")}</button><button type="button" onClick={() => void respondToFollowRequest(request.id,false)}>{translateAppMessage(language, "رفض", "Decline")}</button></span>
                   </div>)}
                 </div>}
-                <button type="button" className="settings-page-item settings-page-toggle-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving} role="switch" aria-checked={showActivity} aria-label={language === "ar" ? "حالة النشاط" : "Activity status"}>
-                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-toggle-switch " + (showActivity ? "is-on" : "")} aria-hidden="true"><i/></span>
+                <button type="button" className="settings-page-item settings-page-toggle-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving} role="switch" aria-checked={showActivity} aria-label={translateAppMessage(language, "حالة النشاط", "Activity status")}>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "حالة النشاط", "Activity status")}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-toggle-switch " + (showActivity ? "is-on" : "")} aria-hidden="true"><i/></span>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => void changePage("blocked")}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحسابات المحظورة", "Blocked accounts")}</strong><small>{translateAppMessage(language, "إدارة الحسابات التي حظرتها", "Manage accounts you have blocked")}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => void changePage("privacy")}>
-                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "سياسة الخصوصية" : "Privacy policy"}</strong><small>{language === "ar" ? "كيف نتعامل مع معلوماتك وبياناتك" : "How we handle your information and data"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "سياسة الخصوصية", "Privacy policy")}</strong><small>{translateAppMessage(language, "كيفية تعاملنا مع معلوماتك وبياناتك", "How we handle your information and data")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 {piUser && <button type="button" className="settings-page-item account-delete-setting" onClick={() => setShowDeleteAccountConfirm(true)} disabled={accountDeleting}>
-                  <span className="settings-page-icon"><Trash2 size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "طلب حذف الحساب" : "Request account deletion"}</strong><small>{language === "ar" ? "تعليق الحساب 30 يوماً قبل الحذف النهائي" : "30-day suspension before permanent deletion"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><Trash2 size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "طلب حذف الحساب", "Request account deletion")}</strong><small>{translateAppMessage(language, "تعليق الحساب لمدة 30 يوماً قبل الحذف النهائي", "30-day suspension before permanent deletion")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>}
               </div>
             </section>
           ) : activePage === "settings" ? (
             <section className="settings-page">
               <div className="settings-page-heading">
-                <div><span className="section-kicker">LIVORA ACCOUNT</span><h2>{language === "ar" ? "الإعدادات" : "Settings"}</h2><p>{language === "ar" ? "إدارة حسابك وتفضيلاتك من مكان واحد." : "Manage your account and preferences in one place."}</p></div>
-                <button type="button" className="settings-back-button" onClick={() => changePage("profile")}><ArrowRight size={18}/>{language === "ar" ? "الملف الشخصي" : "Profile"}</button>
+                <div><span className="section-kicker">LIVORA ACCOUNT</span><h2>{translateAppMessage(language, "الإعدادات", "Settings")}</h2><p>{translateAppMessage(language, "إدارة حسابك وتفضيلاتك من مكان واحد.", "Manage your account and preferences in one place.")}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => changePage("profile")}><ArrowRight size={18}/>{translateAppMessage(language, "الملف الشخصي", "Profile")}</button>
               </div>
               <div className="settings-page-list">
                 <button type="button" className="settings-page-item" onClick={() => void changePage("accountPrivacy")}>
-                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الحساب والخصوصية" : "Account & privacy"}</strong><small>{language === "ar" ? "معلومات الحساب والتحكم بخصوصيتك" : "Account information and privacy controls"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحساب والخصوصية", "Account & privacy")}</strong><small>{translateAppMessage(language, "معلومات الحساب وعناصر التحكم في الخصوصية", "Account information and privacy controls")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => setShowLanguageMenu(true)}>
-                  <span className="settings-page-icon"><Globe size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "لغة التطبيق" : "App language"}</strong><small>{language === "ar" ? "تغيير لغة واجهة LIVORA" : "Change the LIVORA interface language"}</small></span><span className="settings-page-value">{languages.find((item) => item.code === language)?.name}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><Globe size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "لغة التطبيق", "App language")}</strong><small>{translateAppMessage(language, "تغيير لغة واجهة LIVORA", "Change the LIVORA interface language")}</small></span><span className="settings-page-value">{languages.find((item) => item.code === language)?.name}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("likes"); }}>
-                  <span className="settings-page-icon"><Heart size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإعجابات" : "Likes"}</strong><small>{language === "ar" ? "المنشورات التي أعجبتك" : "Posts you liked"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><Heart size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الإعجابات", "Likes")}</strong><small>{translateAppMessage(language, "المنشورات التي أعجبتك", "Posts you liked")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 {isLivoraAdmin && (
                   <button type="button" className="settings-page-item" onClick={() => void changePage("moderation")}>
@@ -7058,7 +7081,7 @@ export default function App() {
 
 
                 <button type="button" className="settings-page-item" onClick={() => changePage("privacy")}>
-                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "سياسة الخصوصية" : "Privacy policy"}</strong><small>{language === "ar" ? "كيف نتعامل مع معلوماتك وبياناتك" : "How we handle your information and data"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "سياسة الخصوصية", "Privacy policy")}</strong><small>{translateAppMessage(language, "كيفية تعاملنا مع معلوماتك وبياناتك", "How we handle your information and data")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => changePage("notifications")}>
                   <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong><small>{language === "ar" ? "عرض وإدارة تنبيهاتك" : "View and manage your alerts"}</small></span>{unreadCount > 0 && <span className="settings-page-value">{unreadCount}</span>}<ArrowRight size={18} className="settings-page-chevron"/>
@@ -7151,8 +7174,8 @@ export default function App() {
                   {collaborationInvites.map(invite => <div key={invite.id} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 0",borderTop:"1px solid rgba(255,255,255,.07)"}}>
                     <div className="post-avatar">{invite.creatorAvatar ? <img src={invite.creatorAvatar} alt="" /> : invite.creatorName.slice(0,1).toUpperCase()}</div>
                     <div style={{flex:1,minWidth:0}}><strong>{invite.creatorName}</strong><small style={{display:"block",opacity:.7,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{invite.postPreview}</small></div>
-                    <button type="button" disabled={collaborationRespondingId===invite.id} onClick={() => void respondToCollaboration(invite.id,true)} style={{border:0,borderRadius:10,padding:"8px 11px",background:"#58d99a",color:"#052114",fontWeight:800}}>{language === "ar" ? "قبول" : "Accept"}</button>
-                    <button type="button" disabled={collaborationRespondingId===invite.id} onClick={() => void respondToCollaboration(invite.id,false)} style={{border:"1px solid rgba(255,255,255,.16)",borderRadius:10,padding:"8px 10px",background:"transparent",color:"#d6e6dc"}}>{language === "ar" ? "رفض" : "Decline"}</button>
+                    <button type="button" disabled={collaborationRespondingId===invite.id} onClick={() => void respondToCollaboration(invite.id,true)} style={{border:0,borderRadius:10,padding:"8px 11px",background:"#58d99a",color:"#052114",fontWeight:800}}>{translateAppMessage(language, "قبول", "Accept")}</button>
+                    <button type="button" disabled={collaborationRespondingId===invite.id} onClick={() => void respondToCollaboration(invite.id,false)} style={{border:"1px solid rgba(255,255,255,.16)",borderRadius:10,padding:"8px 10px",background:"transparent",color:"#d6e6dc"}}>{translateAppMessage(language, "رفض", "Decline")}</button>
                   </div>)}
                 </section>
               )}
