@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
-import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
+import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, forgetPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import ChatGroups from "./ChatGroups";
@@ -910,6 +910,7 @@ export default function App() {
   const [subAccountUsername, setSubAccountUsername] = useState("");
   const [subAccountDisplayName, setSubAccountDisplayName] = useState("");
   const [subAccountSaving, setSubAccountSaving] = useState(false);
+  const [revokingAccountId, setRevokingAccountId] = useState<string | null>(null);
   const orderedStoryGroups = [...groupedStories].sort((a, b) => {
     const aOwn = a.userId === piUser?.id;
     const bOwn = b.userId === piUser?.id;
@@ -2621,6 +2622,35 @@ export default function App() {
     window.addEventListener("scroll", handleFeedScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleFeedScroll);
   }, [activePage, feedCursor, feedHasMore, feedLoadingMore, postsLoading, piUser?.id, language]);
+
+  async function revokeLinkedSubAccount(account: { uid: string; userId: string; username: string }) {
+    if (!piUser || piUser.accountType === "sub" || piUser.uid.startsWith("sub:")) {
+      showMessage(language === "ar" ? "يجب استخدام الحساب الأساسي لإلغاء حساب فرعي." : "Switch to the primary account to revoke a linked account.");
+      return;
+    }
+    const confirmed = window.confirm(language === "ar"
+      ? `هل أنت متأكد من إلغاء الحساب @${account.username}؟ لن يتمكن من تسجيل الدخول مجدداً.`
+      : `Revoke @${account.username}? It will no longer be able to sign in.`);
+    if (!confirmed) return;
+    setRevokingAccountId(account.userId);
+    try {
+      const { data, error } = await supabase.functions.invoke("livora-accounts", {
+        body: { action: "revoke", accountId: account.userId }
+      });
+      if (error) throw error;
+      if (!data?.revoked) throw new Error(data?.error || "Could not revoke the linked account.");
+      const childClient = getPiAccountClient(account.uid);
+      await childClient.auth.signOut({ scope: "local" });
+      forgetPiAccount(account.uid);
+      setSavedPiAccounts(getSavedPiAccounts());
+      showMessage(language === "ar" ? "تم إلغاء الحساب الفرعي." : "Linked account revoked.");
+    } catch (error) {
+      console.error("LIVORA linked account revoke failed:", error);
+      showMessage(error instanceof Error ? error.message : (language === "ar" ? "تعذر إلغاء الحساب الفرعي." : "Could not revoke the linked account."));
+    } finally {
+      setRevokingAccountId(null);
+    }
+  }
 
   async function createLinkedSubAccount() {
     if (!piUser || piUser.accountType === "sub" || piUser.uid.startsWith("sub:")) {
@@ -5918,7 +5948,7 @@ export default function App() {
             {showAccountMenu && piUser && createPortal(<div role="menu" aria-label={language === "ar" ? "الحسابات" : "Accounts"} style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 92px)", left: 12, right: "auto", zIndex: 9999, width: "min(320px, calc(100vw - 24px))", maxWidth: "calc(100vw - 24px)", maxHeight: "min(65vh, 520px)", overflowY: "auto", boxSizing: "border-box", padding: 10, border: "1px solid rgba(101,230,160,.22)", borderRadius: 15, background: "#0b1711", boxShadow: "0 16px 42px rgba(0,0,0,.4)" }}>
               <div style={{ padding: "8px 10px", color: "#8af5b6", fontSize: 11, fontWeight: 800 }}>{language === "ar" ? "الحساب الحالي" : "CURRENT ACCOUNT"}</div>
               <div style={{ padding: "8px 10px 12px", color: "#effff4", fontWeight: 750 }}>@{piUser.username}</div>
-              {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <button key={account.uid} type="button" role="menuitem" onClick={async () => { setShowAccountMenu(false); setAuthReady(false); try { if (account.uid.startsWith("sub:")) { const { data: sessionResult, error: sessionRequestError } = await supabase.functions.invoke("livora-accounts", { body: { action: "session", userId: account.userId } }); if (sessionRequestError) throw sessionRequestError; if (!sessionResult?.tokenHash) throw new Error(sessionResult?.error || "Could not start the linked account."); const childClient = getPiAccountClient(account.uid); const { data: childSession, error: childSessionError } = await childClient.auth.verifyOtp({ token_hash: sessionResult.tokenHash, type: "magiclink" }); if (childSessionError || !childSession.session) throw childSessionError || new Error("Could not establish the linked account session."); } await activatePiAccount(account.uid); } catch (error) { setAuthReady(true); showMessage(error instanceof Error ? error.message : (language === "ar" ? "تعذر تبديل الحساب." : "Could not switch account.")); } }} style={{ width: "100%", display: "block", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "transparent", color: "#dfffea", cursor: "pointer" }}>@{account.username}</button>)}
+              {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", alignItems: "center", gap: 6 }}><button type="button" role="menuitem" onClick={async () => { setShowAccountMenu(false); setAuthReady(false); try { if (account.uid.startsWith("sub:")) { const { data: sessionResult, error: sessionRequestError } = await supabase.functions.invoke("livora-accounts", { body: { action: "session", userId: account.userId } }); if (sessionRequestError) throw sessionRequestError; if (!sessionResult?.tokenHash) throw new Error(sessionResult?.error || "Could not start the linked account."); const childClient = getPiAccountClient(account.uid); const { data: childSession, error: childSessionError } = await childClient.auth.verifyOtp({ token_hash: sessionResult.tokenHash, type: "magiclink" }); if (childSessionError || !childSession.session) throw childSessionError || new Error("Could not establish the linked account session."); } await activatePiAccount(account.uid); } catch (error) { setAuthReady(true); showMessage(error instanceof Error ? error.message : (language === "ar" ? "تعذر تبديل الحساب." : "Could not switch account.")); } }} style={{ flex: 1, minWidth: 0, display: "block", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "transparent", color: "#dfffea", cursor: "pointer" }}>@{account.username}</button>{piUser.accountType !== "sub" && account.uid.startsWith("sub:") && <button type="button" disabled={revokingAccountId === account.userId} onClick={() => void revokeLinkedSubAccount(account)} aria-label={language === "ar" ? `إلغاء الحساب ${account.username}` : `Revoke ${account.username}`} style={{ flexShrink: 0, border: "1px solid rgba(255,120,120,.28)", borderRadius: 9, padding: "8px 9px", background: "rgba(255,90,90,.09)", color: "#ff9999", fontSize: 12, fontWeight: 800, cursor: "pointer", opacity: revokingAccountId === account.userId ? .55 : 1 }}>{revokingAccountId === account.userId ? (language === "ar" ? "جارٍ..." : "Wait...") : (language === "ar" ? "إلغاء" : "Revoke")}</button>}</div>)}
               <div style={{ height: 1, background: "rgba(255,255,255,.08)", margin: "7px 0" }}/>
               {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => setShowAddSubAccountForm(value => !value)} style={{ width: "100%", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "rgba(56,217,149,.1)", color: "#8af5b6", fontWeight: 800, cursor: "pointer" }}>{language === "ar" ? "+ إضافة حساب فرعي" : "+ Add linked account"}</button>}
               {showAddSubAccountForm && piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <div style={{ display: "grid", gap: 8, padding: "10px 4px 4px" }}>
