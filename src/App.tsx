@@ -7085,11 +7085,6 @@ export default function App() {
                 <span className="profile-upload-copy"><strong>{language === "ar" ? "الصورة الشخصية" : "Profile photo"}</strong><small>{language === "ar" ? "تظهر بجانب اسمك" : "Shown beside your name"}</small><span className="profile-upload-action"><ImagePlus size={15}/>{language === "ar" ? "اختيار صورة" : "Choose photo"}</span></span>
                 <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"avatar"); e.currentTarget.value=""; }}/>
               </label>
-              <label className="profile-upload-card profile-cover-upload">
-                <span className="profile-upload-cover-preview" style={profileCoverUrl ? {backgroundImage:`linear-gradient(0deg,rgba(2,15,8,.15),rgba(2,15,8,.05)),url(${profileCoverUrl})`} : undefined}><ImagePlus size={22}/></span>
-                <span className="profile-upload-copy"><strong>{language === "ar" ? "صورة الغلاف" : "Cover photo"}</strong><small>{language === "ar" ? "تزيّن أعلى ملفك" : "Decorates your profile header"}</small><span className="profile-upload-action"><ImagePlus size={15}/>{language === "ar" ? "اختيار غلاف" : "Choose cover"}</span></span>
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"cover"); e.currentTarget.value=""; }}/>
-              </label>
             </div>
             <div className="modal-footer"><span>{language === "ar" ? "تظهر التغييرات على ملفك" : "Changes appear on your profile"}</span><button className="primary-button" type="button" disabled={profileSaving} onClick={() => void saveProfileDetails()}>{profileSaving ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ التغييرات" : "Save changes")}</button></div>
           </section>
