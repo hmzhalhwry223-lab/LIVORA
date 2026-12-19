@@ -6310,7 +6310,9 @@ export default function App() {
       if (error) console.error("Could not mark notification read:", error);
     }
 
-    if (item.type === "message" || item.type === "group_message") {
+    if (item.type === "group_message") {
+      setActivePage("messages");
+    } else if (item.type === "message") {
       setActivePage("messages");
       if (item.actorId) {
         const { data: profile, error } = await supabase
