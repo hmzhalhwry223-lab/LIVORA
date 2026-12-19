@@ -30,6 +30,18 @@ declare global {
   }
 }
 
+type PiAuthResult = {
+  accessToken: string;
+  user: { uid: string; username: string };
+};
+
+declare global {
+  interface Window {
+    __piSdkReadyState?: "loading" | "ready" | "error";
+    __piSdkInitError?: string;
+  }
+}
+
 type VerifiedPiUser = {
   id: string;
   uid: string;
