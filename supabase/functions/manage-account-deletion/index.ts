@@ -2,6 +2,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const allowedOrigins = new Set([
+  "https://833afe2a.livora-6kb.pages.dev",
   "https://sandbox.minepi.com",
   "https://livora-6kb.pages.dev",
   "https://feature-multi-account-sessio.livora-6kb.pages.dev",
