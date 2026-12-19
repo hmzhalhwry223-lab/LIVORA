@@ -3704,7 +3704,9 @@ export default function App() {
   const rtl = language === "ar";
   const activeCommentPostOwnerId = posts.find((post) => post.id === activeCommentPost)?.ownerId;
   const isActivePostOwner = !!piUser && !!activeCommentPostOwnerId && activeCommentPostOwnerId === piUser.id;
-  const unreadCount = notifications.filter((item) => !item.read).length;
+  const activityNotifications = notifications.filter((item) => item.type !== "group_message");
+  const unreadCount = activityNotifications.filter((item) => !item.read).length;
+  const groupUnreadCount = notifications.filter((item) => item.type === "group_message" && !item.read).length;
 
 
   const navigation = [
@@ -4404,9 +4406,14 @@ export default function App() {
 
   async function changePage(page: string) {
     setActivePage(page);
+    if (page === "messages" && piUser) {
+      setNotifications((current) => current.map((item) => item.type === "group_message" ? { ...item, read: true } : item));
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("type", "group_message").eq("is_read", false);
+      if (error) console.error("Could not mark group messages as read:", error);
+    }
     if (page === "notifications" && piUser) {
-      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
-      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
+      setNotifications((current) => current.map((item) => item.type !== "group_message" ? { ...item, read: true } : item));
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).neq("type", "group_message").eq("is_read", false);
       if (error) console.error("Could not mark notifications as read:", error);
     }
   }
@@ -6280,18 +6287,18 @@ export default function App() {
   }
 
   async function markAllNotificationsRead() {
-    setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+    setNotifications((current) => current.map((item) => item.type !== "group_message" ? { ...item, read: true } : item));
     if (piUser) {
-      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).neq("type", "group_message").eq("is_read", false);
       if (error) console.error("Could not mark all notifications read:", error);
     }
     showMessage(language === "ar" ? "تم تحديد الكل كمقروء" : "All marked as read");
   }
 
   async function clearNotifications() {
-    setNotifications([]);
+    setNotifications((current) => current.filter((item) => item.type === "group_message"));
     if (piUser) {
-      const { error } = await supabase.from("notifications").delete().eq("user_id", piUser.id);
+      const { error } = await supabase.from("notifications").delete().eq("user_id", piUser.id).neq("type", "group_message");
       if (error) {
         console.error("Could not clear notifications:", error);
         showMessage(translateAppMessage(language, "تعذر مسح الإشعارات من قاعدة البيانات.", "Could not clear notifications."));
@@ -7554,6 +7561,7 @@ export default function App() {
                 {item.id === "notifications" && unreadCount > 0 && (
                   <span className="nav-notification-count">{unreadCount > 9 ? "9+" : unreadCount}</span>
                 )}
+                {item.id === "messages" && groupUnreadCount > 0 && <span aria-label={language === "ar" ? "رسائل مجموعات جديدة" : "New group messages"} style={{ width: 8, height: 8, flex: "0 0 8px", borderRadius: "50%", background: "#ff4d5d", boxShadow: "0 0 0 3px rgba(255,77,93,.13)" }} />}
                 {item.id === "messages" && unreadMessagesCount > 0 && (
                   <span className="nav-notification-count message-count">{unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}</span>
                 )}
@@ -7806,7 +7814,7 @@ export default function App() {
                 </div>
               </div>
 
-              {notifications.length === 0 ? (
+              {activityNotifications.length === 0 ? (
                 <div className="empty-state notifications-empty">
                   <div className="empty-icon"><Bell size={28} /></div>
                   <h3>{translateAppMessage(language, "لا توجد إشعارات حتى الآن", "No notifications yet")}</h3>
@@ -7819,12 +7827,12 @@ export default function App() {
                 <div className="notification-filters">
                   <span className="notification-filter-caption">{translateAppMessage(language, "تصفية النشاط", "ACTIVITY FILTER")}</span>
                   <div className="notification-filter-tabs">
-                    <button type="button" className={notificationFilter === "all" ? "active" : ""} onClick={() => setNotificationFilter("all")}>{translateAppMessage(language, "الكل", "All")} <b>{notifications.length}</b></button>
+                    <button type="button" className={notificationFilter === "all" ? "active" : ""} onClick={() => setNotificationFilter("all")}>{translateAppMessage(language, "الكل", "All")} <b>{activityNotifications.length}</b></button>
                     <button type="button" className={notificationFilter === "unread" ? "active" : ""} onClick={() => setNotificationFilter("unread")}>{translateAppMessage(language, "غير المقروء", "Unread")} <b>{unreadCount}</b></button>
                   </div>
                 </div>
                 <div className="notifications-list">
-                  {notifications.filter((item) => notificationFilter === "all" || !item.read).map((item) => {
+                  {activityNotifications.filter((item) => notificationFilter === "all" || !item.read).map((item) => {
                     const Icon = item.type === "comment" || item.type === "group_message" ? MessageCircle : Heart;
                     return (
                       <div className="notification-row" key={item.id}>
@@ -8450,6 +8458,7 @@ export default function App() {
               <span className="mobile-nav-icon">
                 <Icon size={21} />
                 {item.id === "notifications" && unreadCount > 0 && <i className="mobile-notification-dot" />}
+                {item.id === "messages" && groupUnreadCount > 0 && <i className="mobile-notification-dot" />}
                 {item.id === "messages" && unreadMessagesCount > 0 && <i className="mobile-message-count">{unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}</i>}
               </span>
               <small>{item.label}</small>
