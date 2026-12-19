@@ -1448,7 +1448,6 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "LIVORA Member": {"ar":"عضو LIVORA","es":"Miembro de LIVORA","fr":"Membre LIVORA","zh":"LIVORA 成员","ja":"LIVORAメンバー","pt":"Membro LIVORA","ko":"LIVORA 회원","tr":"LIVORA üyesi"},
   "Add a bio about yourself 💚": {"ar":"أضف نبذة تعريفية عن نفسك 💚","es":"Añade una biografía sobre ti 💚","fr":"Ajoutez une biographie à votre sujet 💚","zh":"添加个人简介 💚","ja":"自己紹介を追加しましょう 💚","pt":"Adicione uma biografia sobre você 💚","ko":"자기소개를 추가하세요 💚","tr":"Kendin hakkında bir biyografi ekle 💚"},
   "No bio yet.": {"ar":"لا توجد نبذة تعريفية.","es":"Aún no hay biografía.","fr":"Aucune biographie pour le moment.","zh":"暂无简介。","ja":"自己紹介はまだありません。","pt":"Ainda não há biografia.","ko":"아직 소개가 없습니다.","tr":"Henüz biyografi yok."},
-  "Friends": {"ar":"أصدقاء","es":"Amigos","fr":"Amis","zh":"好友","ja":"友達","pt":"Amigos","ko":"친구","tr":"Arkadaşlar"},
   "Requested": {"ar":"تم إرسال الطلب","es":"Solicitado","fr":"Demandé","zh":"已请求","ja":"リクエスト済み","pt":"Solicitado","ko":"요청됨","tr":"İstek gönderildi"},
   "Follow request": {"ar":"طلب متابعة","es":"Solicitar seguimiento","fr":"Demander à suivre","zh":"请求关注","ja":"フォローリクエスト","pt":"Solicitar para seguir","ko":"팔로우 요청","tr":"Takip isteği"},
   "Follow": {"ar":"متابعة","es":"Seguir","fr":"Suivre","zh":"关注","ja":"フォロー","pt":"Seguir","ko":"팔로우","tr":"Takip et"},
@@ -1457,7 +1456,6 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "More options": {"ar":"المزيد من الخيارات","es":"Más opciones","fr":"Plus d’options","zh":"更多选项","ja":"その他のオプション","pt":"Mais opções","ko":"더 보기","tr":"Daha fazla seçenek"},
   "Close menu": {"ar":"إغلاق القائمة","es":"Cerrar menú","fr":"Fermer le menu","zh":"关闭菜单","ja":"メニューを閉じる","pt":"Fechar menu","ko":"메뉴 닫기","tr":"Menüyü kapat"},
   "Profile link copied": {"ar":"تم نسخ رابط الملف الشخصي","es":"Enlace del perfil copiado","fr":"Lien du profil copié","zh":"个人资料链接已复制","ja":"プロフィールリンクをコピーしました","pt":"Link do perfil copiado","ko":"프로필 링크 복사됨","tr":"Profil bağlantısı kopyalandı"},
-  "Could not copy link": {"ar":"تعذر نسخ الرابط","es":"No se pudo copiar el enlace","fr":"Impossible de copier le lien","zh":"无法复制链接","ja":"リンクをコピーできませんでした","pt":"Não foi possível copiar o link","ko":"링크를 복사할 수 없습니다","tr":"Bağlantı kopyalanamadı"},
   "Sharing is unavailable right now": {"ar":"تعذرت المشاركة حالياً","es":"Compartir no está disponible ahora","fr":"Le partage est indisponible pour le moment","zh":"暂时无法分享","ja":"現在共有できません","pt":"O compartilhamento não está disponível agora","ko":"현재 공유할 수 없습니다","tr":"Paylaşım şu anda kullanılamıyor"},
   "Share profile": {"ar":"مشاركة الملف الشخصي","es":"Compartir perfil","fr":"Partager le profil","zh":"分享个人资料","ja":"プロフィールを共有","pt":"Compartilhar perfil","ko":"프로필 공유","tr":"Profili paylaş"},
   "Copy profile link": {"ar":"نسخ رابط الملف الشخصي","es":"Copiar enlace del perfil","fr":"Copier le lien du profil","zh":"复制个人资料链接","ja":"プロフィールリンクをコピー","pt":"Copiar link do perfil","ko":"프로필 링크 복사","tr":"Profil bağlantısını kopyala"},
@@ -1476,7 +1474,6 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Video": {"ar":"فيديو","es":"Video","fr":"Vidéo","zh":"视频","ja":"動画","pt":"Vídeo","ko":"동영상","tr":"Video"},
   "Photo": {"ar":"صورة","es":"Foto","fr":"Photo","zh":"照片","ja":"写真","pt":"Foto","ko":"사진","tr":"Fotoğraf"},
   "Undo repost": {"ar":"إلغاء إعادة النشر","es":"Deshacer republicación","fr":"Annuler la republication","zh":"取消转发","ja":"リポストを取り消す","pt":"Desfazer republicação","ko":"리포스트 취소","tr":"Yeniden paylaşımı geri al"},
-  "Repost": {"ar":"إعادة نشر","es":"Republicar","fr":"Republier","zh":"转发","ja":"リポスト","pt":"Republicar","ko":"리포스트","tr":"Yeniden paylaş"},
 
 };
 
