@@ -1,25 +1,9 @@
 import { createClient } from "@supabase/supabase-js";
 
-declare global {
-  interface ImportMetaEnv {
-    readonly VITE_SUPABASE_URL?: string;
-    readonly VITE_SUPABASE_ANON_KEY?: string;
-  }
-
-  interface ImportMeta {
-    readonly env: ImportMetaEnv;
-  }
-}
-
-const configuredSupabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-const configuredSupabaseKey = import.meta.env.VITE_SUPABASE_ANON_KEY?.trim();
-
-if (Boolean(configuredSupabaseUrl) !== Boolean(configuredSupabaseKey)) {
-  throw new Error("Both VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY must be configured together.");
-}
-
-export const supabaseUrl = configuredSupabaseUrl || "https://kjisrmzulifukhglftnr.supabase.co";
-export const supabasePublishableKey = configuredSupabaseKey || "sb_publishable_73ufmb15Z2whK8tIOiDnnw_wCF7WwK-";
+// This feature branch is deliberately pinned to the isolated TEST project.
+// Do not merge this configuration into mainnet/production.
+export const supabaseUrl = "https://wydonesmxsfcfymiijos.supabase.co";
+export const supabasePublishableKey = "sb_publishable_Y0cQkHYHmRA4Mjp5CXkFIA_Q5l2Jg5q";
 
 const createAccountClient = (uid?: string) => createClient(supabaseUrl, supabasePublishableKey, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, ...(uid ? { storageKey: `livora-auth-${uid}` } : {}) },
