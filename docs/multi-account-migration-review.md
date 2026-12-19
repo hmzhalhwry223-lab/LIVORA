@@ -11,7 +11,7 @@ Migration:
 - Adds `livora_accounts`, preserving the invariant `auth_user_id = profile_id`.
 - Backfills one primary social account for each existing Auth user, using only `auth.users.raw_app_meta_data.pi_uid`.
 - Aborts rather than guessing if a Pi UID is missing, duplicated, or has no matching profile.
-- Enforces at most six non-revoked accounts per owner with a transaction-scoped advisory lock.
+- Enforces at most five non-revoked accounts per owner with a transaction-scoped advisory lock.
 - Enables RLS and grants table access only to `service_role`; no browser-role policies are created.
 
 ## Required validation before any deployment
@@ -20,8 +20,8 @@ Migration:
 2. Confirm the backfill creates exactly one owner and one primary account for each eligible existing Pi identity.
 3. Confirm no `profiles`, posts, comments, likes, stories, messages, conversations, or storage objects are changed.
 4. Verify missing, duplicate, and blank `pi_uid` metadata causes the migration transaction to abort without partial objects or rows.
-5. Insert six non-revoked accounts for one owner; verify the seventh insert fails.
-6. Run concurrent provisioning attempts around the six-account boundary; verify the final count never exceeds six.
+5. Insert five non-revoked accounts for one owner; verify the seventh insert fails.
+6. Run concurrent provisioning attempts around the five-account boundary; verify the final count never exceeds six.
 7. Revoke an account and verify a replacement can be created; verify suspended accounts still count toward the limit.
 8. Verify one primary account per owner and that a sub-account cannot reuse the primary Auth identity.
 9. Verify anon/authenticated cannot select, insert, update, or delete either ownership table.
