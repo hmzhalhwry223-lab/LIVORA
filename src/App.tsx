@@ -1491,6 +1491,14 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Your activity is hidden.": {"ar":"أخفيت حالة نشاطك عن الآخرين.","es":"Tu actividad está oculta para los demás.","fr":"Votre activité est masquée aux autres.","zh":"你的活动状态已对其他人隐藏。","ja":"あなたのアクティビティは他の人に表示されません。","pt":"Sua atividade está oculta para outras pessoas.","ko":"다른 사람에게 내 활동 상태가 숨겨집니다.","tr":"Etkinliğiniz diğer kişilerden gizlendi."},
   "A LIVORA member": {"ar":"أحد أعضاء LIVORA","es":"Un miembro de LIVORA","fr":"Un membre de LIVORA","zh":"一位 LIVORA 成员","ja":"LIVORAのメンバー","pt":"Um membro do LIVORA","ko":"LIVORA 회원","tr":"Bir LIVORA üyesi"},
   "Download link is ready. Check your Downloads folder.": {"ar":"تم تجهيز رابط التنزيل. تحقق من مجلد التنزيلات.","es":"El enlace de descarga está listo. Revisa tu carpeta de descargas.","fr":"Le lien de téléchargement est prêt. Consultez votre dossier Téléchargements.","zh":"下载链接已准备好。请查看下载文件夹。","ja":"ダウンロードリンクの準備ができました。ダウンロードフォルダを確認してください。","pt":"O link de download está pronto. Verifique sua pasta de downloads.","ko":"다운로드 링크가 준비되었습니다. 다운로드 폴더를 확인하세요.","tr":"İndirme bağlantısı hazır. İndirilenler klasörünüzü kontrol edin."},
+  "Could not publish story. Check your connection and try again.": {"ar":"تعذر نشر القصة. تحقق من الإنترنت وحاول مرة أخرى.","es":"No se pudo publicar la historia. Comprueba tu conexión e inténtalo de nuevo.","fr":"Impossible de publier la story. Vérifiez votre connexion et réessayez.","zh":"无法发布快拍。请检查网络连接后重试。","ja":"ストーリーを投稿できませんでした。接続を確認して再試行してください。","pt":"Não foi possível publicar o story. Verifique sua conexão e tente novamente.","ko":"스토리를 게시할 수 없습니다. 연결을 확인하고 다시 시도하세요.","tr":"Hikâye paylaşılamadı. Bağlantınızı kontrol edip tekrar deneyin."},
+  "Story reply sent.": {"ar":"تم إرسال ردك على القصة.","es":"Tu respuesta a la historia se envió.","fr":"Votre réponse à la story a été envoyée.","zh":"快拍回复已发送。","ja":"ストーリーへの返信を送信しました。","pt":"Sua resposta ao story foi enviada.","ko":"스토리 답장이 전송되었습니다.","tr":"Hikâye yanıtınız gönderildi."},
+  "Could not send reply. Try again.": {"ar":"تعذر إرسال الرد. حاول مرة ثانية.","es":"No se pudo enviar la respuesta. Inténtalo de nuevo.","fr":"Impossible d’envoyer la réponse. Réessayez.","zh":"无法发送回复，请重试。","ja":"返信を送信できませんでした。もう一度お試しください。","pt":"Não foi possível enviar a resposta. Tente novamente.","ko":"답장을 보낼 수 없습니다. 다시 시도하세요.","tr":"Yanıt gönderilemedi. Tekrar deneyin."},
+  "Sign in with Pi to reply.": {"ar":"سجّل الدخول عبر Pi للرد على القصة.","es":"Inicia sesión con Pi para responder a la historia.","fr":"Connectez-vous avec Pi pour répondre à la story.","zh":"请使用 Pi 登录以回复快拍。","ja":"ストーリーに返信するにはPiでログインしてください。","pt":"Entre com Pi para responder ao story.","ko":"스토리에 답장하려면 Pi로 로그인하세요.","tr":"Hikâyeye yanıt vermek için Pi ile giriş yapın."},
+  "Sign in with Pi to react.": {"ar":"سجّل الدخول عبر Pi للتفاعل.","es":"Inicia sesión con Pi para reaccionar.","fr":"Connectez-vous avec Pi pour réagir.","zh":"请使用 Pi 登录以进行互动。","ja":"リアクションするにはPiでログインしてください。","pt":"Entre com Pi para reagir.","ko":"반응하려면 Pi로 로그인하세요.","tr":"Tepki vermek için Pi ile giriş yapın."},
+  "❤️ sent to story.": {"ar":"أرسلت ❤️ على القصة.","es":"Enviaste ❤️ a la historia.","fr":"Vous avez envoyé ❤️ à la story.","zh":"已向快拍发送 ❤️。","ja":"ストーリーに❤️を送りました。","pt":"Você enviou ❤️ ao story.","ko":"스토리에 ❤️를 보냈습니다.","tr":"Hikâyeye ❤️ gönderildi."},
+  "Could not send reaction. Try again.": {"ar":"تعذر إرسال التفاعل. حاول مرة ثانية.","es":"No se pudo enviar la reacción. Inténtalo de nuevo.","fr":"Impossible d’envoyer la réaction. Réessayez.","zh":"无法发送互动，请重试。","ja":"リアクションを送信できませんでした。もう一度お試しください。","pt":"Não foi possível enviar a reação. Tente novamente.","ko":"반응을 보낼 수 없습니다. 다시 시도하세요.","tr":"Tepki gönderilemedi. Tekrar deneyin."},
+  "Loading story...": {"ar":"جاري تحميل القصة...","es":"Cargando historia...","fr":"Chargement de la story...","zh":"正在加载快拍...","ja":"ストーリーを読み込み中...","pt":"Carregando story...","ko":"스토리를 불러오는 중...","tr":"Hikâye yükleniyor."},
 };
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
@@ -4464,7 +4472,7 @@ export default function App() {
       }
       console.error("Story publish failed:", error);
       const detail = error instanceof Error ? error.message : "";
-      showMessage(language === "ar" ? (detail ? `تعذر نشر القصة: ${detail}` : "تعذر نشر القصة. تحقق من الإنترنت وحاول مرة أخرى.") : (detail ? `Could not publish story: ${detail}` : "Could not publish story. Check your connection and try again."));
+      showMessage(detail ? translateAppMessage(language, "تعذر نشر القصة: ", "Could not publish story: ") + detail : translateAppMessage(language, "تعذر نشر القصة. تحقق من الإنترنت وحاول مرة أخرى.", "Could not publish story. Check your connection and try again."));
     } finally { setStoryUploading(false); setStoryUploadProgress(0); }
   }
 
@@ -8493,7 +8501,7 @@ export default function App() {
             {activeStory.media_type === "video"
               ? <video className="story-viewer-image" src={activeStory.media_url} muted={activeStory.mute_original_audio === true} autoPlay playsInline webkit-playsinline="true" preload="metadata" onLoadedData={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }} onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = activeStory.mute_original_audio === true; void video.play().catch((error) => console.warn("Story video autoplay was blocked by the browser:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { navigateAcrossStories(1); }}/>
               : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"} onLoad={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }}/>}
-            {!storyMediaReady && <div className="story-media-loading" role="status"><span className="story-media-spinner"/><small>{language === "ar" ? "جاري تحميل القصة..." : "Loading story..."}</small></div>}
+            {!storyMediaReady && <div className="story-media-loading" role="status"><span className="story-media-spinner"/><small>{translateAppMessage(language, "جاري تحميل القصة...", "Loading story...")}</small></div>}
             
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
             {activeStory.user_id !== piUser?.id && (
@@ -8501,7 +8509,7 @@ export default function App() {
     event.preventDefault();
     const reply = storyReplyDraft.trim();
     if (storyReplySending) return;
-    if (!reply || !piUser) { if (!piUser) showMessage(language === "ar" ? "سجّل الدخول عبر Pi للرد على القصة." : "Sign in with Pi to reply."); return; }
+    if (!reply || !piUser) { if (!piUser) showMessage(translateAppMessage(language, "سجّل الدخول عبر Pi للرد على القصة.", "Sign in with Pi to reply.")); return; }
     setStoryReplySending(true);
     try {
       const [participant_1, participant_2] = [piUser.id, activeStory.user_id].sort();
@@ -8516,8 +8524,8 @@ export default function App() {
       if (error) throw error;
       await supabase.from("conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversation.id);
       setStoryReplyDraft("");
-      showMessage(language === "ar" ? "تم إرسال ردك على القصة." : "Story reply sent.");
-    } catch (error) { console.error("Story reply failed:", error); showMessage(language === "ar" ? "تعذر إرسال الرد. حاول مرة ثانية." : "Could not send reply. Try again."); }
+      showMessage(translateAppMessage(language, "تم إرسال ردك على القصة.", "Story reply sent."));
+    } catch (error) { console.error("Story reply failed:", error); showMessage(translateAppMessage(language, "تعذر إرسال الرد. حاول مرة ثانية.", "Could not send reply. Try again.")); }
     finally {
       setStoryReplySending(false);
       setStoryPaused(false);
@@ -8530,15 +8538,15 @@ export default function App() {
     <button className={`story-reply-heart ${storyHeartSentIds.has(activeStory.id) ? "is-reacted" : ""}`} type="button" aria-label={language === "ar" ? "إرسال قلب" : "Send heart"} aria-pressed={storyHeartSentIds.has(activeStory.id)} disabled={storyHeartSending || storyHeartSentIds.has(activeStory.id)} onClick={async (event) => {
       event.preventDefault();
       event.stopPropagation();
-      if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi للتفاعل." : "Sign in with Pi to react."); return; }
+      if (!piUser) { showMessage(translateAppMessage(language, "سجّل الدخول عبر Pi للتفاعل.", "Sign in with Pi to react.")); return; }
       if (storyHeartSending || storyHeartSentIds.has(activeStory.id)) return;
       setStoryHeartSending(true);
       try {
         const { error } = await supabase.rpc("notify_story_reaction", { p_story_id: activeStory.id });
         if (error) throw error;
         setStoryHeartSentIds((current) => new Set(current).add(activeStory.id));
-        showMessage(language === "ar" ? "أرسلت ❤️ على القصة." : "❤️ sent to story.");
-      } catch (error) { console.error("Story reaction failed:", error); showMessage(language === "ar" ? "تعذر إرسال التفاعل. حاول مرة ثانية." : "Could not send reaction. Try again."); }
+        showMessage(translateAppMessage(language, "أرسلت ❤️ على القصة.", "❤️ sent to story."));
+      } catch (error) { console.error("Story reaction failed:", error); showMessage(translateAppMessage(language, "تعذر إرسال التفاعل. حاول مرة ثانية.", "Could not send reaction. Try again.")); }
       finally { setStoryHeartSending(false); }
     }}><Heart size={21} fill={storyHeartSentIds.has(activeStory.id) ? "currentColor" : "none"} strokeWidth={2.2}/></button>
     <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim() || storyReplySending} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"} onClick={(event) => { event.stopPropagation(); }}>{storyReplySending ? <span className="story-reply-spinner"/> : <Send size={18}/>}</button>
