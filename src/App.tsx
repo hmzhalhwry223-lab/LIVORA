@@ -27,6 +27,8 @@ declare global {
         onIncompletePaymentFound: (payment: unknown) => void
       ) => Promise<PiAuthResult>;
     };
+    __piSdkReadyState?: "loading" | "ready" | "error";
+    __piSdkInitError?: string;
   }
 }
 
@@ -2680,6 +2682,18 @@ export default function App() {
       showMessage(language === "ar"
         ? "افتح LIVORA من متصفح Pi لإتمام تسجيل الدخول."
         : "Open LIVORA in Pi Browser to sign in.");
+      return;
+    }
+
+    if (window.__piSdkReadyState !== "ready") {
+      const initMessage = window.__piSdkInitError;
+      showMessage(language === "ar"
+        ? (initMessage
+            ? `تعذر تهيئة Pi SDK: ${initMessage}`
+            : "ما زال Pi SDK يتهيأ. انتظر لحظة ثم حاول مرة أخرى.")
+        : (initMessage
+            ? `Pi SDK initialization failed: ${initMessage}`
+            : "Pi SDK is still initializing. Wait a moment and try again."));
       return;
     }
 
