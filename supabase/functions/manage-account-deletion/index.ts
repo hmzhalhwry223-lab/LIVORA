@@ -58,15 +58,30 @@ Deno.serve(async (req: Request) => {
       if (!child || child.account_type !== "sub" || child.status !== "active") {
         return reply(403, { error: "This LIVORA account is not active." }, origin);
       }
+      const { data: owner, error: ownerError } = await admin.from("account_owners")
+        .select("primary_auth_user_id")
+        .eq("id", child.owner_id)
+        .maybeSingle();
+      if (ownerError) throw ownerError;
+      if (!owner) return reply(403, { error: "The primary LIVORA account is not active." }, origin);
       const { data: primary, error: primaryError } = await admin.from("livora_accounts")
         .select("id")
         .eq("owner_id", child.owner_id)
         .eq("account_type", "primary")
+        .eq("auth_user_id", owner.primary_auth_user_id)
         .eq("status", "active")
         .maybeSingle();
       if (primaryError) throw primaryError;
       if (!primary) return reply(403, { error: "The primary LIVORA account is not active." }, origin);
-      if (action === "status") return reply(200, { pending: false, request: null }, origin);
+      if (action === "status") {
+        const { data: ownerRequest, error: ownerRequestError } = await admin.from("account_deletion_requests")
+          .select("requested_at,scheduled_for,status,canceled_at,processing_started_at")
+          .eq("user_id", owner.primary_auth_user_id)
+          .eq("status", "pending")
+          .maybeSingle();
+        if (ownerRequestError) throw ownerRequestError;
+        return reply(200, { pending: !!ownerRequest, request: ownerRequest || null, ownerDeletionPending: !!ownerRequest }, origin);
+      }
       return reply(403, { error: "Only the primary Pi account can manage account deletion." }, origin);
     }
 
