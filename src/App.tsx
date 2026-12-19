@@ -7078,7 +7078,7 @@ export default function App() {
             <label className="profile-editor-label">{language === "ar" ? "السيرة الذاتية" : "Bio"}<textarea maxLength={180} rows={3} value={profileBio} onChange={(e) => setProfileBio(e.target.value)} placeholder={language === "ar" ? "احكِ للناس عن نفسك..." : "Tell people about yourself..."}/><small>{profileBio.length}/180</small></label>
             <label className="profile-editor-label">{language === "ar" ? "الموقع" : "Location"}<input maxLength={80} value={profileLocation} onChange={(e) => setProfileLocation(e.target.value)} placeholder={language === "ar" ? "مثلاً: الأردن" : "e.g. Jordan"}/></label>
             <label className="profile-editor-label">{language === "ar" ? "رابط الموقع أو حسابك" : "Website or social link"}<input maxLength={180} value={profileWebsite} onChange={(e) => setProfileWebsite(e.target.value)} placeholder="https://..."/></label>
-            <div className="profile-editor-section-heading"><span>{language === "ar" ? "الصور الشخصية" : "Profile images"}</span><small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 5MB" : "JPG, PNG or WebP · up to 5MB"}</small></div>
+            <div className="profile-editor-section-heading"><span>{language === "ar" ? "الصورة الشخصية" : "Profile photo"}</span><small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 5MB" : "JPG, PNG or WebP · up to 5MB"}</small></div>
             <div className="profile-upload-row">
               <label className="profile-upload-card profile-avatar-upload">
                 <span className="profile-upload-preview">{profileAvatarUrl ? <img src={profileAvatarUrl} alt="Profile preview"/> : <UserRound size={30}/>}</span>
