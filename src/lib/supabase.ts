@@ -40,6 +40,11 @@ export function rememberPiAccount(account: LivoraSavedAccount): void {
   try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts.slice(0, 10))); }
   catch (error) { console.warn("Could not save LIVORA account list:", error); }
 }
+export function forgetPiAccount(uid: string): void {
+  const accounts = getSavedPiAccounts().filter(item => item.uid !== uid);
+  try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts)); }
+  catch (error) { console.warn("Could not update LIVORA account list:", error); }
+}
 export function getPiAccountClient(uid: string) {
   const normalizedUid = String(uid || "").trim();
   if (!normalizedUid) throw new Error("Missing Pi account identifier.");
