@@ -42,7 +42,6 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   const [pendingManage, setPendingManage] = useState<{ member: GroupMember; action: "remove" | "promote" | "demote" } | null>(null);
   const [pendingDeleteGroup, setPendingDeleteGroup] = useState(false);
   const [pendingLeaveGroup, setPendingLeaveGroup] = useState(false);
-  const [blockConflicts, setBlockConflicts] = useState(false);
   const [showManagement, setShowManagement] = useState(false);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
   const [myGroupRole, setMyGroupRole] = useState<"owner" | "admin" | "member" | null>(null);
@@ -539,7 +538,6 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     const hasConflict = data === true;
     if (hasConflict) {
       setPendingAdd(profile);
-      setBlockConflicts(true);
       return;
     }
     await confirmAddMember(profile);
@@ -551,7 +549,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     const { error: addError } = await supabase.rpc("add_chat_group_members", { p_group_id: selected.id, p_user_ids: [profile.id] });
     setBusy(false);
     if (addError) { console.error("LIVORA group add member:", addError); setError(isArabic ? "تعذرت إضافة العضو. تأكد من صلاحياتك." : "Could not add member. Check your group permissions."); return; }
-    setPendingAdd(null); setBlockConflicts(false);
+    setPendingAdd(null);
     setMemberResults(current => current.filter(person => person.id !== profile.id));
     setFollowerProfiles(current => current.filter(person => person.id !== profile.id));
     setMemberSearch("");
