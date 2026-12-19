@@ -5974,7 +5974,7 @@ export default function App() {
 </style>
 
       <header className={`topbar ${activeConversation !== null ? "chat-mode-hidden" : ""}`}>
-        {activePage === "profile" && (
+        {activePage === "profile" && !showSubAccountProfilePreview && (
           <button className="icon-button mobile-menu-button" onClick={() => changePage("settings")} aria-label={language === "ar" ? "الإعدادات" : "Settings"} title={language === "ar" ? "الإعدادات" : "Settings"} type="button">
             <Settings size={17}/>
           </button>
