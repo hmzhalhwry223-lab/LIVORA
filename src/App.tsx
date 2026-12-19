@@ -1346,6 +1346,234 @@ function translateAppMessage(language: Language, arabic: string, english: string
   return appMessageTranslations[english]?.[language] || english;
 }
 
+const privacyPolicyContent: Record<Language, string[]> = {
+  "ar": [
+    "نحترم خصوصيتك ونعمل على حماية معلوماتك. توضح هذه السياسة البيانات التي يتعامل معها تطبيق LIVORA وكيفية استخدامها ومشاركتها والخيارات المتاحة لك.",
+    "1. المعلومات التي نتعامل معها",
+    "بيانات حساب Pi: معرّف Pi الفريد واسم المستخدم اللذان نتلقاهما عبر Pi Authentication عند تسجيل الدخول.",
+    "بيانات الملف الشخصي: الاسم الظاهر والنبذة والموقع والموقع الإلكتروني وصور الملف الشخصي أو الغلاف التي تختار إضافتها.",
+    "المحتوى والنشاط: المنشورات والصور ومقاطع الفيديو والقصص والتعليقات والإعجابات وإعادات النشر والمتابعات والمشاركات.",
+    "الرسائل: محتوى الرسائل وبيانات المحادثات اللازمة لإيصال الرسائل إلى المشاركين فيها.",
+    "التفضيلات والحالة: لغة التطبيق وإعداد إظهار حالة النشاط وبيانات الجلسة اللازمة لإبقائك مسجلاً للدخول.",
+    "2. كيفية استخدام المعلومات",
+    "نستخدم المعلومات لإنشاء حسابك وتشغيله، وتوفير ميزات LIVORA، وعرض المحتوى والوسائط، وإيصال الرسائل والإشعارات، وإظهار حالة النشاط وفق إعداداتك، وحماية الخدمة وتشخيص الأخطاء.",
+    "3. المعلومات التي يمكن للآخرين رؤيتها",
+    "قد تكون المنشورات والقصص والتعليقات والوسائط التي تنشرها في المساحات العامة مرئية لمستخدمي LIVORA. وقد تكون معلومات الملف الشخصي، مثل اسم المستخدم والاسم الظاهر والصورة والنبذة والموقع والموقع الإلكتروني، متاحة للعامة. الرسائل الخاصة مخصصة للمشاركين في المحادثة. لا تنشر معلومات لا ترغب في أن يراها الآخرون.",
+    "4. مزودو الخدمة ومشاركة المعلومات",
+    "تعتمد LIVORA على Pi Network للتحقق من تسجيل الدخول، وعلى Supabase لتوفير قاعدة البيانات والمصادقة وتخزين الملفات والخدمات الفورية. تُرسل المعلومات اللازمة إلى هذه الجهات لتشغيل الميزات المطلوبة. لا نبيع المعلومات الشخصية للمعلنين.",
+    "5. التخزين والأمان",
+    "نستخدم ضوابط الوصول وأذونات قاعدة البيانات لحماية الحسابات والمحادثات والملفات. تُخزّن جلسة تسجيل الدخول وتفضيل اللغة على جهازك. لا توجد وسيلة نقل أو تخزين إلكتروني آمنة بالكامل، ولذلك لا يمكن ضمان الأمان المطلق.",
+    "6. الاحتفاظ بالمعلومات والتحكم فيها",
+    "نحتفظ بالمعلومات ما دامت ضرورية لتشغيل الحسابات والميزات أو للامتثال للمتطلبات القانونية أو حل النزاعات. يمكنك تعديل معلومات ملفك الشخصي وحذف منشوراتك وتعليقاتك وقصصك باستخدام عناصر التحكم المتاحة داخل التطبيق. تتوقف القصص عن الظهور بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلاتها المخزنة فوراً. يمكنك تقديم طلب حذف الحساب من الإعدادات باستخدام خيار «طلب حذف الحساب». بعد تأكيد الطلب، يُعلّق الحساب لمدة 30 يوماً ولا يمكن استخدامه خلال هذه الفترة. يمكنك تسجيل الدخول مجدداً عبر Pi وإلغاء الطلب خلال فترة الانتظار لاستعادة الحساب. عند انتهاء فترة الانتظار، تُجدول عملية حذف حساب المصادقة والملف الشخصي والمحتوى والرسائل والملفات المرفوعة المرتبطة بالحساب. قد تظل المنشورات والوسائط العامة وروابط الملفات العامة متاحة خلال فترة الانتظار إلى أن يكتمل الحذف. وقد نحتفظ ببعض المعلومات إذا كان ذلك مطلوباً قانوناً أو ضرورياً لحل النزاعات أو حماية الخدمة.",
+    "7. خياراتك",
+    "يمكنك التحكم في ظهور حالة نشاطك من الإعدادات، وتغيير لغة التطبيق، وإدارة المحتوى باستخدام عناصر التحكم المتاحة. ويمكنك التوقف عن استخدام التطبيق في أي وقت. إزالة التطبيق من جهازك لا تحذف تلقائياً البيانات المخزنة على خوادمنا.",
+    "8. خصوصية الأطفال",
+    "الخدمة غير موجهة للأطفال دون السن المسموح به بموجب القوانين المعمول بها. إذا كنت تعتقد أن طفلاً قد زودنا بمعلومات شخصية، فتواصل معنا عبر البريد الإلكتروني:",
+    "9. التغييرات وطرق التواصل",
+    "قد نحدّث هذه السياسة عند تغيير الميزات أو ممارسات التعامل مع البيانات. سننشر النسخة المحدّثة وتاريخ مراجعتها داخل التطبيق. لطلبات الخصوصية أو حذف الحساب أو الاستفسارات، راسلنا عبر البريد الإلكتروني:"
+  ],
+  "en": [
+    "We respect your privacy and work to protect your information. This policy explains what information LIVORA handles, how it is used and shared, and the choices available to you.",
+    "1. Information we handle",
+    "Pi account data: Your unique Pi identifier and username received through Pi Authentication when you sign in.",
+    "Profile data: Your display name, bio, location, website, and profile or cover images that you choose to add.",
+    "Content and activity: Posts, images, videos, stories, comments, likes, reposts, follows, and shares.",
+    "Messages: Message content and conversation data needed to deliver messages to conversation participants.",
+    "Preferences and status: App language, activity-visibility setting, and session data required to keep you signed in.",
+    "2. How we use information",
+    "We use information to create and operate your account, provide LIVORA features, display content and media, deliver messages and notifications, show activity status according to your settings, protect the service, and diagnose errors.",
+    "3. What other users can see",
+    "Posts, stories, comments, and media you publish in public areas may be visible to LIVORA users. Profile information such as your username, display name, photo, bio, location, and website may also be publicly visible. Private messages are intended for the participants in that conversation. Do not publish information you do not want others to see.",
+    "4. Service providers and sharing",
+    "LIVORA relies on Pi Network to verify sign-in and Supabase for database, authentication, file storage, and realtime services. Necessary information is sent to these providers to operate the requested features. We do not sell personal information to advertisers.",
+    "5. Storage and security",
+    "We use database access controls and permissions to protect accounts, conversations, and files. Your sign-in session and language preference are stored on your device. No electronic transmission or storage method is completely secure, so absolute security cannot be guaranteed.",
+    "6. Retention and control",
+    "We retain information while it is needed to operate accounts and features, comply with legal requirements, or resolve disputes. You can edit profile information and delete posts, comments, and stories using the available in-app controls. Stories stop appearing after 24 hours; this does not necessarily mean their stored records are immediately erased. You can submit an account-deletion request from Settings using the “Request account deletion” option. After you confirm, the account is suspended for 30 days and cannot be used during this period. You may sign in again through Pi and cancel the request during the waiting period to restore the account. When the waiting period ends, the authentication account, profile, content, messages, and associated uploaded files are scheduled for deletion. Public posts, media, and public file links may remain accessible during the waiting period until deletion is completed. We may retain certain information where required by law or necessary to resolve disputes or protect the service.",
+    "7. Your choices",
+    "You can control activity visibility in Settings, change the app language, and manage content using the available controls. You can stop using the app at any time. Removing the app from your device does not automatically delete data stored on our servers.",
+    "8. Children's privacy",
+    "The service is not directed to children below the age permitted by applicable law. If you believe a child has provided personal information, contact us at:",
+    "9. Changes and contact",
+    "We may update this policy when features or data practices change. The updated version and revision date will be published in the app. For privacy requests, account-deletion requests, or questions, email us at:"
+  ],
+  "es": [
+    "Respetamos tu privacidad y protegemos tu información. Esta política explica qué información trata LIVORA, cómo se utiliza y comparte y qué opciones tienes.",
+    "1. Información que tratamos",
+    "Datos de la cuenta Pi: tu identificador único de Pi y tu nombre de usuario recibidos mediante Pi Authentication al iniciar sesión.",
+    "Datos del perfil: nombre visible, biografía, ubicación, sitio web e imágenes de perfil o portada que decidas añadir.",
+    "Contenido y actividad: publicaciones, imágenes, vídeos, historias, comentarios, Me gusta, republicaciones, seguimientos y contenido compartido.",
+    "Mensajes: contenido y datos de conversación necesarios para entregar mensajes a sus participantes.",
+    "Preferencias y estado: idioma de la aplicación, ajuste de visibilidad de actividad y datos de sesión necesarios para mantener tu sesión iniciada.",
+    "2. Cómo utilizamos la información",
+    "Utilizamos la información para gestionar tu cuenta, ofrecer las funciones de LIVORA, mostrar contenido y archivos multimedia, entregar mensajes y notificaciones, mostrar el estado de actividad según tus ajustes, proteger el servicio y diagnosticar errores.",
+    "3. Qué pueden ver otros usuarios",
+    "Las publicaciones, historias, comentarios y archivos multimedia que publiques en espacios públicos pueden ser visibles para usuarios de LIVORA. La información del perfil también puede ser pública. Los mensajes privados están destinados a los participantes de la conversación. No publiques información que no quieras que otros vean.",
+    "4. Proveedores y uso compartido",
+    "LIVORA utiliza Pi Network para verificar el inicio de sesión y Supabase para la base de datos, autenticación, almacenamiento y servicios en tiempo real. Se envía la información necesaria a estos proveedores. No vendemos información personal a anunciantes.",
+    "5. Almacenamiento y seguridad",
+    "Utilizamos controles de acceso y permisos para proteger cuentas, conversaciones y archivos. La sesión y el idioma se almacenan en tu dispositivo. Ningún método electrónico es completamente seguro, por lo que no se puede garantizar una seguridad absoluta.",
+    "6. Conservación y control",
+    "Conservamos la información mientras sea necesaria para operar cuentas y funciones, cumplir requisitos legales o resolver disputas. Puedes editar tu perfil y eliminar publicaciones, comentarios e historias desde la aplicación. Las historias dejan de mostrarse tras 24 horas, pero sus registros no necesariamente se eliminan de inmediato. Puedes solicitar la eliminación desde Ajustes. Tras confirmar, la cuenta se suspende durante 30 días y no puede utilizarse. Durante ese plazo puedes iniciar sesión mediante Pi y cancelar la solicitud para restaurarla. Al finalizar, se programa la eliminación de la cuenta de autenticación, el perfil, el contenido, los mensajes y los archivos asociados. El contenido y los enlaces públicos pueden seguir accesibles durante la espera. Podemos conservar información cuando lo exija la ley o sea necesario para resolver disputas o proteger el servicio.",
+    "7. Tus opciones",
+    "Puedes controlar la visibilidad de actividad en Ajustes, cambiar el idioma y gestionar el contenido. Puedes dejar de utilizar la aplicación cuando quieras. Desinstalarla no elimina automáticamente los datos de nuestros servidores.",
+    "8. Privacidad de los menores",
+    "El servicio no está dirigido a menores por debajo de la edad permitida por la ley. Si crees que un menor nos ha proporcionado información personal, escríbenos a:",
+    "9. Cambios y contacto",
+    "Podemos actualizar esta política si cambian las funciones o las prácticas de datos. La versión actualizada y su fecha se publicarán en la aplicación. Para solicitudes de privacidad, eliminación de cuenta o consultas, escríbenos a:"
+  ],
+  "fr": [
+    "Nous respectons votre vie privée et protégeons vos informations. Cette politique explique les informations traitées par LIVORA, leur utilisation et leur partage, ainsi que vos choix.",
+    "1. Informations traitées",
+    "Compte Pi : votre identifiant Pi unique et votre nom d’utilisateur reçus via Pi Authentication lors de la connexion.",
+    "Profil : nom affiché, bio, emplacement, site web et images de profil ou de couverture que vous choisissez d’ajouter.",
+    "Contenu et activité : publications, images, vidéos, stories, commentaires, mentions J’aime, republications, abonnements et partages.",
+    "Messages : contenu et données de conversation nécessaires à leur transmission aux participants.",
+    "Préférences et statut : langue de l’application, visibilité de l’activité et données de session nécessaires à votre connexion.",
+    "2. Utilisation des informations",
+    "Nous utilisons ces informations pour gérer votre compte, fournir les fonctionnalités de LIVORA, afficher les contenus et médias, transmettre les messages et notifications, afficher le statut selon vos réglages, protéger le service et diagnostiquer les erreurs.",
+    "3. Informations visibles par les autres",
+    "Les publications, stories, commentaires et médias publiés dans les espaces publics peuvent être visibles par les utilisateurs de LIVORA. Les informations du profil peuvent également être publiques. Les messages privés sont destinés aux participants concernés. Ne publiez pas d’informations que vous ne souhaitez pas rendre visibles.",
+    "4. Prestataires et partage",
+    "LIVORA utilise Pi Network pour vérifier la connexion et Supabase pour la base de données, l’authentification, le stockage et les services en temps réel. Les informations nécessaires sont transmises à ces prestataires. Nous ne vendons pas les informations personnelles aux annonceurs.",
+    "5. Stockage et sécurité",
+    "Nous utilisons des contrôles d’accès pour protéger les comptes, conversations et fichiers. La session et la langue sont stockées sur votre appareil. Aucun moyen électronique n’est totalement sûr ; une sécurité absolue ne peut donc être garantie.",
+    "6. Conservation et contrôle",
+    "Nous conservons les informations aussi longtemps que nécessaire au fonctionnement du service, au respect de la loi ou au règlement des litiges. Vous pouvez modifier votre profil et supprimer vos publications, commentaires et stories dans l’application. Les stories disparaissent après 24 heures, sans que leurs enregistrements soient nécessairement supprimés immédiatement. Vous pouvez demander la suppression du compte dans les paramètres. Après confirmation, le compte est suspendu pendant 30 jours et inutilisable. Vous pouvez vous reconnecter via Pi et annuler la demande pendant ce délai pour restaurer le compte. À son terme, la suppression du compte d’authentification, du profil, du contenu, des messages et des fichiers associés est programmée. Les contenus et liens publics peuvent rester accessibles pendant l’attente. Certaines informations peuvent être conservées si la loi l’exige ou pour régler des litiges ou protéger le service.",
+    "7. Vos choix",
+    "Vous pouvez gérer la visibilité de votre activité, modifier la langue et gérer vos contenus dans les paramètres. Vous pouvez cesser d’utiliser l’application à tout moment. La désinstaller ne supprime pas automatiquement les données de nos serveurs.",
+    "8. Vie privée des enfants",
+    "Le service ne s’adresse pas aux enfants n’ayant pas atteint l’âge autorisé par la loi applicable. Si vous pensez qu’un enfant nous a transmis des informations personnelles, contactez-nous à :",
+    "9. Modifications et contact",
+    "Nous pouvons actualiser cette politique si les fonctionnalités ou les pratiques relatives aux données changent. La version mise à jour et sa date seront publiées dans l’application. Pour toute demande relative à la confidentialité, à la suppression d’un compte ou toute question, écrivez-nous à :"
+  ],
+  "zh": [
+    "我们尊重您的隐私并致力于保护您的信息。本政策说明 LIVORA 处理的信息、使用和共享方式，以及您可作出的选择。",
+    "1. 我们处理的信息",
+    "Pi 账户数据：您通过 Pi Authentication 登录时收到的唯一 Pi 标识符和用户名。",
+    "个人资料：您选择添加的显示名称、简介、位置、网站以及头像或封面图片。",
+    "内容与活动：帖子、图片、视频、快拍、评论、点赞、转发、关注和分享。",
+    "消息：向对话参与者传递消息所需的消息内容和对话数据。",
+    "偏好与状态：应用语言、活动状态可见性设置，以及保持登录所需的会话数据。",
+    "2. 信息的使用方式",
+    "我们使用信息管理账户、提供 LIVORA 功能、展示内容和媒体、发送消息与通知、按设置显示活动状态、保护服务并诊断错误。",
+    "3. 其他用户可以看到的信息",
+    "您在公开区域发布的帖子、快拍、评论和媒体可能对 LIVORA 用户可见。个人资料信息也可能公开。私信仅供对话参与者使用。请勿发布不希望他人看到的信息。",
+    "4. 服务提供商与共享",
+    "LIVORA 使用 Pi Network 验证登录，并使用 Supabase 提供数据库、身份验证、文件存储和实时服务。必要信息会发送给这些服务提供商。我们不会向广告商出售个人信息。",
+    "5. 存储与安全",
+    "我们使用访问控制保护账户、对话和文件。登录会话和语言偏好存储在您的设备上。任何电子传输或存储方式都无法保证绝对安全。",
+    "6. 信息保留与控制",
+    "我们会在运营服务、遵守法律或解决争议所需期间保留信息。您可以在应用内修改资料并删除帖子、评论和快拍。快拍在 24 小时后停止显示，但其存储记录不一定立即删除。您可以在设置中申请删除账户。确认后账户暂停 30 天，期间无法使用。您可在等待期内通过 Pi 重新登录并取消申请以恢复账户。等待期结束后，将安排删除身份验证账户、资料、内容、消息及相关上传文件。公开内容和链接在等待期间可能仍可访问。法律要求或为解决争议、保护服务所必需时，我们可能保留部分信息。",
+    "7. 您的选择",
+    "您可以在设置中管理活动状态可见性、更改应用语言并管理内容。您可以随时停止使用应用。卸载应用不会自动删除服务器上的数据。",
+    "8. 儿童隐私",
+    "本服务不面向低于适用法律规定年龄的儿童。如您认为儿童向我们提供了个人信息，请通过以下邮箱联系：",
+    "9. 政策变更与联系",
+    "功能或数据处理方式变化时，我们可能更新本政策。更新版本和修订日期将在应用内发布。隐私请求、账户删除请求或其他问题，请发送邮件至："
+  ],
+  "ja": [
+    "私たちはプライバシーを尊重し、情報の保護に努めます。このポリシーでは、LIVORA が取り扱う情報、その利用・共有方法、お客様の選択肢を説明します。",
+    "1. 取り扱う情報",
+    "Pi アカウント：Pi Authentication でログインした際に受け取る一意の Pi 識別子とユーザー名。",
+    "プロフィール：追加を選択した表示名、自己紹介、所在地、ウェブサイト、プロフィール画像またはカバー画像。",
+    "コンテンツとアクティビティ：投稿、画像、動画、ストーリー、コメント、いいね、再投稿、フォロー、共有。",
+    "メッセージ：会話の参加者に届けるために必要なメッセージ内容と会話データ。",
+    "設定とステータス：アプリの言語、アクティビティ表示設定、ログイン維持に必要なセッションデータ。",
+    "2. 情報の利用方法",
+    "アカウントの運用、LIVORA の機能提供、コンテンツ表示、メッセージと通知の配信、設定に応じたステータス表示、サービス保護、エラー診断に情報を利用します。",
+    "3. 他のユーザーに表示される情報",
+    "公開エリアに投稿した内容は LIVORA ユーザーに表示される場合があります。プロフィール情報も公開される場合があります。プライベートメッセージは会話参加者向けです。公開したくない情報は投稿しないでください。",
+    "4. サービス提供者と共有",
+    "LIVORA はログイン確認に Pi Network を、データベース、認証、ファイル保存、リアルタイムサービスに Supabase を利用します。必要な情報が提供者に送信されます。広告主に個人情報を販売することはありません。",
+    "5. 保存とセキュリティ",
+    "アクセス制御を使用してアカウント、会話、ファイルを保護します。ログインセッションと言語設定は端末に保存されます。電子的な送信や保存に絶対安全な方法はなく、完全な安全性は保証できません。",
+    "6. 情報の保持と管理",
+    "サービス運用、法令遵守、紛争解決に必要な期間、情報を保持します。アプリ内でプロフィールを編集し、投稿、コメント、ストーリーを削除できます。ストーリーは24時間後に表示されなくなりますが、保存記録が直ちに削除されるとは限りません。設定からアカウント削除を申請できます。確認後、アカウントは30日間停止され、その間は使用できません。待機期間中に Pi で再ログインして申請を取り消すと復元できます。期間終了後、認証アカウント、プロフィール、コンテンツ、メッセージ、関連ファイルの削除が予定されます。公開コンテンツやリンクは待機中も利用可能な場合があります。法律上必要な場合や紛争解決、サービス保護のため、一部情報を保持することがあります。",
+    "7. お客様の選択",
+    "設定でアクティビティの表示範囲を管理し、言語を変更してコンテンツを管理できます。いつでも利用を停止できます。アプリを削除してもサーバー上のデータは自動削除されません。",
+    "8. 子どものプライバシー",
+    "本サービスは適用法で認められる年齢未満の子どもを対象としていません。子どもが個人情報を提供したと思われる場合は、次のメールアドレスまでご連絡ください：",
+    "9. 変更とお問い合わせ",
+    "機能やデータの取り扱いが変わった場合、このポリシーを更新することがあります。更新版と改定日はアプリ内に掲載します。プライバシーやアカウント削除に関する依頼、ご質問は次のメールアドレスまでご連絡ください："
+  ],
+  "pt": [
+    "Respeitamos sua privacidade e trabalhamos para proteger suas informações. Esta política explica quais informações a LIVORA trata, como são usadas e compartilhadas e quais opções você tem.",
+    "1. Informações tratadas",
+    "Conta Pi: seu identificador Pi exclusivo e nome de usuário recebidos pelo Pi Authentication ao entrar.",
+    "Perfil: nome de exibição, biografia, localização, site e imagens de perfil ou capa que você decidir adicionar.",
+    "Conteúdo e atividade: publicações, imagens, vídeos, stories, comentários, curtidas, republicações, seguimentos e compartilhamentos.",
+    "Mensagens: conteúdo e dados da conversa necessários para entregar mensagens aos participantes.",
+    "Preferências e status: idioma do aplicativo, configuração de visibilidade da atividade e dados de sessão necessários para manter sua conexão.",
+    "2. Como usamos as informações",
+    "Usamos informações para operar sua conta, fornecer recursos da LIVORA, exibir conteúdo e mídia, entregar mensagens e notificações, mostrar o status conforme suas configurações, proteger o serviço e diagnosticar erros.",
+    "3. O que outros usuários podem ver",
+    "Publicações, stories, comentários e mídias em áreas públicas podem ficar visíveis aos usuários da LIVORA. Informações do perfil também podem ser públicas. Mensagens privadas destinam-se aos participantes da conversa. Não publique informações que não deseja tornar visíveis.",
+    "4. Prestadores e compartilhamento",
+    "A LIVORA usa a Pi Network para verificar o login e a Supabase para banco de dados, autenticação, armazenamento e serviços em tempo real. As informações necessárias são enviadas a esses provedores. Não vendemos informações pessoais a anunciantes.",
+    "5. Armazenamento e segurança",
+    "Usamos controles de acesso para proteger contas, conversas e arquivos. A sessão e o idioma ficam armazenados no dispositivo. Nenhum método eletrônico é totalmente seguro; portanto, não é possível garantir segurança absoluta.",
+    "6. Retenção e controle",
+    "Mantemos informações enquanto forem necessárias para operar o serviço, cumprir exigências legais ou resolver disputas. Você pode editar o perfil e excluir publicações, comentários e stories no aplicativo. Stories deixam de aparecer após 24 horas, mas seus registros não são necessariamente apagados imediatamente. Você pode solicitar a exclusão da conta em Configurações. Após a confirmação, a conta fica suspensa por 30 dias e não pode ser usada. Durante esse prazo, você pode entrar pelo Pi e cancelar a solicitação para restaurá-la. Ao fim do prazo, será programada a exclusão da conta de autenticação, perfil, conteúdo, mensagens e arquivos associados. Conteúdos e links públicos podem continuar acessíveis durante a espera. Podemos manter informações quando exigido por lei ou necessário para resolver disputas ou proteger o serviço.",
+    "7. Suas opções",
+    "Você pode controlar a visibilidade da atividade, alterar o idioma e gerenciar conteúdo em Configurações. Pode parar de usar o aplicativo a qualquer momento. Remover o aplicativo não exclui automaticamente os dados armazenados nos servidores.",
+    "8. Privacidade de crianças",
+    "O serviço não se destina a crianças abaixo da idade permitida pela legislação aplicável. Se acredita que uma criança forneceu informações pessoais, entre em contato pelo e-mail:",
+    "9. Alterações e contato",
+    "Podemos atualizar esta política quando os recursos ou práticas de dados mudarem. A versão atualizada e a data serão publicadas no aplicativo. Para solicitações de privacidade, exclusão de conta ou dúvidas, escreva para:"
+  ],
+  "ko": [
+    "당사는 개인정보를 존중하고 보호하기 위해 노력합니다. 이 정책은 LIVORA가 처리하는 정보, 이용 및 공유 방식과 사용자의 선택 사항을 설명합니다.",
+    "1. 처리하는 정보",
+    "Pi 계정: Pi Authentication 로그인 시 제공되는 고유 Pi 식별자와 사용자 이름.",
+    "프로필: 직접 추가하기로 선택한 표시 이름, 소개, 위치, 웹사이트, 프로필 또는 커버 이미지.",
+    "콘텐츠 및 활동: 게시물, 이미지, 동영상, 스토리, 댓글, 좋아요, 재게시, 팔로우 및 공유.",
+    "메시지: 대화 참여자에게 전달하는 데 필요한 메시지 내용과 대화 데이터.",
+    "환경설정 및 상태: 앱 언어, 활동 공개 설정, 로그인 유지를 위한 세션 데이터.",
+    "2. 정보 이용 방법",
+    "계정 운영, LIVORA 기능 제공, 콘텐츠 표시, 메시지와 알림 전달, 설정에 따른 활동 상태 표시, 서비스 보호 및 오류 진단을 위해 정보를 사용합니다.",
+    "3. 다른 사용자에게 표시되는 정보",
+    "공개 영역에 게시한 콘텐츠는 LIVORA 사용자에게 표시될 수 있습니다. 프로필 정보도 공개될 수 있습니다. 비공개 메시지는 대화 참여자만을 위한 것입니다. 공개를 원하지 않는 정보는 게시하지 마세요.",
+    "4. 서비스 제공업체 및 공유",
+    "LIVORA는 로그인 확인에 Pi Network를, 데이터베이스·인증·파일 저장·실시간 서비스에 Supabase를 사용합니다. 필요한 정보가 해당 업체에 전달됩니다. 개인정보를 광고주에게 판매하지 않습니다.",
+    "5. 저장 및 보안",
+    "접근 제어를 사용해 계정, 대화 및 파일을 보호합니다. 로그인 세션과 언어 설정은 기기에 저장됩니다. 완전히 안전한 전자 전송 또는 저장 방식은 없으므로 절대적인 보안을 보장할 수 없습니다.",
+    "6. 정보 보관 및 관리",
+    "서비스 운영, 법적 의무 준수 또는 분쟁 해결에 필요한 동안 정보를 보관합니다. 앱에서 프로필을 수정하고 게시물, 댓글 및 스토리를 삭제할 수 있습니다. 스토리는 24시간 후 표시되지 않지만 저장 기록이 즉시 삭제되는 것은 아닙니다. 설정에서 계정 삭제를 요청할 수 있습니다. 확인 후 계정은 30일간 정지되며 사용할 수 없습니다. 대기 기간 중 Pi로 다시 로그인해 요청을 취소하면 계정을 복구할 수 있습니다. 기간이 끝나면 인증 계정, 프로필, 콘텐츠, 메시지 및 관련 파일의 삭제가 예약됩니다. 공개 콘텐츠와 링크는 대기 기간 중 계속 접근 가능할 수 있습니다. 법률상 요구되거나 분쟁 해결 및 서비스 보호에 필요한 경우 일부 정보를 보관할 수 있습니다.",
+    "7. 사용자의 선택",
+    "설정에서 활동 공개 여부와 앱 언어를 변경하고 콘텐츠를 관리할 수 있습니다. 언제든 앱 사용을 중단할 수 있습니다. 앱을 삭제해도 서버 데이터는 자동으로 삭제되지 않습니다.",
+    "8. 아동 개인정보 보호",
+    "본 서비스는 관련 법률이 허용하는 연령 미만의 아동을 대상으로 하지 않습니다. 아동이 개인정보를 제공했다고 생각되면 다음 이메일로 문의해 주세요:",
+    "9. 변경 및 문의",
+    "기능이나 데이터 처리 방식이 변경되면 정책을 업데이트할 수 있습니다. 업데이트 버전과 개정일은 앱에 게시됩니다. 개인정보 또는 계정 삭제 요청과 문의는 다음 이메일로 보내 주세요:"
+  ],
+  "tr": [
+    "Gizliliğinize saygı duyuyor ve bilgilerinizi korumaya çalışıyoruz. Bu politika, LIVORA'nın işlediği bilgileri, bunların kullanım ve paylaşımını ve seçeneklerinizi açıklar.",
+    "1. İşlediğimiz bilgiler",
+    "Pi hesabı: Pi Authentication ile giriş yaptığınızda alınan benzersiz Pi kimliğiniz ve kullanıcı adınız.",
+    "Profil: eklemeyi seçtiğiniz görünen ad, biyografi, konum, web sitesi ve profil veya kapak görselleri.",
+    "İçerik ve etkinlik: gönderiler, görseller, videolar, hikâyeler, yorumlar, beğeniler, yeniden paylaşımlar, takipler ve paylaşımlar.",
+    "Mesajlar: mesajları konuşma katılımcılarına iletmek için gereken içerik ve konuşma verileri.",
+    "Tercihler ve durum: uygulama dili, etkinlik görünürlüğü ayarı ve oturumu açık tutmak için gereken veriler.",
+    "2. Bilgileri nasıl kullanıyoruz",
+    "Bilgileri hesabınızı işletmek, LIVORA özelliklerini sunmak, içerikleri görüntülemek, mesaj ve bildirimleri iletmek, ayarlarınıza göre etkinlik durumunu göstermek, hizmeti korumak ve hataları teşhis etmek için kullanırız.",
+    "3. Diğer kullanıcıların görebilecekleri",
+    "Herkese açık alanlarda paylaştığınız içerikler LIVORA kullanıcılarına görünebilir. Profil bilgileriniz de herkese açık olabilir. Özel mesajlar yalnızca konuşma katılımcılarına yöneliktir. Başkalarının görmesini istemediğiniz bilgileri paylaşmayın.",
+    "4. Hizmet sağlayıcıları ve paylaşım",
+    "LIVORA giriş doğrulaması için Pi Network'ü; veritabanı, kimlik doğrulama, dosya depolama ve gerçek zamanlı hizmetler için Supabase'i kullanır. Gerekli bilgiler bu sağlayıcılara iletilir. Kişisel bilgileri reklamverenlere satmayız.",
+    "5. Depolama ve güvenlik",
+    "Hesapları, konuşmaları ve dosyaları korumak için erişim denetimleri kullanırız. Oturum ve dil tercihi cihazınızda saklanır. Hiçbir elektronik yöntem tamamen güvenli olmadığından mutlak güvenlik garanti edilemez.",
+    "6. Saklama ve kontrol",
+    "Bilgileri hizmeti işletmek, yasal yükümlülüklere uymak veya anlaşmazlıkları çözmek için gerekli olduğu sürece saklarız. Profilinizi düzenleyebilir, gönderi, yorum ve hikâyelerinizi uygulama içinden silebilirsiniz. Hikâyeler 24 saat sonra görünmez olur ancak kayıtları hemen silinmeyebilir. Ayarlar bölümünden hesap silme talebi gönderebilirsiniz. Onaydan sonra hesap 30 gün askıya alınır ve kullanılamaz. Bu süre içinde Pi ile yeniden giriş yapıp talebi iptal ederek hesabı geri yükleyebilirsiniz. Süre sonunda kimlik doğrulama hesabı, profil, içerik, mesajlar ve ilişkili dosyaların silinmesi planlanır. Herkese açık içerik ve bağlantılar bekleme süresince erişilebilir kalabilir. Yasa gerektirirse veya anlaşmazlıkları çözmek ya da hizmeti korumak için gerekliyse bazı bilgileri saklayabiliriz.",
+    "7. Seçimleriniz",
+    "Ayarlar'dan etkinlik görünürlüğünü kontrol edebilir, uygulama dilini değiştirebilir ve içeriği yönetebilirsiniz. Uygulamayı istediğiniz zaman kullanmayı bırakabilirsiniz. Uygulamayı kaldırmak sunucudaki verileri otomatik silmez.",
+    "8. Çocukların gizliliği",
+    "Hizmet, yürürlükteki yasaların izin verdiği yaşın altındaki çocuklara yönelik değildir. Bir çocuğun kişisel bilgi verdiğini düşünüyorsanız şu e-posta adresinden bize ulaşın:",
+    "9. Değişiklikler ve iletişim",
+    "Özellikler veya veri uygulamaları değiştiğinde bu politikayı güncelleyebiliriz. Güncel sürüm ve revizyon tarihi uygulamada yayımlanır. Gizlilik, hesap silme talepleri veya sorularınız için şu adrese e-posta gönderin:"
+  ]
+};
+
 export default function App() {
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [language, setLanguage] = useState<Language>(() => {
@@ -6985,63 +7213,19 @@ export default function App() {
                 </div>
                 <button type="button" className="settings-back-button" onClick={() => changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
               </div>
-              {language === "ar" ? (
-                <div className="privacy-document" dir="rtl">
-                  <p className="privacy-lead">نحترم خصوصيتك ونعمل على حماية معلوماتك. توضح هذه السياسة البيانات التي يجمعها تطبيق LIVORA وكيفية استخدامها ومشاركتها والتحكم بها.</p>
-                  <h3>1. المعلومات التي نتعامل معها</h3>
-                  <ul>
-                    <li><strong>بيانات حساب Pi:</strong> معرّف Pi الفريد واسم المستخدم الذي نحصل عليهما عند تسجيل الدخول عبر Pi Authentication.</li>
-                    <li><strong>بيانات الملف الشخصي:</strong> الاسم الظاهر، النبذة، الموقع، الموقع الإلكتروني، وصور الملف الشخصي والغلاف التي تختار إضافتها.</li>
-                    <li><strong>المحتوى والنشاط:</strong> المنشورات والصور والفيديوهات والقصص والتعليقات والإعجابات وإعادة النشر والمتابعات والمشاركات.</li>
-                    <li><strong>الرسائل:</strong> محتوى الرسائل وبيانات المحادثة اللازمة لإيصالها وعرضها للمشاركين فيها.</li>
-                    <li><strong>التفضيلات والحالة:</strong> لغة التطبيق وإعداد إظهار حالة النشاط، إضافة إلى بيانات الجلسة اللازمة لتسجيل الدخول.</li>
-                  </ul>
-                  <h3>2. كيف نستخدم المعلومات</h3>
-                  <p>نستخدم البيانات لإنشاء حسابك وتشغيل ميزات LIVORA، وعرض المحتوى والملفات، وتقديم الرسائل والإشعارات، وإظهار حالة النشاط وفق اختيارك، وحماية الخدمة واكتشاف الأعطال وإصلاحها.</p>
-                  <h3>3. ما الذي يراه الآخرون؟</h3>
-                  <p>المنشورات والقصص والتعليقات والملفات التي تنشرها في المساحات العامة قد تكون متاحة لمستخدمي LIVORA. وقد تكون معلومات الملف الشخصي مثل اسم المستخدم والاسم الظاهر والصورة والنبذة والموقع والموقع الإلكتروني متاحة للعرض العام. الرسائل الخاصة مخصصة للمشاركين في المحادثة. لا تنشر معلومات لا ترغب في أن يراها الآخرون.</p>
-                  <h3>4. مزودو الخدمة ومشاركة البيانات</h3>
-                  <p>تعتمد LIVORA على Pi Network للتحقق من تسجيل الدخول، وعلى Supabase لتشغيل قاعدة البيانات والمصادقة وتخزين الملفات والاتصال الفوري. تُرسل البيانات اللازمة إلى هذه الخدمات لتقديم الوظائف المطلوبة. لا نبيع معلوماتك الشخصية للمعلنين.</p>
-                  <h3>5. التخزين والأمان</h3>
-                  <p>نستخدم ضوابط وصول وصلاحيات قاعدة البيانات لحماية الحسابات والمحادثات والملفات. تُخزّن جلسة تسجيل الدخول وتفضيل اللغة على جهازك. لا توجد وسيلة نقل أو تخزين إلكتروني آمنة بصورة مطلقة، لذلك لا يمكن ضمان الأمان المطلق.</p>
-                  <h3>6. الاحتفاظ بالمعلومات والتحكم بها</h3>
-                  <p>نحتفظ بالبيانات ما دامت لازمة لتشغيل الحساب والميزات أو للامتثال للمتطلبات القانونية وحل النزاعات. يمكنك تعديل معلومات ملفك، وحذف منشوراتك وتعليقاتك وقصصك من الأدوات المتاحة داخل التطبيق. تنتهي صلاحية ظهور القصة بعد 24 ساعة، لكن ذلك لا يعني بالضرورة حذف سجلها من أنظمة التخزين فوراً. يمكنك تقديم طلب حذف الحساب من الإعدادات عبر خيار «طلب حذف الحساب». بعد تأكيد الطلب، يُعلّق الحساب لمدة 30 يوماً ولا يمكن استخدامه خلال هذه المهلة. يمكنك تسجيل الدخول مجدداً عبر Pi وإلغاء طلب الحذف خلال المهلة لاستعادة الحساب. عند انتهاء المهلة، تبدأ عملية حذف حساب المصادقة والملف الشخصي والمحتوى والرسائل والملفات المرفوعة المرتبطة بالحساب. قد تظل المنشورات والوسائط العامة وروابط الملفات العامة متاحة خلال مهلة الانتظار إلى أن تكتمل عملية الحذف. قد نحتفظ ببعض المعلومات إذا كان ذلك مطلوباً بموجب القانون أو ضرورياً لحل النزاعات أو حماية الخدمة.</p>
-                  <h3>7. خياراتك</h3>
-                  <p>يمكنك التحكم في ظهور حالة نشاطك من الإعدادات، وتغيير اللغة، وإدارة المحتوى الذي تنشره من الأدوات المتاحة. يمكنك أيضاً إيقاف استخدام التطبيق في أي وقت. حذف التطبيق من جهازك لا يحذف تلقائياً البيانات المخزنة على الخوادم.</p>
-                  <h3>8. خصوصية الأطفال</h3>
-                  <p>الخدمة ليست موجهة للأطفال دون السن المسموح به بموجب القوانين المعمول بها. إذا كنت تعتقد أن طفلاً قد زودنا ببيانات شخصية، يرجى التواصل معنا عبر <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
-                  <h3>9. التعديلات والتواصل</h3>
-                  <p>قد نحدّث هذه السياسة عند إضافة ميزات أو تغيير طريقة معالجة البيانات. سننشر النسخة المحدثة داخل التطبيق مع تاريخ التحديث. لطلبات الخصوصية أو حذف الحساب أو الاستفسارات، راسلنا عبر <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
-                </div>
-              ) : (
-                <div className="privacy-document" dir="ltr">
-                  <p className="privacy-lead">We respect your privacy and work to protect your information. This policy explains what LIVORA handles, how information is used and shared, and the choices available to you.</p>
-                  <h3>1. Information we handle</h3>
-                  <ul>
-                    <li><strong>Pi account data:</strong> Your Pi unique identifier and username received through Pi Authentication.</li>
-                    <li><strong>Profile data:</strong> Display name, bio, location, website, and profile or cover images you choose to add.</li>
-                    <li><strong>Content and activity:</strong> Posts, images, videos, stories, comments, likes, reposts, follows, and shares.</li>
-                    <li><strong>Messages:</strong> Message content and conversation data needed to deliver messages to conversation participants.</li>
-                    <li><strong>Preferences and status:</strong> App language, activity-visibility setting, and session data required to keep you signed in.</li>
-                  </ul>
-                  <h3>2. How we use information</h3>
-                  <p>We use information to create and operate your account, provide LIVORA features, display content and media, deliver messages and notifications, show activity status according to your setting, protect the service, and diagnose errors.</p>
-                  <h3>3. What other users can see</h3>
-                  <p>Posts, stories, comments, and media you publish in public areas may be visible to LIVORA users. Profile information such as username, display name, photo, bio, location, and website may also be publicly visible. Private messages are intended for the participants in that conversation. Do not publish information you do not want others to see.</p>
-                  <h3>4. Service providers and sharing</h3>
-                  <p>LIVORA relies on Pi Network to verify sign-in and Supabase for database, authentication, file storage, and realtime services. Necessary information is sent to these providers to operate the requested features. We do not sell personal information to advertisers.</p>
-                  <h3>5. Storage and security</h3>
-                  <p>We use database access controls and permissions to protect accounts, conversations, and files. Your sign-in session and language preference are stored on your device. No electronic transmission or storage method is completely secure, so absolute security cannot be guaranteed.</p>
-                  <h3>6. Retention and control</h3>
-                  <p>We retain information while it is needed to operate accounts and features, comply with legal requirements, or resolve disputes. You can edit profile information and delete posts, comments, and stories using the available in-app controls. Stories stop appearing after 24 hours; this does not necessarily mean their stored records are immediately erased. You can submit an account-deletion request from Settings using the “Request account deletion” option. After you confirm, the account is suspended for 30 days and cannot be used during this period. You may sign in again through Pi and cancel the request during the waiting period to restore the account. When the waiting period ends, the authentication account, profile, content, messages, and associated uploaded files are scheduled for deletion. Public posts, media, and public file links may remain accessible during the waiting period until deletion is completed. We may retain certain information where required by law or necessary to resolve disputes or protect the service.</p>
-                  <h3>7. Your choices</h3>
-                  <p>You can control activity visibility in Settings, change the app language, and manage content using the available controls. You can stop using the app at any time. Removing the app from your device does not automatically delete data stored on our servers.</p>
-                  <h3>8. Children's privacy</h3>
-                  <p>The service is not directed to children below the age permitted by applicable law. If you believe a child has provided personal information, contact us at <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
-                  <h3>9. Changes and contact</h3>
-                  <p>We may update this policy when features or data practices change. The updated version and revision date will be published in the app. For privacy requests, account-deletion requests, or questions, email us at <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
-                </div>
-              )}
+              <div className="privacy-document" dir={language === "ar" ? "rtl" : "ltr"}>
+                <p className="privacy-lead">{privacyPolicyContent[language][0]}</p>
+                <h3>{privacyPolicyContent[language][1]}</h3>
+                <ul>{privacyPolicyContent[language].slice(2, 7).map((item, index) => <li key={index}>{item}</li>)}</ul>
+                <h3>{privacyPolicyContent[language][7]}</h3><p>{privacyPolicyContent[language][8]}</p>
+                <h3>{privacyPolicyContent[language][9]}</h3><p>{privacyPolicyContent[language][10]}</p>
+                <h3>{privacyPolicyContent[language][11]}</h3><p>{privacyPolicyContent[language][12]}</p>
+                <h3>{privacyPolicyContent[language][13]}</h3><p>{privacyPolicyContent[language][14]}</p>
+                <h3>{privacyPolicyContent[language][15]}</h3><p>{privacyPolicyContent[language][16]}</p>
+                <h3>{privacyPolicyContent[language][17]}</h3><p>{privacyPolicyContent[language][18]}</p>
+                <h3>{privacyPolicyContent[language][19]}</h3><p>{privacyPolicyContent[language][20]} <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
+                <h3>{privacyPolicyContent[language][21]}</h3><p>{privacyPolicyContent[language][22]} <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
+              </div>}
             </section>
           ) : activePage === "moderation" ? (
             <section className="settings-page moderation-page">
