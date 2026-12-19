@@ -826,7 +826,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
           <button type="button" disabled={busy} onClick={() => void confirmAddMember(pendingAdd)} style={{ ...sendButton, flex: 1 }}>
             {busy ? (isArabic ? "جارٍ الإضافة..." : "Adding...") : (isArabic ? "متابعة وإضافة" : "Continue and add")}
           </button>
-          <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); setBlockConflicts(false); }} style={{ ...iconButton, padding: "10px 14px" }}>
+          <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); }} style={{ ...iconButton, padding: "10px 14px" }}>
             {isArabic ? "إلغاء" : "Cancel"}
           </button>
         </div>
@@ -923,7 +923,6 @@ const personButton: React.CSSProperties = { width: "100%", border: "1px solid rg
 
 const warningOverlay: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 };
 const warningCard: React.CSSProperties = { width: "100%", maxWidth: 390, border: "1px solid rgba(251,191,36,.35)", borderRadius: 16, background: "#101813", color: "#f8fafc", padding: 17, boxShadow: "0 18px 60px rgba(0,0,0,.45)" };
-const conflictPerson: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, borderRadius: 11, padding: 9, background: "rgba(255,255,255,.05)" };
 const conflictAvatar: React.CSSProperties = { width: 42, height: 42, borderRadius: "50%", objectFit: "cover", background: "rgba(255,255,255,.1)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
 
 const managementOverlay: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10080, display: "flex", flexDirection: "column", background: "#06120b", color: "#e8f5ec", overflow: "hidden" };
