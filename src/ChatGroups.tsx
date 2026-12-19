@@ -50,6 +50,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   const [editGroupName, setEditGroupName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -228,6 +229,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
       setGroupAvatarFile(null);
       if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = "";
       await loadGroups();
+      setSuccessMessage(isArabic ? "تم تغيير اسم القروب بنجاح." : "Group details saved successfully.");
     } catch (updateError) {
       const errorRecord = updateError && typeof updateError === "object" ? updateError as Record<string, unknown> : null;
       const detail = updateError instanceof Error
@@ -902,6 +904,14 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
         <strong id="group-error-title" style={{ display: "block", color: "#fff", fontSize: 18, marginBottom: 9 }}>{isArabic ? "تعذر تنفيذ العملية" : "Action could not be completed"}</strong>
         <p id="group-error-message" style={{ margin: "0 0 20px", color: "#cbd5ce", fontSize: 14, lineHeight: 1.8, overflowWrap: "anywhere" }}>{error}</p>
         <button type="button" autoFocus onClick={() => setError("")} style={{ appearance: "none", width: "100%", minHeight: 48, border: 0, borderRadius: 14, background: "linear-gradient(135deg,#159447,#08733a)", color: "#fff", fontSize: 15, fontWeight: 750, cursor: "pointer" }}>{isArabic ? "حسناً" : "OK"}</button>
+      </div>
+    </div>}
+    {successMessage && <div role="alertdialog" aria-modal="true" aria-labelledby="group-success-title" aria-describedby="group-success-message" style={{ position: "fixed", inset: 0, zIndex: 12010, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "rgba(0,8,4,.78)", backdropFilter: "blur(8px)" }}>
+      <div style={{ width: "100%", maxWidth: 360, padding: 22, borderRadius: 22, border: "1px solid rgba(74,222,128,.3)", background: "linear-gradient(160deg,#182a20,#0a130e)", boxShadow: "0 22px 70px rgba(0,0,0,.55)", textAlign: "center" }}>
+        <div aria-hidden="true" style={{ width: 58, height: 58, margin: "0 auto 14px", borderRadius: 18, display: "grid", placeItems: "center", background: "rgba(74,222,128,.13)", color: "#86efac", fontSize: 30 }}>✓</div>
+        <strong id="group-success-title" style={{ display: "block", color: "#fff", fontSize: 18, marginBottom: 9 }}>{isArabic ? "تم الحفظ بنجاح" : "Saved successfully"}</strong>
+        <p id="group-success-message" style={{ margin: "0 0 20px", color: "#cbd5ce", fontSize: 14, lineHeight: 1.8 }}>{successMessage}</p>
+        <button type="button" autoFocus onClick={() => setSuccessMessage("")} style={{ appearance: "none", width: "100%", minHeight: 48, border: 0, borderRadius: 14, background: "linear-gradient(135deg,#159447,#08733a)", color: "#fff", fontSize: 15, fontWeight: 750, cursor: "pointer" }}>{isArabic ? "حسناً" : "OK"}</button>
       </div>
     </div>}
   </section>;
