@@ -235,8 +235,8 @@ Deno.serve(async (req: Request) => {
         await admin.from("profiles").delete().eq("id", created.user.id);
         await admin.auth.admin.deleteUser(created.user.id);
         createdAuthUserId = null;
-        if (accountError?.message?.includes("at most six")) {
-          return reply(409, { error: "You have reached the limit of six LIVORA accounts." }, origin);
+        if (accountError?.message?.includes("at most five")) {
+          return reply(409, { error: "You have reached the limit of five LIVORA accounts." }, origin);
         }
         console.error("Child account registration failed:", accountError?.message);
         return reply(500, { error: "Could not register the linked account." }, origin);
