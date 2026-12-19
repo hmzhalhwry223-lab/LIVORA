@@ -686,7 +686,20 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Account created, but the avatar could not be uploaded. You can add it later.": {"ar":"تم إنشاء الحساب، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقاً.","es":"La cuenta se creó, pero no se pudo subir la foto. Puedes añadirla más tarde.","fr":"Le compte a été créé, mais la photo n’a pas pu être téléversée. Vous pourrez l’ajouter plus tard.","zh":"账户已创建，但头像上传失败。你可以稍后添加。","ja":"アカウントを作成しましたが、プロフィール画像をアップロードできませんでした。後で追加できます。","pt":"A conta foi criada, mas não foi possível enviar a foto. Você pode adicioná-la depois.","ko":"계정이 생성되었지만 프로필 사진을 업로드하지 못했습니다. 나중에 추가할 수 있습니다.","tr":"Hesap oluşturuldu ancak profil fotoğrafı yüklenemedi. Daha sonra ekleyebilirsiniz."},
   "Linked account created and signed in.": {"ar":"تم إنشاء الحساب الفرعي وتسجيل الدخول إليه.","es":"La cuenta vinculada se creó y se inició sesión.","fr":"Compte associé créé et connecté.","zh":"关联账户已创建并登录。","ja":"連携アカウントを作成し、ログインしました。","pt":"Conta vinculada criada e conectada.","ko":"연결된 계정이 생성되고 로그인되었습니다.","tr":"Bağlı hesap oluşturuldu ve oturum açıldı."},
   "Could not create the linked account.": {"ar":"تعذر إنشاء الحساب الفرعي.","es":"No se pudo crear la cuenta vinculada.","fr":"Impossible de créer le compte associé.","zh":"无法创建关联账户。","ja":"連携アカウントを作成できませんでした。","pt":"Não foi possível criar a conta vinculada.","ko":"연결된 계정을 만들지 못했습니다.","tr":"Bağlı hesap oluşturulamadı."},
-  "This account has a pending deletion request. Cancel it to restore access.": {"ar":"هذا الحساب لديه طلب حذف معلّق. يمكنك إلغاء الطلب لاستعادته.","es":"Esta cuenta tiene una solicitud de eliminación pendiente. Cancélala para recuperar el acceso.","fr":"Ce compte fait l’objet d’une demande de suppression en attente. Annulez-la pour rétablir l’accès.","zh":"此账户有待处理的删除请求。取消该请求即可恢复访问。","ja":"このアカウントには削除リクエストが保留中です。アクセスを復元するにはリクエストをキャンセルしてください。","pt":"Esta conta tem uma solicitação de exclusão pendente. Cancele-a para restaurar o acesso.","ko":"이 계정에는 삭제 요청이 대기 중입니다. 액세스를 복원하려면 요청을 취소하세요.","tr":"Bu hesap için bekleyen bir silme isteği var. Erişimi geri yüklemek için isteği iptal edin."}
+  "This account has a pending deletion request. Cancel it to restore access.": {"ar":"هذا الحساب لديه طلب حذف معلّق. يمكنك إلغاء الطلب لاستعادته.","es":"Esta cuenta tiene una solicitud de eliminación pendiente. Cancélala para recuperar el acceso.","fr":"Ce compte fait l’objet d’une demande de suppression en attente. Annulez-la pour rétablir l’accès.","zh":"此账户有待处理的删除请求。取消该请求即可恢复访问。","ja":"このアカウントには削除リクエストが保留中です。アクセスを復元するにはリクエストをキャンセルしてください。","pt":"Esta conta tem uma solicitação de exclusão pendente. Cancele-a para restaurar o acesso.","ko":"이 계정에는 삭제 요청이 대기 중입니다. 액세스를 복원하려면 요청을 취소하세요.","tr":"Bu hesap için bekleyen bir silme isteği var. Erişimi geri yüklemek için isteği iptal edin."},
+  "Sign in first to add a story.": {"ar":"سجّل الدخول أولاً لإضافة قصة.","es":"Inicia sesión para añadir una historia.","fr":"Connectez-vous pour ajouter une story.","zh":"请先登录以添加快拍。","ja":"ストーリーを追加するにはログインしてください。","pt":"Entre para adicionar um story.","ko":"스토리를 추가하려면 먼저 로그인하세요.","tr":"Hikâye eklemek için önce giriş yapın."},
+  "This video is unavailable.": {"ar":"ملف الفيديو غير متاح حالياً.","es":"Este vídeo no está disponible.","fr":"Cette vidéo est indisponible.","zh":"此视频目前不可用。","ja":"この動画は現在利用できません。","pt":"Este vídeo não está disponível no momento.","ko":"이 동영상은 현재 사용할 수 없습니다.","tr":"Bu video şu anda kullanılamıyor."},
+  "Preparing video for your story...": {"ar":"جارٍ تجهيز الفيديو للقصة...","es":"Preparando el vídeo para tu historia...","fr":"Préparation de la vidéo pour votre story...","zh":"正在为快拍准备视频...","ja":"ストーリー用の動画を準備しています...","pt":"Preparando o vídeo para seu story...","ko":"스토리에 사용할 동영상을 준비하는 중...","tr":"Hikâyeniz için video hazırlanıyor..."},
+  "Video exceeds the 50MB story limit.": {"ar":"حجم الفيديو يتجاوز الحد المسموح للقصة (50MB).","es":"El vídeo supera el límite de 50 MB para historias.","fr":"La vidéo dépasse la limite de 50 Mo pour les stories.","zh":"视频超过快拍的 50MB 大小限制。","ja":"動画がストーリーの50MB制限を超えています。","pt":"O vídeo excede o limite de 50 MB para stories.","ko":"동영상이 스토리 용량 제한(50MB)을 초과합니다.","tr":"Video, hikâye için 50 MB sınırını aşıyor."},
+  "Could not prepare this video for your story. Check your connection and try again.": {"ar":"تعذر تجهيز الفيديو للقصة. تحقق من اتصالك وحاول مجدداً.","es":"No se pudo preparar el vídeo para tu historia. Comprueba tu conexión e inténtalo de nuevo.","fr":"Impossible de préparer cette vidéo pour votre story. Vérifiez votre connexion et réessayez.","zh":"无法为快拍准备此视频。请检查网络连接后重试。","ja":"ストーリー用の動画を準備できませんでした。接続を確認して再試行してください。","pt":"Não foi possível preparar este vídeo para seu story. Verifique a conexão e tente novamente.","ko":"스토리용 동영상을 준비하지 못했습니다. 연결을 확인하고 다시 시도하세요.","tr":"Bu video hikâyeniz için hazırlanamadı. Bağlantınızı kontrol edip tekrar deneyin."},
+  "Sign in with Pi to add a story.": {"ar":"سجّل الدخول عبر Pi لإضافة قصة.","es":"Inicia sesión con Pi para añadir una historia.","fr":"Connectez-vous avec Pi pour ajouter une story.","zh":"请使用 Pi 登录以添加快拍。","ja":"ストーリーを追加するにはPiでログインしてください。","pt":"Entre com Pi para adicionar um story.","ko":"스토리를 추가하려면 Pi로 로그인하세요.","tr":"Hikâye eklemek için Pi ile giriş yapın."},
+  "Your story is live for 24 hours.": {"ar":"تم نشر قصتك لمدة 24 ساعة.","es":"Tu historia estará disponible durante 24 horas.","fr":"Votre story est publiée pendant 24 heures.","zh":"你的快拍已发布，将保留 24 小时。","ja":"ストーリーを公開しました。24時間表示されます。","pt":"Seu story ficará disponível por 24 horas.","ko":"스토리가 24시간 동안 게시됩니다.","tr":"Hikâyeniz 24 saat boyunca yayında."},
+  "Delete story?": {"ar":"حذف القصة؟","es":"¿Eliminar historia?","fr":"Supprimer la story ?","zh":"删除快拍？","ja":"ストーリーを削除しますか？","pt":"Excluir story?","ko":"스토리를 삭제할까요?","tr":"Hikâye silinsin mi?"},
+  "This story will be permanently deleted and can no longer be viewed. This action cannot be undone.": {"ar":"سيتم حذف هذه القصة نهائياً، ولن يتمكن متابعوك من مشاهدتها بعد ذلك. لا يمكن التراجع عن هذا الإجراء.","es":"Esta historia se eliminará permanentemente y tus seguidores ya no podrán verla. Esta acción no se puede deshacer.","fr":"Cette story sera définitivement supprimée et ne pourra plus être vue. Cette action est irréversible.","zh":"此快拍将被永久删除，关注者将无法再查看。此操作无法撤销。","ja":"このストーリーは完全に削除され、フォロワーは閲覧できなくなります。この操作は取り消せません。","pt":"Este story será excluído permanentemente e não poderá mais ser visto. Esta ação não pode ser desfeita.","ko":"이 스토리는 영구 삭제되며 팔로워가 더 이상 볼 수 없습니다. 이 작업은 되돌릴 수 없습니다.","tr":"Bu hikâye kalıcı olarak silinecek ve takipçileriniz artık görüntüleyemeyecek. Bu işlem geri alınamaz."},
+  "Story deleted successfully.": {"ar":"تم حذف القصة بنجاح.","es":"Historia eliminada correctamente.","fr":"Story supprimée avec succès.","zh":"快拍已成功删除。","ja":"ストーリーを削除しました。","pt":"Story excluído com sucesso.","ko":"스토리가 삭제되었습니다.","tr":"Hikâye başarıyla silindi."},
+  "Could not delete story. Check delete permissions and try again.": {"ar":"تعذر حذف القصة. تحقق من صلاحيات الحذف وحاول مرة أخرى.","es":"No se pudo eliminar la historia. Comprueba los permisos e inténtalo de nuevo.","fr":"Impossible de supprimer la story. Vérifiez les autorisations et réessayez.","zh":"无法删除快拍。请检查删除权限后重试。","ja":"ストーリーを削除できませんでした。削除権限を確認して再試行してください。","pt":"Não foi possível excluir o story. Verifique as permissões e tente novamente.","ko":"스토리를 삭제하지 못했습니다. 삭제 권한을 확인하고 다시 시도하세요.","tr":"Hikâye silinemedi. Silme izinlerini kontrol edip tekrar deneyin."},
+  "Reel size must be 50MB or less.": {"ar":"حجم الريلز يجب ألا يتجاوز 50MB.","es":"El reel no debe superar los 50 MB.","fr":"La taille du Reel ne doit pas dépasser 50 Mo.","zh":"Reel 大小不得超过 50MB。","ja":"リールのサイズは50MB以下にしてください。","pt":"O Reel deve ter no máximo 50 MB.","ko":"릴스 크기는 50MB 이하여야 합니다.","tr":"Reel boyutu 50 MB veya daha az olmalıdır."},
+  "Your reel is live! 💚": {"ar":"تم نشر الريلز بنجاح! 💚","es":"¡Tu reel ya está publicado! 💚","fr":"Votre Reel est en ligne ! 💚","zh":"你的 Reel 已成功发布！💚","ja":"リールを公開しました！💚","pt":"Seu Reel já está no ar! 💚","ko":"릴스가 게시되었습니다! 💚","tr":"Reel'iniz yayında! 💚"}
 };
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
@@ -3254,15 +3267,15 @@ export default function App() {
   }
 
   async function addReelToStory(post: Post) {
-    if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول أولاً لإضافة قصة." : "Sign in first to add a story."); return; }
-    if (!post.mediaUrl) { showMessage(language === "ar" ? "ملف الفيديو غير متاح حالياً." : "This video is unavailable."); return; }
+    if (!piUser) { showMessage(translateAppMessage(language, "سجّل الدخول أولاً لإضافة قصة.", "Sign in first to add a story.")); return; }
+    if (!post.mediaUrl) { showMessage(translateAppMessage(language, "ملف الفيديو غير متاح حالياً.", "This video is unavailable.")); return; }
     try {
-      showMessage(language === "ar" ? "جارٍ تجهيز الفيديو للقصة..." : "Preparing video for your story...");
+      showMessage(translateAppMessage(language, "جارٍ تجهيز الفيديو للقصة...", "Preparing video for your story..."));
       const response = await fetch(post.mediaUrl);
       if (!response.ok) throw new Error("Could not fetch reel media");
       const blob = await response.blob();
       if (!blob.size || blob.size > 50 * 1024 * 1024) {
-        showMessage(language === "ar" ? "حجم الفيديو يتجاوز الحد المسموح للقصة (50MB)." : "Video exceeds the 50MB story limit.");
+        showMessage(translateAppMessage(language, "حجم الفيديو يتجاوز الحد المسموح للقصة (50MB).", "Video exceeds the 50MB story limit."));
         return;
       }
       const contentType = blob.type || "video/mp4";
@@ -3289,12 +3302,12 @@ export default function App() {
       setShowStoryCreate(true);
     } catch (error) {
       console.error("Could not add reel to story:", error);
-      showMessage(language === "ar" ? "تعذر تجهيز الفيديو للقصة. تحقق من اتصالك وحاول مجدداً." : "Could not prepare this video for your story. Check your connection and try again.");
+      showMessage(translateAppMessage(language, "تعذر تجهيز الفيديو للقصة. تحقق من اتصالك وحاول مجدداً.", "Could not prepare this video for your story. Check your connection and try again."));
     }
   }
 
   async function publishStory() {
-    if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi لإضافة قصة." : "Sign in with Pi to add a story."); return; }
+    if (!piUser) { showMessage(translateAppMessage(language, "سجّل الدخول عبر Pi لإضافة قصة.", "Sign in with Pi to add a story.")); return; }
     if (!storyFile || storyUploading) return;
     setStoryUploading(true);
     setStoryUploadProgress(0);
@@ -3423,7 +3436,7 @@ export default function App() {
       if (insertError) throw insertError;
       setStoryUploadProgress(100);
       setStoryFile(null); setStoryAudioFile(null); setStoryMuteOriginalAudio(false); setStoryCaption(""); setStoryImageFilter("original"); setStoryImageRotation(0); setStoryImageZoom(1); setStoryImageBrightness(100); setStoryImageContrast(100); setStoryImageSaturation(100); setStoryImageFlip(false); setStoryCropAspect("free"); setShowStoryCreate(false);
-      showMessage(language === "ar" ? "تم نشر قصتك لمدة 24 ساعة." : "Your story is live for 24 hours.");
+      showMessage(translateAppMessage(language, "تم نشر قصتك لمدة 24 ساعة.", "Your story is live for 24 hours."));
       setActivePage("home");
     } catch (error) {
       if (uploadedStoryPaths.length) {
@@ -3441,8 +3454,8 @@ export default function App() {
     const storyToDelete = activeStory;
     const storyIndex = activeStoryIndex;
     setDeleteConfirmation({
-      title: language === "ar" ? "حذف القصة؟" : "Delete story?",
-      description: language === "ar" ? "سيتم حذف هذه القصة نهائياً، ولن يتمكن متابعوك من مشاهدتها بعد ذلك. لا يمكن التراجع عن هذا الإجراء." : "This story will be permanently deleted and can no longer be viewed. This action cannot be undone.",
+      title: translateAppMessage(language, "حذف القصة؟", "Delete story?"),
+      description: translateAppMessage(language, "سيتم حذف هذه القصة نهائياً، ولن يتمكن متابعوك من مشاهدتها بعد ذلك. لا يمكن التراجع عن هذا الإجراء.", "This story will be permanently deleted and can no longer be viewed. This action cannot be undone."),
       action: async () => {
         setStoryDeleting(true);
         try {
@@ -3463,10 +3476,10 @@ export default function App() {
           const next = remaining.filter((story) => story.user_id === storyToDelete.user_id);
           const nextStory = next[Math.min(storyIndex, next.length - 1)] || null;
           setActiveStory(nextStory);
-          showMessage(language === "ar" ? "تم حذف القصة بنجاح." : "Story deleted successfully.");
+          showMessage(translateAppMessage(language, "تم حذف القصة بنجاح.", "Story deleted successfully."));
         } catch (error) {
           console.error("Story deletion failed:", error);
-          showMessage(language === "ar" ? "تعذر حذف القصة. تحقق من صلاحيات الحذف وحاول مرة أخرى." : "Could not delete story. Check delete permissions and try again.");
+          showMessage(translateAppMessage(language, "تعذر حذف القصة. تحقق من صلاحيات الحذف وحاول مرة أخرى.", "Could not delete story. Check delete permissions and try again."));
         } finally {
           setStoryDeleting(false);
         }
@@ -3497,7 +3510,7 @@ export default function App() {
   async function publishReel() {
     if (!reelFile || reelPublishing) return;
     if (reelFile.size > 50 * 1024 * 1024) {
-      showMessage(language === "ar" ? "حجم الريلز يجب ألا يتجاوز 50MB." : "Reel size must be 50MB or less.");
+      showMessage(translateAppMessage(language, "حجم الريلز يجب ألا يتجاوز 50MB.", "Reel size must be 50MB or less."));
       return;
     }
     setReelPublishing(true);
@@ -3565,7 +3578,7 @@ export default function App() {
       setReelFile(null);
       setReelCaption("");
       setActivePage("reels");
-      showMessage(language === "ar" ? "تم نشر الريلز بنجاح! 💚" : "Your reel is live! 💚");
+      showMessage(translateAppMessage(language, "تم نشر الريلز بنجاح! 💚", "Your reel is live! 💚"));
     } catch (error) {
       if (uploadedReelPath) {
         const { error: cleanupError } = await supabase.storage.from("livora-post-media").remove([uploadedReelPath]);
