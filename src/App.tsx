@@ -674,7 +674,19 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
     "pt": "Publicação republicada",
     "ko": "게시물이 재공유되었습니다",
     "tr": "Gönderi yeniden paylaşıldı"
-  }
+  },
+  "Switch to the primary account to revoke a linked account.": {"ar":"يجب استخدام الحساب الأساسي لإلغاء حساب فرعي.","es":"Usa la cuenta principal para revocar una cuenta vinculada.","fr":"Utilisez le compte principal pour révoquer un compte associé.","zh":"请使用主账户撤销关联账户。","ja":"連携アカウントを解除するにはメインアカウントに切り替えてください。","pt":"Use a conta principal para revogar uma conta vinculada.","ko":"연결된 계정을 해제하려면 기본 계정을 사용하세요.","tr":"Bağlı hesabı kaldırmak için ana hesabı kullanın."},
+  "Linked account was not found.": {"ar":"لم يتم العثور على الحساب الفرعي.","es":"No se encontró la cuenta vinculada.","fr":"Compte associé introuvable.","zh":"未找到关联账户。","ja":"連携アカウントが見つかりません。","pt":"Conta vinculada não encontrada.","ko":"연결된 계정을 찾을 수 없습니다.","tr":"Bağlı hesap bulunamadı."},
+  "Linked account revoked.": {"ar":"تم إلغاء الحساب الفرعي.","es":"Se revocó la cuenta vinculada.","fr":"Compte associé révoqué.","zh":"关联账户已解除。","ja":"連携アカウントを解除しました。","pt":"Conta vinculada revogada.","ko":"연결된 계정이 해제되었습니다.","tr":"Bağlı hesap kaldırıldı."},
+  "Could not revoke the linked account.": {"ar":"تعذر إلغاء الحساب الفرعي.","es":"No se pudo revocar la cuenta vinculada.","fr":"Impossible de révoquer le compte associé.","zh":"无法解除关联账户。","ja":"連携アカウントを解除できませんでした。","pt":"Não foi possível revogar a conta vinculada.","ko":"연결된 계정을 해제하지 못했습니다.","tr":"Bağlı hesap kaldırılamadı."},
+  "Switch to your primary account to add a linked account.": {"ar":"ارجع إلى الحساب الأساسي لإضافة حساب فرعي.","es":"Cambia a tu cuenta principal para añadir una cuenta vinculada.","fr":"Revenez à votre compte principal pour ajouter un compte associé.","zh":"请切换到主账户以添加关联账户。","ja":"連携アカウントを追加するにはメインアカウントに切り替えてください。","pt":"Mude para sua conta principal para adicionar uma conta vinculada.","ko":"연결된 계정을 추가하려면 기본 계정으로 전환하세요.","tr":"Bağlı hesap eklemek için ana hesabınıza geçin."},
+  "Username must be 3–24 characters using letters, numbers or underscores.": {"ar":"اسم المستخدم يجب أن يكون من 3 إلى 24 حرفاً أو رقماً أو _.","es":"El nombre de usuario debe tener entre 3 y 24 caracteres y usar letras, números o guiones bajos.","fr":"Le nom d’utilisateur doit contenir de 3 à 24 caractères : lettres, chiffres ou traits de soulignement.","zh":"用户名必须为 3 至 24 个字符，只能包含字母、数字或下划线。","ja":"ユーザー名は3～24文字で、英字、数字、アンダースコアのみ使用できます。","pt":"O nome de usuário deve ter de 3 a 24 caracteres, usando letras, números ou sublinhados.","ko":"사용자 이름은 영문자, 숫자 또는 밑줄을 사용해 3~24자로 입력해야 합니다.","tr":"Kullanıcı adı harf, rakam veya alt çizgi kullanılarak 3–24 karakter olmalıdır."},
+  "Display name must be 1–40 characters.": {"ar":"الاسم الظاهر يجب ألا يتجاوز 40 حرفاً.","es":"El nombre visible debe tener entre 1 y 40 caracteres.","fr":"Le nom affiché doit comporter de 1 à 40 caractères.","zh":"显示名称必须为 1 至 40 个字符。","ja":"表示名は1～40文字で入力してください。","pt":"O nome de exibição deve ter de 1 a 40 caracteres.","ko":"표시 이름은 1~40자여야 합니다.","tr":"Görünen ad 1–40 karakter olmalıdır."},
+  "Open LIVORA in Pi Browser to verify ownership.": {"ar":"افتح LIVORA من متصفح Pi للتحقق من الملكية.","es":"Abre LIVORA en Pi Browser para verificar la titularidad.","fr":"Ouvrez LIVORA dans Pi Browser pour vérifier la propriété.","zh":"请在 Pi Browser 中打开 LIVORA 以验证所有权。","ja":"所有権を確認するには、Pi BrowserでLIVORAを開いてください。","pt":"Abra o LIVORA no Pi Browser para verificar a titularidade.","ko":"소유권을 확인하려면 Pi Browser에서 LIVORA를 여세요.","tr":"Sahipliği doğrulamak için LIVORA'yı Pi Browser'da açın."},
+  "Account created, but the avatar could not be uploaded. You can add it later.": {"ar":"تم إنشاء الحساب، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقاً.","es":"La cuenta se creó, pero no se pudo subir la foto. Puedes añadirla más tarde.","fr":"Le compte a été créé, mais la photo n’a pas pu être téléversée. Vous pourrez l’ajouter plus tard.","zh":"账户已创建，但头像上传失败。你可以稍后添加。","ja":"アカウントを作成しましたが、プロフィール画像をアップロードできませんでした。後で追加できます。","pt":"A conta foi criada, mas não foi possível enviar a foto. Você pode adicioná-la depois.","ko":"계정이 생성되었지만 프로필 사진을 업로드하지 못했습니다. 나중에 추가할 수 있습니다.","tr":"Hesap oluşturuldu ancak profil fotoğrafı yüklenemedi. Daha sonra ekleyebilirsiniz."},
+  "Linked account created and signed in.": {"ar":"تم إنشاء الحساب الفرعي وتسجيل الدخول إليه.","es":"La cuenta vinculada se creó y se inició sesión.","fr":"Compte associé créé et connecté.","zh":"关联账户已创建并登录。","ja":"連携アカウントを作成し、ログインしました。","pt":"Conta vinculada criada e conectada.","ko":"연결된 계정이 생성되고 로그인되었습니다.","tr":"Bağlı hesap oluşturuldu ve oturum açıldı."},
+  "Could not create the linked account.": {"ar":"تعذر إنشاء الحساب الفرعي.","es":"No se pudo crear la cuenta vinculada.","fr":"Impossible de créer le compte associé.","zh":"无法创建关联账户。","ja":"連携アカウントを作成できませんでした。","pt":"Não foi possível criar a conta vinculada.","ko":"연결된 계정을 만들지 못했습니다.","tr":"Bağlı hesap oluşturulamadı."},
+  "This account has a pending deletion request. Cancel it to restore access.": {"ar":"هذا الحساب لديه طلب حذف معلّق. يمكنك إلغاء الطلب لاستعادته.","es":"Esta cuenta tiene una solicitud de eliminación pendiente. Cancélala para recuperar el acceso.","fr":"Ce compte fait l’objet d’une demande de suppression en attente. Annulez-la pour rétablir l’accès.","zh":"此账户有待处理的删除请求。取消该请求即可恢复访问。","ja":"このアカウントには削除リクエストが保留中です。アクセスを復元するにはリクエストをキャンセルしてください。","pt":"Esta conta tem uma solicitação de exclusão pendente. Cancele-a para restaurar o acesso.","ko":"이 계정에는 삭제 요청이 대기 중입니다. 액세스를 복원하려면 요청을 취소하세요.","tr":"Bu hesap için bekleyen bir silme isteği var. Erişimi geri yüklemek için isteği iptal edin."}
 };
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
@@ -2865,7 +2877,7 @@ export default function App() {
 
   async function revokeLinkedSubAccount(account: { uid: string; userId: string; username: string }) {
     if (!piUser || piUser.accountType === "sub" || piUser.uid.startsWith("sub:")) {
-      showMessage(language === "ar" ? "يجب استخدام الحساب الأساسي لإلغاء حساب فرعي." : "Switch to the primary account to revoke a linked account.");
+      showMessage(translateAppMessage(language, "يجب استخدام الحساب الأساسي لإلغاء حساب فرعي.", "Switch to the primary account to revoke a linked account."));
       return;
     }
     setRevokingAccountId(account.userId);
@@ -2875,7 +2887,7 @@ export default function App() {
       const target = Array.isArray(accountList?.accounts)
         ? accountList.accounts.find((item: any) => item.auth_user_id === account.userId && item.account_type === "sub" && item.status === "active")
         : null;
-      if (!target?.id) throw new Error(language === "ar" ? "لم يتم العثور على الحساب الفرعي." : "Linked account was not found.");
+      if (!target?.id) throw new Error(translateAppMessage(language, "لم يتم العثور على الحساب الفرعي.", "Linked account was not found."));
       const { data, error } = await supabase.functions.invoke("livora-accounts", {
         body: { action: "revoke", accountId: target.id }
       });
@@ -2885,10 +2897,10 @@ export default function App() {
       await childClient.auth.signOut({ scope: "local" });
       forgetPiAccount(account.uid);
       setSavedPiAccounts(getSavedPiAccounts());
-      showMessage(language === "ar" ? "تم إلغاء الحساب الفرعي." : "Linked account revoked.");
+      showMessage(translateAppMessage(language, "تم إلغاء الحساب الفرعي.", "Linked account revoked."));
     } catch (error) {
       console.error("LIVORA linked account revoke failed:", error);
-      showMessage(error instanceof Error ? error.message : (language === "ar" ? "تعذر إلغاء الحساب الفرعي." : "Could not revoke the linked account."));
+      showMessage(error instanceof Error ? error.message : (translateAppMessage(language, "تعذر إلغاء الحساب الفرعي.", "Could not revoke the linked account.")));
     } finally {
       setRevokingAccountId(null);
     }
@@ -2896,21 +2908,21 @@ export default function App() {
 
   async function createLinkedSubAccount() {
     if (!piUser || piUser.accountType === "sub" || piUser.uid.startsWith("sub:")) {
-      showMessage(language === "ar" ? "ارجع إلى الحساب الأساسي لإضافة حساب فرعي." : "Switch to your primary account to add a linked account.");
+      showMessage(translateAppMessage(language, "ارجع إلى الحساب الأساسي لإضافة حساب فرعي.", "Switch to your primary account to add a linked account."));
       return;
     }
     const username = subAccountUsername.trim().toLowerCase();
     const displayName = subAccountDisplayName.trim() || username;
     if (!/^[a-z0-9_]{3,24}$/.test(username)) {
-      showMessage(language === "ar" ? "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفاً أو رقماً أو _." : "Username must be 3–24 characters using letters, numbers or underscores.");
+      showMessage(translateAppMessage(language, "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفاً أو رقماً أو _.", "Username must be 3–24 characters using letters, numbers or underscores."));
       return;
     }
     if (displayName.length < 1 || displayName.length > 40 || subAccountBio.trim().length > 160) {
-      showMessage(language === "ar" ? "الاسم الظاهر يجب ألا يتجاوز 40 حرفاً." : "Display name must be 1–40 characters.");
+      showMessage(translateAppMessage(language, "الاسم الظاهر يجب ألا يتجاوز 40 حرفاً.", "Display name must be 1–40 characters."));
       return;
     }
     if (!window.Pi) {
-      showMessage(language === "ar" ? "افتح LIVORA من متصفح Pi للتحقق من الملكية." : "Open LIVORA in Pi Browser to verify ownership.");
+      showMessage(translateAppMessage(language, "افتح LIVORA من متصفح Pi للتحقق من الملكية.", "Open LIVORA in Pi Browser to verify ownership."));
       return;
     }
     if (window.__piSdkReadyState !== "ready") {
@@ -3007,12 +3019,12 @@ export default function App() {
       setSubAccountUsernameStatus("idle");
       setShowAccountMenu(false);
       showMessage(avatarUploadWarning
-        ? (language === "ar" ? "تم إنشاء الحساب، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقاً." : "Account created, but the avatar could not be uploaded. You can add it later.")
-        : (language === "ar" ? "تم إنشاء الحساب الفرعي وتسجيل الدخول إليه." : "Linked account created and signed in."));
+        ? (translateAppMessage(language, "تم إنشاء الحساب، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقاً.", "Account created, but the avatar could not be uploaded. You can add it later."))
+        : (translateAppMessage(language, "تم إنشاء الحساب الفرعي وتسجيل الدخول إليه.", "Linked account created and signed in.")));
     } catch (error) {
       console.error("LIVORA linked account creation failed:", error);
       const message = error instanceof Error ? error.message : "";
-      showMessage(message || (language === "ar" ? "تعذر إنشاء الحساب الفرعي." : "Could not create the linked account."));
+      showMessage(message || (translateAppMessage(language, "تعذر إنشاء الحساب الفرعي.", "Could not create the linked account.")));
     } finally {
       setSubAccountSaving(false);
       setPiLoginLoading(false);
@@ -3100,7 +3112,7 @@ export default function App() {
       if (deletionStatus?.pending && deletionStatus.request) {
         setAccountDeletionRequest(deletionStatus.request);
         setPiUser(null);
-        showMessage(language === "ar" ? "هذا الحساب لديه طلب حذف معلّق. يمكنك إلغاء الطلب لاستعادته." : "This account has a pending deletion request. Cancel it to restore access.");
+        showMessage(translateAppMessage(language, "هذا الحساب لديه طلب حذف معلّق. يمكنك إلغاء الطلب لاستعادته.", "This account has a pending deletion request. Cancel it to restore access."));
         return;
       }
       setAccountDeletionRequest(null);
