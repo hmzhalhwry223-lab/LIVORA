@@ -264,12 +264,12 @@ Deno.serve(async (req: Request) => {
     }
 
     if (body.action === "revoke") {
-      const accountId = typeof body.accountId === "string" ? body.accountId : "";
-      if (!accountId) return reply(400, { error: "Account ID is required." }, origin);
+      const accountUserId = typeof body.accountId === "string" ? body.accountId : "";
+      if (!accountUserId) return reply(400, { error: "Account user ID is required." }, origin);
       const { data: target, error: targetError } = await admin
         .from("livora_accounts")
         .select("id, auth_user_id, account_type")
-        .eq("id", accountId)
+        .eq("auth_user_id", accountUserId)
         .eq("owner_id", owner.id)
         .maybeSingle();
       if (targetError || !target) return reply(404, { error: "Linked account was not found." }, origin);
