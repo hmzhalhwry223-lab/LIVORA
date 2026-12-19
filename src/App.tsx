@@ -473,7 +473,7 @@ const translations: Record<Language, string[]> = {
     "İlk gönderini oluştur!", "LIVORA'ya hoş geldin",
   ],
 
-  "Manage accounts you have blocked": {"ar":"إدارة الحسابات التي حظرتها","es":"Administrar las cuentas que has bloqueado","fr":"Gérer les comptes que vous avez bloqués","zh":"管理你已屏蔽的账户","ja":"ブロックしたアカウントを管理","pt":"Gerenciar as contas que você bloqueou","ko":"차단한 계정 관리","tr":"Engellediğiniz hesapları yönetin"},};
+};
 
 const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
   "Could not load viewers.": {
@@ -1193,7 +1193,9 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Unblock user": {"ar":"إلغاء حظر المستخدم","es":"Desbloquear usuario","fr":"Débloquer l’utilisateur","zh":"取消屏蔽用户","ja":"ユーザーのブロックを解除","pt":"Desbloquear usuário","ko":"사용자 차단 해제","tr":"Kullanıcının engelini kaldır"},
   "Block user": {"ar":"حظر المستخدم","es":"Bloquear usuario","fr":"Bloquer l’utilisateur","zh":"屏蔽用户","ja":"ユーザーをブロック","pt":"Bloquear usuário","ko":"사용자 차단","tr":"Kullanıcıyı engelle"},
   "Block account": {"ar":"حظر الحساب","es":"Bloquear cuenta","fr":"Bloquer le compte","zh":"屏蔽账户","ja":"アカウントをブロック","pt":"Bloquear conta","ko":"계정 차단","tr":"Hesabı engelle"},
-  "This conversation is kept, but messaging is disabled because of a block.": {"ar":"ستظل هذه المحادثة محفوظة، لكن إرسال الرسائل متوقف بسبب الحظر.","es":"Esta conversación se conserva, pero el envío de mensajes está desactivado debido a un bloqueo.","fr":"Cette conversation est conservée, mais l’envoi de messages est désactivé en raison d’un blocage.","zh":"此对话仍会保留，但由于屏蔽设置，消息发送功能已停用。","ja":"この会話は保持されますが、ブロックによりメッセージの送信は無効になっています。","pt":"Esta conversa será mantida, mas o envio de mensagens está desativado devido a um bloqueio.","ko":"이 대화는 유지되지만 차단으로 인해 메시지를 보낼 수 없습니다.","tr":"Bu sohbet korunur ancak engelleme nedeniyle mesaj gönderimi devre dışıdır."},};
+  "This conversation is kept, but messaging is disabled because of a block.": {"ar":"ستظل هذه المحادثة محفوظة، لكن إرسال الرسائل متوقف بسبب الحظر.","es":"Esta conversación se conserva, pero el envío de mensajes está desactivado debido a un bloqueo.","fr":"Cette conversation est conservée, mais l’envoi de messages est désactivé en raison d’un blocage.","zh":"此对话仍会保留，但由于屏蔽设置，消息发送功能已停用。","ja":"この会話は保持されますが、ブロックによりメッセージの送信は無効になっています。","pt":"Esta conversa será mantida, mas o envio de mensagens está desativado devido a um bloqueio.","ko":"이 대화는 유지되지만 차단으로 인해 메시지를 보낼 수 없습니다.","tr":"Bu sohbet korunur ancak engelleme nedeniyle mesaj gönderimi devre dışıdır."},
+  "Manage accounts you have blocked": {"ar":"إدارة الحسابات التي حظرتها","es":"Administrar las cuentas que has bloqueado","fr":"Gérer les comptes que vous avez bloqués","zh":"管理你已屏蔽的账户","ja":"ブロックしたアカウントを管理","pt":"Gerenciar as contas que você bloqueou","ko":"차단한 계정 관리","tr":"Engellediğiniz hesapları yönetin"},
+};
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
   if (language === "ar") return arabic;
