@@ -7225,7 +7225,7 @@ export default function App() {
                 <h3>{privacyPolicyContent[language][17]}</h3><p>{privacyPolicyContent[language][18]}</p>
                 <h3>{privacyPolicyContent[language][19]}</h3><p>{privacyPolicyContent[language][20]} <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
                 <h3>{privacyPolicyContent[language][21]}</h3><p>{privacyPolicyContent[language][22]} <a href="mailto:livora.helpdesk@gmail.com">livora.helpdesk@gmail.com</a>.</p>
-              </div>}
+              </div>
             </section>
           ) : activePage === "moderation" ? (
             <section className="settings-page moderation-page">
