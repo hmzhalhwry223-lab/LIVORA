@@ -1265,6 +1265,23 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Linked post": {"ar":"المنشور المرتبط","es":"Publicación relacionada","fr":"Publication associée","zh":"关联帖子","ja":"関連する投稿","pt":"Publicação vinculada","ko":"연결된 게시물","tr":"Bağlantılı gönderi"},
   "This report concerns the account itself; no post or comment was attached.": {"ar":"يتعلق هذا البلاغ بالحساب نفسه، ولم يُرفق به منشور أو تعليق.","es":"Esta denuncia se refiere a la cuenta; no se adjuntó ninguna publicación ni comentario.","fr":"Ce signalement concerne le compte lui-même ; aucune publication ni aucun commentaire n’a été joint.","zh":"此举报针对账户本身，未附带帖子或评论。","ja":"この通報はアカウント自体に関するもので、投稿やコメントは添付されていません。","pt":"Esta denúncia diz respeito à própria conta; nenhuma publicação ou comentário foi anexado.","ko":"이 신고는 계정 자체에 관한 것이며 게시물이나 댓글은 첨부되지 않았습니다.","tr":"Bu şikâyet doğrudan hesapla ilgilidir; herhangi bir gönderi veya yorum eklenmemiştir."},
   "Manage accounts you have blocked": {"ar":"إدارة الحسابات التي حظرتها","es":"Administrar las cuentas que has bloqueado","fr":"Gérer les comptes que vous avez bloqués","zh":"管理你已屏蔽的账户","ja":"ブロックしたアカウントを管理","pt":"Gerenciar as contas que você bloqueou","ko":"차단한 계정 관리","tr":"Engellediğiniz hesapları yönetin"},
+  "Read all": {"ar":"تحديد الكل كمقروء","es":"Marcar todo como leído","fr":"Tout marquer comme lu","zh":"全部标为已读","ja":"すべて既読にする","pt":"Marcar tudo como lido","ko":"모두 읽음으로 표시","tr":"Tümünü okundu olarak işaretle"},
+  "Clear all": {"ar":"مسح الكل","es":"Borrar todo","fr":"Tout effacer","zh":"全部清除","ja":"すべて削除","pt":"Limpar tudo","ko":"모두 지우기","tr":"Tümünü temizle"},
+  "No notifications yet": {"ar":"لا توجد إشعارات حتى الآن","es":"Aún no hay notificaciones","fr":"Aucune notification pour le moment","zh":"暂无通知","ja":"通知はまだありません","pt":"Ainda não há notificações","ko":"아직 알림이 없습니다","tr":"Henüz bildirim yok"},
+  "Your LIVORA activity updates will appear here.": {"ar":"ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.","es":"Aquí aparecerán las novedades de tu actividad en LIVORA.","fr":"Les mises à jour de votre activité sur LIVORA apparaîtront ici.","zh":"你在 LIVORA 的动态更新将显示在这里。","ja":"LIVORAでのアクティビティ更新がここに表示されます。","pt":"As atualizações da sua atividade no LIVORA aparecerão aqui.","ko":"LIVORA 활동 업데이트가 여기에 표시됩니다.","tr":"LIVORA etkinlik güncellemeleriniz burada görünecek."},
+  "ACTIVITY FILTER": {"ar":"تصفية النشاط","es":"FILTRO DE ACTIVIDAD","fr":"FILTRE D’ACTIVITÉ","zh":"动态筛选","ja":"アクティビティの絞り込み","pt":"FILTRO DE ATIVIDADE","ko":"활동 필터","tr":"ETKİNLİK FİLTRESİ"},
+  "All": {"ar":"الكل","es":"Todo","fr":"Tout","zh":"全部","ja":"すべて","pt":"Tudo","ko":"전체","tr":"Tümü"},
+  "Unread": {"ar":"غير المقروء","es":"No leídas","fr":"Non lues","zh":"未读","ja":"未読","pt":"Não lidas","ko":"읽지 않음","tr":"Okunmamış"},
+  "LIVORA member": {"ar":"عضو في LIVORA","es":"Miembro de LIVORA","fr":"Membre de LIVORA","zh":"LIVORA 成员","ja":"LIVORAメンバー","pt":"Membro do LIVORA","ko":"LIVORA 회원","tr":"LIVORA üyesi"},
+  "Delete notification": {"ar":"حذف الإشعار","es":"Eliminar notificación","fr":"Supprimer la notification","zh":"删除通知","ja":"通知を削除","pt":"Excluir notificação","ko":"알림 삭제","tr":"Bildirimi sil"},
+  "Manage whether others can see when you are online": {"ar":"التحكم في إمكانية رؤية الآخرين لحالة اتصالك.","es":"Controla si otras personas pueden ver cuándo estás conectado.","fr":"Contrôlez si les autres peuvent voir quand vous êtes en ligne.","zh":"控制其他人是否可以看到你的在线状态。","ja":"他のユーザーにオンライン状態を表示するかどうかを設定します。","pt":"Controle se outras pessoas podem ver quando você está online.","ko":"다른 사람이 회원님의 온라인 상태를 볼 수 있는지 설정합니다.","tr":"Diğer kişilerin çevrimiçi olduğunuzu görüp göremeyeceğini kontrol edin."},
+  "Review reports and manage their status": {"ar":"مراجعة البلاغات وإدارة حالاتها.","es":"Revisa los informes y administra sus estados.","fr":"Consultez les signalements et gérez leur statut.","zh":"查看举报并管理其状态。","ja":"報告を確認し、ステータスを管理します。","pt":"Revise as denúncias e gerencie seus status.","ko":"신고를 검토하고 상태를 관리합니다.","tr":"Raporları inceleyin ve durumlarını yönetin."},
+  "unread notifications": {"ar":"إشعار غير مقروء","es":"notificaciones sin leer","fr":"notifications non lues","zh":"条未读通知","ja":"件の未読通知","pt":"notificações não lidas","ko":"개의 읽지 않은 알림","tr":"okunmamış bildirim"},
+  "Moments that disappear after 24 hours": {"ar":"لحظات تختفي بعد 24 ساعة","es":"Momentos que desaparecen después de 24 horas","fr":"Des moments qui disparaissent après 24 heures","zh":"24 小时后消失的瞬间","ja":"24時間後に消えるモーメント","pt":"Momentos que desaparecem após 24 horas","ko":"24시간 후 사라지는 순간","tr":"24 saat sonra kaybolan anlar"},
+  "LIVE": {"ar":"مباشر","es":"EN DIRECTO","fr":"EN DIRECT","zh":"直播","ja":"ライブ","pt":"AO VIVO","ko":"라이브","tr":"CANLI"},
+  "Add story": {"ar":"إضافة قصة","es":"Añadir historia","fr":"Ajouter une story","zh":"添加快拍","ja":"ストーリーズを追加","pt":"Adicionar story","ko":"스토리 추가","tr":"Hikâye ekle"},
+  "Post collaboration invitations": {"ar":"دعوات التعاون على المنشورات","es":"Invitaciones para colaborar en publicaciones","fr":"Invitations à collaborer sur des publications","zh":"帖子协作邀请","ja":"投稿へのコラボレーション招待","pt":"Convites para colaborar em publicações","ko":"게시물 공동 작업 초대","tr":"Gönderi iş birliği davetleri"}
+
 };
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
@@ -7081,7 +7098,7 @@ export default function App() {
                   </div>)}
                 </div>}
                 <button type="button" className="settings-page-item settings-page-toggle-item" onClick={() => void updateShowActivity(!showActivity)} disabled={!piUser || privacySaving} role="switch" aria-checked={showActivity} aria-label={translateAppMessage(language, "حالة النشاط", "Activity status")}>
-                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "حالة النشاط", "Activity status")}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-toggle-switch " + (showActivity ? "is-on" : "")} aria-hidden="true"><i/></span>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "حالة النشاط", "Activity status")}</strong><small>{translateAppMessage(language, "التحكم في إمكانية رؤية الآخرين لحالة اتصالك.", "Manage whether others can see when you are online")}</small></span><span className={"settings-toggle-switch " + (showActivity ? "is-on" : "")} aria-hidden="true"><i/></span>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => void changePage("blocked")}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحسابات المحظورة", "Blocked accounts")}</strong><small>{translateAppMessage(language, "إدارة الحسابات التي حظرتها", "Manage accounts you have blocked")}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
@@ -7113,7 +7130,7 @@ export default function App() {
                 {isLivoraAdmin && (
                   <button type="button" className="settings-page-item" onClick={() => void changePage("moderation")}>
                     <span className="settings-page-icon"><ShieldCheck size={21}/></span>
-                    <span className="settings-page-copy"><strong>{translateAppMessage(language, "مراجعة البلاغات", "Report moderation")}</strong><small>{language === "ar" ? "مراجعة البلاغات وإدارة الحالات" : "Review reports and manage their status"}</small></span>
+                    <span className="settings-page-copy"><strong>{translateAppMessage(language, "مراجعة البلاغات", "Report moderation")}</strong><small>{translateAppMessage(language, "مراجعة البلاغات وإدارة حالاتها.", "Review reports and manage their status")}</small></span>
                     <span className="settings-page-value">{adminReports.filter(report => report.status === "pending").length}</span>
                     <ArrowRight size={18} className="settings-page-chevron"/>
                   </button>
@@ -7143,20 +7160,18 @@ export default function App() {
                   <span className="section-kicker">LIVORA ACTIVITY</span>
                   <h2>{t[3]}</h2>
                   <p>
-                    {language === "ar"
-                      ? `${unreadCount} إشعار غير مقروء`
-                      : `${unreadCount} unread notifications`}
+                    {`${unreadCount} ${translateAppMessage(language, "إشعار غير مقروء", "unread notifications")}`}
                   </p>
                 </div>
 
                 <div className="notification-tools">
                   <button type="button" onClick={markAllNotificationsRead} disabled={notifications.length === 0 || unreadCount === 0}>
                     <CheckCheck size={17} />
-                    <span>{language === "ar" ? "قراءة الكل" : "Read all"}</span>
+                    <span>{translateAppMessage(language, "تحديد الكل كمقروء", "Read all")}</span>
                   </button>
                   <button type="button" onClick={clearNotifications} disabled={notifications.length === 0}>
                     <Trash2 size={17} />
-                    <span>{language === "ar" ? "مسح الكل" : "Clear all"}</span>
+                    <span>{translateAppMessage(language, "مسح الكل", "Clear all")}</span>
                   </button>
                 </div>
               </div>
@@ -7164,20 +7179,18 @@ export default function App() {
               {notifications.length === 0 ? (
                 <div className="empty-state notifications-empty">
                   <div className="empty-icon"><Bell size={28} /></div>
-                  <h3>{language === "ar" ? "لا توجد إشعارات حتى الآن" : "No notifications yet"}</h3>
+                  <h3>{translateAppMessage(language, "لا توجد إشعارات حتى الآن", "No notifications yet")}</h3>
                   <p>
-                    {language === "ar"
-                      ? "ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA."
-                      : "Your LIVORA activity updates will appear here."}
+                    {translateAppMessage(language, "ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.", "Your LIVORA activity updates will appear here.")}
                   </p>
                 </div>
               ) : (
                 <>
                 <div className="notification-filters">
-                  <span className="notification-filter-caption">{language === "ar" ? "عرض النشاط" : "ACTIVITY FILTER"}</span>
+                  <span className="notification-filter-caption">{translateAppMessage(language, "تصفية النشاط", "ACTIVITY FILTER")}</span>
                   <div className="notification-filter-tabs">
-                    <button type="button" className={notificationFilter === "all" ? "active" : ""} onClick={() => setNotificationFilter("all")}>{language === "ar" ? "الكل" : "All"} <b>{notifications.length}</b></button>
-                    <button type="button" className={notificationFilter === "unread" ? "active" : ""} onClick={() => setNotificationFilter("unread")}>{language === "ar" ? "غير المقروء" : "Unread"} <b>{unreadCount}</b></button>
+                    <button type="button" className={notificationFilter === "all" ? "active" : ""} onClick={() => setNotificationFilter("all")}>{translateAppMessage(language, "الكل", "All")} <b>{notifications.length}</b></button>
+                    <button type="button" className={notificationFilter === "unread" ? "active" : ""} onClick={() => setNotificationFilter("unread")}>{translateAppMessage(language, "غير المقروء", "Unread")} <b>{unreadCount}</b></button>
                   </div>
                 </div>
                 <div className="notifications-list">
@@ -7191,7 +7204,7 @@ export default function App() {
                             <span className={`notification-avatar-badge notification-${item.type}`}><Icon size={13}/></span>
                           </span>
                           <span className="notification-content notification-content-v2">
-                            <span className="notification-copy"><strong>{item.actorName || (language === "ar" ? "عضو LIVORA" : "LIVORA member")}</strong> {item.message}</span>
+                            <span className="notification-copy"><strong>{item.actorName || (translateAppMessage(language, "عضو في LIVORA", "LIVORA member"))}</strong> {item.message}</span>
                             <small><span>{item.createdAt}</span><span className="notification-dot-separator">·</span><span>{item.title}</span></small>
                             {item.postPreview && <span className="notification-post-preview">“{item.postPreview}”</span>}
                           </span>
@@ -7200,7 +7213,7 @@ export default function App() {
                         <button
                           className="notification-delete-button"
                           type="button"
-                          aria-label={language === "ar" ? "حذف الإشعار" : "Delete notification"}
+                          aria-label={translateAppMessage(language, "حذف الإشعار", "Delete notification")}
                           title={language === "ar" ? "حذف الإشعار" : "Delete notification"}
                           onClick={() => void deleteOneNotification(item)}
                         >
@@ -7217,7 +7230,7 @@ export default function App() {
             <>
               {activePage === "home" && collaborationInvites.length > 0 && (
                 <section className="post-collaboration-invites" style={{margin:"0 0 18px",padding:15,borderRadius:18,border:"1px solid rgba(110,220,160,.24)",background:"linear-gradient(135deg,rgba(12,55,36,.72),rgba(5,24,16,.82))"}}>
-                  <div style={{fontWeight:800,color:"#a9efc7",marginBottom:10}}>{language === "ar" ? "دعوات المنشورات المشتركة" : "Post collaboration invitations"} · {collaborationInvites.length}</div>
+                  <div style={{fontWeight:800,color:"#a9efc7",marginBottom:10}}>{translateAppMessage(language, "دعوات التعاون على المنشورات", "Post collaboration invitations")} · {collaborationInvites.length}</div>
                   {collaborationInvites.map(invite => <div key={invite.id} style={{display:"flex",alignItems:"center",gap:10,padding:"10px 0",borderTop:"1px solid rgba(255,255,255,.07)"}}>
                     <div className="post-avatar">{invite.creatorAvatar ? <img src={invite.creatorAvatar} alt="" /> : invite.creatorName.slice(0,1).toUpperCase()}</div>
                     <div style={{flex:1,minWidth:0}}><strong>{invite.creatorName}</strong><small style={{display:"block",opacity:.7,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{invite.postPreview}</small></div>
@@ -7228,10 +7241,10 @@ export default function App() {
               )}
               {activePage === "home" && (
                 <section className="stories-section stories-real">
-                  <div className="stories-topline"><div><span className="section-kicker">LIVORA MOMENTS</span><h3>{t[12]}</h3><p>{language === "ar" ? "لحظات تختفي بعد 24 ساعة" : "Moments that disappear after 24 hours"}</p></div><span className="live-indicator"><i />{language === "ar" ? "مباشر" : "LIVE"}</span></div>
+                  <div className="stories-topline"><div><span className="section-kicker">LIVORA MOMENTS</span><h3>{t[12]}</h3><p>{translateAppMessage(language, "لحظات تختفي بعد 24 ساعة", "Moments that disappear after 24 hours")}</p></div><span className="live-indicator"><i />{translateAppMessage(language, "مباشر", "LIVE")}</span></div>
                   <div className="stories-row">
                     <button className="story story-add" type="button" onClick={() => { if (!piUser) { showMessage(language === "ar" ? "سجّل الدخول عبر Pi أولاً." : "Sign in with Pi first."); return; } setShowStoryCreate(true); }}>
-                      <span className="story-ring"><span className="story-add-inner"><Plus size={24}/></span></span><small>{language === "ar" ? "أضف قصتك" : "Add story"}</small>
+                      <span className="story-ring"><span className="story-add-inner"><Plus size={24}/></span></span><small>{translateAppMessage(language, "إضافة قصة", "Add story")}</small>
                     </button>
                     {orderedStoryGroups.map((group) => {
                       const story = group.stories.find((item) => !seenStoryIds.has(item.id)) || group.stories[0];
