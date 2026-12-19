@@ -1217,7 +1217,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     } catch (createError) {
       console.error("LIVORA group create:", createError);
       const detail = createError instanceof Error ? createError.message : String(createError);
-      setError(isArabic ? (detail.startsWith("GROUP_AVATAR_UPLOAD:") ? "تم إنشاء القروب لكن تعذر رفع صورته. يمكنك إضافتها لاحقاً من إدارة القروب." : detail === "AUTH_REQUIRED" ? "انتهت جلسة تسجيل الدخول. حدّث الصفحة وسجّل الدخول مجدداً." : "تعذر إنشاء القروب. حاول مرة ثانية.") : "Could not create group. Please try again.");
+      setError(language === "ar" ? (detail.startsWith("GROUP_AVATAR_UPLOAD:") ? "تم إنشاء المجموعة، لكن تعذر رفع صورتها. يمكنك إضافتها لاحقاً من إدارة المجموعة." : detail === "AUTH_REQUIRED" ? "انتهت جلسة تسجيل الدخول. حدّث الصفحة وسجّل الدخول مجدداً." : "تعذر إنشاء المجموعة. حاول مرة أخرى.") : translateGroup(language, "تعذر إنشاء المجموعة. حاول مرة أخرى.", "Could not create group. Please try again."));
       await loadGroups();
     } finally { setBusy(false); }
   }
