@@ -1338,6 +1338,37 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Play voice message": {"ar":"تشغيل الرسالة الصوتية","es":"Reproducir mensaje de voz","fr":"Lire le message vocal","zh":"播放语音消息","ja":"音声メッセージを再生","pt":"Reproduzir mensagem de voz","ko":"음성 메시지 재생","tr":"Sesli mesajı oynat"},
   "Could not load audio": {"ar":"تعذر تحميل الصوت","es":"No se pudo cargar el audio","fr":"Impossible de charger l’audio","zh":"无法加载音频","ja":"音声を読み込めませんでした","pt":"Não foi possível carregar o áudio","ko":"오디오를 불러오지 못했습니다","tr":"Ses yüklenemedi"},
   "Voice message progress": {"ar":"تقدم الرسالة الصوتية","es":"Progreso del mensaje de voz","fr":"Progression du message vocal","zh":"语音消息进度","ja":"音声メッセージの再生位置","pt":"Progresso da mensagem de voz","ko":"음성 메시지 진행률","tr":"Sesli mesaj ilerlemesi"},
+  "Report moderation": {"es":"Moderación de denuncias","fr":"Modération des signalements","zh":"举报管理","ja":"通報の管理","pt":"Moderação de denúncias","ko":"신고 관리","tr":"Şikâyet denetimi"},
+  "Review incoming reports and update each case after a decision.": {"es":"Revisa las denuncias recibidas y actualiza cada caso después de tomar una decisión.","fr":"Examinez les signalements reçus et mettez chaque dossier à jour après décision.","zh":"查看收到的举报，并在作出决定后更新每个案件。","ja":"受信した通報を確認し、判断後に各案件の状態を更新します。","pt":"Revise as denúncias recebidas e atualize cada caso após uma decisão.","ko":"접수된 신고를 검토하고 결정 후 각 사례의 상태를 업데이트하세요.","tr":"Gelen şikâyetleri inceleyin ve karar verdikten sonra her kaydın durumunu güncelleyin."},
+  "Pending": {"es":"Pendiente","fr":"En attente","zh":"待处理","ja":"保留中","pt":"Pendente","ko":"대기 중","tr":"Beklemede"},
+  "Reviewing": {"es":"En revisión","fr":"En cours d’examen","zh":"审核中","ja":"確認中","pt":"Em análise","ko":"검토 중","tr":"İnceleniyor"},
+  "Closed": {"es":"Cerrado","fr":"Fermé","zh":"已关闭","ja":"終了","pt":"Fechado","ko":"종료됨","tr":"Kapalı"},
+  "Loading reports...": {"es":"Cargando denuncias...","fr":"Chargement des signalements...","zh":"正在加载举报...","ja":"通報を読み込み中...","pt":"Carregando denúncias...","ko":"신고를 불러오는 중...","tr":"Şikâyetler yükleniyor..."},
+  "No reports yet": {"es":"Aún no hay denuncias","fr":"Aucun signalement pour le moment","zh":"暂无举报","ja":"通報はまだありません","pt":"Ainda não há denúncias","ko":"아직 신고가 없습니다","tr":"Henüz şikâyet yok"},
+  "New reports will appear here when submitted.": {"es":"Las nuevas denuncias aparecerán aquí cuando se envíen.","fr":"Les nouveaux signalements apparaîtront ici lorsqu’ils seront envoyés.","zh":"提交新举报后，它们会显示在这里。","ja":"新しい通報は送信されるとここに表示されます。","pt":"Novas denúncias aparecerão aqui quando forem enviadas.","ko":"새 신고가 접수되면 여기에 표시됩니다.","tr":"Yeni şikâyetler gönderildiğinde burada görünür."},
+  "Report": {"es":"Denuncia","fr":"Signalement","zh":"举报","ja":"通報","pt":"Denúncia","ko":"신고","tr":"Şikâyet"},
+  "Resolved": {"es":"Resuelta","fr":"Résolu","zh":"已处理","ja":"解決済み","pt":"Resolvida","ko":"해결됨","tr":"Çözüldü"},
+  "Dismissed": {"es":"Descartada","fr":"Rejeté","zh":"已驳回","ja":"却下","pt":"Descartada","ko":"기각됨","tr":"Reddedildi"},
+  "Reporter: ": {"es":"Denunciante: ","fr":"Auteur du signalement : ","zh":"举报人：","ja":"通報者：","pt":"Denunciante: ","ko":"신고자: ","tr":"Şikâyet eden: "},
+  "Reported account: ": {"es":"Cuenta denunciada: ","fr":"Compte signalé : ","zh":"被举报账号：","ja":"報告されたアカウント：","pt":"Conta denunciada: ","ko":"신고된 계정: ","tr":"Şikâyet edilen hesap: "},
+  "Reason: ": {"es":"Motivo: ","fr":"Motif : ","zh":"原因：","ja":"理由：","pt":"Motivo: ","ko":"사유: ","tr":"Neden: "},
+  "Spam": {"es":"Spam","fr":"Spam","zh":"垃圾信息","ja":"スパム","pt":"Spam","ko":"스팸","tr":"Spam"},
+  "Harassment": {"es":"Acoso","fr":"Harcèlement","zh":"骚扰","ja":"嫌がらせ","pt":"Assédio","ko":"괴롭힘","tr":"Taciz"},
+  "Hate speech": {"es":"Discurso de odio","fr":"Discours haineux","zh":"仇恨言论","ja":"ヘイトスピーチ","pt":"Discurso de ódio","ko":"혐오 발언","tr":"Nefret söylemi"},
+  "Threats or violence": {"es":"Amenazas o violencia","fr":"Menaces ou violence","zh":"威胁或暴力","ja":"脅迫または暴力","pt":"Ameaças ou violência","ko":"위협 또는 폭력","tr":"Tehdit veya şiddet"},
+  "Sexual content": {"es":"Contenido sexual","fr":"Contenu sexuel","zh":"色情内容","ja":"性的コンテンツ","pt":"Conteúdo sexual","ko":"성적 콘텐츠","tr":"Cinsel içerik"},
+  "Scam": {"es":"Estafa","fr":"Arnaque","zh":"诈骗","ja":"詐欺","pt":"Golpe","ko":"사기","tr":"Dolandırıcılık"},
+  "Impersonation": {"es":"Suplantación de identidad","fr":"Usurpation d’identité","zh":"冒充身份","ja":"なりすまし","pt":"Falsidade de identidade","ko":"사칭","tr":"Kimliğe bürünme"},
+  "Other": {"es":"Otro","fr":"Autre","zh":"其他","ja":"その他","pt":"Outro","ko":"기타","tr":"Diğer"},
+  "Hide details": {"es":"Ocultar detalles","fr":"Masquer les détails","zh":"隐藏详情","ja":"詳細を非表示","pt":"Ocultar detalhes","ko":"세부정보 숨기기","tr":"Ayrıntıları gizle"},
+  "View content details": {"es":"Ver detalles del contenido","fr":"Voir les détails du contenu","zh":"查看内容详情","ja":"コンテンツの詳細を表示","pt":"Ver detalhes do conteúdo","ko":"콘텐츠 세부정보 보기","tr":"İçerik ayrıntılarını görüntüle"},
+  "Start review": {"es":"Iniciar revisión","fr":"Commencer l’examen","zh":"开始审核","ja":"確認を開始","pt":"Iniciar análise","ko":"검토 시작","tr":"İncelemeyi başlat"},
+  "Resolve": {"es":"Resolver","fr":"Résoudre","zh":"处理","ja":"解決","pt":"Resolver","ko":"해결","tr":"Çöz"},
+  "Dismiss": {"es":"Descartar","fr":"Rejeter","zh":"驳回","ja":"却下","pt":"Dispensar","ko":"기각","tr":"Reddet"},
+  "Content linked to this report": {"es":"Contenido relacionado con esta denuncia","fr":"Contenu associé à ce signalement","zh":"与此举报相关的内容","ja":"この通報に関連するコンテンツ","pt":"Conteúdo relacionado a esta denúncia","ko":"이 신고와 연결된 콘텐츠","tr":"Bu şikâyetle bağlantılı içerik"},
+  "Reported comment": {"es":"Comentario denunciado","fr":"Commentaire signalé","zh":"被举报评论","ja":"報告されたコメント","pt":"Comentário denunciado","ko":"신고된 댓글","tr":"Şikâyet edilen yorum"},
+  "Linked post": {"es":"Publicación relacionada","fr":"Publication associée","zh":"关联帖子","ja":"関連する投稿","pt":"Publicação vinculada","ko":"연결된 게시물","tr":"Bağlantılı gönderi"},
+  "This report concerns the account itself; no post or comment was attached.": {"es":"Esta denuncia se refiere a la propia cuenta; no se adjuntó ninguna publicación ni comentario.","fr":"Ce signalement concerne le compte lui-même ; aucune publication ni aucun commentaire n’y est joint.","zh":"此举报涉及账号本身；未附带帖子或评论。","ja":"この通報はアカウント自体に関するもので、投稿やコメントは添付されていません。","pt":"Esta denúncia diz respeito à própria conta; nenhuma publicação ou comentário foi anexado.","ko":"이 신고는 계정 자체에 관한 것이며 게시물이나 댓글이 첨부되지 않았습니다.","tr":"Bu şikâyet doğrudan hesapla ilgilidir; herhangi bir gönderi veya yorum eklenmemiştir."},
 };
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
@@ -7235,9 +7266,9 @@ export default function App() {
               </div>
               <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:9,margin:"8px 0 18px"}}>
                 {[
-                  {label:language === "ar" ? "جديد" : "Pending",value:adminReports.filter(report=>report.status==="pending").length},
-                  {label:language === "ar" ? "قيد المراجعة" : "Reviewing",value:adminReports.filter(report=>report.status==="reviewing").length},
-                  {label:language === "ar" ? "مغلق" : "Closed",value:adminReports.filter(report=>report.status==="resolved"||report.status==="dismissed").length},
+                  {label:translateAppMessage(language, "جديد", "Pending"),value:adminReports.filter(report=>report.status==="pending").length},
+                  {label:translateAppMessage(language, "قيد المراجعة", "Reviewing"),value:adminReports.filter(report=>report.status==="reviewing").length},
+                  {label:translateAppMessage(language, "مغلق", "Closed"),value:adminReports.filter(report=>report.status==="resolved"||report.status==="dismissed").length},
                 ].map(item=><div key={item.label} style={{padding:"13px 9px",borderRadius:16,textAlign:"center",background:"rgba(13,74,48,.45)",border:"1px solid rgba(72,220,145,.18)"}}><strong style={{display:"block",fontSize:22,color:"#a8f0c5"}}>{item.value}</strong><small style={{fontSize:11,opacity:.76}}>{item.label}</small></div>)}
               </div>
               {adminReportsLoading ? <div style={{padding:32,textAlign:"center",opacity:.75}}>{translateAppMessage(language, "جارٍ تحميل البلاغات...", "Loading reports...")}</div>
@@ -7245,17 +7276,17 @@ export default function App() {
               : <div style={{display:"grid",gap:13}}>
                   {adminReports.map(report => (
                     <article key={report.id} style={{padding:16,borderRadius:20,border:"1px solid rgba(72,220,145,.18)",background:"linear-gradient(145deg,rgba(10,65,43,.48),rgba(5,22,18,.82))",display:"grid",gap:12}}>
-                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><strong>{translateAppMessage(language, "بلاغ", "Report")} #{String(report.id).slice(0,8)}</strong><span style={{padding:"6px 10px",borderRadius:99,fontSize:11,fontWeight:800,background:report.status==="pending"?"rgba(245,158,11,.14)":report.status==="reviewing"?"rgba(59,130,246,.14)":"rgba(72,220,145,.13)",color:report.status==="pending"?"#fbbf24":report.status==="reviewing"?"#93c5fd":"#8be6b2"}}>{report.status==="pending"?(language==="ar"?"جديد":"Pending"):report.status==="reviewing"?(language==="ar"?"قيد المراجعة":"Reviewing"):report.status==="resolved"?(language==="ar"?"تمت المعالجة":"Resolved"):(language==="ar"?"مرفوض":"Dismissed")}</span></div>
+                      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}><strong>{translateAppMessage(language, "بلاغ", "Report")} #{String(report.id).slice(0,8)}</strong><span style={{padding:"6px 10px",borderRadius:99,fontSize:11,fontWeight:800,background:report.status==="pending"?"rgba(245,158,11,.14)":report.status==="reviewing"?"rgba(59,130,246,.14)":"rgba(72,220,145,.13)",color:report.status==="pending"?"#fbbf24":report.status==="reviewing"?"#93c5fd":"#8be6b2"}}>{report.status==="pending"?translateAppMessage(language,"جديد","Pending"):report.status==="reviewing"?translateAppMessage(language,"قيد المراجعة","Reviewing"):report.status==="resolved"?translateAppMessage(language,"تمت المعالجة","Resolved"):translateAppMessage(language,"مرفوض","Dismissed")}</span></div>
                       <div style={{display:"grid",gap:6,fontSize:13}}>
                         <div><span style={{opacity:.65}}>{translateAppMessage(language, "المُبلّغ: ", "Reporter: ")}</span><strong>{report.reporterProfile?.display_name || report.reporterProfile?.username || String(report.reporter_id).slice(0,8)}</strong></div>
                         <div><span style={{opacity:.65}}>{translateAppMessage(language, "الحساب المُبلّغ عنه: ", "Reported account: ")}</span><strong>{report.reportedProfile?.display_name || report.reportedProfile?.username || String(report.reported_user_id).slice(0,8)}</strong></div>
-                        <div><span style={{opacity:.65}}>{translateAppMessage(language, "السبب: ", "Reason: ")}</span><strong>{({spam:language==="ar"?"محتوى مزعج":"Spam",harassment:language==="ar"?"مضايقة أو تنمر":"Harassment",hate:language==="ar"?"خطاب كراهية":"Hate speech",violence:language==="ar"?"تهديد أو عنف":"Threats or violence",sexual_content:language==="ar"?"محتوى جنسي غير مناسب":"Sexual content",scam:language==="ar"?"احتيال":"Scam",impersonation:language==="ar"?"انتحال شخصية":"Impersonation",other:language==="ar"?"سبب آخر":"Other"} as Record<string,string>)[report.reason] || report.reason}</strong></div>
+                        <div><span style={{opacity:.65}}>{translateAppMessage(language, "السبب: ", "Reason: ")}</span><strong>{({spam:translateAppMessage(language,"محتوى مزعج","Spam"),harassment:translateAppMessage(language,"مضايقة أو تنمر","Harassment"),hate:translateAppMessage(language,"خطاب كراهية","Hate speech"),violence:translateAppMessage(language,"تهديد أو عنف","Threats or violence"),sexual_content:translateAppMessage(language,"محتوى جنسي غير مناسب","Sexual content"),scam:translateAppMessage(language,"احتيال","Scam"),impersonation:translateAppMessage(language,"انتحال شخصية","Impersonation"),other:translateAppMessage(language,"سبب آخر","Other")} as Record<string,string>)[report.reason] || report.reason}</strong></div>
                         {report.details && <p style={{margin:0,padding:11,borderRadius:12,background:"rgba(0,0,0,.18)",lineHeight:1.7}}>{report.details}</p>}
                         <small style={{opacity:.58}}>{new Date(report.created_at).toLocaleString(language==="ar"?"ar-JO":"en-US")}</small>
                       </div>
                       <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
                         <button type="button" className="profile-secondary-action" onClick={() => setExpandedAdminReportId(current => current === report.id ? null : report.id)}>
-                          {expandedAdminReportId === report.id ? (language === "ar" ? "إخفاء التفاصيل" : "Hide details") : (language === "ar" ? "عرض تفاصيل المحتوى" : "View content details")}
+                          {expandedAdminReportId === report.id ? translateAppMessage(language,"إخفاء التفاصيل","Hide details") : translateAppMessage(language,"عرض تفاصيل المحتوى","View content details")}
                         </button>
                         {report.status==="pending" && <button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"reviewing")}>{translateAppMessage(language, "بدء المراجعة", "Start review")}</button>}
                         {(report.status==="pending"||report.status==="reviewing") && <><button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"resolved")}>{translateAppMessage(language, "تمت المعالجة", "Resolve")}</button><button type="button" className="profile-secondary-action" disabled={adminReportBusyId===report.id} onClick={()=>void updateAdminReportStatus(report.id,"dismissed")}>{translateAppMessage(language, "رفض البلاغ", "Dismiss")}</button></>}
