@@ -7823,3 +7823,20 @@ body:has(.reel-card.reel-fullscreen-active){
   width:100%;
   min-height:112px;
 }
+
+
+/* Seamless profile header after removing the cover section:
+   eliminate the flat black block and blend the profile into LIVORA's green theme. */
+.profile-page{
+  background:linear-gradient(180deg,#092016 0%,#07170f 24%,#050f09 62%,#050e09 100%)!important;
+}
+.profile-header-card.profile-header-pro{
+  background:
+    radial-gradient(ellipse at 78% 0%,rgba(40,190,112,.10),transparent 48%),
+    linear-gradient(180deg,rgba(8,30,17,0),rgba(5,14,9,0))!important;
+  padding-top:10px!important;
+}
+@media(max-width:700px){
+  .profile-page{background:linear-gradient(180deg,#092016 0%,#07170f 22%,#050f09 58%,#050e09 100%)!important}
+  .profile-header-card.profile-header-pro{padding-top:10px!important}
+}
