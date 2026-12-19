@@ -77,7 +77,6 @@ Deno.serve(async (req: Request) => {
     }
 
     let owner = primaryOwner;
-    let callerIsActiveChild = false;
     if (!owner && body.action === "session") {
       const { data: callerAccount, error: callerAccountError } = await admin
         .from("livora_accounts")
@@ -99,7 +98,6 @@ Deno.serve(async (req: Request) => {
           return reply(503, { error: "Could not verify the linked account owner." }, origin);
         }
         owner = childOwner;
-        callerIsActiveChild = !!owner;
       }
     }
 
