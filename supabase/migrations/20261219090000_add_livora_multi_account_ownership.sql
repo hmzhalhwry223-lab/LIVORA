@@ -31,7 +31,7 @@ create unique index if not exists livora_accounts_one_primary_per_owner
 create index if not exists livora_accounts_owner_status_idx
   on public.livora_accounts(owner_id, status);
 
--- Enforce the six-account limit under concurrent provisioning attempts.
+-- Enforce the five-account limit under concurrent provisioning attempts.
 -- Advisory transaction lock serializes inserts/activations for the same owner.
 create or replace function public.enforce_livora_account_owner_limit()
 returns trigger
@@ -77,8 +77,8 @@ begin
        and la.status <> 'revoked'
        and (tg_op <> 'UPDATE' or la.id <> old.id);
 
-    if account_count >= 6 then
-      raise exception 'A Pi owner can have at most six active LIVORA accounts';
+    if account_count >= 5 then
+      raise exception 'A Pi owner can have at most five active LIVORA accounts';
     end if;
   end if;
 
@@ -165,6 +165,6 @@ grant execute on function public.enforce_livora_account_owner_limit() to service
 comment on table public.account_owners is
   'Server-managed mapping from verified Pi identity to its primary LIVORA auth identity.';
 comment on table public.livora_accounts is
-  'Server-managed social accounts owned by one verified Pi identity; maximum six non-revoked accounts.';
+  'Server-managed social accounts owned by one verified Pi identity; maximum five non-revoked accounts.';
 
 commit;
