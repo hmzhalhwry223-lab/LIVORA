@@ -7840,3 +7840,20 @@ body:has(.reel-card.reel-fullscreen-active){
   .profile-page{background:linear-gradient(180deg,#092016 0%,#07170f 22%,#050f09 58%,#050e09 100%)!important}
   .profile-header-card.profile-header-pro{padding-top:10px!important}
 }
+
+
+/* Remove the mobile layout top gap only on the profile screen.
+   The profile begins directly under the fixed top navigation. */
+@media(max-width:700px){
+  .layout:has(.profile-page){
+    margin-top:0!important;
+    padding-top:0!important;
+  }
+  .layout:has(.profile-page)>.main-content{
+    margin-top:0!important;
+    padding-top:0!important;
+  }
+  .layout:has(.profile-page)>.main-content>.profile-page{
+    margin-top:0!important;
+  }
+}
