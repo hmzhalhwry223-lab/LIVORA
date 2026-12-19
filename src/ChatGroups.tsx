@@ -822,7 +822,7 @@ function translateGroup(language: ChatGroupLanguage, arabic: string, english: st
   return groupTranslations[english]?.[language] || english;
 }
 
-export default function ChatGroups({ userId, language, isArabic, createButtonTargetId }: { userId: string; language: ChatGroupLanguage; isArabic: boolean; createButtonTargetId?: string }) {
+export default function ChatGroups({ userId, language, isArabic, createButtonTargetId, groupListTargetId }: { userId: string; language: ChatGroupLanguage; isArabic: boolean; createButtonTargetId?: string; groupListTargetId?: string }) {
   const [groups, setGroups] = useState<GroupRow[]>([]);
   const [selected, setSelected] = useState<GroupRow | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
@@ -1619,7 +1619,13 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
           </form>
         </div>
       </div>}
-      {groups.map(group => <div key={group.id} className="chat-conversation-item" style={groupConversationItem}>
+      {groupListTargetId && typeof document !== "undefined" && document.getElementById(groupListTargetId) ? createPortal(groups.map(group => <div key={group.id} className="chat-conversation-item" style={groupConversationItem}>
+        <button type="button" className="chat-conversation-open" onClick={() => { setSelected(group); setError(""); }}>
+          <span className="chat-avatar" style={{ overflow: "hidden", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{group.avatar_url ? <img src={group.avatar_url} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }} /> : <Users size={19}/>}</span>
+          <span className="chat-conversation-meta"><strong>{group.name}</strong><small className="chat-last-message-preview">{translateGroup(language, "محادثة جماعية", "Group conversation")}</small></span>
+          <span className="chat-conversation-side"><Users size={16}/></span>
+        </button>
+      </div>), document.getElementById(groupListTargetId)!) : groups.map(group => <div key={group.id} className="chat-conversation-item" style={groupConversationItem}>
         <button type="button" className="chat-conversation-open" onClick={() => { setSelected(group); setError(""); }}>
           <span className="chat-avatar" style={{ overflow: "hidden", padding: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>{group.avatar_url ? <img src={group.avatar_url} alt="" loading="lazy" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "inherit" }} /> : <Users size={19}/>}</span>
           <span className="chat-conversation-meta"><strong>{group.name}</strong><small className="chat-last-message-preview">{translateGroup(language, "محادثة جماعية", "Group conversation")}</small></span>
