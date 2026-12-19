@@ -6973,6 +6973,7 @@ export default function App() {
           font-weight: 800;
         }
         .mobile-nav-icon { position: relative; display: inline-flex; }
+        .mobile-group-message-dot { position: absolute; top: -3px; right: -5px; width: 9px; height: 9px; border: 1px solid #07130e; border-radius: 50%; background: #ff4d5d; box-shadow: 0 0 0 2px rgba(255,77,93,.16); }
         .mobile-notification-dot {
           position: absolute;
           top: -3px;
@@ -8458,7 +8459,7 @@ export default function App() {
               <span className="mobile-nav-icon">
                 <Icon size={21} />
                 {item.id === "notifications" && unreadCount > 0 && <i className="mobile-notification-dot" />}
-                {item.id === "messages" && groupUnreadCount > 0 && <i className="mobile-notification-dot" />}
+                {item.id === "messages" && groupUnreadCount > 0 && <i className="mobile-group-message-dot" />}
                 {item.id === "messages" && unreadMessagesCount > 0 && <i className="mobile-message-count">{unreadMessagesCount > 9 ? "9+" : unreadMessagesCount}</i>}
               </span>
               <small>{item.label}</small>
