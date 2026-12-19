@@ -7857,3 +7857,35 @@ body:has(.reel-card.reel-fullscreen-active){
     margin-top:0!important;
   }
 }
+
+
+/* Fix feed post attachments on narrow screens: render media as a full-width
+   block below the caption, never as a narrow floated/inline thumbnail. */
+.feed .post-card>.post-media-image{
+  display:block!important;
+  position:relative!important;
+  float:none!important;
+  clear:both!important;
+  flex:none!important;
+  align-self:stretch!important;
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  height:auto!important;
+  max-height:min(68dvh,620px)!important;
+  aspect-ratio:auto!important;
+  object-fit:contain!important;
+  object-position:center!important;
+  margin:14px 0 10px!important;
+  box-sizing:border-box!important;
+}
+@media(max-width:700px){
+  .feed .post-card>.post-media-image{
+    width:100%!important;
+    min-width:100%!important;
+    max-width:100%!important;
+    max-height:68dvh!important;
+    margin:12px 0 9px!important;
+    border-radius:13px!important;
+  }
+}
