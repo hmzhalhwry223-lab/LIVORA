@@ -2624,15 +2624,44 @@ export default function App() {
       showMessage(language === "ar" ? "افتح LIVORA من متصفح Pi للتحقق من الملكية." : "Open LIVORA in Pi Browser to verify ownership.");
       return;
     }
+    if (window.__piSdkReadyState !== "ready") {
+      const initMessage = window.__piSdkInitError;
+      showMessage(language === "ar"
+        ? (initMessage ? `تعذر تهيئة Pi SDK: ${initMessage}` : "خدمة Pi ما زالت تتهيأ. انتظر لحظة ثم حاول مرة أخرى.")
+        : (initMessage ? `Pi SDK initialization failed: ${initMessage}` : "Pi SDK is still initializing. Wait a moment and try again."));
+      return;
+    }
 
     setSubAccountSaving(true);
     setPiLoginLoading(true);
     try {
-      // Pi.authenticate must be called directly from this user interaction.
-      const piAuth = await window.Pi.authenticate(
-        ["username"],
-        (payment) => console.warn("LIVORA received an incomplete Pi payment:", payment)
-      );
+      // Invoke authenticate immediately from the user gesture, but never leave
+      // the account-creation UI spinning forever if Pi Browser does not respond.
+      const piAuth = await new Promise<PiAuthResult>((resolve, reject) => {
+        const timeout = window.setTimeout(() => reject(new Error(
+          language === "ar"
+            ? "لم يستجب تحقق Pi. تأكد من اعتماد نطاق LIVORA في تطبيق Pi ثم حاول مرة أخرى."
+            : "Pi verification did not respond. Make sure the LIVORA domain is approved in the Pi app and try again."
+        )), 45000);
+        let authPromise: Promise<PiAuthResult>;
+        try {
+          authPromise = window.Pi!.authenticate(
+            ["username"],
+            (payment) => console.warn("LIVORA received an incomplete Pi payment:", payment)
+          );
+        } catch (error) {
+          window.clearTimeout(timeout);
+          reject(error);
+          return;
+        }
+        authPromise.then((result) => {
+          window.clearTimeout(timeout);
+          resolve(result);
+        }).catch((error) => {
+          window.clearTimeout(timeout);
+          reject(error);
+        });
+      });
       const { data, error } = await supabase.functions.invoke("livora-accounts", {
         body: {
           action: "create",
@@ -4997,8 +5026,7 @@ export default function App() {
         .story-options { position:relative; margin-inline-start:auto; flex:0 0 auto; }
         .story-viewer .story-options-trigger { display:grid; place-items:center; width:36px; height:36px; border:1px solid rgba(255,255,255,.22); border-radius:11px; background:rgba(15,25,19,.62); color:#fff; cursor:pointer; }
         .story-options-menu { position:absolute; top:44px; inset-inline-end:0; z-index:8; min-width:164px; padding:6px; border:1px solid rgba(255,255,255,.14); border-radius:13px; background:rgba(8,20,14,.97); box-shadow:0 12px 32px rgba(0,0,0,.4); backdrop-filter:blur(12px); }
-        .story-options-menu { width:184px; }
-        .story-viewer header .story-options-menu button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:44px; min-height:44px; padding:0 12px; border:0; border-radius:9px; background:rgba(255,104,104,.07); color:#ffaaa0; text-align:start; white-space:nowrap; font-size:14px; font-weight:600; line-height:1; }
+        .story-options-menu { width:184px; }        .story-viewer header .story-options-menu button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:44px; min-height:44px; padding:0 12px; border:0; border-radius:9px; background:rgba(255,104,104,.07); color:#ffaaa0; text-align:start; white-space:nowrap; font-size:14px; font-weight:600; line-height:1; }
         .story-viewer header .story-options-menu button svg { flex:0 0 17px; }
         .story-viewer header .story-options-menu button:disabled { opacity:.55; cursor:wait; }
         .story-viewer header .story-options-menu button span { display:block; flex:1; white-space:nowrap; }
