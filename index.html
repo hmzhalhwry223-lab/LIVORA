@@ -40,9 +40,26 @@
     <!-- Pi Network SDK -->
     <script src="https://sdk.minepi.com/pi-sdk.js"></script>
     <script>
-      window.addEventListener("load", function () {
-        if (window.Pi) window.Pi.init({ version: "2.0", sandbox: true });
-      });
+      window.__piSdkReadyState = "loading";
+      window.__piSdkInitError = "";
+      try {
+        if (!window.Pi) {
+          throw new Error("Pi SDK script did not load.");
+        }
+        Promise.resolve(window.Pi.init({ version: "2.0", sandbox: true }))
+          .then(function () {
+            window.__piSdkReadyState = "ready";
+          })
+          .catch(function (error) {
+            window.__piSdkInitError = error instanceof Error ? error.message : String(error);
+            window.__piSdkReadyState = "error";
+            console.error("LIVORA Pi SDK initialization failed:", error);
+          });
+      } catch (error) {
+        window.__piSdkInitError = error instanceof Error ? error.message : String(error);
+        window.__piSdkReadyState = "error";
+        console.error("LIVORA Pi SDK initialization failed:", error);
+      }
     </script>
   </head>
 
