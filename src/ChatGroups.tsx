@@ -9,7 +9,9 @@ type GroupReaction = { id: string; message_id: string; user_id: string; emoji: s
 type GroupProfile = { id: string; username: string | null; display_name: string; avatar_url?: string | null };
 type GroupMember = GroupProfile & { role: "owner" | "admin" | "member" };
 
-export default function ChatGroups({ userId, isArabic, createButtonTargetId }: { userId: string; isArabic: boolean; createButtonTargetId?: string }) {
+type ChatGroupLanguage = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
+
+export default function ChatGroups({ userId, language, isArabic, createButtonTargetId }: { userId: string; language: ChatGroupLanguage; isArabic: boolean; createButtonTargetId?: string }) {
   const [groups, setGroups] = useState<GroupRow[]>([]);
   const [selected, setSelected] = useState<GroupRow | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
@@ -558,7 +560,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     setShowMembers(false);
   }
 
-  return <section className="chat-groups-root" onPointerDownCapture={event => { if (openMessageActions && !(event.target as HTMLElement).closest("[data-message-actions]")) setOpenMessageActions(null); }} style={selected ? fullScreenShell : groupListShell} dir={isArabic ? "rtl" : "ltr"}>
+  return <section className="chat-groups-root" onPointerDownCapture={event => { if (openMessageActions && !(event.target as HTMLElement).closest("[data-message-actions]")) setOpenMessageActions(null); }} style={selected ? fullScreenShell : groupListShell} dir={language === "ar" ? "rtl" : "ltr"}>
     {selected ? <>
       <div style={groupHeader}>
         <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); setShowGroupActions(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={chatHeaderBack}><ArrowRight size={19}/></button>
@@ -677,7 +679,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
               {media.kind === "file" && url ? <a href={url} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 8, color: "#bbf7d0", textDecoration: "none" }}><FileText size={18}/><span>{media.name}</span><Download size={16}/></a> : null}
               {!url && <small>{isArabic ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</small>}
             </div> : <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>}
-            <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 5, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
+            <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 5, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" })}</small>
             <div data-reaction-bar="true" style={{ display: "grid", gridTemplateColumns: "repeat(6, 36px)", alignItems: "center", justifyContent: "start", gap: 6, marginTop: 8, paddingTop: 7, borderTop: "1px solid rgba(190,230,202,.08)", width: "max-content", maxWidth: "100%" }}>
               {reactionEmojis.map(emoji => {
                 const matching = messageReactions.filter(item => item.message_id === message.id && item.emoji === emoji);
