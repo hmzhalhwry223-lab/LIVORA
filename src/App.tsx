@@ -487,194 +487,42 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
     "tr": "İzleyici listesi yüklenemedi."
   },
   "Could not load your following list.": {
-    "ar": "تعذر تحميل قائمة الأصدقاء.",
-    "es": "No se pudo cargar tu lista de seguidos.",
-    "fr": "Impossible de charger votre liste d’abonnements.",
-    "zh": "无法加载关注列表。",
-    "ja": "フォローリストを読み込めませんでした。",
-    "pt": "Não foi possível carregar sua lista de seguindo.",
-    "ko": "팔로잉 목록을 불러오지 못했습니다.",
-    "tr": "Takip listen yüklenemedi."
   },
   "Could not load friend profiles.": {
-    "ar": "تعذر تحميل بيانات الأصدقاء.",
-    "es": "No se pudieron cargar los perfiles de amigos.",
-    "fr": "Impossible de charger les profils des amis.",
-    "zh": "无法加载好友资料。",
-    "ja": "友達のプロフィールを読み込めませんでした。",
-    "pt": "Não foi possível carregar os perfis dos amigos.",
-    "ko": "친구 프로필을 불러오지 못했습니다.",
-    "tr": "Arkadaş profilleri yüklenemedi."
   },
   "Could not load suggestions.": {
-    "ar": "تعذر تحميل الاقتراحات.",
-    "es": "No se pudieron cargar las sugerencias.",
-    "fr": "Impossible de charger les suggestions.",
-    "zh": "无法加载推荐内容。",
-    "ja": "おすすめを読み込めませんでした。",
-    "pt": "Não foi possível carregar as sugestões.",
-    "ko": "추천 항목을 불러오지 못했습니다.",
-    "tr": "Öneriler yüklenemedi."
   },
   "Could not load follow list.": {
-    "ar": "تعذر تحميل قائمة المتابعة.",
-    "es": "No se pudo cargar la lista de seguidos.",
-    "fr": "Impossible de charger la liste des abonnements.",
-    "zh": "无法加载关注名单。",
-    "ja": "フォロー一覧を読み込めませんでした。",
-    "pt": "Não foi possível carregar a lista de seguindo.",
-    "ko": "팔로잉 목록을 불러오지 못했습니다.",
-    "tr": "Takip listesi yüklenemedi."
   },
   "Could not load profiles.": {
-    "ar": "تعذر تحميل الحسابات.",
-    "es": "No se pudieron cargar los perfiles.",
-    "fr": "Impossible de charger les profils.",
-    "zh": "无法加载用户资料。",
-    "ja": "プロフィールを読み込めませんでした。",
-    "pt": "Não foi possível carregar os perfis.",
-    "ko": "프로필을 불러오지 못했습니다.",
-    "tr": "Profiller yüklenemedi."
   },
   "Could not update your blocked users.": {
-    "ar": "تعذر تحديث قائمة الحظر. حاول مرة أخرى.",
-    "es": "No se pudo actualizar tu lista de bloqueados. Inténtalo de nuevo.",
-    "fr": "Impossible de mettre à jour vos utilisateurs bloqués. Réessayez.",
-    "zh": "无法更新屏蔽用户列表，请重试。",
-    "ja": "ブロックリストを更新できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível atualizar sua lista de bloqueados. Tente novamente.",
-    "ko": "차단 사용자 목록을 업데이트하지 못했습니다. 다시 시도하세요.",
-    "tr": "Engellenen kullanıcılar listen güncellenemedi. Tekrar deneyin."
   },
   "User unblocked.": {
-    "ar": "تم إلغاء حظر المستخدم.",
-    "es": "Se desbloqueó al usuario.",
-    "fr": "Utilisateur débloqué.",
-    "zh": "已取消屏蔽该用户。",
-    "ja": "ユーザーのブロックを解除しました。",
-    "pt": "Usuário desbloqueado.",
-    "ko": "사용자 차단이 해제되었습니다.",
-    "tr": "Kullanıcının engeli kaldırıldı."
   },
   "Could not update report status.": {
-    "ar": "تعذر تحديث حالة البلاغ.",
-    "es": "No se pudo actualizar el estado del informe.",
-    "fr": "Impossible de mettre à jour le statut du signalement.",
-    "zh": "无法更新举报状态。",
-    "ja": "報告の状態を更新できませんでした。",
-    "pt": "Não foi possível atualizar o status da denúncia.",
-    "ko": "신고 상태를 업데이트하지 못했습니다.",
-    "tr": "Rapor durumu güncellenemedi."
   },
   "Report status updated.": {
-    "ar": "تم تحديث حالة البلاغ.",
-    "es": "Estado del informe actualizado.",
-    "fr": "Statut du signalement mis à jour.",
-    "zh": "举报状态已更新。",
-    "ja": "報告の状態を更新しました。",
-    "pt": "Status da denúncia atualizado.",
-    "ko": "신고 상태가 업데이트되었습니다.",
-    "tr": "Rapor durumu güncellendi."
   },
   "Could not submit the report. Please try again.": {
-    "ar": "تعذر إرسال البلاغ. حاول مرة أخرى.",
-    "es": "No se pudo enviar el informe. Inténtalo de nuevo.",
-    "fr": "Impossible d’envoyer le signalement. Réessayez.",
-    "zh": "无法提交举报，请重试。",
-    "ja": "報告を送信できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível enviar a denúncia. Tente novamente.",
-    "ko": "신고를 제출하지 못했습니다. 다시 시도하세요.",
-    "tr": "Rapor gönderilemedi. Tekrar deneyin."
   },
   "Your report has been submitted for review.": {
-    "ar": "تم استلام بلاغك وسيتم مراجعته.",
-    "es": "Hemos recibido tu informe y lo revisaremos.",
-    "fr": "Votre signalement a été reçu et sera examiné.",
-    "zh": "已收到你的举报，我们将进行审核。",
-    "ja": "報告を受け付けました。確認いたします。",
-    "pt": "Sua denúncia foi recebida e será analisada.",
-    "ko": "신고가 접수되었으며 검토될 예정입니다.",
-    "tr": "Raporunuz alındı ve incelenecek."
   },
   "Could not open profile.": {
-    "ar": "تعذر فتح الملف الشخصي.",
-    "es": "No se pudo abrir el perfil.",
-    "fr": "Impossible d’ouvrir le profil.",
-    "zh": "无法打开个人资料。",
-    "ja": "プロフィールを開けませんでした。",
-    "pt": "Não foi possível abrir o perfil.",
-    "ko": "프로필을 열지 못했습니다.",
-    "tr": "Profil açılamadı."
   },
   "This profile could not be found.": {
-    "ar": "تعذر العثور على هذا الملف الشخصي.",
-    "es": "No se encontró este perfil.",
-    "fr": "Ce profil est introuvable.",
-    "zh": "找不到此个人资料。",
-    "ja": "このプロフィールは見つかりませんでした。",
-    "pt": "Este perfil não foi encontrado.",
-    "ko": "이 프로필을 찾을 수 없습니다.",
-    "tr": "Bu profil bulunamadı."
   },
   "Could not update follow.": {
-    "ar": "تعذر تحديث المتابعة.",
-    "es": "No se pudo actualizar el seguimiento.",
-    "fr": "Impossible de mettre à jour l’abonnement.",
-    "zh": "无法更新关注状态。",
-    "ja": "フォロー状態を更新できませんでした。",
-    "pt": "Não foi possível atualizar o seguimento.",
-    "ko": "팔로우 상태를 업데이트하지 못했습니다.",
-    "tr": "Takip durumu güncellenemedi."
   },
   "Follow request canceled.": {
-    "ar": "تم إلغاء طلب المتابعة.",
-    "es": "Solicitud de seguimiento cancelada.",
-    "fr": "Demande d’abonnement annulée.",
-    "zh": "关注请求已取消。",
-    "ja": "フォローリクエストを取り消しました。",
-    "pt": "Solicitação para seguir cancelada.",
-    "ko": "팔로우 요청이 취소되었습니다.",
-    "tr": "Takip isteği iptal edildi."
   },
   "Follow request sent.": {
-    "ar": "تم إرسال طلب المتابعة.",
-    "es": "Solicitud de seguimiento enviada.",
-    "fr": "Demande d’abonnement envoyée.",
-    "zh": "关注请求已发送。",
-    "ja": "フォローリクエストを送信しました。",
-    "pt": "Solicitação para seguir enviada.",
-    "ko": "팔로우 요청이 전송되었습니다.",
-    "tr": "Takip isteği gönderildi."
   },
   "Could not update repost.": {
-    "ar": "تعذر تحديث إعادة النشر.",
-    "es": "No se pudo actualizar la republicación.",
-    "fr": "Impossible de mettre à jour le repartage.",
-    "zh": "无法更新转发。",
-    "ja": "再投稿を更新できませんでした。",
-    "pt": "Não foi possível atualizar a republicação.",
-    "ko": "게시물 재공유를 업데이트하지 못했습니다.",
-    "tr": "Yeniden paylaşım güncellenemedi."
   },
   "Repost removed": {
-    "ar": "تم إلغاء إعادة النشر",
-    "es": "Se eliminó la republicación",
-    "fr": "Repartage supprimé",
-    "zh": "已取消转发",
-    "ja": "再投稿を取り消しました",
-    "pt": "Republicação removida",
-    "ko": "재공유가 취소되었습니다",
-    "tr": "Yeniden paylaşım kaldırıldı"
   },
   "Post reposted": {
-    "ar": "تمت إعادة النشر",
-    "es": "Publicación republicada",
-    "fr": "Publication repartagée",
-    "zh": "帖子已转发",
-    "ja": "投稿を再投稿しました",
-    "pt": "Publicação republicada",
-    "ko": "게시물이 재공유되었습니다",
-    "tr": "Gönderi yeniden paylaşıldı"
   },
   "Switch to the primary account to revoke a linked account.": {"ar":"يجب استخدام الحساب الأساسي لإلغاء حساب فرعي.","es":"Usa la cuenta principal para revocar una cuenta vinculada.","fr":"Utilisez le compte principal pour révoquer un compte associé.","zh":"请使用主账户撤销关联账户。","ja":"連携アカウントを解除するにはメインアカウントに切り替えてください。","pt":"Use a conta principal para revogar uma conta vinculada.","ko":"연결된 계정을 해제하려면 기본 계정을 사용하세요.","tr":"Bağlı hesabı kaldırmak için ana hesabı kullanın."},
   "Linked account was not found.": {"ar":"لم يتم العثور على الحساب الفرعي.","es":"No se encontró la cuenta vinculada.","fr":"Compte associé introuvable.","zh":"未找到关联账户。","ja":"連携アカウントが見つかりません。","pt":"Conta vinculada não encontrada.","ko":"연결된 계정을 찾을 수 없습니다.","tr":"Bağlı hesap bulunamadı."},
@@ -716,466 +564,109 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Could not save comment like. Please try again.": {"ar":"تعذر حفظ إعجاب التعليق. حاول مرة أخرى.","es":"No se pudo guardar el Me gusta del comentario. Inténtalo de nuevo.","fr":"Impossible d’enregistrer le J’aime du commentaire. Réessayez.","zh":"无法保存评论点赞，请重试。","ja":"コメントへの「いいね」を保存できませんでした。もう一度お試しください。","pt":"Não foi possível salvar a curtida do comentário. Tente novamente.","ko":"댓글 좋아요를 저장하지 못했습니다. 다시 시도하세요.","tr":"Yorum beğenisi kaydedilemedi. Tekrar deneyin."},
 
   "Could not load conversations.": {
-    "es": "No se pudieron cargar las conversaciones.",
-    "fr": "Impossible de charger les conversations.",
-    "zh": "无法加载对话。",
-    "ja": "会話を読み込めませんでした。",
-    "pt": "Não foi possível carregar as conversas.",
-    "ko": "대화를 불러오지 못했습니다.",
-    "tr": "Sohbetler yüklenemedi."
   },
   "Could not save chat setting.": {
-    "es": "No se pudo guardar la configuración del chat.",
-    "fr": "Impossible d’enregistrer les paramètres de discussion.",
-    "zh": "无法保存聊天设置。",
-    "ja": "チャット設定を保存できませんでした。",
-    "pt": "Não foi possível salvar a configuração do chat.",
-    "ko": "채팅 설정을 저장하지 못했습니다.",
-    "tr": "Sohbet ayarı kaydedilemedi."
   },
   "Could not delete the conversation. Please try again.": {
-    "es": "No se pudo eliminar la conversación. Inténtalo de nuevo.",
-    "fr": "Impossible de supprimer la conversation. Réessayez.",
-    "zh": "无法删除对话，请重试。",
-    "ja": "会話を削除できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível excluir a conversa. Tente novamente.",
-    "ko": "대화를 삭제하지 못했습니다. 다시 시도하세요.",
-    "tr": "Sohbet silinemedi. Tekrar deneyin."
   },
   "Maximum file size is 25 MB.": {
-    "es": "El tamaño máximo del archivo es de 25 MB.",
-    "fr": "La taille maximale du fichier est de 25 Mo.",
-    "zh": "文件最大为 25 MB。",
-    "ja": "ファイルの最大サイズは25 MBです。",
-    "pt": "O tamanho máximo do arquivo é 25 MB.",
-    "ko": "파일 크기는 최대 25MB입니다.",
-    "tr": "Maksimum dosya boyutu 25 MB."
   },
   "Attachment sent.": {
-    "es": "Adjunto enviado.",
-    "fr": "Pièce jointe envoyée.",
-    "zh": "附件已发送。",
-    "ja": "添付ファイルを送信しました。",
-    "pt": "Anexo enviado.",
-    "ko": "첨부 파일을 보냈습니다.",
-    "tr": "Ek gönderildi."
   },
   "Could not send attachment. Your file is still selected; please try again.": {
-    "es": "No se pudo enviar el archivo adjunto. El archivo sigue seleccionado; inténtalo de nuevo.",
-    "fr": "Impossible d’envoyer la pièce jointe. Votre fichier est toujours sélectionné ; réessayez.",
-    "zh": "无法发送附件。文件仍处于选中状态，请重试。",
-    "ja": "添付ファイルを送信できませんでした。ファイルは選択されたままです。もう一度お試しください。",
-    "pt": "Não foi possível enviar o anexo. Seu arquivo continua selecionado; tente novamente.",
-    "ko": "첨부 파일을 보내지 못했습니다. 파일은 선택된 상태입니다. 다시 시도하세요.",
-    "tr": "Ek gönderilemedi. Dosyanız hâlâ seçili; tekrar deneyin."
   },
   "Audio recording is not supported in this browser.": {
-    "es": "Este navegador no admite la grabación de audio.",
-    "fr": "L’enregistrement audio n’est pas pris en charge dans ce navigateur.",
-    "zh": "此浏览器不支持录音。",
-    "ja": "このブラウザーは音声録音に対応していません。",
-    "pt": "Este navegador não oferece suporte à gravação de áudio.",
-    "ko": "이 브라우저는 오디오 녹음을 지원하지 않습니다.",
-    "tr": "Bu tarayıcı ses kaydını desteklemiyor."
   },
   "Allow microphone access to record a voice message.": {
-    "es": "Permite el acceso al micrófono para grabar un mensaje de voz.",
-    "fr": "Autorisez l’accès au microphone pour enregistrer un message vocal.",
-    "zh": "请允许使用麦克风以录制语音消息。",
-    "ja": "音声メッセージを録音するには、マイクへのアクセスを許可してください。",
-    "pt": "Permita o acesso ao microfone para gravar uma mensagem de voz.",
-    "ko": "음성 메시지를 녹음하려면 마이크 액세스를 허용하세요.",
-    "tr": "Sesli mesaj kaydetmek için mikrofon erişimine izin verin."
   },
   "Message edited.": {
-    "es": "Mensaje editado.",
-    "fr": "Message modifié.",
-    "zh": "消息已编辑。",
-    "ja": "メッセージを編集しました。",
-    "pt": "Mensagem editada.",
-    "ko": "메시지가 수정되었습니다.",
-    "tr": "Mesaj düzenlendi."
   },
   "Could not edit the message. Please try again.": {
-    "es": "No se pudo editar el mensaje. Inténtalo de nuevo.",
-    "fr": "Impossible de modifier le message. Réessayez.",
-    "zh": "无法编辑消息，请重试。",
-    "ja": "メッセージを編集できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível editar a mensagem. Tente novamente.",
-    "ko": "메시지를 수정하지 못했습니다. 다시 시도하세요.",
-    "tr": "Mesaj düzenlenemedi. Tekrar deneyin."
   },
   "Could not delete the message. Please try again.": {
-    "es": "No se pudo eliminar el mensaje. Inténtalo de nuevo.",
-    "fr": "Impossible de supprimer le message. Réessayez.",
-    "zh": "无法删除消息，请重试。",
-    "ja": "メッセージを削除できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível excluir a mensagem. Tente novamente.",
-    "ko": "메시지를 삭제하지 못했습니다. 다시 시도하세요.",
-    "tr": "Mesaj silinemedi. Tekrar deneyin."
   },
   "You can only delete your own messages for everyone.": {
-    "es": "Solo puedes eliminar para todos tus propios mensajes.",
-    "fr": "Vous ne pouvez supprimer pour tout le monde que vos propres messages.",
-    "zh": "你只能为所有人删除自己发送的消息。",
-    "ja": "全員に対して削除できるのは自分のメッセージのみです。",
-    "pt": "Você só pode excluir para todos as suas próprias mensagens.",
-    "ko": "모두에게 삭제할 수 있는 것은 본인이 보낸 메시지뿐입니다.",
-    "tr": "Herkes için yalnızca kendi mesajlarınızı silebilirsiniz."
   },
   "Could not delete selected messages. Please try again.": {
-    "es": "No se pudieron eliminar los mensajes seleccionados. Inténtalo de nuevo.",
-    "fr": "Impossible de supprimer les messages sélectionnés. Réessayez.",
-    "zh": "无法删除所选消息，请重试。",
-    "ja": "選択したメッセージを削除できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível excluir as mensagens selecionadas. Tente novamente.",
-    "ko": "선택한 메시지를 삭제하지 못했습니다. 다시 시도하세요.",
-    "tr": "Seçili mesajlar silinemedi. Tekrar deneyin."
   },
   "Could not search users.": {
-    "es": "No se pudo buscar usuarios.",
-    "fr": "Impossible de rechercher des utilisateurs.",
-    "zh": "无法搜索用户。",
-    "ja": "ユーザーを検索できませんでした。",
-    "pt": "Não foi possível pesquisar usuários.",
-    "ko": "사용자를 검색하지 못했습니다.",
-    "tr": "Kullanıcılar aranamadı."
   },
   "Could not open conversation.": {
-    "es": "No se pudo abrir la conversación.",
-    "fr": "Impossible d’ouvrir la conversation.",
-    "zh": "无法打开对话。",
-    "ja": "会話を開けませんでした。",
-    "pt": "Não foi possível abrir a conversa.",
-    "ko": "대화를 열지 못했습니다.",
-    "tr": "Sohbet açılamadı."
   },
   "A new conversation cannot be started because of blocking settings.": {
-    "es": "No se puede iniciar una nueva conversación debido a la configuración de bloqueo.",
-    "fr": "Impossible de démarrer une nouvelle conversation en raison des paramètres de blocage.",
-    "zh": "由于屏蔽设置，无法开始新对话。",
-    "ja": "ブロック設定により、新しい会話を開始できません。",
-    "pt": "Não é possível iniciar uma nova conversa devido às configurações de bloqueio.",
-    "ko": "차단 설정으로 인해 새 대화를 시작할 수 없습니다.",
-    "tr": "Engelleme ayarları nedeniyle yeni bir sohbet başlatılamaz."
   },
   "Could not create conversation.": {
-    "es": "No se pudo crear la conversación.",
-    "fr": "Impossible de créer la conversation.",
-    "zh": "无法创建对话。",
-    "ja": "会話を作成できませんでした。",
-    "pt": "Não foi possível criar a conversa.",
-    "ko": "대화를 만들지 못했습니다.",
-    "tr": "Sohbet oluşturulamadı."
   },
 
   "Story like": {
-    "es": "Me gusta en tu historia",
-    "fr": "J’aime sur votre story",
-    "zh": "赞了你的快拍",
-    "ja": "ストーリーに「いいね」しました",
-    "pt": "Curtiu seu story",
-    "ko": "스토리에 좋아요를 눌렀습니다",
-    "tr": "Hikâyeni beğendi"
   },
   "New message": {
-    "es": "Mensaje nuevo",
-    "fr": "Nouveau message",
-    "zh": "新消息",
-    "ja": "新しいメッセージ",
-    "pt": "Nova mensagem",
-    "ko": "새 메시지",
-    "tr": "Yeni mesaj"
   },
   "Comment liked": {
-    "es": "Le gustó tu comentario",
-    "fr": "A aimé votre commentaire",
-    "zh": "赞了你的评论",
-    "ja": "コメントに「いいね」しました",
-    "pt": "Curtiu seu comentário",
-    "ko": "댓글을 좋아합니다",
-    "tr": "Yorumunu beğendi"
   },
   "New comment": {
-    "es": "Comentario nuevo",
-    "fr": "Nouveau commentaire",
-    "zh": "新评论",
-    "ja": "新しいコメント",
-    "pt": "Novo comentário",
-    "ko": "새 댓글",
-    "tr": "Yeni yorum"
   },
   "Post liked": {
-    "es": "Le gustó tu publicación",
-    "fr": "A aimé votre publication",
-    "zh": "赞了你的帖子",
-    "ja": "投稿に「いいね」しました",
-    "pt": "Curtiu sua publicação",
-    "ko": "게시물을 좋아합니다",
-    "tr": "Gönderini beğendi"
   },
   "liked your story ❤️": {
-    "es": "le gustó tu historia ❤️",
-    "fr": "a aimé votre story ❤️",
-    "zh": "赞了你的快拍 ❤️",
-    "ja": "あなたのストーリーに「いいね」しました ❤️",
-    "pt": "curtiu seu story ❤️",
-    "ko": "회원님의 스토리를 좋아합니다 ❤️",
-    "tr": "hikâyeni beğendi ❤️"
   },
   "commented on one of your posts": {
-    "es": "comentó una de tus publicaciones",
-    "fr": "a commenté l’une de vos publications",
-    "zh": "评论了你的一个帖子",
-    "ja": "あなたの投稿にコメントしました",
-    "pt": "comentou uma de suas publicações",
-    "ko": "회원님의 게시물에 댓글을 남겼습니다",
-    "tr": "gönderilerinden birine yorum yaptı"
   },
   "liked your comment": {
-    "es": "le gustó tu comentario",
-    "fr": "a aimé votre commentaire",
-    "zh": "赞了你的评论",
-    "ja": "あなたのコメントに「いいね」しました",
-    "pt": "curtiu seu comentário",
-    "ko": "회원님의 댓글을 좋아합니다",
-    "tr": "yorumunu beğendi"
   },
   "liked one of your posts": {
-    "es": "le gustó una de tus publicaciones",
-    "fr": "a aimé l’une de vos publications",
-    "zh": "赞了你的一个帖子",
-    "ja": "あなたの投稿に「いいね」しました",
-    "pt": "curtiu uma de suas publicações",
-    "ko": "회원님의 게시물을 좋아합니다",
-    "tr": "gönderilerinden birini beğendi"
   },
   "sent you a new message": {
-    "es": "te envió un mensaje nuevo",
-    "fr": "vous a envoyé un nouveau message",
-    "zh": "给你发送了一条新消息",
-    "ja": "新しいメッセージを送信しました",
-    "pt": "enviou uma nova mensagem para você",
-    "ko": "새 메시지를 보냈습니다",
-    "tr": "sana yeni bir mesaj gönderdi"
   },
 
   "Could not save your reaction.": {
-    "es": "No se pudo guardar tu reacción. Inténtalo de nuevo.",
-    "fr": "Impossible d’enregistrer votre réaction. Réessayez.",
-    "zh": "无法保存你的互动，请重试。",
-    "ja": "リアクションを保存できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível salvar sua reação. Tente novamente.",
-    "ko": "반응을 저장하지 못했습니다. 다시 시도하세요.",
-    "tr": "Tepkiniz kaydedilemedi. Tekrar deneyin."
   },
   "Could not repost. Please try again.": {
-    "es": "No se pudo republicar. Inténtalo de nuevo.",
-    "fr": "Impossible de repartager. Réessayez.",
-    "zh": "无法转发，请重试。",
-    "ja": "再投稿できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível republicar. Tente novamente.",
-    "ko": "게시물을 다시 공유하지 못했습니다. 다시 시도하세요.",
-    "tr": "Yeniden paylaşılamadı. Tekrar deneyin."
   },
   "Could not delete the post. Please try again.": {
-    "es": "No se pudo eliminar la publicación. Inténtalo de nuevo.",
-    "fr": "Impossible de supprimer la publication. Réessayez.",
-    "zh": "无法删除帖子，请重试。",
-    "ja": "投稿を削除できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível excluir a publicação. Tente novamente.",
-    "ko": "게시물을 삭제하지 못했습니다. 다시 시도하세요.",
-    "tr": "Gönderi silinemedi. Tekrar deneyin."
   },
   "Post deleted successfully.": {
-    "es": "Publicación eliminada correctamente.",
-    "fr": "Publication supprimée avec succès.",
-    "zh": "帖子已成功删除。",
-    "ja": "投稿を削除しました。",
-    "pt": "Publicação excluída com sucesso.",
-    "ko": "게시물이 삭제되었습니다.",
-    "tr": "Gönderi başarıyla silindi."
   },
   "Could not edit the comment.": {
-    "es": "No se pudo editar el comentario.",
-    "fr": "Impossible de modifier le commentaire.",
-    "zh": "无法编辑评论。",
-    "ja": "コメントを編集できませんでした。",
-    "pt": "Não foi possível editar o comentário.",
-    "ko": "댓글을 수정하지 못했습니다.",
-    "tr": "Yorum düzenlenemedi."
   },
   "Comment updated.": {
-    "es": "Comentario actualizado.",
-    "fr": "Commentaire mis à jour.",
-    "zh": "评论已更新。",
-    "ja": "コメントを更新しました。",
-    "pt": "Comentário atualizado.",
-    "ko": "댓글이 수정되었습니다.",
-    "tr": "Yorum güncellendi."
   },
   "Could not delete the comment. Please try again.": {
-    "es": "No se pudo eliminar el comentario. Inténtalo de nuevo.",
-    "fr": "Impossible de supprimer le commentaire. Réessayez.",
-    "zh": "无法删除评论，请重试。",
-    "ja": "コメントを削除できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível excluir o comentário. Tente novamente.",
-    "ko": "댓글을 삭제하지 못했습니다. 다시 시도하세요.",
-    "tr": "Yorum silinemedi. Tekrar deneyin."
   },
   "Comment deleted successfully.": {
-    "es": "Comentario eliminado correctamente.",
-    "fr": "Commentaire supprimé avec succès.",
-    "zh": "评论已成功删除。",
-    "ja": "コメントを削除しました。",
-    "pt": "Comentário excluído com sucesso.",
-    "ko": "댓글이 삭제되었습니다.",
-    "tr": "Yorum başarıyla silindi."
   },
   "Could not pin the comment. Please try again.": {
-    "es": "No se pudo fijar el comentario. Inténtalo de nuevo.",
-    "fr": "Impossible d’épingler le commentaire. Réessayez.",
-    "zh": "无法置顶评论，请重试。",
-    "ja": "コメントを固定できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível fixar o comentário. Tente novamente.",
-    "ko": "댓글을 고정하지 못했습니다. 다시 시도하세요.",
-    "tr": "Yorum sabitlenemedi. Tekrar deneyin."
   },
   "Comment pinned.": {
-    "es": "Comentario fijado.",
-    "fr": "Commentaire épinglé.",
-    "zh": "评论已置顶。",
-    "ja": "コメントを固定しました。",
-    "pt": "Comentário fixado.",
-    "ko": "댓글이 고정되었습니다.",
-    "tr": "Yorum sabitlendi."
   },
   "Comment unpinned.": {
-    "es": "Comentario desfijado.",
-    "fr": "Commentaire désépinglé.",
-    "zh": "已取消置顶评论。",
-    "ja": "コメントの固定を解除しました。",
-    "pt": "Comentário desafixado.",
-    "ko": "댓글 고정이 해제되었습니다.",
-    "tr": "Yorumun sabitlemesi kaldırıldı."
   },
   "Could not download this Reel. Please refresh and try again.": {
-    "es": "No se pudo descargar este Reel. Actualiza la página e inténtalo de nuevo.",
-    "fr": "Impossible de télécharger ce Reel. Actualisez la page et réessayez.",
-    "zh": "无法下载此短视频，请刷新页面后重试。",
-    "ja": "このリールをダウンロードできませんでした。ページを更新して再試行してください。",
-    "pt": "Não foi possível baixar este Reel. Atualize a página e tente novamente.",
-    "ko": "이 릴스를 다운로드하지 못했습니다. 페이지를 새로고침한 후 다시 시도하세요.",
-    "tr": "Bu Reels videosu indirilemedi. Sayfayı yenileyip tekrar deneyin."
   },
 
   "Could not save profile.": {
-    "es": "No se pudo guardar el perfil.",
-    "fr": "Impossible d’enregistrer le profil.",
-    "zh": "无法保存个人资料。",
-    "ja": "プロフィールを保存できませんでした。",
-    "pt": "Não foi possível salvar o perfil.",
-    "ko": "프로필을 저장하지 못했습니다.",
-    "tr": "Profil kaydedilemedi."
   },
   "Profile saved successfully.": {
-    "es": "Perfil guardado correctamente.",
-    "fr": "Profil enregistré avec succès.",
-    "zh": "个人资料已成功保存。",
-    "ja": "プロフィールを保存しました。",
-    "pt": "Perfil salvo com sucesso.",
-    "ko": "프로필이 저장되었습니다.",
-    "tr": "Profil başarıyla kaydedildi."
   },
   "Could not save the image. Please try again.": {
-    "es": "No se pudo guardar la imagen. Inténtalo de nuevo.",
-    "fr": "Impossible d’enregistrer l’image. Réessayez.",
-    "zh": "无法保存图片，请重试。",
-    "ja": "画像を保存できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível salvar a imagem. Tente novamente.",
-    "ko": "이미지를 저장하지 못했습니다. 다시 시도하세요.",
-    "tr": "Görsel kaydedilemedi. Tekrar deneyin."
   },
   "Image updated.": {
-    "es": "Imagen actualizada.",
-    "fr": "Image mise à jour.",
-    "zh": "图片已更新。",
-    "ja": "画像を更新しました。",
-    "pt": "Imagem atualizada.",
-    "ko": "이미지가 업데이트되었습니다.",
-    "tr": "Görsel güncellendi."
   },
   "Could not submit the deletion request. Please try again.": {
-    "es": "No se pudo enviar la solicitud de eliminación. Inténtalo de nuevo.",
-    "fr": "Impossible d’envoyer la demande de suppression. Réessayez.",
-    "zh": "无法提交删除申请，请重试。",
-    "ja": "削除リクエストを送信できませんでした。もう一度お試しください。",
-    "pt": "Não foi possível enviar a solicitação de exclusão. Tente novamente.",
-    "ko": "삭제 요청을 제출하지 못했습니다. 다시 시도하세요.",
-    "tr": "Silme isteği gönderilemedi. Tekrar deneyin."
   },
   "Deletion canceled. Your account has been restored.": {
-    "es": "Solicitud de eliminación cancelada. Tu cuenta ha sido restaurada.",
-    "fr": "Demande de suppression annulée. Votre compte a été restauré.",
-    "zh": "删除申请已取消，你的账户已恢复。",
-    "ja": "削除リクエストを取り消し、アカウントを復元しました。",
-    "pt": "Solicitação de exclusão cancelada. Sua conta foi restaurada.",
-    "ko": "삭제 요청이 취소되고 계정이 복원되었습니다.",
-    "tr": "Silme isteği iptal edildi. Hesabınız geri yüklendi."
   },
   "Could not cancel the deletion request. Please try again.": {
-    "es": "No se pudo cancelar la solicitud de eliminación. Inténtalo de nuevo.",
-    "fr": "Impossible d’annuler la demande de suppression. Réessayez.",
-    "zh": "无法取消删除申请，请重试。",
-    "ja": "削除リクエストを取り消せませんでした。もう一度お試しください。",
-    "pt": "Não foi possível cancelar a solicitação de exclusão. Tente novamente.",
-    "ko": "삭제 요청을 취소하지 못했습니다. 다시 시도하세요.",
-    "tr": "Silme isteği iptal edilemedi. Tekrar deneyin."
   },
   "Could not update account privacy.": {
-    "es": "No se pudo actualizar la privacidad de la cuenta.",
-    "fr": "Impossible de mettre à jour la confidentialité du compte.",
-    "zh": "无法更新账户隐私设置。",
-    "ja": "アカウントのプライバシー設定を更新できませんでした。",
-    "pt": "Não foi possível atualizar a privacidade da conta.",
-    "ko": "계정 개인정보 보호 설정을 업데이트하지 못했습니다.",
-    "tr": "Hesap gizliliği güncellenemedi."
   },
   "Could not save privacy setting.": {
-    "es": "No se pudo guardar la configuración de privacidad.",
-    "fr": "Impossible d’enregistrer le paramètre de confidentialité.",
-    "zh": "无法保存隐私设置。",
-    "ja": "プライバシー設定を保存できませんでした。",
-    "pt": "Não foi possível salvar a configuração de privacidade.",
-    "ko": "개인정보 보호 설정을 저장하지 못했습니다.",
-    "tr": "Gizlilik ayarı kaydedilemedi."
   },
   "Could not switch account.": {
-    "es": "No se pudo cambiar de cuenta.",
-    "fr": "Impossible de changer de compte.",
-    "zh": "无法切换账户。",
-    "ja": "アカウントを切り替えられませんでした。",
-    "pt": "Não foi possível trocar de conta.",
-    "ko": "계정을 전환하지 못했습니다.",
-    "tr": "Hesap değiştirilemedi."
   },
   "Could not copy link": {
-    "es": "No se pudo copiar el enlace.",
-    "fr": "Impossible de copier le lien.",
-    "zh": "无法复制链接。",
-    "ja": "リンクをコピーできませんでした。",
-    "pt": "Não foi possível copiar o link.",
-    "ko": "링크를 복사하지 못했습니다.",
-    "tr": "Bağlantı kopyalanamadı."
   },
   "Could not copy message": {
-    "es": "No se pudo copiar el mensaje.",
-    "fr": "Impossible de copier le message.",
-    "zh": "无法复制消息。",
-    "ja": "メッセージをコピーできませんでした。",
-    "pt": "Não foi possível copiar a mensagem.",
-    "ko": "메시지를 복사하지 못했습니다.",
-    "tr": "Mesaj kopyalanamadı."
   },
 
 
@@ -1338,37 +829,6 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Play voice message": {"ar":"تشغيل الرسالة الصوتية","es":"Reproducir mensaje de voz","fr":"Lire le message vocal","zh":"播放语音消息","ja":"音声メッセージを再生","pt":"Reproduzir mensagem de voz","ko":"음성 메시지 재생","tr":"Sesli mesajı oynat"},
   "Could not load audio": {"ar":"تعذر تحميل الصوت","es":"No se pudo cargar el audio","fr":"Impossible de charger l’audio","zh":"无法加载音频","ja":"音声を読み込めませんでした","pt":"Não foi possível carregar o áudio","ko":"오디오를 불러오지 못했습니다","tr":"Ses yüklenemedi"},
   "Voice message progress": {"ar":"تقدم الرسالة الصوتية","es":"Progreso del mensaje de voz","fr":"Progression du message vocal","zh":"语音消息进度","ja":"音声メッセージの再生位置","pt":"Progresso da mensagem de voz","ko":"음성 메시지 진행률","tr":"Sesli mesaj ilerlemesi"},
-  "Report moderation": {"es":"Moderación de denuncias","fr":"Modération des signalements","zh":"举报管理","ja":"通報の管理","pt":"Moderação de denúncias","ko":"신고 관리","tr":"Şikâyet denetimi"},
-  "Review incoming reports and update each case after a decision.": {"es":"Revisa las denuncias recibidas y actualiza cada caso después de tomar una decisión.","fr":"Examinez les signalements reçus et mettez chaque dossier à jour après décision.","zh":"查看收到的举报，并在作出决定后更新每个案件。","ja":"受信した通報を確認し、判断後に各案件の状態を更新します。","pt":"Revise as denúncias recebidas e atualize cada caso após uma decisão.","ko":"접수된 신고를 검토하고 결정 후 각 사례의 상태를 업데이트하세요.","tr":"Gelen şikâyetleri inceleyin ve karar verdikten sonra her kaydın durumunu güncelleyin."},
-  "Pending": {"es":"Pendiente","fr":"En attente","zh":"待处理","ja":"保留中","pt":"Pendente","ko":"대기 중","tr":"Beklemede"},
-  "Reviewing": {"es":"En revisión","fr":"En cours d’examen","zh":"审核中","ja":"確認中","pt":"Em análise","ko":"검토 중","tr":"İnceleniyor"},
-  "Closed": {"es":"Cerrado","fr":"Fermé","zh":"已关闭","ja":"終了","pt":"Fechado","ko":"종료됨","tr":"Kapalı"},
-  "Loading reports...": {"es":"Cargando denuncias...","fr":"Chargement des signalements...","zh":"正在加载举报...","ja":"通報を読み込み中...","pt":"Carregando denúncias...","ko":"신고를 불러오는 중...","tr":"Şikâyetler yükleniyor..."},
-  "No reports yet": {"es":"Aún no hay denuncias","fr":"Aucun signalement pour le moment","zh":"暂无举报","ja":"通報はまだありません","pt":"Ainda não há denúncias","ko":"아직 신고가 없습니다","tr":"Henüz şikâyet yok"},
-  "New reports will appear here when submitted.": {"es":"Las nuevas denuncias aparecerán aquí cuando se envíen.","fr":"Les nouveaux signalements apparaîtront ici lorsqu’ils seront envoyés.","zh":"提交新举报后，它们会显示在这里。","ja":"新しい通報は送信されるとここに表示されます。","pt":"Novas denúncias aparecerão aqui quando forem enviadas.","ko":"새 신고가 접수되면 여기에 표시됩니다.","tr":"Yeni şikâyetler gönderildiğinde burada görünür."},
-  "Report": {"es":"Denuncia","fr":"Signalement","zh":"举报","ja":"通報","pt":"Denúncia","ko":"신고","tr":"Şikâyet"},
-  "Resolved": {"es":"Resuelta","fr":"Résolu","zh":"已处理","ja":"解決済み","pt":"Resolvida","ko":"해결됨","tr":"Çözüldü"},
-  "Dismissed": {"es":"Descartada","fr":"Rejeté","zh":"已驳回","ja":"却下","pt":"Descartada","ko":"기각됨","tr":"Reddedildi"},
-  "Reporter: ": {"es":"Denunciante: ","fr":"Auteur du signalement : ","zh":"举报人：","ja":"通報者：","pt":"Denunciante: ","ko":"신고자: ","tr":"Şikâyet eden: "},
-  "Reported account: ": {"es":"Cuenta denunciada: ","fr":"Compte signalé : ","zh":"被举报账号：","ja":"報告されたアカウント：","pt":"Conta denunciada: ","ko":"신고된 계정: ","tr":"Şikâyet edilen hesap: "},
-  "Reason: ": {"es":"Motivo: ","fr":"Motif : ","zh":"原因：","ja":"理由：","pt":"Motivo: ","ko":"사유: ","tr":"Neden: "},
-  "Spam": {"es":"Spam","fr":"Spam","zh":"垃圾信息","ja":"スパム","pt":"Spam","ko":"스팸","tr":"Spam"},
-  "Harassment": {"es":"Acoso","fr":"Harcèlement","zh":"骚扰","ja":"嫌がらせ","pt":"Assédio","ko":"괴롭힘","tr":"Taciz"},
-  "Hate speech": {"es":"Discurso de odio","fr":"Discours haineux","zh":"仇恨言论","ja":"ヘイトスピーチ","pt":"Discurso de ódio","ko":"혐오 발언","tr":"Nefret söylemi"},
-  "Threats or violence": {"es":"Amenazas o violencia","fr":"Menaces ou violence","zh":"威胁或暴力","ja":"脅迫または暴力","pt":"Ameaças ou violência","ko":"위협 또는 폭력","tr":"Tehdit veya şiddet"},
-  "Sexual content": {"es":"Contenido sexual","fr":"Contenu sexuel","zh":"色情内容","ja":"性的コンテンツ","pt":"Conteúdo sexual","ko":"성적 콘텐츠","tr":"Cinsel içerik"},
-  "Scam": {"es":"Estafa","fr":"Arnaque","zh":"诈骗","ja":"詐欺","pt":"Golpe","ko":"사기","tr":"Dolandırıcılık"},
-  "Impersonation": {"es":"Suplantación de identidad","fr":"Usurpation d’identité","zh":"冒充身份","ja":"なりすまし","pt":"Falsidade de identidade","ko":"사칭","tr":"Kimliğe bürünme"},
-  "Other": {"es":"Otro","fr":"Autre","zh":"其他","ja":"その他","pt":"Outro","ko":"기타","tr":"Diğer"},
-  "Hide details": {"es":"Ocultar detalles","fr":"Masquer les détails","zh":"隐藏详情","ja":"詳細を非表示","pt":"Ocultar detalhes","ko":"세부정보 숨기기","tr":"Ayrıntıları gizle"},
-  "View content details": {"es":"Ver detalles del contenido","fr":"Voir les détails du contenu","zh":"查看内容详情","ja":"コンテンツの詳細を表示","pt":"Ver detalhes do conteúdo","ko":"콘텐츠 세부정보 보기","tr":"İçerik ayrıntılarını görüntüle"},
-  "Start review": {"es":"Iniciar revisión","fr":"Commencer l’examen","zh":"开始审核","ja":"確認を開始","pt":"Iniciar análise","ko":"검토 시작","tr":"İncelemeyi başlat"},
-  "Resolve": {"es":"Resolver","fr":"Résoudre","zh":"处理","ja":"解決","pt":"Resolver","ko":"해결","tr":"Çöz"},
-  "Dismiss": {"es":"Descartar","fr":"Rejeter","zh":"驳回","ja":"却下","pt":"Dispensar","ko":"기각","tr":"Reddet"},
-  "Content linked to this report": {"es":"Contenido relacionado con esta denuncia","fr":"Contenu associé à ce signalement","zh":"与此举报相关的内容","ja":"この通報に関連するコンテンツ","pt":"Conteúdo relacionado a esta denúncia","ko":"이 신고와 연결된 콘텐츠","tr":"Bu şikâyetle bağlantılı içerik"},
-  "Reported comment": {"es":"Comentario denunciado","fr":"Commentaire signalé","zh":"被举报评论","ja":"報告されたコメント","pt":"Comentário denunciado","ko":"신고된 댓글","tr":"Şikâyet edilen yorum"},
-  "Linked post": {"es":"Publicación relacionada","fr":"Publication associée","zh":"关联帖子","ja":"関連する投稿","pt":"Publicação vinculada","ko":"연결된 게시물","tr":"Bağlantılı gönderi"},
-  "This report concerns the account itself; no post or comment was attached.": {"es":"Esta denuncia se refiere a la propia cuenta; no se adjuntó ninguna publicación ni comentario.","fr":"Ce signalement concerne le compte lui-même ; aucune publication ni aucun commentaire n’y est joint.","zh":"此举报涉及账号本身；未附带帖子或评论。","ja":"この通報はアカウント自体に関するもので、投稿やコメントは添付されていません。","pt":"Esta denúncia diz respeito à própria conta; nenhuma publicação ou comentário foi anexado.","ko":"이 신고는 계정 자체에 관한 것이며 게시물이나 댓글이 첨부되지 않았습니다.","tr":"Bu şikâyet doğrudan hesapla ilgilidir; herhangi bir gönderi veya yorum eklenmemiştir."},
 };
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
