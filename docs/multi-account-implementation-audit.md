@@ -19,7 +19,7 @@ This is a supported Supabase one-time-link verification flow. A secondary accoun
 
 The current `src/lib/supabase.ts` and account dropdown treat Pi UIDs as the account identity and create one storage key per Pi UID. `App.tsx` invokes `Pi.authenticate()` for adding an account. This supports multiple Pi identities, not one Pi owner with up to six independent LIVORA social profiles.
 
-The existing `pi-auth` endpoint always resolves the deterministic primary Pi identity. It does not provision a secondary Auth identity, verify server-side ownership records, enforce the six-account cap, or authorize a requested secondary account.
+The existing `pi-auth` endpoint always resolves the deterministic primary Pi identity. It does not provision a secondary Auth identity, verify server-side ownership records, enforce the five-account cap, or authorize a requested secondary account.
 
 ## Database inventory (read-only)
 
@@ -50,7 +50,7 @@ The selected architecture must preserve the invariant that each social account's
 ## Security-sensitive findings to address before implementation
 
 1. **Owner authorization:** only the Edge Function may map a verified Pi UID to an owner. Never accept a browser-supplied owner ID or Pi UID as proof.
-2. **Provisioning endpoint:** require a fresh, valid Pi access token for create-account actions; look up the owner by verified Pi UID; ensure the authenticated/primary identity is the owner; create the child Auth identity and profile transactionally/idempotently; enforce a maximum of six accounts server-side under concurrency.
+2. **Provisioning endpoint:** require a fresh, valid Pi access token for create-account actions; look up the owner by verified Pi UID; ensure the authenticated/primary identity is the owner; create the child Auth identity and profile transactionally/idempotently; enforce a maximum of five accounts server-side under concurrency.
 3. **Account switch:** select a server-listed account belonging to the verified owner; do not trust localStorage account metadata. Confirm its Supabase session belongs to the selected account before switching.
 4. **Session lifecycle:** define child-account revocation, owner recovery, logout-all, pending-deletion behavior, and refresh-token cleanup. Do not treat a client-side list as authorization.
 5. **Admin privileges:** review `app_admins` and every security-definer RPC so a child account does not inherit owner privileges accidentally.
@@ -66,7 +66,7 @@ Phase A — implementation in development only:
 - Add owner/account tables through a reviewed migration file, not directly in production.
 - Backfill existing primary Auth/profile identities without changing existing content IDs.
 - Implement server-only create/list/revoke child-account operations.
-- Use a transactional database function or equivalent serialized server transaction to enforce one primary and six total accounts.
+- Use a transactional database function or equivalent serialized server transaction to enforce one primary and five total accounts.
 - Add isolated test fixtures for one owner, one primary, and multiple child accounts.
 
 Phase B — isolation and regression tests:
