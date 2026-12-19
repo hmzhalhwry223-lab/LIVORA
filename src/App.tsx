@@ -712,8 +712,7 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Could not send reply. Please try again.": {"ar":"تعذر إرسال الرد. حاول مرة أخرى.","es":"No se pudo enviar la respuesta. Inténtalo de nuevo.","fr":"Impossible d’envoyer la réponse. Réessayez.","zh":"无法发送回复，请重试。","ja":"返信を送信できませんでした。もう一度お試しください。","pt":"Não foi possível enviar a resposta. Tente novamente.","ko":"답글을 보내지 못했습니다. 다시 시도하세요.","tr":"Yanıt gönderilemedi. Tekrar deneyin."},
   "Your reply was sent.": {"ar":"تم إرسال ردك.","es":"Tu respuesta se envió.","fr":"Votre réponse a été envoyée.","zh":"你的回复已发送。","ja":"返信を送信しました。","pt":"Sua resposta foi enviada.","ko":"답글이 전송되었습니다.","tr":"Yanıtınız gönderildi."},
   "This comment cannot be liked yet.": {"ar":"لا يمكن حفظ إعجاب هذا التعليق.","es":"Este comentario aún no se puede marcar con Me gusta.","fr":"Ce commentaire ne peut pas encore recevoir de mention J’aime.","zh":"暂时无法点赞此评论。","ja":"このコメントにはまだ「いいね」できません。","pt":"Ainda não é possível curtir este comentário.","ko":"이 댓글에는 아직 좋아요를 누를 수 없습니다.","tr":"Bu yorum henüz beğenilemiyor."},
-  "Could not save comment like. Please try again.": {"ar":"تعذر حفظ إعجاب التعليق. حاول مرة أخرى.","es":"No se pudo guardar el Me gusta del comentario. Inténtalo de nuevo.","fr":"Impossible d’enregistrer le J’aime du commentaire. Réessayez.","zh":"无法保存评论点赞，请重试。","ja":"コメントへの「いいね」を保存できませんでした。もう一度お試しください。","pt":"Não foi possível salvar a curtida do comentário. Tente novamente.","ko":"댓글 좋아요를 저장하지 못했습니다. 다시 시도하세요.","tr":"Yorum beğenisi kaydedilemedi. Tekrar deneyin."}
-};
+  "Could not save comment like. Please try again.": {"ar":"تعذر حفظ إعجاب التعليق. حاول مرة أخرى.","es":"No se pudo guardar el Me gusta del comentario. Inténtalo de nuevo.","fr":"Impossible d’enregistrer le J’aime du commentaire. Réessayez.","zh":"无法保存评论点赞，请重试。","ja":"コメントへの「いいね」を保存できませんでした。もう一度お試しください。","pt":"Não foi possível salvar a curtida do comentário. Tente novamente.","ko":"댓글 좋아요를 저장하지 못했습니다. 다시 시도하세요.","tr":"Yorum beğenisi kaydedilemedi. Tekrar deneyin."},
 
   "Could not load conversations.": {
     "es": "No se pudieron cargar las conversaciones.",
@@ -1177,6 +1176,8 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
     "ko": "메시지를 복사하지 못했습니다.",
     "tr": "Mesaj kopyalanamadı."
   },
+
+};
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
   if (language === "ar") return arabic;
