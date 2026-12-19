@@ -37,13 +37,34 @@
       rel="stylesheet"
     />
 
-    <!-- Pi Network SDK -->
-    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+    <!-- Pi Network SDK: expose an explicit readiness state for the React login flow. -->
     <script>
-      window.addEventListener("load", function () {
-        if (window.Pi) window.Pi.init({ version: "2.0", sandbox: false });
-      });
+      window.__piSdkReadyState = "loading";
+      window.__piSdkInitError = "";
+      window.initializeLIVORAPiSDK = async function () {
+        if (!window.Pi || typeof window.Pi.init !== "function") {
+          window.__piSdkReadyState = "error";
+          window.__piSdkInitError = "Pi SDK loaded without the Pi interface.";
+          window.dispatchEvent(new Event("livora:pi-sdk-state"));
+          return;
+        }
+        try {
+          // Pi.init may be asynchronous. Do not enable authenticate until it settles.
+          await window.Pi.init({ version: "2.0", sandbox: false });
+          window.__piSdkReadyState = "ready";
+          window.__piSdkInitError = "";
+        } catch (error) {
+          window.__piSdkReadyState = "error";
+          window.__piSdkInitError = error instanceof Error ? error.message : String(error);
+        }
+        window.dispatchEvent(new Event("livora:pi-sdk-state"));
+      };
     </script>
+    <script
+      src="https://sdk.minepi.com/pi-sdk.js"
+      onload="window.initializeLIVORAPiSDK()"
+      onerror="window.__piSdkReadyState='error';window.__piSdkInitError='Could not load the Pi SDK.';window.dispatchEvent(new Event('livora:pi-sdk-state'))"
+    ></script>
   </head>
 
   <body>
