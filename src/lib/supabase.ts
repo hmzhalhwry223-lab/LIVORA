@@ -4,7 +4,7 @@ export const supabaseUrl = "https://kjisrmzulifukhglftnr.supabase.co";
 export const supabasePublishableKey = "sb_publishable_73ufmb15Z2whK8tIOiDnnw_wCF7WwK-";
 
 const createAccountClient = (uid?: string) => createClient(supabaseUrl, supabasePublishableKey, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, ...(uid ? { storageKey: `livora-auth-${uid}` } : {}) },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, ...(uid?.startsWith("sub:") ? { storageKey: `livora-auth-${uid}` } : {}) },
 });
 const ACTIVE_ACCOUNT_KEY = "livora-active-pi-account";
 const readActiveUid = (): string | null => {
