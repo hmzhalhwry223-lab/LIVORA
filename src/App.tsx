@@ -472,7 +472,8 @@ const translations: Record<Language, string[]> = {
     "Gönderi bulunamadı.", "Ayarlar", "Kaydet",
     "İlk gönderini oluştur!", "LIVORA'ya hoş geldin",
   ],
-};
+
+  "Manage accounts you have blocked": {"ar":"إدارة الحسابات التي حظرتها","es":"Administrar las cuentas que has bloqueado","fr":"Gérer les comptes que vous avez bloqués","zh":"管理你已屏蔽的账户","ja":"ブロックしたアカウントを管理","pt":"Gerenciar as contas que você bloqueou","ko":"차단한 계정 관리","tr":"Engellediğiniz hesapları yönetin"},};
 
 const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
   "Could not load viewers.": {
@@ -7011,7 +7012,7 @@ export default function App() {
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "حالة النشاط" : "Activity status"}</strong><small>{language === "ar" ? "التحكم بظهورك متصلاً للآخرين" : "Control whether others can see when you're online"}</small></span><span className={"settings-toggle-switch " + (showActivity ? "is-on" : "")} aria-hidden="true"><i/></span>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => void changePage("blocked")}>
-                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحسابات المحظورة", "Blocked accounts")}</strong><small>{language === "ar" ? "إدارة الحسابات التي حظرتها" : "Manage accounts you have blocked"}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحسابات المحظورة", "Blocked accounts")}</strong><small>{translateAppMessage(language, "إدارة الحسابات التي حظرتها", "Manage accounts you have blocked")}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => void changePage("privacy")}>
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "سياسة الخصوصية" : "Privacy policy"}</strong><small>{language === "ar" ? "كيف نتعامل مع معلوماتك وبياناتك" : "How we handle your information and data"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
@@ -7046,7 +7047,7 @@ export default function App() {
                   </button>
                 )}
                 <button type="button" className="settings-page-item" onClick={() => void changePage("blocked")}>
-                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحسابات المحظورة", "Blocked accounts")}</strong><small>{language === "ar" ? "إدارة الحسابات التي حظرتها" : "Manage accounts you have blocked"}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحسابات المحظورة", "Blocked accounts")}</strong><small>{translateAppMessage(language, "إدارة الحسابات التي حظرتها", "Manage accounts you have blocked")}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("saved"); }}>
                   <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "المحفوظات" : "Saved posts"}</strong><small>{language === "ar" ? "المنشورات التي حفظتها" : "Posts you saved"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
