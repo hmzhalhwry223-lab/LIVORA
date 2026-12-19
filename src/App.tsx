@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
-import { supabase, supabasePublishableKey } from "./lib/supabase";
+import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, forgetPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import ChatGroups from "./ChatGroups";
@@ -27,6 +27,8 @@ declare global {
         onIncompletePaymentFound: (payment: unknown) => void
       ) => Promise<PiAuthResult>;
     };
+    __piSdkReadyState?: "loading" | "ready" | "error";
+    __piSdkInitError?: string;
   }
 }
 
@@ -34,6 +36,7 @@ type VerifiedPiUser = {
   id: string;
   uid: string;
   username: string;
+  accountType?: "primary" | "sub";
 };
 
 type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
@@ -900,6 +903,15 @@ export default function App() {
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
+  const [activeClientRevision, setActiveClientRevision] = useState(0);
+  const [showAccountMenu, setShowAccountMenu] = useState(false);
+  const [savedPiAccounts, setSavedPiAccounts] = useState(() => getSavedPiAccounts());
+  const [showAddSubAccountForm, setShowAddSubAccountForm] = useState(false);
+  const [subAccountUsername, setSubAccountUsername] = useState("");
+  const [subAccountDisplayName, setSubAccountDisplayName] = useState("");
+  const [subAccountSaving, setSubAccountSaving] = useState(false);
+  const [revokingAccountId, setRevokingAccountId] = useState<string | null>(null);
+  const [pendingRevokeAccount, setPendingRevokeAccount] = useState<{ uid: string; userId: string; username: string } | null>(null);
   const orderedStoryGroups = [...groupedStories].sort((a, b) => {
     const aOwn = a.userId === piUser?.id;
     const bOwn = b.userId === piUser?.id;
@@ -1271,8 +1283,12 @@ export default function App() {
 
 
 
+  useEffect(() => subscribeToActiveSupabaseClient(() => setActiveClientRevision(value => value + 1)), []);
+
   useEffect(() => {
     let mounted = true;
+    setAuthReady(false);
+    setPiUser(null);
     const resolveSessionUser = async (user: any) => {
       const { data: deletionStatus, error: deletionStatusError } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "status" } });
       if (!mounted) return;
@@ -1301,10 +1317,41 @@ export default function App() {
       setProfileLocation(profile?.location || "");
       setProfileWebsite(profile?.website || "");
       setProfileCoverUrl(profile?.cover_url || null);
+      const isSubAccount = user.app_metadata?.livora_account_type === "sub";
+      const resolvedUid = isSubAccount
+        ? `sub:${user.id}`
+        : String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || "");
+      if (resolvedUid) {
+        registerActivePiAccount(resolvedUid);
+        rememberPiAccount({
+          uid: resolvedUid,
+          userId: user.id,
+          username: profile?.username || String(user.user_metadata?.pi_username || user.email || "LIVORA account"),
+        });
+        if (!isSubAccount) {
+          const { data: accountList, error: accountListError } = await supabase.functions.invoke("livora-accounts", { body: { action: "list" } });
+          if (!mounted) return;
+          if (accountListError) {
+            console.error("LIVORA linked account list failed:", accountListError);
+          } else if (Array.isArray(accountList?.accounts)) {
+            for (const account of accountList.accounts) {
+              if (account?.account_type !== "sub" || account.status !== "active" || typeof account.auth_user_id !== "string") continue;
+              const linkedProfile = Array.isArray(account.profiles) ? account.profiles[0] : account.profiles;
+              rememberPiAccount({
+                uid: `sub:${account.auth_user_id}`,
+                userId: account.auth_user_id,
+                username: String(linkedProfile?.username || "LIVORA account"),
+              });
+            }
+          }
+        }
+        setSavedPiAccounts(getSavedPiAccounts());
+      }
       setPiUser({
         id: user.id,
-        uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
-        username: profile?.username || String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
+        uid: resolvedUid,
+        username: profile?.username || String(user.user_metadata?.pi_username || user.email || "LIVORA account"),
+        accountType: isSubAccount ? "sub" : "primary",
       });
       setAuthReady(true);
     };
@@ -1326,7 +1373,7 @@ export default function App() {
       mounted = false;
       listener.subscription.unsubscribe();
     };
-  }, []);
+  }, [activeClientRevision]);
 
 
 
@@ -2577,8 +2624,138 @@ export default function App() {
     return () => window.removeEventListener("scroll", handleFeedScroll);
   }, [activePage, feedCursor, feedHasMore, feedLoadingMore, postsLoading, piUser?.id, language]);
 
+  async function revokeLinkedSubAccount(account: { uid: string; userId: string; username: string }) {
+    if (!piUser || piUser.accountType === "sub" || piUser.uid.startsWith("sub:")) {
+      showMessage(language === "ar" ? "يجب استخدام الحساب الأساسي لإلغاء حساب فرعي." : "Switch to the primary account to revoke a linked account.");
+      return;
+    }
+    setRevokingAccountId(account.userId);
+    try {
+      const { data: accountList, error: listError } = await supabase.functions.invoke("livora-accounts", { body: { action: "list" } });
+      if (listError) throw listError;
+      const target = Array.isArray(accountList?.accounts)
+        ? accountList.accounts.find((item: any) => item.auth_user_id === account.userId && item.account_type === "sub" && item.status === "active")
+        : null;
+      if (!target?.id) throw new Error(language === "ar" ? "لم يتم العثور على الحساب الفرعي." : "Linked account was not found.");
+      const { data, error } = await supabase.functions.invoke("livora-accounts", {
+        body: { action: "revoke", accountId: target.id }
+      });
+      if (error) throw error;
+      if (!data?.revoked) throw new Error(data?.error || "Could not revoke the linked account.");
+      const childClient = getPiAccountClient(account.uid);
+      await childClient.auth.signOut({ scope: "local" });
+      forgetPiAccount(account.uid);
+      setSavedPiAccounts(getSavedPiAccounts());
+      showMessage(language === "ar" ? "تم إلغاء الحساب الفرعي." : "Linked account revoked.");
+    } catch (error) {
+      console.error("LIVORA linked account revoke failed:", error);
+      showMessage(error instanceof Error ? error.message : (language === "ar" ? "تعذر إلغاء الحساب الفرعي." : "Could not revoke the linked account."));
+    } finally {
+      setRevokingAccountId(null);
+    }
+  }
+
+  async function createLinkedSubAccount() {
+    if (!piUser || piUser.accountType === "sub" || piUser.uid.startsWith("sub:")) {
+      showMessage(language === "ar" ? "ارجع إلى الحساب الأساسي لإضافة حساب فرعي." : "Switch to your primary account to add a linked account.");
+      return;
+    }
+    const username = subAccountUsername.trim().toLowerCase();
+    const displayName = subAccountDisplayName.trim() || username;
+    if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+      showMessage(language === "ar" ? "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفاً أو رقماً أو _." : "Username must be 3–24 characters using letters, numbers or underscores.");
+      return;
+    }
+    if (displayName.length < 1 || displayName.length > 40) {
+      showMessage(language === "ar" ? "الاسم الظاهر يجب ألا يتجاوز 40 حرفاً." : "Display name must be 1–40 characters.");
+      return;
+    }
+    if (!window.Pi) {
+      showMessage(language === "ar" ? "افتح LIVORA من متصفح Pi للتحقق من الملكية." : "Open LIVORA in Pi Browser to verify ownership.");
+      return;
+    }
+    if (window.__piSdkReadyState !== "ready") {
+      const initMessage = window.__piSdkInitError;
+      showMessage(language === "ar"
+        ? (initMessage ? `تعذر تهيئة Pi SDK: ${initMessage}` : "خدمة Pi ما زالت تتهيأ. انتظر لحظة ثم حاول مرة أخرى.")
+        : (initMessage ? `Pi SDK initialization failed: ${initMessage}` : "Pi SDK is still initializing. Wait a moment and try again."));
+      return;
+    }
+
+    setSubAccountSaving(true);
+    setPiLoginLoading(true);
+    try {
+      // Invoke authenticate immediately from the user gesture, but never leave
+      // the account-creation UI spinning forever if Pi Browser does not respond.
+      const piAuth = await new Promise<PiAuthResult>((resolve, reject) => {
+        const timeout = window.setTimeout(() => reject(new Error(
+          language === "ar"
+            ? "لم يستجب تحقق Pi. تأكد من اعتماد نطاق LIVORA في تطبيق Pi ثم حاول مرة أخرى."
+            : "Pi verification did not respond. Make sure the LIVORA domain is approved in the Pi app and try again."
+        )), 45000);
+        let authPromise: Promise<PiAuthResult>;
+        try {
+          authPromise = window.Pi!.authenticate(
+            ["username"],
+            (payment) => console.warn("LIVORA received an incomplete Pi payment:", payment)
+          );
+        } catch (error) {
+          window.clearTimeout(timeout);
+          reject(error);
+          return;
+        }
+        authPromise.then((result) => {
+          window.clearTimeout(timeout);
+          resolve(result);
+        }).catch((error) => {
+          window.clearTimeout(timeout);
+          reject(error);
+        });
+      });
+      const { data, error } = await supabase.functions.invoke("livora-accounts", {
+        body: {
+          action: "create",
+          piAccessToken: piAuth.accessToken,
+          username,
+          displayName,
+        },
+      });
+      if (error) throw error;
+      if (!data?.tokenHash || !data?.user?.id || !data?.accountId) {
+        throw new Error(data?.error || "Could not create the linked account.");
+      }
+
+      const accountKey = `sub:${data.user.id}`;
+      const childClient = getPiAccountClient(accountKey);
+      const { data: sessionData, error: sessionError } = await childClient.auth.verifyOtp({
+        token_hash: data.tokenHash,
+        type: "magiclink",
+      });
+      if (sessionError || !sessionData.user || !sessionData.session) {
+        throw sessionError || new Error("The linked account session could not be started.");
+      }
+
+      await activatePiAccount(accountKey);
+      rememberPiAccount({ uid: accountKey, userId: sessionData.user.id, username: data.user.username });
+      setSavedPiAccounts(getSavedPiAccounts());
+      setPiUser({ id: sessionData.user.id, uid: accountKey, username: data.user.username, accountType: "sub" });
+      setShowAddSubAccountForm(false);
+      setSubAccountUsername("");
+      setSubAccountDisplayName("");
+      setShowAccountMenu(false);
+      showMessage(language === "ar" ? "تم إنشاء الحساب الفرعي وتسجيل الدخول إليه." : "Linked account created and signed in.");
+    } catch (error) {
+      console.error("LIVORA linked account creation failed:", error);
+      const message = error instanceof Error ? error.message : "";
+      showMessage(message || (language === "ar" ? "تعذر إنشاء الحساب الفرعي." : "Could not create the linked account."));
+    } finally {
+      setSubAccountSaving(false);
+      setPiLoginLoading(false);
+    }
+  }
+
   async function signInWithPi() {
-    if (piLoginLoading || piUser) return;
+    if (piLoginLoading) return;
 
     if (!window.Pi) {
       showMessage(language === "ar"
@@ -2587,14 +2764,51 @@ export default function App() {
       return;
     }
 
+    if (window.__piSdkReadyState !== "ready") {
+      const initMessage = window.__piSdkInitError;
+      showMessage(language === "ar"
+        ? (initMessage
+            ? `تعذر تهيئة Pi SDK: ${initMessage}`
+            : "ما زال Pi SDK يتهيأ. انتظر لحظة ثم حاول مرة أخرى.")
+        : (initMessage
+            ? `Pi SDK initialization failed: ${initMessage}`
+            : "Pi SDK is still initializing. Wait a moment and try again."));
+      return;
+    }
+
     setPiLoginLoading(true);
     try {
-      const auth = await window.Pi.authenticate(
-        ["username"],
-        (payment) => {
-          console.warn("LIVORA received an incomplete Pi payment:", payment);
+      const auth = await new Promise<any>((resolve, reject) => {
+        const timeout = window.setTimeout(() => {
+          reject(new Error(language === "ar"
+            ? "انتهت مهلة تسجيل الدخول من Pi. تأكد أنك تستخدم Pi Browser وأن نطاق LIVORA معتمد في تطبيق Pi."
+            : "Pi sign-in timed out. Make sure you are using Pi Browser and the LIVORA domain is approved in the Pi app."));
+        }, 45000);
+
+        // Invoke Pi.authenticate immediately in the click call stack.
+        // Deferring it to a microtask can lose Pi Browser's user-gesture context.
+        let authPromise: Promise<PiAuthResult>;
+        try {
+          authPromise = window.Pi!.authenticate(
+            ["username"],
+            (payment) => {
+              console.warn("LIVORA received an incomplete Pi payment:", payment);
+            }
+          );
+        } catch (error) {
+          window.clearTimeout(timeout);
+          reject(error);
+          return;
         }
-      );
+
+        authPromise.then((result) => {
+          window.clearTimeout(timeout);
+          resolve(result);
+        }).catch((error) => {
+          window.clearTimeout(timeout);
+          reject(error);
+        });
+      });
 
       const { data, error } = await supabase.functions.invoke("pi-auth", {
         body: { accessToken: auth.accessToken },
@@ -2604,13 +2818,17 @@ export default function App() {
         throw new Error(data?.error || "Pi identity verification failed.");
       }
 
-      const { data: sessionData, error: sessionError } = await supabase.auth.verifyOtp({
+      const accountClient = getPiAccountClient(String(data.user.uid));
+      const { data: sessionData, error: sessionError } = await accountClient.auth.verifyOtp({
         token_hash: data.tokenHash,
         type: "magiclink",
       });
       if (sessionError || !sessionData.user || !sessionData.session) {
         throw sessionError || new Error("Could not establish a LIVORA session.");
       }
+      await activatePiAccount(String(data.user.uid));
+      rememberPiAccount({ uid: String(data.user.uid), userId: sessionData.user.id, username: String(data.user.username) });
+      setSavedPiAccounts(getSavedPiAccounts());
 
       const { data: deletionStatus, error: deletionStatusError } = await supabase.functions.invoke("manage-account-deletion", { body: { action: "status" } });
       if (deletionStatusError) throw deletionStatusError;
@@ -4858,8 +5076,7 @@ export default function App() {
         .story-options { position:relative; margin-inline-start:auto; flex:0 0 auto; }
         .story-viewer .story-options-trigger { display:grid; place-items:center; width:36px; height:36px; border:1px solid rgba(255,255,255,.22); border-radius:11px; background:rgba(15,25,19,.62); color:#fff; cursor:pointer; }
         .story-options-menu { position:absolute; top:44px; inset-inline-end:0; z-index:8; min-width:164px; padding:6px; border:1px solid rgba(255,255,255,.14); border-radius:13px; background:rgba(8,20,14,.97); box-shadow:0 12px 32px rgba(0,0,0,.4); backdrop-filter:blur(12px); }
-        .story-options-menu { width:184px; }
-        .story-viewer header .story-options-menu button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:44px; min-height:44px; padding:0 12px; border:0; border-radius:9px; background:rgba(255,104,104,.07); color:#ffaaa0; text-align:start; white-space:nowrap; font-size:14px; font-weight:600; line-height:1; }
+        .story-options-menu { width:184px; }        .story-viewer header .story-options-menu button { display:flex; align-items:center; justify-content:flex-start; gap:11px; width:100%; height:44px; min-height:44px; padding:0 12px; border:0; border-radius:9px; background:rgba(255,104,104,.07); color:#ffaaa0; text-align:start; white-space:nowrap; font-size:14px; font-weight:600; line-height:1; }
         .story-viewer header .story-options-menu button svg { flex:0 0 17px; }
         .story-viewer header .story-options-menu button:disabled { opacity:.55; cursor:wait; }
         .story-viewer header .story-options-menu button span { display:block; flex:1; white-space:nowrap; }
@@ -5725,10 +5942,39 @@ export default function App() {
             </>}
           </div>
 
-          <button className="pi-signin-button" onClick={() => void signInWithPi()} type="button" disabled={!authReady || piLoginLoading || !!piUser} title={piUser ? piUser.username : "Sign in with Pi"}>
-            <span className="pi-signin-mark">π</span>
-            <span>{!authReady ? (language === "ar" ? "تحميل..." : "Loading...") : piLoginLoading ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...") : piUser ? piUser.username : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
-          </button>
+          <div className="livora-account-switcher" style={{ position: "relative" }}>
+            <button className="pi-signin-button" onClick={() => piUser ? setShowAccountMenu(value => !value) : void signInWithPi()} type="button" disabled={!authReady || piLoginLoading} aria-expanded={showAccountMenu} title={piUser ? piUser.username : "Sign in with Pi"}>
+              <span className="pi-signin-mark">π</span>
+              <span>{!authReady ? (language === "ar" ? "تحميل..." : "Loading...") : piLoginLoading ? (language === "ar" ? "جارٍ الدخول..." : "Signing in...") : piUser ? piUser.username : language === "ar" ? "دخول Pi" : "Sign in with Pi"}</span>
+              {piUser && <ChevronDown size={14}/>}
+            </button>
+            {showAccountMenu && piUser && createPortal(<div role="menu" aria-label={language === "ar" ? "الحسابات" : "Accounts"} style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 92px)", left: 12, right: "auto", zIndex: 9999, width: "min(320px, calc(100vw - 24px))", maxWidth: "calc(100vw - 24px)", maxHeight: "min(65vh, 520px)", overflowY: "auto", boxSizing: "border-box", padding: 10, border: "1px solid rgba(101,230,160,.22)", borderRadius: 15, background: "#0b1711", boxShadow: "0 16px 42px rgba(0,0,0,.4)" }}>
+              <div style={{ padding: "8px 10px", color: "#8af5b6", fontSize: 11, fontWeight: 800 }}>{language === "ar" ? "الحساب الحالي" : "CURRENT ACCOUNT"}</div>
+              <div style={{ padding: "8px 10px 12px", color: "#effff4", fontWeight: 750 }}>@{piUser.username}</div>
+              {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", alignItems: "center", gap: 6 }}><button type="button" role="menuitem" onClick={async () => { setShowAccountMenu(false); setAuthReady(false); try { if (account.uid.startsWith("sub:")) { const { data: sessionResult, error: sessionRequestError } = await supabase.functions.invoke("livora-accounts", { body: { action: "session", userId: account.userId } }); if (sessionRequestError) throw sessionRequestError; if (!sessionResult?.tokenHash) throw new Error(sessionResult?.error || "Could not start the linked account."); const childClient = getPiAccountClient(account.uid); const { data: childSession, error: childSessionError } = await childClient.auth.verifyOtp({ token_hash: sessionResult.tokenHash, type: "magiclink" }); if (childSessionError || !childSession.session) throw childSessionError || new Error("Could not establish the linked account session."); } await activatePiAccount(account.uid); } catch (error) { setAuthReady(true); showMessage(error instanceof Error ? error.message : (language === "ar" ? "تعذر تبديل الحساب." : "Could not switch account.")); } }} style={{ flex: 1, minWidth: 0, display: "block", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "transparent", color: "#dfffea", cursor: "pointer" }}>@{account.username}</button>{piUser.accountType !== "sub" && account.uid.startsWith("sub:") && <button type="button" disabled={revokingAccountId === account.userId} onClick={() => { setShowAccountMenu(false); setPendingRevokeAccount(account); }} aria-label={language === "ar" ? `إلغاء الحساب ${account.username}` : `Revoke ${account.username}`} style={{ flexShrink: 0, border: "1px solid rgba(255,120,120,.28)", borderRadius: 9, padding: "8px 9px", background: "rgba(255,90,90,.09)", color: "#ff9999", fontSize: 12, fontWeight: 800, cursor: "pointer", opacity: revokingAccountId === account.userId ? .55 : 1 }}>{revokingAccountId === account.userId ? (language === "ar" ? "جارٍ..." : "Wait...") : (language === "ar" ? "إلغاء" : "Revoke")}</button>}</div>)}
+              <div style={{ height: 1, background: "rgba(255,255,255,.08)", margin: "7px 0" }}/>
+              {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => setShowAddSubAccountForm(value => !value)} style={{ width: "100%", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "rgba(56,217,149,.1)", color: "#8af5b6", fontWeight: 800, cursor: "pointer" }}>{language === "ar" ? "+ إضافة حساب فرعي" : "+ Add linked account"}</button>}
+              {showAddSubAccountForm && piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <div style={{ display: "grid", gap: 8, padding: "10px 4px 4px" }}>
+                <input value={subAccountUsername} onChange={event => setSubAccountUsername(event.target.value)} placeholder={language === "ar" ? "اسم المستخدم" : "Username"} autoComplete="off" maxLength={24} style={{ width: "100%", boxSizing: "border-box", border: "1px solid rgba(138,245,182,.22)", borderRadius: 9, padding: "10px", background: "#12231a", color: "#effff4" }}/>
+                <input value={subAccountDisplayName} onChange={event => setSubAccountDisplayName(event.target.value)} placeholder={language === "ar" ? "الاسم الظاهر" : "Display name"} autoComplete="off" maxLength={40} style={{ width: "100%", boxSizing: "border-box", border: "1px solid rgba(138,245,182,.22)", borderRadius: 9, padding: "10px", background: "#12231a", color: "#effff4" }}/>
+                <button type="button" disabled={subAccountSaving || piLoginLoading} onClick={() => void createLinkedSubAccount()} style={{ width: "100%", border: 0, borderRadius: 9, padding: "10px", background: "#38d995", color: "#062015", fontWeight: 800, opacity: subAccountSaving || piLoginLoading ? .6 : 1 }}>{subAccountSaving ? (language === "ar" ? "جارٍ الإنشاء..." : "Creating...") : (language === "ar" ? "إنشاء الحساب" : "Create account")}</button>
+              </div>}</div>, document.body)}
+          </div>
+          {pendingRevokeAccount && createPortal(
+            <div role="presentation" onMouseDown={event => { if (event.target === event.currentTarget && !revokingAccountId) setPendingRevokeAccount(null); }} style={{ position: "fixed", inset: 0, zIndex: 10050, display: "grid", placeItems: "center", padding: 22, background: "rgba(2,10,6,.76)", backdropFilter: "blur(9px)", WebkitBackdropFilter: "blur(9px)" }}>
+              <section role="dialog" aria-modal="true" aria-labelledby="revoke-account-title" aria-describedby="revoke-account-description" dir={language === "ar" ? "rtl" : "ltr"} style={{ width: "min(100%, 390px)", boxSizing: "border-box", overflow: "hidden", border: "1px solid rgba(255,255,255,.1)", borderRadius: 22, background: "linear-gradient(160deg,#13251b 0%,#09140e 100%)", boxShadow: "0 28px 90px rgba(0,0,0,.58)", color: "#effff4" }}>
+                <div style={{ padding: "24px 22px 18px", textAlign: "center" }}>
+                  <div style={{ width: 54, height: 54, margin: "0 auto 14px", display: "grid", placeItems: "center", borderRadius: 18, background: "rgba(255,111,111,.12)", border: "1px solid rgba(255,130,130,.2)", color: "#ff9999" }}><ShieldCheck size={25}/></div>
+                  <h2 id="revoke-account-title" style={{ margin: "0 0 9px", fontSize: 19, fontWeight: 850, letterSpacing: "-.2px" }}>{language === "ar" ? "إلغاء الحساب الفرعي؟" : "Revoke linked account?"}</h2>
+                  <p id="revoke-account-description" style={{ margin: 0, color: "rgba(230,247,237,.72)", fontSize: 14, lineHeight: 1.8 }}>{language === "ar" ? <>أنت على وشك إلغاء الحساب <strong style={{ color: "#fff" }}>@{pendingRevokeAccount.username}</strong>. لن يتمكن هذا الحساب من تسجيل الدخول مجدداً، ويمكنك متابعة استخدام حسابك الأساسي بشكل طبيعي.</> : <>You are about to revoke <strong style={{ color: "#fff" }}>@{pendingRevokeAccount.username}</strong>. This account will no longer be able to sign in. Your primary account will remain unaffected.</>}</p>
+                </div>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, padding: "0 18px 18px" }}>
+                  <button type="button" disabled={!!revokingAccountId} onClick={() => setPendingRevokeAccount(null)} style={{ minHeight: 46, border: "1px solid rgba(255,255,255,.12)", borderRadius: 13, background: "rgba(255,255,255,.045)", color: "#e6f5eb", fontWeight: 750, cursor: "pointer" }}>{language === "ar" ? "احتفاظ بالحساب" : "Keep account"}</button>
+                  <button type="button" disabled={!!revokingAccountId} onClick={async () => { const account = pendingRevokeAccount; if (!account) return; await revokeLinkedSubAccount(account); setPendingRevokeAccount(null); }} style={{ minHeight: 46, border: "1px solid rgba(255,120,120,.24)", borderRadius: 13, background: "linear-gradient(135deg,#a94343,#7d292f)", color: "#fff", fontWeight: 800, cursor: "pointer", opacity: revokingAccountId ? .65 : 1 }}>{revokingAccountId === pendingRevokeAccount.userId ? (language === "ar" ? "جارٍ الإلغاء..." : "Revoking...") : (language === "ar" ? "تأكيد الإلغاء" : "Confirm revoke")}</button>
+                </div>
+              </section>
+            </div>, document.body
+          )}
         </div>
         <div className="topbar-wordmark" aria-label="LIVORA">LIVORA</div>
       </header>
@@ -6544,7 +6790,7 @@ export default function App() {
                               <button type="button" className="chat-conversation-delete-trigger" onClick={() => { setChatConversationDeleteTarget(conversation.id); setChatActionMenu(null); }}><Trash2 size={15}/>{language === "ar" ? "حذف المحادثة" : "Delete conversation"}</button>
                             </div>}
                           </div>;
-                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>}<ChatGroups userId={piUser.id} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" /></div>;
+                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "ما عندك محادثات لسه" : "No conversations yet")}</h3><p>{language === "ar" ? "ابحث عن اسم مستخدم بالأعلى لبدء محادثة." : "Search for a username above to start a conversation."}</p></div>}<ChatGroups key={piUser.id} userId={piUser.id} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" /></div>;
                       })()}
                     </div>
                   )}
