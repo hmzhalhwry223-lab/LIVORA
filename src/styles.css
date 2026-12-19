@@ -7813,3 +7813,13 @@ body:has(.reel-card.reel-fullscreen-active){
     top:50%!important;
   }
 }
+
+
+/* Profile editor now uses one focused identity photo, no cover image. */
+.profile-upload-row{
+  grid-template-columns:minmax(0,1fr)!important;
+}
+.profile-upload-row .profile-avatar-upload{
+  width:100%;
+  min-height:112px;
+}
