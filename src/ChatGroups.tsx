@@ -42,7 +42,6 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   const [pendingManage, setPendingManage] = useState<{ member: GroupMember; action: "remove" | "promote" | "demote" } | null>(null);
   const [pendingDeleteGroup, setPendingDeleteGroup] = useState(false);
   const [pendingLeaveGroup, setPendingLeaveGroup] = useState(false);
-  const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
   const [showManagement, setShowManagement] = useState(false);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
   const [myGroupRole, setMyGroupRole] = useState<"owner" | "admin" | "member" | null>(null);
@@ -536,10 +535,9 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
       setError(isArabic ? "تعذر التحقق من حالة الحظر. حاول مرة ثانية." : "Could not check block status. Please try again.");
       return;
     }
-    const conflicts = (data || []) as GroupProfile[];
-    if (conflicts.length) {
+    const hasConflict = data === true;
+    if (hasConflict) {
       setPendingAdd(profile);
-      setBlockConflicts(conflicts);
       return;
     }
     await confirmAddMember(profile);
@@ -551,7 +549,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     const { error: addError } = await supabase.rpc("add_chat_group_members", { p_group_id: selected.id, p_user_ids: [profile.id] });
     setBusy(false);
     if (addError) { console.error("LIVORA group add member:", addError); setError(isArabic ? "تعذرت إضافة العضو. تأكد من صلاحياتك." : "Could not add member. Check your group permissions."); return; }
-    setPendingAdd(null); setBlockConflicts([]);
+    setPendingAdd(null);
     setMemberResults(current => current.filter(person => person.id !== profile.id));
     setFollowerProfiles(current => current.filter(person => person.id !== profile.id));
     setMemberSearch("");
@@ -820,22 +818,15 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
           {isArabic ? "تنبيه: يوجد حظر بين أعضاء القروب" : "Warning: a block exists with a group member"}
         </strong>
         <p style={{ margin: "8px 0 12px", fontSize: 13, opacity: .85 }}>
-          {isArabic ? "يمكنك المتابعة وإضافة الشخص، لكن انتبه أن الحسابات التالية مرتبطة بحظر مع أحد أعضاء القروب:" : "You can continue and add this person, but these accounts have a block relationship with a group member:"}
+          {isArabic
+            ? "يوجد تعارض حظر بين هذا الحساب وأحد أعضاء القروب. لن نعرض هوية أي حساب حفاظاً على الخصوصية. يمكنك المتابعة إذا كنت متأكداً."
+            : "A block relationship exists between this account and a group member. Account identities are hidden for privacy. You can continue if you are sure."}
         </p>
-        <div style={{ display: "grid", gap: 9, maxHeight: 180, overflowY: "auto" }}>
-          {blockConflicts.map(person => <div key={person.id} style={conflictPerson}>
-            {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
-            <span style={{ minWidth: 0, flex: 1 }}>
-              <strong style={{ display: "block" }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong>
-              <small style={{ opacity: .7 }}>@{person.username || "—"}</small>
-            </span>
-          </div>)}
-        </div>
         <div style={{ display: "flex", gap: 8, marginTop: 15 }}>
           <button type="button" disabled={busy} onClick={() => void confirmAddMember(pendingAdd)} style={{ ...sendButton, flex: 1 }}>
             {busy ? (isArabic ? "جارٍ الإضافة..." : "Adding...") : (isArabic ? "متابعة وإضافة" : "Continue and add")}
           </button>
-          <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); setBlockConflicts([]); }} style={{ ...iconButton, padding: "10px 14px" }}>
+          <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); }} style={{ ...iconButton, padding: "10px 14px" }}>
             {isArabic ? "إلغاء" : "Cancel"}
           </button>
         </div>
@@ -932,7 +923,6 @@ const personButton: React.CSSProperties = { width: "100%", border: "1px solid rg
 
 const warningOverlay: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10000, background: "rgba(0,0,0,.72)", display: "flex", alignItems: "center", justifyContent: "center", padding: 18 };
 const warningCard: React.CSSProperties = { width: "100%", maxWidth: 390, border: "1px solid rgba(251,191,36,.35)", borderRadius: 16, background: "#101813", color: "#f8fafc", padding: 17, boxShadow: "0 18px 60px rgba(0,0,0,.45)" };
-const conflictPerson: React.CSSProperties = { display: "flex", alignItems: "center", gap: 10, borderRadius: 11, padding: 9, background: "rgba(255,255,255,.05)" };
 const conflictAvatar: React.CSSProperties = { width: 42, height: 42, borderRadius: "50%", objectFit: "cover", background: "rgba(255,255,255,.1)", display: "inline-flex", alignItems: "center", justifyContent: "center", flexShrink: 0 };
 
 const managementOverlay: React.CSSProperties = { position: "fixed", inset: 0, zIndex: 10080, display: "flex", flexDirection: "column", background: "#06120b", color: "#e8f5ec", overflow: "hidden" };
