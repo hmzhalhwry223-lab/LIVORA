@@ -42,7 +42,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   const [pendingManage, setPendingManage] = useState<{ member: GroupMember; action: "remove" | "promote" | "demote" } | null>(null);
   const [pendingDeleteGroup, setPendingDeleteGroup] = useState(false);
   const [pendingLeaveGroup, setPendingLeaveGroup] = useState(false);
-  const [blockConflicts, setBlockConflicts] = useState<GroupProfile[]>([]);
+  const [blockConflicts, setBlockConflicts] = useState(false);
   const [showManagement, setShowManagement] = useState(false);
   const [groupMembers, setGroupMembers] = useState<GroupMember[]>([]);
   const [myGroupRole, setMyGroupRole] = useState<"owner" | "admin" | "member" | null>(null);
@@ -536,10 +536,10 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
       setError(isArabic ? "تعذر التحقق من حالة الحظر. حاول مرة ثانية." : "Could not check block status. Please try again.");
       return;
     }
-    const conflicts = (data || []) as GroupProfile[];
-    if (conflicts.length) {
+    const hasConflict = data === true;
+    if (hasConflict) {
       setPendingAdd(profile);
-      setBlockConflicts(conflicts);
+      setBlockConflicts(true);
       return;
     }
     await confirmAddMember(profile);
@@ -820,17 +820,10 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
           {isArabic ? "تنبيه: يوجد حظر بين أعضاء القروب" : "Warning: a block exists with a group member"}
         </strong>
         <p style={{ margin: "8px 0 12px", fontSize: 13, opacity: .85 }}>
-          {isArabic ? "يمكنك المتابعة وإضافة الشخص، لكن انتبه أن الحسابات التالية مرتبطة بحظر مع أحد أعضاء القروب:" : "You can continue and add this person, but these accounts have a block relationship with a group member:"}
+          {isArabic
+            ? "يوجد تعارض حظر بين هذا الحساب وأحد أعضاء القروب. لن نعرض هوية أي حساب حفاظاً على الخصوصية. يمكنك المتابعة إذا كنت متأكداً."
+            : "A block relationship exists between this account and a group member. Account identities are hidden for privacy. You can continue if you are sure."}
         </p>
-        <div style={{ display: "grid", gap: 9, maxHeight: 180, overflowY: "auto" }}>
-          {blockConflicts.map(person => <div key={person.id} style={conflictPerson}>
-            {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
-            <span style={{ minWidth: 0, flex: 1 }}>
-              <strong style={{ display: "block" }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong>
-              <small style={{ opacity: .7 }}>@{person.username || "—"}</small>
-            </span>
-          </div>)}
-        </div>
         <div style={{ display: "flex", gap: 8, marginTop: 15 }}>
           <button type="button" disabled={busy} onClick={() => void confirmAddMember(pendingAdd)} style={{ ...sendButton, flex: 1 }}>
             {busy ? (isArabic ? "جارٍ الإضافة..." : "Adding...") : (isArabic ? "متابعة وإضافة" : "Continue and add")}
