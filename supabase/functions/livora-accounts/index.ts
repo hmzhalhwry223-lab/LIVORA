@@ -76,6 +76,38 @@ Deno.serve(async (req: Request) => {
     }
     if (!owner) return reply(403, { error: "Only the primary account can manage linked accounts." }, origin);
 
+    // A valid JWT alone is not enough: the primary LIVORA account must still
+    // be active, and an account with a pending deletion request cannot manage
+    // linked identities.
+    const { data: primaryAccount, error: primaryAccountError } = await admin
+      .from("livora_accounts")
+      .select("id, status")
+      .eq("owner_id", owner.id)
+      .eq("auth_user_id", caller.id)
+      .eq("account_type", "primary")
+      .maybeSingle();
+    if (primaryAccountError) {
+      console.error("Primary account status lookup failed:", primaryAccountError.message);
+      return reply(503, { error: "Could not verify the primary account status." }, origin);
+    }
+    if (!primaryAccount || primaryAccount.status !== "active") {
+      return reply(403, { error: "The primary LIVORA account is not active." }, origin);
+    }
+
+    const { data: deletionRequest, error: deletionError } = await admin
+      .from("account_deletion_requests")
+      .select("user_id")
+      .eq("user_id", caller.id)
+      .eq("status", "pending")
+      .maybeSingle();
+    if (deletionError) {
+      console.error("Primary deletion status lookup failed:", deletionError.message);
+      return reply(503, { error: "Could not verify the primary account status." }, origin);
+    }
+    if (deletionRequest) {
+      return reply(403, { error: "Cancel the pending account deletion before managing linked accounts." }, origin);
+    }
+
     if (body.action === "list") {
       const { data, error } = await admin
         .from("livora_accounts")
