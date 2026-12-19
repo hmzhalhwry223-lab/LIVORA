@@ -1720,7 +1720,19 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Next": {"ar": "التالي", "es": "Siguiente", "fr": "Suivant", "zh": "下一步", "ja": "次へ", "pt": "Avançar", "ko": "다음", "tr": "İleri"},
   "Story viewers": {"ar": "مشاهدو القصة", "es": "Espectadores de la historia", "fr": "Spectateurs de la story", "zh": "快拍观看者", "ja": "ストーリーの閲覧者", "pt": "Visualizadores do story", "ko": "스토리 시청자", "tr": "Hikâye izleyicileri"},
   "Loading viewers...": {"ar": "جارٍ تحميل المشاهدين...", "es": "Cargando espectadores...", "fr": "Chargement des spectateurs...", "zh": "正在加载观看者...", "ja": "閲覧者を読み込み中...", "pt": "Carregando visualizadores...", "ko": "시청자 불러오는 중...", "tr": "İzleyiciler yükleniyor..."},
-  "No views yet.": {"ar": "لا توجد مشاهدات بعد.", "es": "Aún no hay visualizaciones.", "fr": "Aucune vue pour le moment.", "zh": "暂无观看记录。", "ja": "まだ閲覧はありません。", "pt": "Ainda não há visualizações.", "ko": "아직 조회수가 없습니다.", "tr": "Henüz görüntülenme yok."}};
+  "No views yet.": {"ar": "لا توجد مشاهدات بعد.", "es": "Aún no hay visualizaciones.", "fr": "Aucune vue pour le moment.", "zh": "暂无观看记录。", "ja": "まだ閲覧はありません。", "pt": "Ainda não há visualizações.", "ko": "아직 조회수가 없습니다.", "tr": "Henüz görüntülenme yok."  "Could not update follow request.": {"es":"No se pudo actualizar la solicitud de seguimiento.","fr":"Impossible de mettre à jour la demande d’abonnement.","zh":"无法更新关注请求。","ja":"フォローリクエストを更新できませんでした。","pt":"Não foi possível atualizar a solicitação para seguir.","ko":"팔로우 요청을 업데이트하지 못했습니다.","tr":"Takip isteği güncellenemedi."},
+  "Follow request accepted.": {"es":"Solicitud de seguimiento aceptada.","fr":"Demande d’abonnement acceptée.","zh":"关注请求已接受。","ja":"フォローリクエストを承認しました。","pt":"Solicitação para seguir aceita.","ko":"팔로우 요청을 수락했습니다.","tr":"Takip isteği kabul edildi."},
+  "Follow request declined.": {"es":"Solicitud de seguimiento rechazada.","fr":"Demande d’abonnement refusée.","zh":"关注请求已拒绝。","ja":"フォローリクエストを拒否しました。","pt":"Solicitação para seguir recusada.","ko":"팔로우 요청을 거절했습니다.","tr":"Takip isteği reddedildi."},
+  "Could not load notifications.": {"es":"No se pudieron cargar las notificaciones.","fr":"Impossible de charger les notifications.","zh":"无法加载通知。","ja":"通知を読み込めませんでした。","pt":"Não foi possível carregar as notificações.","ko":"알림을 불러오지 못했습니다.","tr":"Bildirimler yüklenemedi."},
+  "Could not publish story: ": {"es":"No se pudo publicar la historia: ","fr":"Impossible de publier la story : ","zh":"无法发布快拍：","ja":"ストーリーを投稿できませんでした：","pt":"Não foi possível publicar o story: ","ko":"스토리를 게시하지 못했습니다: ","tr":"Hikâye yayınlanamadı: "},
+  "Could not delete notification.": {"es":"No se pudo eliminar la notificación.","fr":"Impossible de supprimer la notification.","zh":"无法删除通知。","ja":"通知を削除できませんでした。","pt":"Não foi possível excluir a notificação.","ko":"알림을 삭제하지 못했습니다.","tr":"Bildirim silinemedi."},
+  "Notification deleted.": {"es":"Notificación eliminada.","fr":"Notification supprimée.","zh":"通知已删除。","ja":"通知を削除しました。","pt":"Notificação excluída.","ko":"알림이 삭제되었습니다.","tr":"Bildirim silindi."},
+  "Could not clear notifications.": {"es":"No se pudieron borrar las notificaciones.","fr":"Impossible d’effacer les notifications.","zh":"无法清除通知。","ja":"通知を消去できませんでした。","pt":"Não foi possível limpar as notificações.","ko":"알림을 지우지 못했습니다.","tr":"Bildirimler temizlenemedi."},
+  "Notifications cleared": {"es":"Notificaciones borradas","fr":"Notifications effacées","zh":"通知已清除","ja":"通知を消去しました","pt":"Notificações limpas","ko":"알림이 삭제되었습니다","tr":"Bildirimler temizlendi"},
+  "Video from LIVORA": {"es":"Vídeo de LIVORA","fr":"Vidéo de LIVORA","zh":"来自 LIVORA 的视频","ja":"LIVORA の動画","pt":"Vídeo do LIVORA","ko":"LIVORA 동영상","tr":"LIVORA videosu"},
+  " · edited": {"es":" · editado","fr":" · modifié","zh":" · 已编辑","ja":" · 編集済み","pt":" · editado","ko":" · 수정됨","tr":" · düzenlendi"},
+  "You: ": {"es":"Tú: ","fr":"Vous : ","zh":"你：","ja":"あなた：","pt":"Você: ","ko":"나: ","tr":"Sen: "},
+}};
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
   if (language === "ar") return arabic;
