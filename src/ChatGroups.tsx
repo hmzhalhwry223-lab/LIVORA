@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./lib/supabase";
-import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin, UserMinus, Search, LockKeyhole, Eye } from "lucide-react";
+import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Edit3, Paperclip, Mic, FileText, Download, MoreVertical, Pin, UserMinus, Search, LockKeyhole, Eye } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string; avatar_url?: string | null };
 type GroupMessage = { id: string; group_id: string; sender_id: string; content: string; created_at: string; reply_to_message_id?: string | null; edited_at?: string | null; pinned_at?: string | null; pinned_by?: string | null };
@@ -52,6 +52,8 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [pendingDeleteMessage, setPendingDeleteMessage] = useState<GroupMessage | null>(null);
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editMessageDraft, setEditMessageDraft] = useState("");
   const [attachment, setAttachment] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -198,6 +200,36 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
     const canModerate = myGroupRole === "owner" || myGroupRole === "admin";
     if (!selected || busy || (message.sender_id !== userId && !canModerate)) return;
     setPendingDeleteMessage(message);
+  }
+
+  function startEditGroupMessage(message: GroupMessage) {
+    if (message.sender_id !== userId || message.content.startsWith("LIVORA_CHAT_MEDIA::")) return;
+    setEditingMessageId(message.id);
+    setEditMessageDraft(message.content);
+    setOpenMessageActions(null);
+    setError("");
+  }
+
+  async function saveEditedGroupMessage(message: GroupMessage) {
+    const content = editMessageDraft.trim();
+    if (!content || content.length > 12000 || message.sender_id !== userId || busy) return;
+    if (content === message.content) { setEditingMessageId(null); setEditMessageDraft(""); return; }
+    setBusy(true); setError("");
+    const { data, error: updateError } = await supabase.from("chat_group_messages")
+      .update({ content })
+      .eq("id", message.id)
+      .eq("sender_id", userId)
+      .select("id,group_id,sender_id,content,created_at,edited_at,pinned_at,pinned_by")
+      .single();
+    setBusy(false);
+    if (updateError || !data) {
+      console.error("LIVORA group message edit:", updateError);
+      setError(isArabic ? "تعذر تعديل الرسالة. تأكد أنك مرسلها." : "Could not edit message. Make sure you sent it.");
+      return;
+    }
+    setMessages(current => current.map(item => item.id === message.id ? { ...item, ...(data as GroupMessage) } : item));
+    setEditingMessageId(null);
+    setEditMessageDraft("");
   }
 
   async function confirmDeleteGroupMessage() {
@@ -691,14 +723,20 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
           const url = mediaUrls[message.id];
           return <div key={message.id} onTouchStart={() => { if (messageLongPressTimer.current) clearTimeout(messageLongPressTimer.current); messageLongPressTimer.current = setTimeout(() => setOpenMessageActions(message.id), 520); }} onTouchEnd={() => { if (messageLongPressTimer.current) { clearTimeout(messageLongPressTimer.current); messageLongPressTimer.current = null; } }} onTouchMove={() => { if (messageLongPressTimer.current) { clearTimeout(messageLongPressTimer.current); messageLongPressTimer.current = null; } }} onContextMenu={event => { event.preventDefault(); setOpenMessageActions(message.id); }} style={{ position: "relative", alignSelf: message.sender_id === userId ? "flex-end" : "flex-start", maxWidth: "86%", minWidth: 100, padding: 10, borderRadius: 14, background: message.sender_id === userId ? "rgba(34,197,94,.18)" : "rgba(255,255,255,.07)", WebkitTouchCallout: "none", userSelect: "none" }}>
             {message.sender_id !== userId && <small style={{ display: "block", color: "#4ade80", marginBottom: 5 }}>{profiles[message.sender_id]?.display_name || profiles[message.sender_id]?.username || (isArabic ? "عضو" : "Member")}</small>}
-            {media ? <div style={{ display: "grid", gap: 7 }}>
+            {editingMessageId === message.id ? <div style={{ display: "grid", gap: 8, minWidth: "min(260px, 65vw)" }}>
+              <textarea value={editMessageDraft} onChange={event => setEditMessageDraft(event.target.value)} maxLength={12000} rows={Math.min(5, Math.max(2, editMessageDraft.split("\n").length))} autoFocus style={{ ...fieldStyle, width: "100%", minHeight: 76, resize: "vertical", boxSizing: "border-box", color: "#f0fff5", background: "rgba(2,15,8,.72)", border: "1px solid rgba(110,231,160,.35)", borderRadius: 10, padding: 10 }} />
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 7 }}>
+                <button type="button" disabled={busy} onClick={() => { setEditingMessageId(null); setEditMessageDraft(""); }} style={{ ...iconButton, minHeight: 36, padding: "0 12px", fontSize: 12 }}>{isArabic ? "إلغاء" : "Cancel"}</button>
+                <button type="button" disabled={busy || !editMessageDraft.trim() || editMessageDraft.length > 12000} onClick={() => void saveEditedGroupMessage(message)} style={{ ...sendButton, minHeight: 36, padding: "0 12px", display: "inline-flex", alignItems: "center", gap: 6, fontSize: 12 }}>{busy ? "…" : <Save size={14}/>} {isArabic ? "حفظ" : "Save"}</button>
+              </div>
+            </div> : media ? <div style={{ display: "grid", gap: 7 }}>
               {media.kind === "image" && url ? <img src={url} alt={media.name} style={{ maxWidth: "100%", maxHeight: 300, borderRadius: 10, objectFit: "contain" }}/> : null}
               {media.kind === "video" && url ? <video src={url} controls playsInline preload="metadata" style={{ maxWidth: "100%", maxHeight: 300, borderRadius: 10 }}/> : null}
               {media.kind === "audio" && url ? <audio src={url} controls style={{ width: "min(260px, 65vw)" }}/> : null}
               {media.kind === "file" && url ? <a href={url} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 8, color: "#bbf7d0", textDecoration: "none" }}><FileText size={18}/><span>{media.name}</span><Download size={16}/></a> : null}
               {!url && <small>{isArabic ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</small>}
             </div> : <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>}
-            <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 5, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
+            <small style={{ display: "block", opacity: .6, fontSize: 10, marginTop: 5, textAlign: "end" }}>{message.edited_at && <span style={{ color: "#86efac", marginInlineEnd: 5 }}>{isArabic ? "تم التعديل" : "Edited"}</span>}{new Date(message.created_at).toLocaleTimeString(isArabic ? "ar" : "en", { hour: "2-digit", minute: "2-digit" })}</small>
             <div data-reaction-bar="true" style={{ display: "grid", gridTemplateColumns: "repeat(6, 36px)", alignItems: "center", justifyContent: "start", gap: 6, marginTop: 8, paddingTop: 7, borderTop: "1px solid rgba(190,230,202,.08)", width: "max-content", maxWidth: "100%" }}>
               {reactionEmojis.map(emoji => {
                 const matching = messageReactions.filter(item => item.message_id === message.id && item.emoji === emoji);
@@ -713,12 +751,14 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
             {message.pinned_at && <small style={{ display: "block", color: "#86efac", marginTop: 5 }}>📌 {isArabic ? "مثبتة" : "Pinned"}</small>}
             {(() => {
               const canPin = myGroupRole === "owner" || myGroupRole === "admin";
+              const canEdit = message.sender_id === userId && !isMedia && editingMessageId !== message.id;
               const senderRole = groupMembers.find(member => member.id === message.sender_id)?.role;
               const canDelete = message.sender_id === userId || myGroupRole === "owner" || (myGroupRole === "admin" && senderRole === "member");
               const sender = groupMembers.find(member => member.id === message.sender_id);
               const canRemoveSender = message.sender_id !== userId && !!sender && (myGroupRole === "owner" ? sender.role !== "owner" : myGroupRole === "admin" && sender.role === "member");
-              if (!canPin && !canDelete && !canRemoveSender) return null;
+              if (!canPin && !canDelete && !canRemoveSender && !canEdit) return null;
               return openMessageActions === message.id ? <div data-message-actions="true" style={{ position: "absolute", zIndex: 20, top: "calc(100% + 7px)", insetInlineStart: 0, width: "min(160px, calc(100vw - 32px))", minWidth: 0, maxWidth: "calc(100vw - 32px)", boxSizing: "border-box", padding: 6, display: "grid", gap: 4, border: "1px solid rgba(134,239,172,.22)", borderRadius: 14, background: "rgba(10,35,23,.98)", boxShadow: "0 12px 30px rgba(0,0,0,.42)", backdropFilter: "blur(12px)" }}>
+                {canEdit && <button type="button" disabled={busy} onClick={() => startEditGroupMessage(message)} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: 0, borderRadius: 9, padding: "9px 10px", minHeight: 46, background: "rgba(30,100,62,.22)", color: "#a7e9bf", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Edit3 size={16}/>{isArabic ? "تعديل" : "Edit"}</button>}
                 {canPin && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void toggleMessagePin(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: 0, borderRadius: 9, padding: "9px 10px", minHeight: 46, background: "rgba(30,100,62,.22)", color: "#a7e9bf", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Pin size={16}/>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت" : "Pin")}</button>}
                 {canDelete && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void deleteGroupMessage(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: "1px solid rgba(248,113,113,.16)", borderRadius: 9, padding: "11px 12px", background: "rgba(100,25,30,.22)", color: "#fca5a5", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Trash2 size={16}/>{isArabic ? "حذف" : "Delete"}</button>}
                 {canRemoveSender && sender && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void manageMember(sender, "remove"); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: "1px solid rgba(248,113,113,.22)", borderRadius: 9, padding: "11px 12px", background: "linear-gradient(135deg,rgba(127,29,29,.3),rgba(69,10,10,.2))", color: "#fca5a5", textAlign: "start", fontSize: 13, fontWeight: 650, cursor: "pointer" }}><UserMinus size={16}/>{isArabic ? "إخراج العضو" : "Remove member"}</button>}
