@@ -476,6 +476,24 @@ const translations: Record<Language, string[]> = {
 };
 
 const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
+  "Report content": {"ar":"الإبلاغ عن المحتوى","es":"Denunciar contenido","fr":"Signaler un contenu","zh":"举报内容","ja":"コンテンツを報告","pt":"Denunciar conteúdo","ko":"콘텐츠 신고","tr":"İçeriği bildir"},
+  "Report user": {"ar":"الإبلاغ عن المستخدم","es":"Denunciar usuario","fr":"Signaler un utilisateur","zh":"举报用户","ja":"ユーザーを報告","pt":"Denunciar usuário","ko":"사용자 신고","tr":"Kullanıcıyı bildir"},
+  "Your report will be sent privately to the moderation team.": {"ar":"سيتم إرسال بلاغك بسرية إلى فريق المراجعة.","es":"Tu denuncia se enviará de forma privada al equipo de moderación.","fr":"Votre signalement sera envoyé en privé à l’équipe de modération.","zh":"你的举报将私下发送给审核团队。","ja":"報告はモデレーションチームに非公開で送信されます。","pt":"Sua denúncia será enviada em particular à equipe de moderação.","ko":"신고 내용은 검토팀에 비공개로 전달됩니다.","tr":"Bildiriminiz moderasyon ekibine gizlice gönderilecektir."},
+  "Reason": {"ar":"سبب البلاغ","es":"Motivo","fr":"Motif","zh":"原因","ja":"理由","pt":"Motivo","ko":"신고 사유","tr":"Neden"},
+  "Spam": {"ar":"رسائل أو محتوى مزعج","es":"Spam","fr":"Spam","zh":"垃圾信息","ja":"スパム","pt":"Spam","ko":"스팸","tr":"Spam"},
+  "Harassment or bullying": {"ar":"مضايقة أو تنمر","es":"Acoso o intimidación","fr":"Harcèlement ou intimidation","zh":"骚扰或霸凌","ja":"嫌がらせやいじめ","pt":"Assédio ou bullying","ko":"괴롭힘 또는 따돌림","tr":"Taciz veya zorbalık"},
+  "Hate speech": {"ar":"خطاب كراهية","es":"Discurso de odio","fr":"Discours haineux","zh":"仇恨言论","ja":"ヘイトスピーチ","pt":"Discurso de ódio","ko":"혐오 발언","tr":"Nefret söylemi"},
+  "Threats or violence": {"ar":"تهديد أو عنف","es":"Amenazas o violencia","fr":"Menaces ou violence","zh":"威胁或暴力","ja":"脅迫や暴力","pt":"Ameaças ou violência","ko":"위협 또는 폭력","tr":"Tehdit veya şiddet"},
+  "Inappropriate sexual content": {"ar":"محتوى جنسي غير مناسب","es":"Contenido sexual inapropiado","fr":"Contenu sexuel inapproprié","zh":"不当性内容","ja":"不適切な性的コンテンツ","pt":"Conteúdo sexual impróprio","ko":"부적절한 성적 콘텐츠","tr":"Uygunsuz cinsel içerik"},
+  "Scam or fraud": {"ar":"احتيال أو انتحال مالي","es":"Estafa o fraude","fr":"Arnaque ou fraude","zh":"诈骗或欺诈","ja":"詐欺","pt":"Golpe ou fraude","ko":"사기 또는 금융 사기","tr":"Dolandırıcılık veya sahtekârlık"},
+  "Impersonation": {"ar":"انتحال شخصية","es":"Suplantación de identidad","fr":"Usurpation d’identité","zh":"冒充他人","ja":"なりすまし","pt":"Falsidade ideológica","ko":"사칭","tr":"Kimliğe bürünme"},
+  "Other": {"ar":"سبب آخر","es":"Otro","fr":"Autre","zh":"其他","ja":"その他","pt":"Outro","ko":"기타","tr":"Diğer"},
+  "Additional details (optional)": {"ar":"تفاصيل إضافية (اختياري)","es":"Detalles adicionales (opcional)","fr":"Détails supplémentaires (facultatif)","zh":"补充详情（选填）","ja":"追加情報（任意）","pt":"Detalhes adicionais (opcional)","ko":"추가 세부정보(선택 사항)","tr":"Ek ayrıntılar (isteğe bağlı)"},
+  "Briefly describe the issue...": {"ar":"اشرح المشكلة باختصار...","es":"Describe brevemente el problema...","fr":"Décrivez brièvement le problème...","zh":"请简要描述问题……","ja":"問題を簡潔に説明してください...","pt":"Descreva brevemente o problema...","ko":"문제를 간단히 설명하세요...","tr":"Sorunu kısaca açıklayın..."},
+  "Please submit accurate reports.": {"ar":"البلاغات الكيدية قد تؤثر على المجتمع.","es":"Envía denuncias precisas.","fr":"Veuillez envoyer des signalements exacts.","zh":"请提交准确的举报。","ja":"正確な報告を送信してください。","pt":"Envie denúncias precisas.","ko":"정확한 신고를 제출해 주세요.","tr":"Lütfen doğru bildirimlerde bulunun."},
+  "Submitting...": {"ar":"جارٍ الإرسال...","es":"Enviando...","fr":"Envoi...","zh":"正在提交...","ja":"送信中...","pt":"Enviando...","ko":"제출 중...","tr":"Gönderiliyor..."},
+  "Submit report": {"ar":"إرسال البلاغ","es":"Enviar denuncia","fr":"Envoyer le signalement","zh":"提交举报","ja":"報告を送信","pt":"Enviar denúncia","ko":"신고 제출","tr":"Bildirimi gönder"},
+
   "Publish a new reel": {"ar":"نشر ريلز جديد","es":"Publicar un nuevo reel","fr":"Publier un nouveau reel","zh":"发布新 Reels","ja":"新しいリールを投稿","pt":"Publicar um novo reel","ko":"새 릴스 게시","tr":"Yeni bir Reels paylaş"},
   "Write a caption": {"ar":"اكتب وصفاً للريلز","es":"Escribe un texto para el reel","fr":"Rédigez une légende","zh":"为 Reels 添加说明","ja":"リールのキャプションを書く","pt":"Escreva uma legenda","ko":"릴스 설명 작성","tr":"Reels açıklaması yaz"},
   "Share your video... add hashtags like #fun #jordan": {"ar":"شارك فيديوك... وأضف وسوماً مثل #ضحك #الأردن","es":"Comparte tu vídeo... añade hashtags como #diversión #jordania","fr":"Partagez votre vidéo... ajoutez des hashtags comme #fun #jordanie","zh":"分享视频……添加 #有趣 #约旦 等标签","ja":"動画をシェア... #楽しい #ヨルダン などのハッシュタグを追加","pt":"Compartilhe seu vídeo... adicione hashtags como #diversão #jordania","ko":"동영상을 공유하고 #재미 #요르단 같은 해시태그를 추가하세요","tr":"Videonu paylaş... #eğlence #ürdün gibi etiketler ekle"},
@@ -8470,24 +8488,24 @@ export default function App() {
       {reportTarget && (
         <div className="modal-backdrop" style={{ zIndex: 2000 }} onClick={() => { if (!reportSubmitting) setReportTarget(null); }}>
           <section className="create-modal" onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="report-user-title">
-            <div className="modal-header"><div><span className="section-kicker">LIVORA SAFETY</span><h3 id="report-user-title">{reportTarget.postId || reportTarget.commentId ? (language === "ar" ? "الإبلاغ عن المحتوى" : "Report content") : (language === "ar" ? "الإبلاغ عن المستخدم" : "Report user")}</h3></div><button className="icon-button" type="button" disabled={reportSubmitting} onClick={() => setReportTarget(null)} aria-label="Close"><X size={20}/></button></div>
-            <p style={{color:"#9bb5a5",fontSize:13,margin:"0 0 14px"}}>{language === "ar" ? "سيتم إرسال بلاغك بسرية إلى فريق المراجعة." : "Your report will be sent privately to the moderation team."} <strong style={{color:"#eafff1"}}>{reportTarget.contentLabel || `@${reportTarget.username}`}</strong></p>
-            <label className="profile-editor-label">{language === "ar" ? "سبب البلاغ" : "Reason"}
+            <div className="modal-header"><div><span className="section-kicker">LIVORA SAFETY</span><h3 id="report-user-title">{reportTarget.postId || reportTarget.commentId ? translateAppMessage(language, "الإبلاغ عن المحتوى", "Report content") : translateAppMessage(language, "الإبلاغ عن المستخدم", "Report user")}</h3></div><button className="icon-button" type="button" disabled={reportSubmitting} onClick={() => setReportTarget(null)} aria-label="Close"><X size={20}/></button></div>
+            <p style={{color:"#9bb5a5",fontSize:13,margin:"0 0 14px"}}>{translateAppMessage(language, "سيتم إرسال بلاغك بسرية إلى فريق المراجعة.", "Your report will be sent privately to the moderation team.")} <strong style={{color:"#eafff1"}}>{reportTarget.contentLabel || `@${reportTarget.username}`}</strong></p>
+            <label className="profile-editor-label">{translateAppMessage(language, "سبب البلاغ", "Reason")}
               <select value={reportReason} onChange={event => setReportReason(event.target.value)} disabled={reportSubmitting}>
-                <option value="spam">{language === "ar" ? "رسائل أو محتوى مزعج" : "Spam"}</option>
-                <option value="harassment">{language === "ar" ? "مضايقة أو تنمر" : "Harassment or bullying"}</option>
-                <option value="hate">{language === "ar" ? "خطاب كراهية" : "Hate speech"}</option>
-                <option value="violence">{language === "ar" ? "تهديد أو عنف" : "Threats or violence"}</option>
-                <option value="sexual_content">{language === "ar" ? "محتوى جنسي غير مناسب" : "Inappropriate sexual content"}</option>
-                <option value="scam">{language === "ar" ? "احتيال أو انتحال مالي" : "Scam or fraud"}</option>
-                <option value="impersonation">{language === "ar" ? "انتحال شخصية" : "Impersonation"}</option>
-                <option value="other">{language === "ar" ? "سبب آخر" : "Other"}</option>
+                <option value="spam">{translateAppMessage(language, "رسائل أو محتوى مزعج", "Spam")}</option>
+                <option value="harassment">{translateAppMessage(language, "مضايقة أو تنمر", "Harassment or bullying")}</option>
+                <option value="hate">{translateAppMessage(language, "خطاب كراهية", "Hate speech")}</option>
+                <option value="violence">{translateAppMessage(language, "تهديد أو عنف", "Threats or violence")}</option>
+                <option value="sexual_content">{translateAppMessage(language, "محتوى جنسي غير مناسب", "Inappropriate sexual content")}</option>
+                <option value="scam">{translateAppMessage(language, "احتيال أو انتحال مالي", "Scam or fraud")}</option>
+                <option value="impersonation">{translateAppMessage(language, "انتحال شخصية", "Impersonation")}</option>
+                <option value="other">{translateAppMessage(language, "سبب آخر", "Other")}</option>
               </select>
             </label>
-            <label className="profile-editor-label">{language === "ar" ? "تفاصيل إضافية (اختياري)" : "Additional details (optional)"}
-              <textarea rows={4} maxLength={1000} value={reportDetails} onChange={event => setReportDetails(event.target.value)} placeholder={language === "ar" ? "اشرح المشكلة باختصار..." : "Briefly describe the issue..."}/>
+            <label className="profile-editor-label">{translateAppMessage(language, "تفاصيل إضافية (اختياري)", "Additional details (optional)")}
+              <textarea rows={4} maxLength={1000} value={reportDetails} onChange={event => setReportDetails(event.target.value)} placeholder={translateAppMessage(language, "اشرح المشكلة باختصار...", "Briefly describe the issue...")}/>
             </label>
-            <div className="modal-footer"><span>{language === "ar" ? "البلاغات الكيدية قد تؤثر على المجتمع." : "Please submit accurate reports."}</span><button className="primary-button" type="button" disabled={reportSubmitting} onClick={() => void submitUserReport()}>{reportSubmitting ? (language === "ar" ? "جارٍ الإرسال..." : "Submitting...") : (language === "ar" ? "إرسال البلاغ" : "Submit report")}</button></div>
+            <div className="modal-footer"><span>{translateAppMessage(language, "البلاغات الكيدية قد تؤثر على المجتمع.", "Please submit accurate reports.")}</span><button className="primary-button" type="button" disabled={reportSubmitting} onClick={() => void submitUserReport()}>{reportSubmitting ? translateAppMessage(language, "جارٍ الإرسال...", "Submitting...") : translateAppMessage(language, "إرسال البلاغ", "Submit report")}</button></div>
           </section>
         </div>
       )}
