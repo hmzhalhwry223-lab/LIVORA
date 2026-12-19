@@ -345,6 +345,465 @@ const groupTranslations: Record<string, Partial<Record<ChatGroupLanguage, string
     "pt": "Voltar",
     "ko": "뒤로",
     "tr": "Geri"
+  },
+  "Could not load groups.": {
+    "es": "No se pudieron cargar los grupos.",
+    "fr": "Impossible de charger les groupes.",
+    "zh": "无法加载群组。",
+    "ja": "グループを読み込めませんでした。",
+    "pt": "Não foi possível carregar os grupos.",
+    "ko": "그룹을 불러오지 못했습니다.",
+    "tr": "Gruplar yüklenemedi."
+  },
+  "Could not load group messages.": {
+    "es": "No se pudieron cargar los mensajes del grupo.",
+    "fr": "Impossible de charger les messages du groupe.",
+    "zh": "无法加载群组消息。",
+    "ja": "グループメッセージを読み込めませんでした。",
+    "pt": "Não foi possível carregar as mensagens do grupo.",
+    "ko": "그룹 메시지를 불러오지 못했습니다.",
+    "tr": "Grup mesajları yüklenemedi."
+  },
+  "Could not load group members.": {
+    "es": "No se pudieron cargar los miembros del grupo.",
+    "fr": "Impossible de charger les membres du groupe.",
+    "zh": "无法加载群组成员。",
+    "ja": "グループメンバーを読み込めませんでした。",
+    "pt": "Não foi possível carregar os membros do grupo.",
+    "ko": "그룹 구성원을 불러오지 못했습니다.",
+    "tr": "Grup üyeleri yüklenemedi."
+  },
+  "Could not remove reaction.": {
+    "es": "No se pudo quitar la reacción.",
+    "fr": "Impossible de supprimer la réaction.",
+    "zh": "无法移除回应。",
+    "ja": "リアクションを削除できませんでした。",
+    "pt": "Não foi possível remover a reação.",
+    "ko": "반응을 삭제하지 못했습니다.",
+    "tr": "Tepki kaldırılamadı."
+  },
+  "Could not change reaction.": {
+    "es": "No se pudo cambiar la reacción.",
+    "fr": "Impossible de modifier la réaction.",
+    "zh": "无法更改回应。",
+    "ja": "リアクションを変更できませんでした。",
+    "pt": "Não foi possível alterar a reação.",
+    "ko": "반응을 변경하지 못했습니다.",
+    "tr": "Tepki değiştirilemedi."
+  },
+  "Could not add reaction.": {
+    "es": "No se pudo añadir la reacción.",
+    "fr": "Impossible d’ajouter la réaction.",
+    "zh": "无法添加回应。",
+    "ja": "リアクションを追加できませんでした。",
+    "pt": "Não foi possível adicionar a reação.",
+    "ko": "반응을 추가하지 못했습니다.",
+    "tr": "Tepki eklenemedi."
+  },
+  "Could not update pinned message.": {
+    "es": "No se pudo actualizar el mensaje fijado.",
+    "fr": "Impossible de mettre à jour le message épinglé.",
+    "zh": "无法更新置顶消息。",
+    "ja": "固定メッセージを更新できませんでした。",
+    "pt": "Não foi possível atualizar a mensagem fixada.",
+    "ko": "고정 메시지를 업데이트하지 못했습니다.",
+    "tr": "Sabitlenmiş mesaj güncellenemedi."
+  },
+  "Delete this group message?": {
+    "es": "¿Eliminar este mensaje del grupo?",
+    "fr": "Supprimer ce message du groupe ?",
+    "zh": "确定删除这条群组消息吗？",
+    "ja": "このグループメッセージを削除しますか？",
+    "pt": "Excluir esta mensagem do grupo?",
+    "ko": "이 그룹 메시지를 삭제하시겠습니까?",
+    "tr": "Bu grup mesajı silinsin mi?"
+  },
+  "Could not delete message.": {
+    "es": "No se pudo eliminar el mensaje.",
+    "fr": "Impossible de supprimer le message.",
+    "zh": "无法删除消息。",
+    "ja": "メッセージを削除できませんでした。",
+    "pt": "Não foi possível excluir a mensagem.",
+    "ko": "메시지를 삭제하지 못했습니다.",
+    "tr": "Mesaj silinemedi."
+  },
+  "Choose a valid image up to 8 MB.": {
+    "es": "Elige una imagen válida de hasta 8 MB.",
+    "fr": "Choisissez une image valide de 8 Mo maximum.",
+    "zh": "请选择不超过 8 MB 的有效图片。",
+    "ja": "8 MB 以下の有効な画像を選択してください。",
+    "pt": "Escolha uma imagem válida de até 8 MB.",
+    "ko": "8MB 이하의 올바른 이미지를 선택하세요.",
+    "tr": "En fazla 8 MB boyutunda geçerli bir görsel seçin."
+  },
+  "Only the group owner can delete this group.": {
+    "es": "Solo el propietario del grupo puede eliminarlo.",
+    "fr": "Seul le propriétaire du groupe peut le supprimer.",
+    "zh": "只有群组所有者可以删除此群组。",
+    "ja": "グループを削除できるのはオーナーのみです。",
+    "pt": "Somente o proprietário do grupo pode excluí-lo.",
+    "ko": "그룹 소유자만 이 그룹을 삭제할 수 있습니다.",
+    "tr": "Bu grubu yalnızca grup sahibi silebilir."
+  },
+  "Could not load friends. Please refresh and try again.": {
+    "es": "No se pudieron cargar los amigos. Actualiza la página e inténtalo de nuevo.",
+    "fr": "Impossible de charger les amis. Actualisez la page et réessayez.",
+    "zh": "无法加载好友列表。请刷新页面后重试。",
+    "ja": "友達を読み込めませんでした。ページを更新して再試行してください。",
+    "pt": "Não foi possível carregar os amigos. Atualize a página e tente novamente.",
+    "ko": "친구를 불러오지 못했습니다. 페이지를 새로고침하고 다시 시도하세요.",
+    "tr": "Arkadaşlar yüklenemedi. Sayfayı yenileyip tekrar deneyin."
+  },
+  "Audio recording is not supported in this browser.": {
+    "es": "Este navegador no admite la grabación de audio.",
+    "fr": "L’enregistrement audio n’est pas pris en charge par ce navigateur.",
+    "zh": "此浏览器不支持音频录制。",
+    "ja": "このブラウザーは音声録音に対応していません。",
+    "pt": "A gravação de áudio não é compatível com este navegador.",
+    "ko": "이 브라우저는 오디오 녹음을 지원하지 않습니다.",
+    "tr": "Bu tarayıcı ses kaydını desteklemiyor."
+  },
+  "Allow microphone access to record a voice message.": {
+    "es": "Permite el acceso al micrófono para grabar un mensaje de voz.",
+    "fr": "Autorisez l’accès au microphone pour enregistrer un message vocal.",
+    "zh": "请允许访问麦克风以录制语音消息。",
+    "ja": "音声メッセージを録音するにはマイクへのアクセスを許可してください。",
+    "pt": "Permita o acesso ao microfone para gravar uma mensagem de voz.",
+    "ko": "음성 메시지를 녹음하려면 마이크 접근을 허용하세요.",
+    "tr": "Sesli mesaj kaydetmek için mikrofon erişimine izin verin."
+  },
+  "Could not send message.": {
+    "es": "No se pudo enviar el mensaje.",
+    "fr": "Impossible d’envoyer le message.",
+    "zh": "无法发送消息。",
+    "ja": "メッセージを送信できませんでした。",
+    "pt": "Não foi possível enviar a mensagem.",
+    "ko": "메시지를 보내지 못했습니다.",
+    "tr": "Mesaj gönderilemedi."
+  },
+  "Could not load your followers.": {
+    "es": "No se pudieron cargar tus seguidores.",
+    "fr": "Impossible de charger vos abonnés.",
+    "zh": "无法加载关注者列表。",
+    "ja": "フォロワーを読み込めませんでした。",
+    "pt": "Não foi possível carregar seus seguidores.",
+    "ko": "팔로워를 불러오지 못했습니다.",
+    "tr": "Takipçileriniz yüklenemedi."
+  },
+  "Could not check block status. Please try again.": {
+    "es": "No se pudo comprobar el estado del bloqueo. Inténtalo de nuevo.",
+    "fr": "Impossible de vérifier le statut du blocage. Réessayez.",
+    "zh": "无法检查屏蔽状态。请重试。",
+    "ja": "ブロック状態を確認できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível verificar o bloqueio. Tente novamente.",
+    "ko": "차단 상태를 확인하지 못했습니다. 다시 시도하세요.",
+    "tr": "Engelleme durumu kontrol edilemedi. Tekrar deneyin."
+  },
+  "Back to groups": {
+    "es": "Volver a los grupos",
+    "fr": "Retour aux groupes",
+    "zh": "返回群组",
+    "ja": "グループに戻る",
+    "pt": "Voltar aos grupos",
+    "ko": "그룹으로 돌아가기",
+    "tr": "Gruplara dön"
+  },
+  "Back to chat": {
+    "es": "Volver al chat",
+    "fr": "Retour à la discussion",
+    "zh": "返回聊天",
+    "ja": "チャットに戻る",
+    "pt": "Voltar ao chat",
+    "ko": "채팅으로 돌아가기",
+    "tr": "Sohbete dön"
+  },
+  "Loading friends...": {
+    "es": "Cargando amigos...",
+    "fr": "Chargement des amis...",
+    "zh": "正在加载好友...",
+    "ja": "友達を読み込んでいます...",
+    "pt": "Carregando amigos...",
+    "ko": "친구를 불러오는 중...",
+    "tr": "Arkadaşlar yükleniyor..."
+  },
+  "No friends available yet": {
+    "es": "Aún no hay amigos disponibles",
+    "fr": "Aucun ami disponible pour le moment",
+    "zh": "目前没有可用好友",
+    "ja": "利用できる友達はまだいません",
+    "pt": "Ainda não há amigos disponíveis",
+    "ko": "아직 사용 가능한 친구가 없습니다",
+    "tr": "Henüz kullanılabilir arkadaş yok"
+  },
+  "Find any user by their username.": {
+    "es": "Encuentra a cualquier usuario por su nombre de usuario.",
+    "fr": "Trouvez n’importe quel utilisateur avec son nom d’utilisateur.",
+    "zh": "通过用户名查找任何用户。",
+    "ja": "ユーザー名でユーザーを検索できます。",
+    "pt": "Encontre qualquer usuário pelo nome de usuário.",
+    "ko": "사용자 이름으로 모든 사용자를 찾을 수 있습니다.",
+    "tr": "Herhangi bir kullanıcıyı kullanıcı adıyla bulun."
+  },
+  "Enter at least 2 characters to search.": {
+    "es": "Introduce al menos 2 caracteres para buscar.",
+    "fr": "Saisissez au moins 2 caractères pour rechercher.",
+    "zh": "请输入至少两个字符进行搜索。",
+    "ja": "検索するには2文字以上入力してください。",
+    "pt": "Digite pelo menos 2 caracteres para pesquisar.",
+    "ko": "검색하려면 최소 2자를 입력하세요.",
+    "tr": "Aramak için en az 2 karakter girin."
+  },
+  "No results found.": {
+    "es": "No se encontraron resultados.",
+    "fr": "Aucun résultat trouvé.",
+    "zh": "未找到结果。",
+    "ja": "検索結果がありません。",
+    "pt": "Nenhum resultado encontrado.",
+    "ko": "검색 결과가 없습니다.",
+    "tr": "Sonuç bulunamadı."
+  },
+  "Working...": {
+    "es": "Procesando...",
+    "fr": "Traitement en cours...",
+    "zh": "正在处理...",
+    "ja": "処理中...",
+    "pt": "Processando...",
+    "ko": "처리 중...",
+    "tr": "İşleniyor..."
+  },
+  "Loading attachment...": {
+    "es": "Cargando archivo adjunto...",
+    "fr": "Chargement de la pièce jointe...",
+    "zh": "正在加载附件...",
+    "ja": "添付ファイルを読み込んでいます...",
+    "pt": "Carregando anexo...",
+    "ko": "첨부 파일을 불러오는 중...",
+    "tr": "Ek yükleniyor..."
+  },
+  "React ": {
+    "es": "Reaccionar ",
+    "fr": "Réagir ",
+    "zh": "回应 ",
+    "ja": "リアクション ",
+    "pt": "Reagir ",
+    "ko": "반응 ",
+    "tr": "Tepki "
+  },
+  "More reactions": {
+    "es": "Más reacciones",
+    "fr": "Plus de réactions",
+    "zh": "更多回应",
+    "ja": "その他のリアクション",
+    "pt": "Mais reações",
+    "ko": "더 많은 반응",
+    "tr": "Daha fazla tepki"
+  },
+  "Unpin": {
+    "es": "Desfijar",
+    "fr": "Désépingler",
+    "zh": "取消置顶",
+    "ja": "固定を解除",
+    "pt": "Desafixar",
+    "ko": "고정 해제",
+    "tr": "Sabitlemeyi kaldır"
+  },
+  "Pin": {
+    "es": "Fijar",
+    "fr": "Épingler",
+    "zh": "置顶",
+    "ja": "固定",
+    "pt": "Fixar",
+    "ko": "고정",
+    "tr": "Sabitle"
+  },
+  "Delete": {
+    "es": "Eliminar",
+    "fr": "Supprimer",
+    "zh": "删除",
+    "ja": "削除",
+    "pt": "Excluir",
+    "ko": "삭제",
+    "tr": "Sil"
+  },
+  "Stop recording": {
+    "es": "Detener grabación",
+    "fr": "Arrêter l’enregistrement",
+    "zh": "停止录音",
+    "ja": "録音を停止",
+    "pt": "Parar gravação",
+    "ko": "녹음 중지",
+    "tr": "Kaydı durdur"
+  },
+  "Recording audio...": {
+    "es": "Grabando audio...",
+    "fr": "Enregistrement audio...",
+    "zh": "正在录音...",
+    "ja": "録音中...",
+    "pt": "Gravando áudio...",
+    "ko": "오디오 녹음 중...",
+    "tr": "Ses kaydediliyor..."
+  },
+  "Search all members": {
+    "es": "Buscar a todos los miembros",
+    "fr": "Rechercher tous les membres",
+    "zh": "搜索所有成员",
+    "ja": "すべてのメンバーを検索",
+    "pt": "Pesquisar todos os membros",
+    "ko": "모든 멤버 검색",
+    "tr": "Tüm üyeleri ara"
+  },
+  "Choose friends below, or search for any other LIVORA account.": {
+    "es": "Elige amigos abajo o busca cualquier otra cuenta de LIVORA.",
+    "fr": "Choisissez des amis ci-dessous ou recherchez un autre compte LIVORA.",
+    "zh": "从下方选择好友，或搜索其他 LIVORA 账户。",
+    "ja": "下から友達を選ぶか、他のLIVORAアカウントを検索してください。",
+    "pt": "Escolha amigos abaixo ou pesquise qualquer outra conta LIVORA.",
+    "ko": "아래에서 친구를 선택하거나 다른 LIVORA 계정을 검색하세요.",
+    "tr": "Aşağıdan arkadaşlarınızı seçin veya başka bir LIVORA hesabı arayın."
+  },
+  "Searching...": {
+    "es": "Buscando...",
+    "fr": "Recherche...",
+    "zh": "正在搜索...",
+    "ja": "検索中...",
+    "pt": "Pesquisando...",
+    "ko": "검색 중...",
+    "tr": "Aranıyor..."
+  },
+  "Create your group": {
+    "es": "Crea tu grupo",
+    "fr": "Créez votre groupe",
+    "zh": "创建你的群组",
+    "ja": "グループを作成",
+    "pt": "Crie seu grupo",
+    "ko": "그룹 만들기",
+    "tr": "Grubunuzu oluşturun"
+  },
+  "Choose a name and add details and members.": {
+    "es": "Elige un nombre y añade detalles y miembros.",
+    "fr": "Choisissez un nom et ajoutez des détails et des membres.",
+    "zh": "选择名称并添加详细信息和成员。",
+    "ja": "名前を付けて詳細とメンバーを追加してください。",
+    "pt": "Escolha um nome e adicione detalhes e membros.",
+    "ko": "이름을 정하고 세부 정보와 멤버를 추가하세요.",
+    "tr": "Bir ad seçin, ayrıntıları ve üyeleri ekleyin."
+  },
+  "Group description (optional)": {
+    "es": "Descripción del grupo (opcional)",
+    "fr": "Description du groupe (facultatif)",
+    "zh": "群组描述（可选）",
+    "ja": "グループの説明（任意）",
+    "pt": "Descrição do grupo (opcional)",
+    "ko": "그룹 설명(선택 사항)",
+    "tr": "Grup açıklaması (isteğe bağlı)"
+  },
+  "Group is private. Only members can view its conversations and content.": {
+    "es": "Este grupo es privado. Solo sus miembros pueden ver las conversaciones y el contenido.",
+    "fr": "Ce groupe est privé. Seuls ses membres peuvent voir les conversations et le contenu.",
+    "zh": "此群组为私密群组，只有成员可以查看对话和内容。",
+    "ja": "このグループは非公開です。メンバーのみが会話やコンテンツを閲覧できます。",
+    "pt": "Este grupo é privado. Apenas os membros podem ver as conversas e o conteúdo.",
+    "ko": "이 그룹은 비공개입니다. 멤버만 대화와 콘텐츠를 볼 수 있습니다.",
+    "tr": "Bu grup gizlidir. Yalnızca üyeler konuşmaları ve içerikleri görebilir."
+  },
+  "Creating...": {
+    "es": "Creando...",
+    "fr": "Création...",
+    "zh": "正在创建...",
+    "ja": "作成中...",
+    "pt": "Criando...",
+    "ko": "만드는 중...",
+    "tr": "Oluşturuluyor..."
+  },
+  "Create group": {
+    "es": "Crear grupo",
+    "fr": "Créer un groupe",
+    "zh": "创建群组",
+    "ja": "グループを作成",
+    "pt": "Criar grupo",
+    "ko": "그룹 만들기",
+    "tr": "Grup oluştur"
+  },
+  "Warning: a block exists with a group member": {
+    "es": "Aviso: existe un bloqueo con un miembro del grupo",
+    "fr": "Attention : un blocage existe avec un membre du groupe",
+    "zh": "警告：与群组成员存在屏蔽关系",
+    "ja": "警告：グループメンバーとの間にブロック関係があります",
+    "pt": "Aviso: há um bloqueio com um membro do grupo",
+    "ko": "경고: 그룹 멤버와 차단 관계가 있습니다",
+    "tr": "Uyarı: Bir grup üyesiyle engelleme ilişkisi var"
+  },
+  "Continue and add": {
+    "es": "Continuar y añadir",
+    "fr": "Continuer et ajouter",
+    "zh": "继续并添加",
+    "ja": "続行して追加",
+    "pt": "Continuar e adicionar",
+    "ko": "계속하고 추가",
+    "tr": "Devam et ve ekle"
+  },
+  "Leave this group?": {
+    "es": "¿Salir de este grupo?",
+    "fr": "Quitter ce groupe ?",
+    "zh": "确定退出此群组吗？",
+    "ja": "このグループから退出しますか？",
+    "pt": "Sair deste grupo?",
+    "ko": "이 그룹을 나가시겠습니까?",
+    "tr": "Bu gruptan ayrılmak istiyor musunuz?"
+  },
+  "Group membership": {
+    "es": "Pertenencia al grupo",
+    "fr": "Adhésion au groupe",
+    "zh": "群组成员身份",
+    "ja": "グループメンバーシップ",
+    "pt": "Participação no grupo",
+    "ko": "그룹 멤버십",
+    "tr": "Grup üyeliği"
+  },
+  "Delete group permanently?": {
+    "es": "¿Eliminar el grupo permanentemente?",
+    "fr": "Supprimer définitivement le groupe ?",
+    "zh": "确定永久删除群组吗？",
+    "ja": "グループを完全に削除しますか？",
+    "pt": "Excluir o grupo permanentemente?",
+    "ko": "그룹을 영구적으로 삭제하시겠습니까?",
+    "tr": "Grup kalıcı olarak silinsin mi?"
+  },
+  "Group · Permanent deletion": {
+    "es": "Grupo · Eliminación permanente",
+    "fr": "Groupe · Suppression définitive",
+    "zh": "群组 · 永久删除",
+    "ja": "グループ · 完全削除",
+    "pt": "Grupo · Exclusão permanente",
+    "ko": "그룹 · 영구 삭제",
+    "tr": "Grup · Kalıcı silme"
+  },
+  "Remove member?": {
+    "es": "¿Eliminar al miembro?",
+    "fr": "Retirer ce membre ?",
+    "zh": "确定移除此成员吗？",
+    "ja": "メンバーを削除しますか？",
+    "pt": "Remover membro?",
+    "ko": "멤버를 삭제하시겠습니까?",
+    "tr": "Üye kaldırılsın mı?"
+  },
+  "Promote to admin?": {
+    "es": "¿Ascender a administrador?",
+    "fr": "Promouvoir comme administrateur ?",
+    "zh": "确定将其提升为管理员吗？",
+    "ja": "管理者に昇格しますか？",
+    "pt": "Promover a administrador?",
+    "ko": "관리자로 승격하시겠습니까?",
+    "tr": "Yönetici olarak yükseltmek istiyor musunuz?"
+  },
+  "Change admin to member?": {
+    "es": "¿Cambiar administrador a miembro?",
+    "fr": "Rétrograder l’administrateur en membre ?",
+    "zh": "确定将管理员改为成员吗？",
+    "ja": "管理者をメンバーに変更しますか？",
+    "pt": "Alterar administrador para membro?",
+    "ko": "관리자를 멤버로 변경하시겠습니까?",
+    "tr": "Yöneticiyi üyeye dönüştürmek istiyor musunuz?"
   }
 };
 
@@ -412,7 +871,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
       .from("chat_group_members")
       .select("group_id, chat_groups(id,name,description,created_by,updated_at,avatar_url)")
       .eq("user_id", userId);
-    if (loadError) { console.error("LIVORA group list:", loadError); setError(isArabic ? "تعذر تحميل القروبات." : "Could not load groups."); return; }
+    if (loadError) { console.error("LIVORA group list:", loadError); setError(translateGroup(language, "تعذر تحميل القروبات.", "Could not load groups.")); return; }
     const rows = (data || []).map((row: any) => row.chat_groups).filter(Boolean) as GroupRow[];
     setGroups(rows.sort((a,b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime()));
   }, [userId, isArabic]);
@@ -423,7 +882,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     const { data, error: loadError } = await supabase.from("chat_group_messages")
       .select("id,group_id,sender_id,content,created_at,pinned_at,pinned_by")
       .eq("group_id", group.id).order("created_at", { ascending: true }).limit(300);
-    if (loadError) { console.error("LIVORA group messages:", loadError); setError(isArabic ? "تعذر تحميل رسائل القروب." : "Could not load group messages."); return; }
+    if (loadError) { console.error("LIVORA group messages:", loadError); setError(translateGroup(language, "تعذر تحميل رسائل القروب.", "Could not load group messages.")); return; }
     const rows = (data || []) as GroupMessage[];
     setMessages(rows);
     const messageIds = rows.map(row => row.id);
@@ -491,7 +950,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     if (!selected) return;
     const { data, error: membersError } = await supabase.from("chat_group_members")
       .select("user_id,role").eq("group_id", selected.id);
-    if (membersError) { console.error("LIVORA group members:", membersError); setError(isArabic ? "تعذر تحميل أعضاء القروب." : "Could not load group members."); return; }
+    if (membersError) { console.error("LIVORA group members:", membersError); setError(translateGroup(language, "تعذر تحميل أعضاء القروب.", "Could not load group members.")); return; }
     const ids = (data || []).map((row: any) => row.user_id);
     const { data: people, error: peopleError } = await supabase.from("profiles")
       .select("id,username,display_name,avatar_url").in("id", ids);
@@ -513,19 +972,19 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     const sameReaction = existing.find(item => item.emoji === emoji);
     if (sameReaction && existing.length === 1) {
       const { error: removeError } = await supabase.from("chat_group_message_reactions").delete().eq("id", sameReaction.id);
-      if (removeError) { console.error("LIVORA reaction remove:", removeError); setError(isArabic ? "تعذر إزالة التفاعل." : "Could not remove reaction."); }
+      if (removeError) { console.error("LIVORA reaction remove:", removeError); setError(translateGroup(language, "تعذر إزالة التفاعل.", "Could not remove reaction.")); }
       else setMessageReactions(current => current.filter(item => item.id !== sameReaction.id));
       return;
     }
     if (existing.length) {
       const { error: clearError } = await supabase.from("chat_group_message_reactions").delete().eq("message_id", message.id).eq("user_id", userId);
-      if (clearError) { console.error("LIVORA reaction replace:", clearError); setError(isArabic ? "تعذر تغيير التفاعل." : "Could not change reaction."); return; }
+      if (clearError) { console.error("LIVORA reaction replace:", clearError); setError(translateGroup(language, "تعذر تغيير التفاعل.", "Could not change reaction.")); return; }
       setMessageReactions(current => current.filter(item => !(item.message_id === message.id && item.user_id === userId)));
     }
     if (sameReaction) return;
     const { data, error: addError } = await supabase.from("chat_group_message_reactions")
       .insert({ message_id: message.id, user_id: userId, emoji }).select("id,message_id,user_id,emoji").single();
-    if (addError) { console.error("LIVORA reaction add:", addError); setError(isArabic ? "تعذر إضافة التفاعل." : "Could not add reaction."); return; }
+    if (addError) { console.error("LIVORA reaction add:", addError); setError(translateGroup(language, "تعذر إضافة التفاعل.", "Could not add reaction.")); return; }
     if (data) setMessageReactions(current => [...current.filter(item => !(item.message_id === message.id && item.user_id === userId)), data as GroupReaction]);
   }
 
@@ -534,25 +993,25 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     setBusy(true); setError("");
     const { error: pinError } = await supabase.rpc("set_chat_group_message_pin", { p_message_id: message.id, p_pinned: !message.pinned_at });
     setBusy(false);
-    if (pinError) { console.error("LIVORA group message pin:", pinError); setError(isArabic ? "تعذر تثبيت الرسالة." : "Could not update pinned message."); return; }
+    if (pinError) { console.error("LIVORA group message pin:", pinError); setError(translateGroup(language, "تعذر تثبيت الرسالة.", "Could not update pinned message.")); return; }
     setMessages(current => current.map(item => item.id === message.id ? { ...item, pinned_at: message.pinned_at ? null : new Date().toISOString(), pinned_by: message.pinned_at ? null : userId } : item));
   }
 
   async function deleteGroupMessage(message: GroupMessage) {
     const canModerate = myGroupRole === "owner" || myGroupRole === "admin";
     if (!selected || busy || (message.sender_id !== userId && !canModerate)) return;
-    if (!window.confirm(isArabic ? "هل تريد حذف هذه الرسالة من القروب؟" : "Delete this group message?")) return;
+    if (!window.confirm(translateGroup(language, "هل تريد حذف هذه الرسالة من القروب؟", "Delete this group message?"))) return;
     setBusy(true); setError("");
     const { error: deleteError } = await supabase.rpc("delete_chat_group_message", { p_message_id: message.id });
     setBusy(false);
-    if (deleteError) { console.error("LIVORA group message delete:", deleteError); setError(isArabic ? "تعذر حذف الرسالة." : "Could not delete message."); return; }
+    if (deleteError) { console.error("LIVORA group message delete:", deleteError); setError(translateGroup(language, "تعذر حذف الرسالة.", "Could not delete message.")); return; }
     setMessages(current => current.filter(item => item.id !== message.id));
   }
 
   async function saveGroupDetails() {
     if (!selected || busy) return;
     if (groupAvatarFile && (!groupAvatarFile.type.startsWith("image/") || groupAvatarFile.size > 8 * 1024 * 1024)) {
-      setError(isArabic ? "اختر صورة صالحة بحجم لا يتجاوز 8 ميغابايت." : "Choose a valid image up to 8 MB."); return;
+      setError(translateGroup(language, "اختر صورة صالحة بحجم لا يتجاوز 8 ميغابايت.", "Choose a valid image up to 8 MB.")); return;
     }
     setBusy(true); setError("");
     try {
@@ -600,7 +1059,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     setBusy(false);
     if (actionError) {
       console.error("LIVORA group member action:", actionError);
-      setError(isArabic ? "تعذر تنفيذ الإجراء. تحقق من صلاحياتك." : "Could not complete the action. Check permissions.");
+      setError(translateGroup(language, "تعذر تنفيذ الإجراء. تحقق من صلاحياتك.", "Could not complete the action. Check permissions."));
       return;
     }
     setPendingManage(null);
@@ -610,7 +1069,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
   async function deleteGroup() {
     if (!selected || busy) return;
     if (groupMembers.find(member => member.id === userId)?.role !== "owner") {
-      setError(isArabic ? "حذف القروب متاح للمالك فقط." : "Only the group owner can delete this group.");
+      setError(translateGroup(language, "حذف القروب متاح للمالك فقط.", "Only the group owner can delete this group."));
       return;
     }
     setPendingDeleteGroup(true);
@@ -624,7 +1083,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     if (deleteError) {
       console.error("LIVORA group delete:", deleteError);
       setPendingDeleteGroup(false);
-      setError(isArabic ? "تعذر حذف القروب. تأكد أنك المالك." : "Could not delete the group. Make sure you are the owner.");
+      setError(translateGroup(language, "تعذر حذف القروب. تأكد أنك المالك.", "Could not delete the group. Make sure you are the owner."));
       return;
     }
     setPendingDeleteGroup(false);
@@ -646,8 +1105,8 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
       console.error("LIVORA group leave:", leaveError);
       setPendingLeaveGroup(false);
       setError(leaveError.message?.includes("owner_cannot_leave_without_successor")
-        ? (isArabic ? "لا يمكن للمالك مغادرة القروب قبل إضافة عضو آخر." : "The owner cannot leave until another member is added.")
-        : (isArabic ? "تعذرت مغادرة القروب. حاول مرة ثانية." : "Could not leave the group. Please try again."));
+        ? (translateGroup(language, "لا يمكن للمالك مغادرة القروب قبل إضافة عضو آخر.", "The owner cannot leave until another member is added."))
+        : (translateGroup(language, "تعذرت مغادرة القروب. حاول مرة ثانية.", "Could not leave the group. Please try again.")));
       return;
     }
     setPendingLeaveGroup(false);
@@ -664,7 +1123,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     ]);
     if (followingResult.error || followersResult.error) {
       console.error("LIVORA create group relationships:", followingResult.error || followersResult.error);
-      setError(isArabic ? "تعذر تحميل قائمة الأصدقاء. حاول تحديث الصفحة." : "Could not load friends. Please refresh and try again.");
+      setError(translateGroup(language, "تعذر تحميل قائمة الأصدقاء. حاول تحديث الصفحة.", "Could not load friends. Please refresh and try again."));
       setCreateGroupPeopleLoading(false);
       return;
     }
@@ -681,7 +1140,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
       .select("id,username,display_name,avatar_url").in("id", ids);
     if (peopleError) {
       console.error("LIVORA create group profiles:", peopleError);
-      setError(isArabic ? "تعذر تحميل بيانات الأصدقاء." : "Could not load friend profiles.");
+      setError(translateGroup(language, "تعذر تحميل بيانات الأصدقاء.", "Could not load friend profiles."));
     } else {
       const byId = new Map((people || []).map((person: any) => [String(person.id), person as GroupProfile]));
       setCreateGroupPeople(ids.map(id => byId.get(id)).filter(Boolean) as GroupProfile[]);
@@ -745,12 +1204,12 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
           if (avatarError) throw avatarError;
         } catch (avatarError) {
           console.error("LIVORA group avatar after create:", avatarError);
-          followUpWarning = isArabic ? "تم إنشاء القروب، لكن تعذر حفظ الصورة. يمكنك إضافتها لاحقاً من إدارة القروب." : "Group created, but the photo could not be saved. You can add it later.";
+          followUpWarning = translateGroup(language, "تم إنشاء القروب، لكن تعذر حفظ الصورة. يمكنك إضافتها لاحقاً من إدارة القروب.", "Group created, but the photo could not be saved. You can add it later.");
         }
       }
       if (selectedCreateMemberIds.length) {
         const { error: membersError } = await supabase.rpc("add_chat_group_members", { p_group_id: groupId, p_user_ids: selectedCreateMemberIds });
-        if (membersError) { console.error("LIVORA create group add members:", membersError); followUpWarning = isArabic ? "تم إنشاء القروب، لكن تعذرت إضافة بعض الأعضاء. يمكنك إضافتهم من داخل القروب." : "Group created, but some members could not be added. You can add them from the group."; }
+        if (membersError) { console.error("LIVORA create group add members:", membersError); followUpWarning = translateGroup(language, "تم إنشاء القروب، لكن تعذرت إضافة بعض الأعضاء. يمكنك إضافتهم من داخل القروب.", "Group created, but some members could not be added. You can add them from the group."); }
       }
       setGroupName(""); setGroupDescription(""); setCreateGroupAvatar(null); setCreateGroupAvatarPreview(""); setSelectedCreateMemberIds([]); setShowCreate(false); setError(followUpWarning);
       if (createGroupAvatarInputRef.current) createGroupAvatarInputRef.current.value = "";
@@ -765,7 +1224,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
 
   async function uploadGroupAttachment(file: File, kind: "image" | "file" | "audio" | "video") {
     if (!selected || uploading) return;
-    if (file.size > 25 * 1024 * 1024) { setError(isArabic ? "الحد الأقصى لحجم الملف 25 ميغابايت." : "Maximum file size is 25 MB."); return; }
+    if (file.size > 25 * 1024 * 1024) { setError(translateGroup(language, "الحد الأقصى لحجم الملف 25 ميغابايت.", "Maximum file size is 25 MB.")); return; }
     setUploading(true); setError("");
     let uploadedPath: string | null = null;
     try {
@@ -789,7 +1248,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     } catch (uploadError) {
       console.error("LIVORA group attachment failed:", uploadError);
       if (uploadedPath) await supabase.storage.from("livora-chat-media").remove([uploadedPath]);
-      setError(isArabic ? "تعذر إرسال المرفق. حاول مرة ثانية." : "Could not send attachment. Please try again.");
+      setError(translateGroup(language, "تعذر إرسال المرفق. حاول مرة ثانية.", "Could not send attachment. Please try again."));
     } finally { setUploading(false); }
   }
 
@@ -797,7 +1256,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     if (!selected || uploading) return;
     if (recording && recorderRef.current) { recorderRef.current.stop(); setRecording(false); return; }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError(isArabic ? "تسجيل الصوت غير مدعوم في هذا المتصفح." : "Audio recording is not supported in this browser."); return;
+      setError(translateGroup(language, "تسجيل الصوت غير مدعوم في هذا المتصفح.", "Audio recording is not supported in this browser.")); return;
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -812,7 +1271,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
       recorder.start(); setRecording(true);
     } catch (recordError) {
       console.error("LIVORA group microphone permission:", recordError);
-      setError(isArabic ? "اسمح باستخدام الميكروفون لتسجيل رسالة صوتية." : "Allow microphone access to record a voice message.");
+      setError(translateGroup(language, "اسمح باستخدام الميكروفون لتسجيل رسالة صوتية.", "Allow microphone access to record a voice message."));
     }
   }
 
@@ -824,7 +1283,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     const { data, error: sendError } = await supabase.from("chat_group_messages")
       .insert({ group_id: selected.id, sender_id: userId, content }).select("id,group_id,sender_id,content,created_at").single();
     setBusy(false);
-    if (sendError) { console.error("LIVORA group send:", sendError); setError(isArabic ? "تعذر إرسال الرسالة." : "Could not send message."); return; }
+    if (sendError) { console.error("LIVORA group send:", sendError); setError(translateGroup(language, "تعذر إرسال الرسالة.", "Could not send message.")); return; }
     if (data) setMessages(current => current.some(item => item.id === data.id) ? current : [...current, data as GroupMessage]);
     setDraft("");
     await supabase.from("chat_groups").update({ updated_at: new Date().toISOString() }).eq("id", selected.id);
@@ -837,7 +1296,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
       .select("follower_id").eq("following_id", userId);
     if (relationError) {
       console.error("LIVORA group followers:", relationError);
-      setError(isArabic ? "تعذر تحميل متابعيك." : "Could not load your followers.");
+      setError(translateGroup(language, "تعذر تحميل متابعيك.", "Could not load your followers."));
       setFollowersLoading(false);
       return;
     }
@@ -849,7 +1308,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
       .select("id,username,display_name,avatar_url").in("id", availableIds);
     if (peopleError) {
       console.error("LIVORA follower profiles:", peopleError);
-      setError(isArabic ? "تعذر تحميل بيانات المتابعين." : "Could not load follower profiles.");
+      setError(translateGroup(language, "تعذر تحميل بيانات المتابعين.", "Could not load follower profiles."));
       setFollowerProfiles([]);
     } else {
       const byId = new Map((people || []).map((person: any) => [person.id, person as GroupProfile]));
@@ -878,7 +1337,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     setBusy(false);
     if (conflictError) {
       console.error("LIVORA group block warning:", conflictError);
-      setError(isArabic ? "تعذر التحقق من حالة الحظر. حاول مرة ثانية." : "Could not check block status. Please try again.");
+      setError(translateGroup(language, "تعذر التحقق من حالة الحظر. حاول مرة ثانية.", "Could not check block status. Please try again."));
       return;
     }
     const conflicts = (data || []) as GroupProfile[];
@@ -895,7 +1354,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     setBusy(true); setError("");
     const { error: addError } = await supabase.rpc("add_chat_group_members", { p_group_id: selected.id, p_user_ids: [profile.id] });
     setBusy(false);
-    if (addError) { console.error("LIVORA group add member:", addError); setError(isArabic ? "تعذرت إضافة العضو. تأكد من صلاحياتك." : "Could not add member. Check your group permissions."); return; }
+    if (addError) { console.error("LIVORA group add member:", addError); setError(translateGroup(language, "تعذرت إضافة العضو. تأكد من صلاحياتك.", "Could not add member. Check your group permissions.")); return; }
     setPendingAdd(null); setBlockConflicts([]);
     setMemberResults(current => current.filter(person => person.id !== profile.id));
     setFollowerProfiles(current => current.filter(person => person.id !== profile.id));
@@ -906,7 +1365,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
   return <section className="chat-groups-root" onPointerDownCapture={event => { if (openMessageActions && !(event.target as HTMLElement).closest("[data-message-actions]")) setOpenMessageActions(null); }} style={selected ? fullScreenShell : groupListShell} dir={language === "ar" ? "rtl" : "ltr"}>
     {selected ? <>
       <div style={groupHeader}>
-        <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); setShowGroupActions(false); }} aria-label={isArabic ? "رجوع للقروبات" : "Back to groups"} style={chatHeaderBack}><ArrowRight size={19}/></button>
+        <button type="button" onClick={() => { setSelected(null); setShowMembers(false); setShowManagement(false); setShowGroupActions(false); }} aria-label={translateGroup(language, "رجوع للقروبات", "Back to groups")} style={chatHeaderBack}><ArrowRight size={19}/></button>
         <span style={chatHeaderAvatar}>{selected.avatar_url ? <img src={selected.avatar_url} alt="" style={{ width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }}/> : <Users size={23}/>}</span>
         <span style={{ flex: 1, minWidth: 0 }}>
           <strong style={{ display: "block", fontSize: 16, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selected.name}</strong>
@@ -915,12 +1374,12 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
         <button type="button" onClick={() => setShowGroupActions(value => !value)} style={chatHeaderMore} title={translateGroup(language, "خيارات القروب", "Group options")}><MoreVertical size={20}/></button>
       </div>
       {showGroupActions && <div style={groupActionsPanel}>
-        <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); setMemberSearch(""); setMemberResults([]); setFollowerProfiles([]); setError(""); void (async () => { await loadGroupMembers(); await loadMyFollowers(); })(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><UserPlus size={21} style={groupActionIcon}/><span>{translateGroup(language, "إضافة أعضاء", "Add members")}</span></button>
-        <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarFile(null); if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = ""; void loadGroupMembers(); }} style={groupActionButton} dir={isArabic ? "rtl" : "ltr"}><Settings size={21} style={groupActionIcon}/><span>{translateGroup(language, "إدارة القروب", "Manage group")}</span></button>
+        <button type="button" onClick={() => { setShowMembers(true); setShowManagement(false); setShowGroupActions(false); setMemberSearch(""); setMemberResults([]); setFollowerProfiles([]); setError(""); void (async () => { await loadGroupMembers(); await loadMyFollowers(); })(); }} style={groupActionButton} dir={translateGroup(language, "rtl", "ltr")}><UserPlus size={21} style={groupActionIcon}/><span>{translateGroup(language, "إضافة أعضاء", "Add members")}</span></button>
+        <button type="button" onClick={() => { setShowManagement(true); setShowMembers(false); setShowGroupActions(false); setEditGroupName(selected.name); setGroupAvatarFile(null); if (groupAvatarInputRef.current) groupAvatarInputRef.current.value = ""; void loadGroupMembers(); }} style={groupActionButton} dir={translateGroup(language, "rtl", "ltr")}><Settings size={21} style={groupActionIcon}/><span>{translateGroup(language, "إدارة القروب", "Manage group")}</span></button>
       </div>}
       {showManagement && <div style={managementOverlay}>
         <div style={managementScreenHeader}>
-          <button type="button" onClick={() => setShowManagement(false)} style={chatHeaderBack} aria-label={isArabic ? "رجوع للمحادثة" : "Back to chat"}><ArrowRight size={20}/></button>
+          <button type="button" onClick={() => setShowManagement(false)} style={chatHeaderBack} aria-label={translateGroup(language, "رجوع للمحادثة", "Back to chat")}><ArrowRight size={20}/></button>
           <strong style={{ fontSize: 19, flex: 1 }}>{translateGroup(language, "إدارة القروب", "Group management")}</strong>
           <button type="button" onClick={() => setShowManagement(false)} style={chatHeaderMore} aria-label={translateGroup(language, "إغلاق", "Close")}><X size={19}/></button>
         </div>
@@ -929,7 +1388,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
         <label style={managementLabel}>{translateGroup(language, "اسم القروب", "Group name")}</label>
         <input value={editGroupName} onChange={event => setEditGroupName(event.target.value)} maxLength={80} style={fieldStyle}/>
         <label style={managementLabel}>{translateGroup(language, "صورة القروب", "Group photo")}</label>
-        <input ref={groupAvatarInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif" hidden onChange={event => { const file = event.target.files?.[0] || null; setGroupAvatarFile(file); if (file && (!file.type.startsWith("image/") || file.size > 8 * 1024 * 1024)) setError(isArabic ? "الصورة غير مدعومة أو أكبر من 8 ميغابايت." : "Unsupported image or larger than 8 MB."); else setError(""); }}/>
+        <input ref={groupAvatarInputRef} type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.gif,.heic,.heif" hidden onChange={event => { const file = event.target.files?.[0] || null; setGroupAvatarFile(file); if (file && (!file.type.startsWith("image/") || file.size > 8 * 1024 * 1024)) setError(translateGroup(language, "الصورة غير مدعومة أو أكبر من 8 ميغابايت.", "Unsupported image or larger than 8 MB.")); else setError(""); }}/>
         <div style={avatarPickerRow}>
           <button type="button" onClick={() => groupAvatarInputRef.current?.click()} disabled={busy} style={avatarPickerButton}><Paperclip size={18}/>{translateGroup(language, "اختيار صورة من المعرض", "Choose photo from gallery")}</button>
           <span style={avatarFileName}>{groupAvatarFile?.name || (translateGroup(language, "لم يتم اختيار صورة", "No image selected"))}</span>
@@ -944,7 +1403,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
               <small style={{ opacity: .65 }}>@{member.username || "—"} · {member.role === "owner" ? (translateGroup(language, "المالك", "Owner")) : member.role === "admin" ? (translateGroup(language, "مشرف", "Admin")) : (translateGroup(language, "عضو", "Member"))}</small>
             </span>
             {member.role !== "owner" && <span style={{ display: "flex", gap: 5 }}>
-              {groupMembers.find(item => item.id === userId)?.role === "owner" && <button type="button" disabled={busy} onClick={() => void manageMember(member, member.role === "admin" ? "demote" : "promote")} style={miniAction} title={member.role === "admin" ? (isArabic ? "إزالة الإشراف" : "Demote") : (isArabic ? "ترقية لمشرف" : "Promote")}><Crown size={15}/></button>}
+              {groupMembers.find(item => item.id === userId)?.role === "owner" && <button type="button" disabled={busy} onClick={() => void manageMember(member, member.role === "admin" ? "demote" : "promote")} style={miniAction} title={member.role === "admin" ? (translateGroup(language, "إزالة الإشراف", "Demote")) : (translateGroup(language, "ترقية لمشرف", "Promote"))}><Crown size={15}/></button>}
               {(groupMembers.find(item => item.id === userId)?.role === "owner" || (groupMembers.find(item => item.id === userId)?.role === "admin" && member.role === "member")) && <button type="button" disabled={busy} onClick={() => void manageMember(member, "remove")} style={miniAction} title={translateGroup(language, "إزالة العضو", "Remove member")}><Trash2 size={15}/></button>}
             </span>}
           </div>)}
@@ -958,7 +1417,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
       </div>}
       {showMembers && <div style={managementOverlay}>
         <div style={managementScreenHeader}>
-          <button type="button" onClick={() => { setShowMembers(false); setMemberSearch(""); setMemberResults([]); setError(""); }} style={chatHeaderBack} aria-label={isArabic ? "رجوع للمحادثة" : "Back to chat"}><ArrowRight size={20}/></button>
+          <button type="button" onClick={() => { setShowMembers(false); setMemberSearch(""); setMemberResults([]); setError(""); }} style={chatHeaderBack} aria-label={translateGroup(language, "رجوع للمحادثة", "Back to chat")}><ArrowRight size={20}/></button>
           <strong style={{ fontSize: 19, flex: 1 }}>{translateGroup(language, "إضافة أعضاء", "Add members")}</strong>
           <button type="button" onClick={() => { setShowMembers(false); setMemberSearch(""); setMemberResults([]); setError(""); }} style={chatHeaderMore} aria-label={translateGroup(language, "إغلاق", "Close")}><X size={19}/></button>
         </div>
@@ -969,43 +1428,43 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
                 <span style={{ width: 38, height: 38, borderRadius: 12, display: "grid", placeItems: "center", color: "#8de8ba", background: "rgba(49,190,119,.13)" }}><Users size={20}/></span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <strong style={{ display: "block", color: "#c5f7dc", fontSize: 16 }}>{translateGroup(language, "إضافة أصدقاء", "Add friends")}</strong>
-                  <small style={{ display: "block", opacity: .62, marginTop: 3 }}>{isArabic ? "اختر من يتابعك لإضافته مباشرة إلى المجموعة" : "Choose followers to add directly to this group"}</small>
+                  <small style={{ display: "block", opacity: .62, marginTop: 3 }}>{translateGroup(language, "اختر من يتابعك لإضافته مباشرة إلى المجموعة", "Choose followers to add directly to this group")}</small>
                 </div>
                 <span style={{ fontSize: 12, color: "#9be8bd", background: "rgba(49,190,119,.12)", borderRadius: 20, padding: "5px 9px" }}>{followerProfiles.length}</span>
               </div>
-              {followersLoading ? <div style={{ padding: "26px 8px", textAlign: "center", opacity: .72 }}>{isArabic ? "جارٍ تحميل أصدقائك..." : "Loading friends..."}</div> : followerProfiles.length === 0 ? <div style={{ marginTop: 12, padding: "22px 14px", borderRadius: 14, textAlign: "center", background: "rgba(2,18,11,.42)", border: "1px dashed rgba(130,210,166,.2)" }}>
+              {followersLoading ? <div style={{ padding: "26px 8px", textAlign: "center", opacity: .72 }}>{translateGroup(language, "جارٍ تحميل أصدقائك...", "Loading friends...")}</div> : followerProfiles.length === 0 ? <div style={{ marginTop: 12, padding: "22px 14px", borderRadius: 14, textAlign: "center", background: "rgba(2,18,11,.42)", border: "1px dashed rgba(130,210,166,.2)" }}>
                 <span style={{ margin: "0 auto 10px", width: 48, height: 48, borderRadius: 16, display: "grid", placeItems: "center", color: "#83dcae", background: "rgba(49,190,119,.12)" }}><UserPlus size={23}/></span>
-                <strong style={{ display: "block", fontSize: 14, color: "#d5e9dd" }}>{isArabic ? "لا يوجد أصدقاء متاحون حالياً" : "No friends available yet"}</strong>
-                <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.7, opacity: .62 }}>{isArabic ? "عندما يتابعك أشخاص، ستظهر حساباتهم هنا لتضيفهم بسهولة." : "People who follow you will appear here so you can add them easily."}</p>
+                <strong style={{ display: "block", fontSize: 14, color: "#d5e9dd" }}>{translateGroup(language, "لا يوجد أصدقاء متاحون حالياً", "No friends available yet")}</strong>
+                <p style={{ margin: "6px 0 0", fontSize: 12, lineHeight: 1.7, opacity: .62 }}>{translateGroup(language, "عندما يتابعك أشخاص، ستظهر حساباتهم هنا لتضيفهم بسهولة.", "People who follow you will appear here so you can add them easily.")}</p>
               </div> : followerProfiles.map(person => <button key={person.id} type="button" disabled={busy} onClick={() => void addMember(person)} style={{ ...personButton, marginTop: 9, minHeight: 62, color: "#e8f5ec", borderColor: "rgba(116,220,165,.16)", background: "rgba(4,27,17,.58)", borderRadius: 14 }}>
                 {person.avatar_url ? <img src={person.avatar_url} alt="" style={{ ...conflictAvatar, width: 42, height: 42, borderRadius: 14 }}/> : <span style={{ ...conflictAvatar, width: 42, height: 42, borderRadius: 14 }}><Users size={17}/></span>}
-                <span style={{ minWidth: 0, flex: 1, textAlign: "start" }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .62 }}>@{person.username || "—"}</small></span>
+                <span style={{ minWidth: 0, flex: 1, textAlign: "start" }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (translateGroup(language, "مستخدم", "User"))}</strong><small style={{ opacity: .62 }}>@{person.username || "—"}</small></span>
                 <span style={{ width: 30, height: 30, display: "grid", placeItems: "center", borderRadius: 10, color: "#8ce8b7", background: "rgba(49,190,119,.13)" }}><Plus size={17}/></span>
               </button>)}
             </div>
             <div style={{ paddingTop: 17, borderTop: "1px solid rgba(116,220,165,.14)" }}>
               <strong style={{ display: "block", marginBottom: 5, fontSize: 15 }}>{translateGroup(language, "البحث باسم المستخدم", "Search by username")}</strong>
-              <p style={{ margin: "0 0 12px", fontSize: 12, opacity: .6 }}>{isArabic ? "يمكنك العثور على أي مستخدم باستخدام اسمه." : "Find any user by their username."}</p>
+              <p style={{ margin: "0 0 12px", fontSize: 12, opacity: .6 }}>{translateGroup(language, "يمكنك العثور على أي مستخدم باستخدام اسمه.", "Find any user by their username.")}</p>
               <div style={{ position: "relative" }}>
                 <input autoFocus value={memberSearch} onChange={event => void searchMembers(event.target.value)} placeholder={translateGroup(language, "ابحث باسم المستخدم...", "Search by username...")} style={{ ...fieldStyle, paddingInlineEnd: 42 }}/>
                 <span style={{ position: "absolute", insetInlineEnd: 14, top: "50%", transform: "translateY(-50%)", color: "#8bdcb0", pointerEvents: "none" }}><Users size={18}/></span>
               </div>
-            {memberSearch.trim().length > 0 && memberSearch.trim().replace(/^@/, "").length < 2 && <p style={{ opacity: .65, fontSize: 13 }}>{isArabic ? "اكتب حرفين على الأقل للبحث." : "Enter at least 2 characters to search."}</p>}
+            {memberSearch.trim().length > 0 && memberSearch.trim().replace(/^@/, "").length < 2 && <p style={{ opacity: .65, fontSize: 13 }}>{translateGroup(language, "اكتب حرفين على الأقل للبحث.", "Enter at least 2 characters to search.")}</p>}
             {memberResults.map(person => <button key={person.id} type="button" disabled={busy} onClick={() => void addMember(person)} style={{ ...personButton, marginTop: 8, color: "#e8f5ec", borderColor: "rgba(116,220,165,.16)", background: "rgba(20,65,42,.22)" }}>
               {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
-              <span style={{ minWidth: 0, flex: 1, textAlign: "start" }}><strong style={{ display: "block" }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .7 }}>@{person.username || "—"}</small></span>
+              <span style={{ minWidth: 0, flex: 1, textAlign: "start" }}><strong style={{ display: "block" }}>{person.display_name || person.username || (translateGroup(language, "مستخدم", "User"))}</strong><small style={{ opacity: .7 }}>@{person.username || "—"}</small></span>
               <Plus size={18}/>
             </button>)}
-            {memberSearch.trim().replace(/^@/, "").length >= 2 && memberResults.length === 0 && <p style={{ opacity: .65, textAlign: "center", padding: 18 }}>{isArabic ? "لا توجد نتائج حالياً." : "No results found."}</p>}
+            {memberSearch.trim().replace(/^@/, "").length >= 2 && memberResults.length === 0 && <p style={{ opacity: .65, textAlign: "center", padding: 18 }}>{translateGroup(language, "لا توجد نتائج حالياً.", "No results found.")}</p>}
             </div>
-            {busy && <p style={{ color: "#86efac", textAlign: "center" }}>{isArabic ? "جارٍ تنفيذ الطلب..." : "Working..."}</p>}
+            {busy && <p style={{ color: "#86efac", textAlign: "center" }}>{translateGroup(language, "جارٍ تنفيذ الطلب...", "Working...")}</p>}
             {error && <p role="alert" style={{ color: "#f87171", fontSize: 13 }}>{error}</p>}
           </div>
         </div>
       </div>}
       {messages.some(message => message.pinned_at) && <div style={{ margin: "8px 14px", padding: "10px 13px", borderRadius: 13, border: "1px solid rgba(110,220,160,.22)", background: "rgba(30,100,62,.18)", color: "#b8f3ce", fontSize: 12 }}>
         <strong style={{ display: "block", marginBottom: 4 }}>📌 {translateGroup(language, "رسالة مثبتة", "Pinned message")}</strong>
-        <span>{messages.filter(message => message.pinned_at).slice(-1)[0]?.content.startsWith("LIVORA_CHAT_MEDIA::") ? (isArabic ? "مرفق مثبت" : "Pinned attachment") : messages.filter(message => message.pinned_at).slice(-1)[0]?.content}</span>
+        <span>{messages.filter(message => message.pinned_at).slice(-1)[0]?.content.startsWith("LIVORA_CHAT_MEDIA::") ? (translateGroup(language, "مرفق مثبت", "Pinned attachment")) : messages.filter(message => message.pinned_at).slice(-1)[0]?.content}</span>
       </div>}
       <div style={messagesPanel}>
         {messages.length === 0 ? <p style={{ opacity: .65, textAlign: "center" }}>{translateGroup(language, "ابدأ أول محادثة في القروب 💚", "Start the group conversation 💚")}</p> : messages.map(message => {
@@ -1020,21 +1479,21 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
               {media.kind === "video" && url ? <video src={url} controls playsInline preload="metadata" style={{ maxWidth: "100%", maxHeight: 300, borderRadius: 10 }}/> : null}
               {media.kind === "audio" && url ? <audio src={url} controls style={{ width: "min(260px, 65vw)" }}/> : null}
               {media.kind === "file" && url ? <a href={url} target="_blank" rel="noreferrer" style={{ display: "flex", alignItems: "center", gap: 8, color: "#bbf7d0", textDecoration: "none" }}><FileText size={18}/><span>{media.name}</span><Download size={16}/></a> : null}
-              {!url && <small>{isArabic ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</small>}
+              {!url && <small>{translateGroup(language, "جارٍ تحميل المرفق...", "Loading attachment...")}</small>}
             </div> : <span style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{message.content}</span>}
             <small style={{ display: "block", opacity: .55, fontSize: 10, marginTop: 5, textAlign: "end" }}>{new Date(message.created_at).toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" })}</small>
             <div data-reaction-bar="true" style={{ display: "grid", gridTemplateColumns: "repeat(6, 36px)", alignItems: "center", justifyContent: "start", gap: 6, marginTop: 8, paddingTop: 7, borderTop: "1px solid rgba(190,230,202,.08)", width: "max-content", maxWidth: "100%" }}>
               {reactionEmojis.map(emoji => {
                 const matching = messageReactions.filter(item => item.message_id === message.id && item.emoji === emoji);
                 const selectedByMe = matching.some(item => item.user_id === userId);
-                return <button key={emoji} type="button" aria-label={(isArabic ? "تفاعل " : "React ") + emoji} aria-pressed={selectedByMe} onClick={() => void toggleMessageReaction(message, emoji)} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", position: "relative", width: 36, minWidth: 36, maxWidth: 36, height: 36, minHeight: 36, maxHeight: 36, aspectRatio: "1 / 1", flex: "0 0 36px", padding: 0, margin: 0, borderRadius: 8, overflow: "visible", boxSizing: "border-box", border: selectedByMe ? "1px solid rgba(74,222,128,.8)" : "1px solid rgba(190,230,202,.14)", background: selectedByMe ? "rgba(34,197,94,.28)" : "rgba(3,18,10,.38)", color: "#e8f5ec", fontSize: 16, lineHeight: 1, cursor: "pointer" }}>{emoji}{matching.length > 0 && <small style={{ position: "absolute", bottom: -5, insetInlineEnd: -4, minWidth: 12, height: 12, padding: "0 2px", borderRadius: 7, background: "#14532d", color: "#dcfce7", fontSize: 8, lineHeight: "12px", fontWeight: 700 }}>{matching.length}</small>}</button>;
+                return <button key={emoji} type="button" aria-label={(translateGroup(language, "تفاعل ", "React ")) + emoji} aria-pressed={selectedByMe} onClick={() => void toggleMessageReaction(message, emoji)} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", position: "relative", width: 36, minWidth: 36, maxWidth: 36, height: 36, minHeight: 36, maxHeight: 36, aspectRatio: "1 / 1", flex: "0 0 36px", padding: 0, margin: 0, borderRadius: 8, overflow: "visible", boxSizing: "border-box", border: selectedByMe ? "1px solid rgba(74,222,128,.8)" : "1px solid rgba(190,230,202,.14)", background: selectedByMe ? "rgba(34,197,94,.28)" : "rgba(3,18,10,.38)", color: "#e8f5ec", fontSize: 16, lineHeight: 1, cursor: "pointer" }}>{emoji}{matching.length > 0 && <small style={{ position: "absolute", bottom: -5, insetInlineEnd: -4, minWidth: 12, height: 12, padding: "0 2px", borderRadius: 7, background: "#14532d", color: "#dcfce7", fontSize: 8, lineHeight: "12px", fontWeight: 700 }}>{matching.length}</small>}</button>;
               })}
-              <button type="button" aria-label={isArabic ? "إيموجيات إضافية" : "More reactions"} aria-expanded={expandedReactionPicker === message.id} onClick={() => setExpandedReactionPicker(current => current === message.id ? null : message.id)} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, minWidth: 36, maxWidth: 36, height: 36, minHeight: 36, maxHeight: 36, aspectRatio: "1 / 1", flex: "0 0 36px", padding: 0, margin: 0, borderRadius: 8, boxSizing: "border-box", border: "1px solid rgba(134,239,172,.28)", background: "rgba(20,65,42,.7)", color: "#a7e9bf", fontSize: 20, lineHeight: 1, cursor: "pointer" }}>+</button>
+              <button type="button" aria-label={translateGroup(language, "إيموجيات إضافية", "More reactions")} aria-expanded={expandedReactionPicker === message.id} onClick={() => setExpandedReactionPicker(current => current === message.id ? null : message.id)} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 36, minWidth: 36, maxWidth: 36, height: 36, minHeight: 36, maxHeight: 36, aspectRatio: "1 / 1", flex: "0 0 36px", padding: 0, margin: 0, borderRadius: 8, boxSizing: "border-box", border: "1px solid rgba(134,239,172,.28)", background: "rgba(20,65,42,.7)", color: "#a7e9bf", fontSize: 20, lineHeight: 1, cursor: "pointer" }}>+</button>
             </div>
             {expandedReactionPicker === message.id && <div data-extra-reactions="true" style={{ display: "grid", gridTemplateColumns: "repeat(6, 30px)", gap: 6, width: "max-content", maxWidth: "100%", marginTop: 7, padding: 8, borderRadius: 12, border: "1px solid rgba(134,239,172,.18)", background: "rgba(3,18,10,.96)", boxShadow: "0 8px 20px rgba(0,0,0,.28)" }}>
-              {extraReactionEmojis.map(emoji => <button key={emoji} type="button" aria-label={(isArabic ? "تفاعل " : "React ") + emoji} onClick={() => { setExpandedReactionPicker(null); void toggleMessageReaction(message, emoji); }} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, minWidth: 30, padding: 0, borderRadius: 8, border: "1px solid rgba(190,230,202,.12)", background: "rgba(20,50,35,.72)", color: "#e8f5ec", fontSize: 16, lineHeight: 1, cursor: "pointer" }}>{emoji}</button>)}
+              {extraReactionEmojis.map(emoji => <button key={emoji} type="button" aria-label={(translateGroup(language, "تفاعل ", "React ")) + emoji} onClick={() => { setExpandedReactionPicker(null); void toggleMessageReaction(message, emoji); }} style={{ appearance: "none", display: "inline-flex", alignItems: "center", justifyContent: "center", width: 30, height: 30, minWidth: 30, padding: 0, borderRadius: 8, border: "1px solid rgba(190,230,202,.12)", background: "rgba(20,50,35,.72)", color: "#e8f5ec", fontSize: 16, lineHeight: 1, cursor: "pointer" }}>{emoji}</button>)}
             </div>}
-            {message.pinned_at && <small style={{ display: "block", color: "#86efac", marginTop: 5 }}>📌 {isArabic ? "مثبتة" : "Pinned"}</small>}
+            {message.pinned_at && <small style={{ display: "block", color: "#86efac", marginTop: 5 }}>📌 {translateGroup(language, "مثبتة", "Pinned")}</small>}
             {(() => {
               const canPin = myGroupRole === "owner" || myGroupRole === "admin";
               const senderRole = groupMembers.find(member => member.id === message.sender_id)?.role;
@@ -1043,8 +1502,8 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
               const canRemoveSender = message.sender_id !== userId && !!sender && (myGroupRole === "owner" ? sender.role !== "owner" : myGroupRole === "admin" && sender.role === "member");
               if (!canPin && !canDelete && !canRemoveSender) return null;
               return openMessageActions === message.id ? <div data-message-actions="true" style={{ position: "absolute", zIndex: 20, top: "calc(100% + 7px)", insetInlineStart: 0, width: "min(160px, calc(100vw - 32px))", minWidth: 0, maxWidth: "calc(100vw - 32px)", boxSizing: "border-box", padding: 6, display: "grid", gap: 4, border: "1px solid rgba(134,239,172,.22)", borderRadius: 14, background: "rgba(10,35,23,.98)", boxShadow: "0 12px 30px rgba(0,0,0,.42)", backdropFilter: "blur(12px)" }}>
-                {canPin && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void toggleMessagePin(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: 0, borderRadius: 9, padding: "9px 10px", minHeight: 46, background: "rgba(30,100,62,.22)", color: "#a7e9bf", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Pin size={16}/>{message.pinned_at ? (isArabic ? "إلغاء التثبيت" : "Unpin") : (isArabic ? "تثبيت" : "Pin")}</button>}
-                {canDelete && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void deleteGroupMessage(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: "1px solid rgba(248,113,113,.16)", borderRadius: 9, padding: "11px 12px", background: "rgba(100,25,30,.22)", color: "#fca5a5", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Trash2 size={16}/>{isArabic ? "حذف" : "Delete"}</button>}
+                {canPin && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void toggleMessagePin(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: 0, borderRadius: 9, padding: "9px 10px", minHeight: 46, background: "rgba(30,100,62,.22)", color: "#a7e9bf", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Pin size={16}/>{message.pinned_at ? (translateGroup(language, "إلغاء التثبيت", "Unpin")) : (translateGroup(language, "تثبيت", "Pin"))}</button>}
+                {canDelete && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void deleteGroupMessage(message); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: "1px solid rgba(248,113,113,.16)", borderRadius: 9, padding: "11px 12px", background: "rgba(100,25,30,.22)", color: "#fca5a5", textAlign: "start", fontSize: 13, fontWeight: 600, cursor: "pointer" }}><Trash2 size={16}/>{translateGroup(language, "حذف", "Delete")}</button>}
                 {canRemoveSender && sender && <button type="button" disabled={busy} onClick={() => { setOpenMessageActions(null); void manageMember(sender, "remove"); }} style={{ appearance: "none", display: "flex", alignItems: "center", gap: 10, width: "100%", border: "1px solid rgba(248,113,113,.22)", borderRadius: 9, padding: "11px 12px", background: "linear-gradient(135deg,rgba(127,29,29,.3),rgba(69,10,10,.2))", color: "#fca5a5", textAlign: "start", fontSize: 13, fontWeight: 650, cursor: "pointer" }}><UserMinus size={16}/>{translateGroup(language, "إخراج العضو", "Remove member")}</button>}
               </div> : null;
             })()}
@@ -1056,8 +1515,8 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
         {attachment && <div style={attachmentPreview}><span>{attachment.name}</span><button type="button" onClick={() => setAttachment(null)} style={iconButton}><X size={15}/></button></div>}
         <div style={composerTools}>
           <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading || busy} style={iconButton} title={translateGroup(language, "إرفاق صورة أو ملف", "Attach image or file")}><Paperclip size={18}/></button>
-          <button type="button" onClick={() => void toggleGroupRecording()} disabled={uploading || busy} style={{ ...iconButton, color: recording ? "#f87171" : "inherit" }} title={recording ? (isArabic ? "إيقاف التسجيل" : "Stop recording") : (translateGroup(language, "تسجيل صوتي", "Voice message"))}><Mic size={18}/></button>
-          <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={recording ? (isArabic ? "جارٍ تسجيل الصوت..." : "Recording audio...") : (translateGroup(language, "اكتب رسالة للقروب...", "Message the group..."))} style={{ ...fieldStyle, flex: "1 1 0%", width: "auto" }} disabled={recording || uploading}/>
+          <button type="button" onClick={() => void toggleGroupRecording()} disabled={uploading || busy} style={{ ...iconButton, color: recording ? "#f87171" : "inherit" }} title={recording ? (translateGroup(language, "إيقاف التسجيل", "Stop recording")) : (translateGroup(language, "تسجيل صوتي", "Voice message"))}><Mic size={18}/></button>
+          <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={recording ? (translateGroup(language, "جارٍ تسجيل الصوت...", "Recording audio...")) : (translateGroup(language, "اكتب رسالة للقروب...", "Message the group..."))} style={{ ...fieldStyle, flex: "1 1 0%", width: "auto" }} disabled={recording || uploading}/>
           {attachment ? <button type="button" disabled={uploading || busy} onClick={() => void uploadGroupAttachment(attachment, attachment.type.startsWith("image/") ? "image" : attachment.type.startsWith("audio/") ? "audio" : attachment.type.startsWith("video/") ? "video" : "file")} style={sendButton}>{uploading ? "…" : <Send size={18}/>}</button> : <button type="submit" disabled={!draft.trim() || busy || uploading} style={sendButton}><Send size={18}/></button>}
         </div>
       </form>
@@ -1085,69 +1544,69 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
             </div>
             <div style={managementScreenContent}><div style={managementPanel}>
               <div style={{ display: "flex", alignItems: "center", gap: 9, padding: "0 12px", minHeight: 50, borderRadius: 14, border: "1px solid rgba(116,220,165,.22)", background: "rgba(2,15,8,.5)" }}>
-                <Search size={19} color="#8ebda0"/><input autoFocus value={createMemberSearch} onChange={event => setCreateMemberSearch(event.target.value)} placeholder={isArabic ? "ابحث بالاسم أو اسم المستخدم..." : "Search by name or username..."} style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: "#e8f5ec", fontSize: 14 }}/>
+                <Search size={19} color="#8ebda0"/><input autoFocus value={createMemberSearch} onChange={event => setCreateMemberSearch(event.target.value)} placeholder={translateGroup(language, "ابحث بالاسم أو اسم المستخدم...", "Search by name or username...")} style={{ flex: 1, minWidth: 0, border: 0, outline: "none", background: "transparent", color: "#e8f5ec", fontSize: 14 }}/>
                 {createMemberSearch && <button type="button" onClick={() => { setCreateMemberSearch(""); setCreateMemberResults([]); }} style={{ border: 0, background: "transparent", color: "#9db9a8", padding: 4 }}><X size={17}/></button>}
               </div>
-              <p style={{ margin: "0 0 3px", color: "#91b5a0", fontSize: 12 }}>{isArabic ? "اختر أصدقاءك من القائمة، أو ابحث عن أي حساب آخر في LIVORA." : "Choose friends below, or search for any other LIVORA account."}</p>
+              <p style={{ margin: "0 0 3px", color: "#91b5a0", fontSize: 12 }}>{translateGroup(language, "اختر أصدقاءك من القائمة، أو ابحث عن أي حساب آخر في LIVORA.", "Choose friends below, or search for any other LIVORA account.")}</p>
               <section style={{ display: "grid", gap: 9, marginTop: 8 }}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <strong style={{ color: "#a8f0c5", fontSize: 14 }}>{translateGroup(language, "أصدقاؤك", "Your friends")}</strong>
-                  <span style={{ color: "#91b5a0", fontSize: 11 }}>{createGroupPeople.length} {isArabic ? "حساب" : "accounts"}</span>
+                  <span style={{ color: "#91b5a0", fontSize: 11 }}>{createGroupPeople.length} {translateGroup(language, "حساب", "accounts")}</span>
                 </div>
-                {createGroupPeopleLoading ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</p> : createGroupPeople.length ? <div style={{ display: "grid", gap: 7, maxHeight: 330, overflowY: "auto", overscrollBehavior: "contain" }}>
+                {createGroupPeopleLoading ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{translateGroup(language, "جارٍ تحميل الأصدقاء...", "Loading friends...")}</p> : createGroupPeople.length ? <div style={{ display: "grid", gap: 7, maxHeight: 330, overflowY: "auto", overscrollBehavior: "contain" }}>
                   {createGroupPeople.map(person => {
                     const chosen = selectedCreateMemberIds.includes(person.id);
                     return <button key={person.id} type="button" onClick={() => setSelectedCreateMemberIds(current => chosen ? current.filter(id => id !== person.id) : [...current, person.id])} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 11, padding: 11, borderRadius: 14, border: "1px solid " + (chosen ? "rgba(116,220,165,.58)" : "rgba(116,220,165,.12)"), background: chosen ? "rgba(22,163,74,.16)" : "rgba(2,15,8,.32)", color: "#e8f5ec", textAlign: "start" }}>
                       {person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", objectFit: "cover" }}/> : <span style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(34,197,94,.14)" }}><Users size={18}/></span>}
-                      <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span>
+                      <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (translateGroup(language, "مستخدم", "User"))}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span>
                       <span style={{ width: 27, height: 27, borderRadius: 8, display: "grid", placeItems: "center", background: chosen ? "#16a34a" : "rgba(255,255,255,.06)", color: "#fff" }}>{chosen ? "✓" : <Plus size={15}/>}</span>
                     </button>;
                   })}
-                </div> : <p style={{ color: "#f0c98a", fontSize: 13 }}>{isArabic ? "لم يتم العثور على أصدقاء في قائمة المتابعة حالياً." : "No friends were found in your follow list."}</p>}
+                </div> : <p style={{ color: "#f0c98a", fontSize: 13 }}>{translateGroup(language, "لم يتم العثور على أصدقاء في قائمة المتابعة حالياً.", "No friends were found in your follow list.")}</p>}
               </section>
               {createMemberSearch.trim().length >= 2 && <section style={{ display: "grid", gap: 8, marginTop: 16 }}>
                 <strong style={{ color: "#a8f0c5", fontSize: 14 }}>{translateGroup(language, "نتائج البحث", "Search results")}</strong>
-                {createMemberSearchLoading ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "جارٍ البحث..." : "Searching..."}</p> : createMemberResults.length ? createMemberResults.map(person => {
+                {createMemberSearchLoading ? <p style={{ color: "#9db9a8", fontSize: 13 }}>{translateGroup(language, "جارٍ البحث...", "Searching...")}</p> : createMemberResults.length ? createMemberResults.map(person => {
                   const chosen = selectedCreateMemberIds.includes(person.id);
                   return <button key={person.id} type="button" onClick={() => setSelectedCreateMemberIds(current => chosen ? current.filter(id => id !== person.id) : [...current, person.id])} style={{ width: "100%", minWidth: 0, boxSizing: "border-box", display: "flex", alignItems: "center", gap: 11, padding: 11, borderRadius: 14, border: "1px solid " + (chosen ? "rgba(116,220,165,.58)" : "rgba(116,220,165,.12)"), background: chosen ? "rgba(22,163,74,.16)" : "rgba(2,15,8,.32)", color: "#e8f5ec", textAlign: "start" }}>
                     {person.avatar_url ? <img src={person.avatar_url} alt="" style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", objectFit: "cover" }}/> : <span style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(34,197,94,.14)" }}><Users size={18}/></span>}
-                    <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span>
+                    <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 14 }}>{person.display_name || person.username || (translateGroup(language, "مستخدم", "User"))}</strong><small style={{ opacity: .65 }}>@{person.username || "—"}</small></span>
                     <span style={{ width: 27, height: 27, borderRadius: 8, display: "grid", placeItems: "center", background: chosen ? "#16a34a" : "rgba(255,255,255,.06)", color: "#fff" }}>{chosen ? "✓" : <Plus size={15}/>}</span>
                   </button>;
-                }) : <p style={{ color: "#9db9a8", fontSize: 13 }}>{isArabic ? "لا توجد حسابات مطابقة." : "No matching accounts."}</p>}
+                }) : <p style={{ color: "#9db9a8", fontSize: 13 }}>{translateGroup(language, "لا توجد حسابات مطابقة.", "No matching accounts.")}</p>}
               </section>}
             </div></div>
           </div>}
           <form onSubmit={event => { event.preventDefault(); void createGroup(); }} style={{ ...createGroupForm, flex: "1 1 auto", minHeight: 0, overflowY: "auto", maxHeight: "none", padding: "14px 16px calc(28px + env(safe-area-inset-bottom))", gap: 9, overscrollBehavior: "contain", WebkitOverflowScrolling: "touch" }}>
-            <input ref={createGroupAvatarInputRef} type="file" accept="image/*" hidden onChange={event => { const file = event.target.files?.[0] || null; if (file && file.size > 8 * 1024 * 1024) { setError(isArabic ? "حجم الصورة يجب ألا يتجاوز 8 ميغابايت." : "Image must be 8 MB or smaller."); event.target.value = ""; return; } setCreateGroupAvatar(file); setCreateGroupAvatarPreview(file ? URL.createObjectURL(file) : ""); setError(""); }}/>
+            <input ref={createGroupAvatarInputRef} type="file" accept="image/*" hidden onChange={event => { const file = event.target.files?.[0] || null; if (file && file.size > 8 * 1024 * 1024) { setError(translateGroup(language, "حجم الصورة يجب ألا يتجاوز 8 ميغابايت.", "Image must be 8 MB or smaller.")); event.target.value = ""; return; } setCreateGroupAvatar(file); setCreateGroupAvatarPreview(file ? URL.createObjectURL(file) : ""); setError(""); }}/>
             <button type="button" onClick={() => createGroupAvatarInputRef.current?.click()} style={{ ...createGroupIcon, width: 66, minWidth: 66, height: 66, minHeight: 66, maxHeight: 66, flex: "0 0 66px", borderRadius: 20, alignSelf: "center", padding: 0, overflow: "hidden", cursor: "pointer", border: "1px dashed rgba(133,235,174,.48)", boxShadow: "0 8px 20px rgba(0,0,0,.18)" }}>{createGroupAvatarPreview ? <img src={createGroupAvatarPreview} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }}/> : <Users size={34}/>}</button>
-            <small style={{ textAlign: "center", color: "#9be8bd", marginTop: -5 }}>{isArabic ? "إضافة صورة للقروب (اختياري)" : "Add group photo (optional)"}</small>
-            <h2 style={{ margin: "2px 0 0", fontSize: 19, textAlign: "center", letterSpacing: "-.2px" }}>{isArabic ? "أنشئ مجموعتك" : "Create your group"}</h2>
-            <p style={{ margin: "0 0 3px", color: "#9db9a8", fontSize: 12, lineHeight: 1.55, textAlign: "center" }}>{isArabic ? "اختر اسماً وأضف التفاصيل والأعضاء." : "Choose a name and add details and members."}</p>
+            <small style={{ textAlign: "center", color: "#9be8bd", marginTop: -5 }}>{translateGroup(language, "إضافة صورة للقروب (اختياري)", "Add group photo (optional)")}</small>
+            <h2 style={{ margin: "2px 0 0", fontSize: 19, textAlign: "center", letterSpacing: "-.2px" }}>{translateGroup(language, "أنشئ مجموعتك", "Create your group")}</h2>
+            <p style={{ margin: "0 0 3px", color: "#9db9a8", fontSize: 12, lineHeight: 1.55, textAlign: "center" }}>{translateGroup(language, "اختر اسماً وأضف التفاصيل والأعضاء.", "Choose a name and add details and members.")}</p>
             <label htmlFor="livora-create-group-name" style={createGroupLabel}>{translateGroup(language, "اسم القروب", "Group name")}</label>
-            <input id="livora-create-group-name" value={groupName} onChange={event => setGroupName(event.target.value)} maxLength={80} placeholder={isArabic ? "اكتب اسم القروب..." : "Enter group name..."} style={fieldStyle}/>
+            <input id="livora-create-group-name" value={groupName} onChange={event => setGroupName(event.target.value)} maxLength={80} placeholder={translateGroup(language, "اكتب اسم القروب...", "Enter group name...")} style={fieldStyle}/>
             <small style={{ color: "#83a18f", textAlign: "end", fontSize: 11 }}>{groupName.length}/80</small>
-            <label htmlFor="livora-create-group-description" style={createGroupLabel}>{isArabic ? "وصف القروب (اختياري)" : "Group description (optional)"}</label>
-            <textarea id="livora-create-group-description" value={groupDescription} onChange={event => setGroupDescription(event.target.value)} maxLength={240} rows={3} placeholder={isArabic ? "عن ماذا يتحدث هذا القروب؟" : "What is this group about?"} style={{ ...fieldStyle, height: "auto", minHeight: 82, maxHeight: 120, resize: "vertical" }}/>
+            <label htmlFor="livora-create-group-description" style={createGroupLabel}>{translateGroup(language, "وصف القروب (اختياري)", "Group description (optional)")}</label>
+            <textarea id="livora-create-group-description" value={groupDescription} onChange={event => setGroupDescription(event.target.value)} maxLength={240} rows={3} placeholder={translateGroup(language, "عن ماذا يتحدث هذا القروب؟", "What is this group about?")} style={{ ...fieldStyle, height: "auto", minHeight: 82, maxHeight: 120, resize: "vertical" }}/>
             <small style={{ color: "#83a18f", textAlign: "end", fontSize: 11 }}>{groupDescription.length}/240</small>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8 }}>
-              <div><strong style={{ display: "block", fontSize: 14 }}>{translateGroup(language, "إضافة الأعضاء", "Add members")}</strong><small style={{ color: "#91b5a0", fontSize: 11 }}>{isArabic ? "اضغط على البحث لاختيار أصدقائك أو أي عضو" : "Tap search to choose friends or any member"}</small></div>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}><button type="button" onClick={() => { setCreateMemberSearch(""); setCreateMemberResults([]); setShowMemberSearchPage(true); }} aria-label={isArabic ? "البحث عن أي عضو" : "Search all members"} title={isArabic ? "البحث عن أي عضو" : "Search all members"} style={{ width: 42, height: 42, minWidth: 42, minHeight: 42, maxWidth: 42, maxHeight: 42, flex: "0 0 42px", alignSelf: "center", padding: 0, boxSizing: "border-box", borderRadius: 13, border: "1px solid rgba(116,220,165,.22)", background: "rgba(34,197,94,.12)", color: "#a8f0c5", display: "grid", placeItems: "center" }}><Search size={19}/></button><span style={{ fontSize: 12, fontWeight: 800, color: "#a8f0c5", background: "rgba(49,190,119,.14)", border: "1px solid rgba(116,220,165,.18)", borderRadius: 20, padding: "6px 10px", whiteSpace: "nowrap" }}>{selectedCreateMemberIds.length} {isArabic ? "محدد" : "selected"}</span></div>
+              <div><strong style={{ display: "block", fontSize: 14 }}>{translateGroup(language, "إضافة الأعضاء", "Add members")}</strong><small style={{ color: "#91b5a0", fontSize: 11 }}>{translateGroup(language, "اضغط على البحث لاختيار أصدقائك أو أي عضو", "Tap search to choose friends or any member")}</small></div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}><button type="button" onClick={() => { setCreateMemberSearch(""); setCreateMemberResults([]); setShowMemberSearchPage(true); }} aria-label={translateGroup(language, "البحث عن أي عضو", "Search all members")} title={translateGroup(language, "البحث عن أي عضو", "Search all members")} style={{ width: 42, height: 42, minWidth: 42, minHeight: 42, maxWidth: 42, maxHeight: 42, flex: "0 0 42px", alignSelf: "center", padding: 0, boxSizing: "border-box", borderRadius: 13, border: "1px solid rgba(116,220,165,.22)", background: "rgba(34,197,94,.12)", color: "#a8f0c5", display: "grid", placeItems: "center" }}><Search size={19}/></button><span style={{ fontSize: 12, fontWeight: 800, color: "#a8f0c5", background: "rgba(49,190,119,.14)", border: "1px solid rgba(116,220,165,.18)", borderRadius: 20, padding: "6px 10px", whiteSpace: "nowrap" }}>{selectedCreateMemberIds.length} {translateGroup(language, "محدد", "selected")}</span></div>
             </div>
             <section style={{ display: "flex", alignItems: "center", gap: 12, padding: 13, borderRadius: 16, border: "1px solid rgba(116,220,165,.15)", background: "rgba(8,29,17,.68)" }}>
               <span style={{ width: 40, height: 40, flex: "0 0 40px", borderRadius: 13, display: "grid", placeItems: "center", background: "rgba(34,197,94,.13)", color: "#9be8bd" }}><LockKeyhole size={19}/></span>
-              <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{translateGroup(language, "خصوصية القروب", "Group privacy")}</strong><small style={{ display: "block", marginTop: 3, color: "#91b5a0", fontSize: 11, lineHeight: 1.5 }}>{isArabic ? "هذا القروب خاص دائماً؛ لا يمكن لغير الأعضاء رؤية المحادثات أو المحتوى." : "This group is private. Only members can view its conversations and content."}</small></span>
+              <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", fontSize: 13 }}>{translateGroup(language, "خصوصية القروب", "Group privacy")}</strong><small style={{ display: "block", marginTop: 3, color: "#91b5a0", fontSize: 11, lineHeight: 1.5 }}>{translateGroup(language, "هذا القروب خاص دائماً؛ لا يمكن لغير الأعضاء رؤية المحادثات أو المحتوى.", "This group is private. Only members can view its conversations and content.")}</small></span>
               <span style={{ fontSize: 10, color: "#a8f0c5", border: "1px solid rgba(116,220,165,.2)", background: "rgba(34,197,94,.1)", borderRadius: 20, padding: "5px 8px", whiteSpace: "nowrap" }}>{translateGroup(language, "خاص دائماً", "Always private")}</span>
             </section>
             <section style={{ padding: 14, borderRadius: 18, border: "1px solid rgba(116,220,165,.2)", background: "linear-gradient(145deg,rgba(16,54,32,.72),rgba(5,23,13,.72))" }}>
               <div style={{ display: "flex", alignItems: "center", gap: 7, color: "#a8f0c5", fontSize: 11, fontWeight: 800, marginBottom: 11 }}><Eye size={15}/>{translateGroup(language, "معاينة القروب", "Group preview")}</div>
               <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
                 {createGroupAvatarPreview ? <img src={createGroupAvatarPreview} alt="" style={{ width: 54, height: 54, flex: "0 0 54px", borderRadius: 17, objectFit: "cover" }}/> : <span style={{ width: 54, height: 54, flex: "0 0 54px", borderRadius: 17, display: "grid", placeItems: "center", background: "rgba(34,197,94,.16)", color: "#9be8bd" }}><Users size={23}/></span>}
-                <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 14 }}>{groupName.trim() || (translateGroup(language, "اسم القروب", "Group name"))}</strong><small style={{ display: "block", marginTop: 4, color: "#9db9a8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11 }}>{groupDescription.trim() || (isArabic ? "لا يوجد وصف" : "No description")}</small><small style={{ display: "block", marginTop: 4, color: "#a8f0c5", fontSize: 10 }}>{selectedCreateMemberIds.length + 1} {isArabic ? "أعضاء (معك)" : "members (including you)"}</small></span>
+                <span style={{ flex: 1, minWidth: 0 }}><strong style={{ display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 14 }}>{groupName.trim() || (translateGroup(language, "اسم القروب", "Group name"))}</strong><small style={{ display: "block", marginTop: 4, color: "#9db9a8", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", fontSize: 11 }}>{groupDescription.trim() || (translateGroup(language, "لا يوجد وصف", "No description"))}</small><small style={{ display: "block", marginTop: 4, color: "#a8f0c5", fontSize: 10 }}>{selectedCreateMemberIds.length + 1} {translateGroup(language, "أعضاء (معك)", "members (including you)")}</small></span>
               </div>
             </section>
             {error && <p role="alert" style={{ color: "#fca5a5", fontSize: 13 }}>{error}</p>}
-            <button type="submit" disabled={!groupName.trim() || busy} style={{ ...createGroupSubmit, position: "relative", bottom: "auto", zIndex: 1, flexShrink: 0, width: "100%", marginTop: 8, marginBottom: 0, borderRadius: 14, boxShadow: "0 8px 22px rgba(8,115,58,.2)", opacity: !groupName.trim() || busy ? .55 : 1 }}>{busy ? (isArabic ? "جارٍ الإنشاء..." : "Creating...") : <><Plus size={18}/>{isArabic ? "إنشاء القروب" : "Create group"}</>}</button>
+            <button type="submit" disabled={!groupName.trim() || busy} style={{ ...createGroupSubmit, position: "relative", bottom: "auto", zIndex: 1, flexShrink: 0, width: "100%", marginTop: 8, marginBottom: 0, borderRadius: 14, boxShadow: "0 8px 22px rgba(8,115,58,.2)", opacity: !groupName.trim() || busy ? .55 : 1 }}>{busy ? (translateGroup(language, "جارٍ الإنشاء...", "Creating...")) : <><Plus size={18}/>{translateGroup(language, "إنشاء القروب", "Create group")}</>}</button>
           </form>
         </div>
       </div>}
@@ -1162,23 +1621,23 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     {pendingAdd && <div role="alertdialog" aria-modal="true" aria-labelledby="group-block-warning-title" style={warningOverlay}>
       <div style={warningCard}>
         <strong id="group-block-warning-title" style={{ color: "#fbbf24", fontSize: 15 }}>
-          {isArabic ? "تنبيه: يوجد حظر بين أعضاء القروب" : "Warning: a block exists with a group member"}
+          {translateGroup(language, "تنبيه: يوجد حظر بين أعضاء القروب", "Warning: a block exists with a group member")}
         </strong>
         <p style={{ margin: "8px 0 12px", fontSize: 13, opacity: .85 }}>
-          {isArabic ? "يمكنك المتابعة وإضافة الشخص، لكن انتبه أن الحسابات التالية مرتبطة بحظر مع أحد أعضاء القروب:" : "You can continue and add this person, but these accounts have a block relationship with a group member:"}
+          {translateGroup(language, "يمكنك المتابعة وإضافة الشخص، لكن انتبه أن الحسابات التالية مرتبطة بحظر مع أحد أعضاء القروب:", "You can continue and add this person, but these accounts have a block relationship with a group member:")}
         </p>
         <div style={{ display: "grid", gap: 9, maxHeight: 180, overflowY: "auto" }}>
           {blockConflicts.map(person => <div key={person.id} style={conflictPerson}>
             {person.avatar_url ? <img src={person.avatar_url} alt="" style={conflictAvatar}/> : <span style={conflictAvatar}><Users size={17}/></span>}
             <span style={{ minWidth: 0, flex: 1 }}>
-              <strong style={{ display: "block" }}>{person.display_name || person.username || (isArabic ? "مستخدم" : "User")}</strong>
+              <strong style={{ display: "block" }}>{person.display_name || person.username || (translateGroup(language, "مستخدم", "User"))}</strong>
               <small style={{ opacity: .7 }}>@{person.username || "—"}</small>
             </span>
           </div>)}
         </div>
         <div style={{ display: "flex", gap: 8, marginTop: 15 }}>
           <button type="button" disabled={busy} onClick={() => void confirmAddMember(pendingAdd)} style={{ ...sendButton, flex: 1 }}>
-            {busy ? (isArabic ? "جارٍ الإضافة..." : "Adding...") : (isArabic ? "متابعة وإضافة" : "Continue and add")}
+            {busy ? (translateGroup(language, "جارٍ الإضافة...", "Adding...")) : (translateGroup(language, "متابعة وإضافة", "Continue and add"))}
           </button>
           <button type="button" disabled={busy} onClick={() => { setPendingAdd(null); setBlockConflicts([]); }} style={{ ...iconButton, padding: "10px 14px" }}>
             {translateGroup(language, "إلغاء", "Cancel")}
@@ -1189,16 +1648,16 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     {pendingLeaveGroup && <div role="alertdialog" aria-modal="true" aria-labelledby="leave-group-confirm-title" style={{ position: "fixed", inset: 0, zIndex: 11002, display: "flex", alignItems: "center", justifyContent: "center", padding: 22, background: "rgba(0,8,4,.8)", backdropFilter: "blur(9px)" }}>
       <div style={{ width: "100%", maxWidth: 390, boxSizing: "border-box", padding: 22, borderRadius: 22, border: "1px solid rgba(42,190,125,.22)", background: "linear-gradient(160deg,#10291d,#07170f)", boxShadow: "0 22px 70px rgba(0,0,0,.52)" }}>
         <button type="button" aria-label={translateGroup(language, "رجوع", "Back")} onClick={() => setPendingLeaveGroup(false)} style={{ width: 50, minWidth: 50, maxWidth: 50, height: 50, minHeight: 50, maxHeight: 50, flex: "0 0 50px", boxSizing: "border-box", padding: 0, borderRadius: 16, display: "grid", placeItems: "center", margin: "0 0 15px 0", lineHeight: 1, color: "#7de0ad", background: "rgba(24,170,100,.14)", border: "1px solid rgba(125,224,173,.12)", cursor: "pointer", appearance: "none" }}><ArrowRight size={24}/></button>
-        <strong id="leave-group-confirm-title" style={{ display: "block", fontSize: 19, color: "#f2fff6" }}>{isArabic ? "مغادرة القروب؟" : "Leave this group?"}</strong>
+        <strong id="leave-group-confirm-title" style={{ display: "block", fontSize: 19, color: "#f2fff6" }}>{translateGroup(language, "مغادرة القروب؟", "Leave this group?")}</strong>
         <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0", padding: 12, borderRadius: 15, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.07)" }}>
           {selected?.avatar_url ? <img src={selected.avatar_url} alt="" style={{ width: 48, height: 48, borderRadius: 14, objectFit: "cover" }}/> : <span style={{ width: 48, height: 48, borderRadius: 14, display: "grid", placeItems: "center", background: "rgba(246,199,121,.12)", color: "#f6c779" }}><Users size={22}/></span>}
-          <span style={{ minWidth: 0 }}><strong style={{ display: "block", color: "#fff" }}>{selected?.name}</strong><small style={{ color: "#b8c9bd" }}>{isArabic ? "مغادرة المجموعة" : "Group membership"}</small></span>
+          <span style={{ minWidth: 0 }}><strong style={{ display: "block", color: "#fff" }}>{selected?.name}</strong><small style={{ color: "#b8c9bd" }}>{translateGroup(language, "مغادرة المجموعة", "Group membership")}</small></span>
         </div>
         <p style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.8, color: "#c5d3c9" }}>{groupMembers.find(member => member.id === userId)?.role === "owner"
-          ? (isArabic ? "بمغادرتك سيتم نقل الملكية تلقائياً إلى أقدم مشرف، أو أقدم عضو إذا لم يوجد مشرف. إذا كنت العضو الوحيد فلن تتمكن من المغادرة." : "Ownership will transfer to the longest-serving admin, or member if there is no admin. You cannot leave if you are the only member.")
-          : (isArabic ? "ستتم إزالتك من أعضاء القروب ولن تتمكن من متابعة المحادثة إلا إذا تمت إضافتك مجدداً." : "You will be removed from the group and will no longer be able to participate unless added again.")}</p>
+          ? (translateGroup(language, "بمغادرتك سيتم نقل الملكية تلقائياً إلى أقدم مشرف، أو أقدم عضو إذا لم يوجد مشرف. إذا كنت العضو الوحيد فلن تتمكن من المغادرة.", "Ownership will transfer to the longest-serving admin, or member if there is no admin. You cannot leave if you are the only member."))
+          : (translateGroup(language, "ستتم إزالتك من أعضاء القروب ولن تتمكن من متابعة المحادثة إلا إذا تمت إضافتك مجدداً.", "You will be removed from the group and will no longer be able to participate unless added again."))}</p>
         <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 12, width: "100%" }}>
-          <button type="button" disabled={busy} onClick={() => void confirmLeaveGroup()} style={{ ...sendButton, flex: "1 1 0", width: "100%", minWidth: 0, minHeight: 48, height: 48, padding: "0 8px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", wordBreak: "keep-all", lineHeight: 1.2, fontSize: 13, fontWeight: 650, fontFamily: "inherit", background: "linear-gradient(135deg,#dc3545,#a91f32)", border: "1px solid rgba(255,120,135,.35)", color: "#fff7f7" }}>{busy ? (isArabic ? "جارٍ التنفيذ..." : "Working...") : (isArabic ? "المغادرة" : "Leave")}</button>
+          <button type="button" disabled={busy} onClick={() => void confirmLeaveGroup()} style={{ ...sendButton, flex: "1 1 0", width: "100%", minWidth: 0, minHeight: 48, height: 48, padding: "0 8px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", wordBreak: "keep-all", lineHeight: 1.2, fontSize: 13, fontWeight: 650, fontFamily: "inherit", background: "linear-gradient(135deg,#dc3545,#a91f32)", border: "1px solid rgba(255,120,135,.35)", color: "#fff7f7" }}>{busy ? (translateGroup(language, "جارٍ التنفيذ...", "Working...")) : (translateGroup(language, "المغادرة", "Leave"))}</button>
           <button type="button" disabled={busy} onClick={() => setPendingLeaveGroup(false)} style={{ ...iconButton, width: "100%", minWidth: 0, minHeight: 52, padding: "0 10px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1.2, fontSize: 14 }}>{translateGroup(language, "إلغاء", "Cancel")}</button>
         </div>
       </div>
@@ -1206,14 +1665,14 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
     {pendingDeleteGroup && <div role="alertdialog" aria-modal="true" aria-labelledby="delete-group-confirm-title" style={{ position: "fixed", inset: 0, zIndex: 11001, display: "flex", alignItems: "center", justifyContent: "center", padding: 22, background: "rgba(0,8,4,.8)", backdropFilter: "blur(9px)" }}>
       <div style={{ width: "100%", maxWidth: 390, padding: 22, borderRadius: 22, border: "1px solid rgba(248,113,113,.28)", background: "linear-gradient(160deg,#251513,#100b0b)", boxShadow: "0 22px 70px rgba(0,0,0,.52)" }}>
         <button type="button" aria-label={translateGroup(language, "رجوع", "Back")} onClick={() => setPendingDeleteGroup(false)} style={{ width: 50, minWidth: 50, maxWidth: 50, height: 50, minHeight: 50, maxHeight: 50, flex: "0 0 50px", boxSizing: "border-box", padding: 0, borderRadius: 16, display: "grid", placeItems: "center", margin: "0 0 15px 0", color: "#fca5a5", background: "rgba(248,113,113,.13)", border: "1px solid rgba(248,113,113,.18)", cursor: "pointer", appearance: "none" }}><ArrowRight size={24} strokeWidth={2.2}/></button>
-        <strong id="delete-group-confirm-title" style={{ display: "block", fontSize: 19, color: "#fff1f1" }}>{isArabic ? "حذف القروب نهائياً؟" : "Delete group permanently?"}</strong>
+        <strong id="delete-group-confirm-title" style={{ display: "block", fontSize: 19, color: "#fff1f1" }}>{translateGroup(language, "حذف القروب نهائياً؟", "Delete group permanently?")}</strong>
         <div style={{ display: "flex", alignItems: "center", gap: 12, margin: "16px 0", padding: 12, borderRadius: 15, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.07)" }}>
           {selected?.avatar_url ? <img src={selected.avatar_url} alt="" style={{ width: 48, height: 48, borderRadius: 14, objectFit: "cover" }}/> : <span style={{ width: 48, height: 48, borderRadius: 14, display: "grid", placeItems: "center", background: "rgba(248,113,113,.12)", color: "#fca5a5" }}><Users size={22}/></span>}
-          <span style={{ minWidth: 0 }}><strong style={{ display: "block", color: "#fff" }}>{selected?.name}</strong><small style={{ color: "#c4a7a7" }}>{isArabic ? "مجموعة · حذف نهائي" : "Group · Permanent deletion"}</small></span>
+          <span style={{ minWidth: 0 }}><strong style={{ display: "block", color: "#fff" }}>{selected?.name}</strong><small style={{ color: "#c4a7a7" }}>{translateGroup(language, "مجموعة · حذف نهائي", "Group · Permanent deletion")}</small></span>
         </div>
-        <p style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.8, color: "#d6bcbc" }}>{isArabic ? "سيتم حذف المجموعة وجميع أعضائها ورسائلها نهائياً. لا يمكن التراجع عن هذا الإجراء." : "The group, all its members and messages will be permanently deleted. This action cannot be undone."}</p>
+        <p style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.8, color: "#d6bcbc" }}>{translateGroup(language, "سيتم حذف المجموعة وجميع أعضائها ورسائلها نهائياً. لا يمكن التراجع عن هذا الإجراء.", "The group, all its members and messages will be permanently deleted. This action cannot be undone.")}</p>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, width: "100%" }}>
-          <button type="button" disabled={busy} onClick={() => void confirmDeleteGroup()} style={{ ...sendButton, width: "100%", minWidth: 0, maxWidth: "none", flex: "1 1 0", height: 48, minHeight: 48, maxHeight: 48, padding: "0 6px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", overflow: "hidden", lineHeight: 1, fontSize: 13, fontWeight: 600, fontFamily: "inherit", background: "linear-gradient(135deg,#dc3545,#a91f32)", border: "1px solid rgba(255,120,135,.35)", color: "#fff7f7" }}>{busy ? (isArabic ? "جارٍ الحذف..." : "Deleting...") : (isArabic ? "حذف نهائياً" : "Delete permanently")}</button>
+          <button type="button" disabled={busy} onClick={() => void confirmDeleteGroup()} style={{ ...sendButton, width: "100%", minWidth: 0, maxWidth: "none", flex: "1 1 0", height: 48, minHeight: 48, maxHeight: 48, padding: "0 6px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", overflow: "hidden", lineHeight: 1, fontSize: 13, fontWeight: 600, fontFamily: "inherit", background: "linear-gradient(135deg,#dc3545,#a91f32)", border: "1px solid rgba(255,120,135,.35)", color: "#fff7f7" }}>{busy ? (translateGroup(language, "جارٍ الحذف...", "Deleting...")) : (translateGroup(language, "حذف نهائياً", "Delete permanently"))}</button>
           <button type="button" disabled={busy} onClick={() => setPendingDeleteGroup(false)} style={{ ...iconButton, width: "100%", minWidth: 0, height: 48, minHeight: 48, maxHeight: 48, padding: "0 6px", boxSizing: "border-box", display: "flex", alignItems: "center", justifyContent: "center", whiteSpace: "nowrap", lineHeight: 1, fontSize: 14, fontWeight: 500, fontFamily: "inherit" }}>{translateGroup(language, "إلغاء", "Cancel")}</button>
         </div>
       </div>
@@ -1227,17 +1686,17 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
           </div>
         </div>
         <strong id="group-manage-confirm-title" style={{ display: "block", fontSize: 18, color: "#effcf3" }}>
-          {pendingManage.action === "remove" ? (isArabic ? "إزالة العضو من المجموعة؟" : "Remove member?") : pendingManage.action === "promote" ? (isArabic ? "ترقية إلى مشرف؟" : "Promote to admin?") : (isArabic ? "إرجاع المشرف إلى عضو؟" : "Change admin to member?")}
+          {pendingManage.action === "remove" ? (translateGroup(language, "إزالة العضو من المجموعة؟", "Remove member?")) : pendingManage.action === "promote" ? (translateGroup(language, "ترقية إلى مشرف؟", "Promote to admin?")) : (translateGroup(language, "إرجاع المشرف إلى عضو؟", "Change admin to member?"))}
         </strong>
         <div style={{ display: "flex", alignItems: "center", gap: 11, margin: "16px 0", padding: 12, borderRadius: 15, background: "rgba(255,255,255,.045)", border: "1px solid rgba(255,255,255,.07)" }}>
           {pendingManage.member.avatar_url ? <img src={pendingManage.member.avatar_url} alt="" style={{ width: 46, height: 46, borderRadius: "50%", objectFit: "cover" }}/> : <span style={{ width: 46, height: 46, borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(49,190,119,.14)", color: "#9be8bd" }}><Users size={20}/></span>}
-          <span style={{ minWidth: 0 }}><strong style={{ display: "block", color: "#e8f5ec" }}>{pendingManage.member.display_name || pendingManage.member.username || (isArabic ? "مستخدم" : "User")}</strong><small style={{ opacity: .65 }}>@{pendingManage.member.username || "—"}</small></span>
+          <span style={{ minWidth: 0 }}><strong style={{ display: "block", color: "#e8f5ec" }}>{pendingManage.member.display_name || pendingManage.member.username || (translateGroup(language, "مستخدم", "User"))}</strong><small style={{ opacity: .65 }}>@{pendingManage.member.username || "—"}</small></span>
         </div>
         <p style={{ margin: "0 0 18px", fontSize: 13, lineHeight: 1.7, color: "#a9c5b4" }}>
-          {pendingManage.action === "remove" ? (isArabic ? "لن يتمكن هذا الشخص من متابعة محادثة المجموعة بعد إزالته." : "This person will no longer be able to participate in this group.") : pendingManage.action === "promote" ? (isArabic ? "سيحصل هذا العضو على صلاحيات إدارة أعضاء المجموعة." : "This member will gain group member management permissions.") : (isArabic ? "سيفقد هذا الشخص صلاحيات المشرف وسيبقى عضواً في المجموعة." : "This person will lose admin permissions and remain a group member.")}
+          {pendingManage.action === "remove" ? (translateGroup(language, "لن يتمكن هذا الشخص من متابعة محادثة المجموعة بعد إزالته.", "This person will no longer be able to participate in this group.")) : pendingManage.action === "promote" ? (translateGroup(language, "سيحصل هذا العضو على صلاحيات إدارة أعضاء المجموعة.", "This member will gain group member management permissions.")) : (translateGroup(language, "سيفقد هذا الشخص صلاحيات المشرف وسيبقى عضواً في المجموعة.", "This person will lose admin permissions and remain a group member."))}
         </p>
         <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" disabled={busy} onClick={() => void confirmManageMember()} style={{ ...sendButton, flex: 1, minHeight: 46 }}>{busy ? (isArabic ? "جارٍ التنفيذ..." : "Working...") : (translateGroup(language, "تأكيد", "Confirm"))}</button>
+          <button type="button" disabled={busy} onClick={() => void confirmManageMember()} style={{ ...sendButton, flex: 1, minHeight: 46 }}>{busy ? (translateGroup(language, "جارٍ التنفيذ...", "Working...")) : (translateGroup(language, "تأكيد", "Confirm"))}</button>
           <button type="button" disabled={busy} onClick={() => setPendingManage(null)} style={{ ...iconButton, flex: 1, minHeight: 46 }}>{translateGroup(language, "إلغاء", "Cancel")}</button>
         </div>
       </div>
