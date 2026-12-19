@@ -1069,6 +1069,115 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
     "tr": "Bu Reels videosu indirilemedi. Sayfayı yenileyip tekrar deneyin."
   },
 
+  "Could not save profile.": {
+    "es": "No se pudo guardar el perfil.",
+    "fr": "Impossible d’enregistrer le profil.",
+    "zh": "无法保存个人资料。",
+    "ja": "プロフィールを保存できませんでした。",
+    "pt": "Não foi possível salvar o perfil.",
+    "ko": "프로필을 저장하지 못했습니다.",
+    "tr": "Profil kaydedilemedi."
+  },
+  "Profile saved successfully.": {
+    "es": "Perfil guardado correctamente.",
+    "fr": "Profil enregistré avec succès.",
+    "zh": "个人资料已成功保存。",
+    "ja": "プロフィールを保存しました。",
+    "pt": "Perfil salvo com sucesso.",
+    "ko": "프로필이 저장되었습니다.",
+    "tr": "Profil başarıyla kaydedildi."
+  },
+  "Could not save the image. Please try again.": {
+    "es": "No se pudo guardar la imagen. Inténtalo de nuevo.",
+    "fr": "Impossible d’enregistrer l’image. Réessayez.",
+    "zh": "无法保存图片，请重试。",
+    "ja": "画像を保存できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível salvar a imagem. Tente novamente.",
+    "ko": "이미지를 저장하지 못했습니다. 다시 시도하세요.",
+    "tr": "Görsel kaydedilemedi. Tekrar deneyin."
+  },
+  "Image updated.": {
+    "es": "Imagen actualizada.",
+    "fr": "Image mise à jour.",
+    "zh": "图片已更新。",
+    "ja": "画像を更新しました。",
+    "pt": "Imagem atualizada.",
+    "ko": "이미지가 업데이트되었습니다.",
+    "tr": "Görsel güncellendi."
+  },
+  "Could not submit the deletion request. Please try again.": {
+    "es": "No se pudo enviar la solicitud de eliminación. Inténtalo de nuevo.",
+    "fr": "Impossible d’envoyer la demande de suppression. Réessayez.",
+    "zh": "无法提交删除申请，请重试。",
+    "ja": "削除リクエストを送信できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível enviar a solicitação de exclusão. Tente novamente.",
+    "ko": "삭제 요청을 제출하지 못했습니다. 다시 시도하세요.",
+    "tr": "Silme isteği gönderilemedi. Tekrar deneyin."
+  },
+  "Deletion canceled. Your account has been restored.": {
+    "es": "Solicitud de eliminación cancelada. Tu cuenta ha sido restaurada.",
+    "fr": "Demande de suppression annulée. Votre compte a été restauré.",
+    "zh": "删除申请已取消，你的账户已恢复。",
+    "ja": "削除リクエストを取り消し、アカウントを復元しました。",
+    "pt": "Solicitação de exclusão cancelada. Sua conta foi restaurada.",
+    "ko": "삭제 요청이 취소되고 계정이 복원되었습니다.",
+    "tr": "Silme isteği iptal edildi. Hesabınız geri yüklendi."
+  },
+  "Could not cancel the deletion request. Please try again.": {
+    "es": "No se pudo cancelar la solicitud de eliminación. Inténtalo de nuevo.",
+    "fr": "Impossible d’annuler la demande de suppression. Réessayez.",
+    "zh": "无法取消删除申请，请重试。",
+    "ja": "削除リクエストを取り消せませんでした。もう一度お試しください。",
+    "pt": "Não foi possível cancelar a solicitação de exclusão. Tente novamente.",
+    "ko": "삭제 요청을 취소하지 못했습니다. 다시 시도하세요.",
+    "tr": "Silme isteği iptal edilemedi. Tekrar deneyin."
+  },
+  "Could not update account privacy.": {
+    "es": "No se pudo actualizar la privacidad de la cuenta.",
+    "fr": "Impossible de mettre à jour la confidentialité du compte.",
+    "zh": "无法更新账户隐私设置。",
+    "ja": "アカウントのプライバシー設定を更新できませんでした。",
+    "pt": "Não foi possível atualizar a privacidade da conta.",
+    "ko": "계정 개인정보 보호 설정을 업데이트하지 못했습니다.",
+    "tr": "Hesap gizliliği güncellenemedi."
+  },
+  "Could not save privacy setting.": {
+    "es": "No se pudo guardar la configuración de privacidad.",
+    "fr": "Impossible d’enregistrer le paramètre de confidentialité.",
+    "zh": "无法保存隐私设置。",
+    "ja": "プライバシー設定を保存できませんでした。",
+    "pt": "Não foi possível salvar a configuração de privacidade.",
+    "ko": "개인정보 보호 설정을 저장하지 못했습니다.",
+    "tr": "Gizlilik ayarı kaydedilemedi."
+  },
+  "Could not switch account.": {
+    "es": "No se pudo cambiar de cuenta.",
+    "fr": "Impossible de changer de compte.",
+    "zh": "无法切换账户。",
+    "ja": "アカウントを切り替えられませんでした。",
+    "pt": "Não foi possível trocar de conta.",
+    "ko": "계정을 전환하지 못했습니다.",
+    "tr": "Hesap değiştirilemedi."
+  },
+  "Could not copy link": {
+    "es": "No se pudo copiar el enlace.",
+    "fr": "Impossible de copier le lien.",
+    "zh": "无法复制链接。",
+    "ja": "リンクをコピーできませんでした。",
+    "pt": "Não foi possível copiar o link.",
+    "ko": "링크를 복사하지 못했습니다.",
+    "tr": "Bağlantı kopyalanamadı."
+  },
+  "Could not copy message": {
+    "es": "No se pudo copiar el mensaje.",
+    "fr": "Impossible de copier le message.",
+    "zh": "无法复制消息。",
+    "ja": "メッセージをコピーできませんでした。",
+    "pt": "Não foi possível copiar a mensagem.",
+    "ko": "메시지를 복사하지 못했습니다.",
+    "tr": "Mesaj kopyalanamadı."
+  },
+
 function translateAppMessage(language: Language, arabic: string, english: string): string {
   if (language === "ar") return arabic;
   if (language === "en") return english;
@@ -2442,9 +2551,9 @@ export default function App() {
     }).eq("id", piUser.id);
     if (error) {
       console.error("LIVORA profile update failed:", error);
-      showMessage(language === "ar" ? "تعذر حفظ الملف الشخصي." : "Could not save profile.");
+      showMessage(translateAppMessage(language, "تعذّر حفظ الملف الشخصي.", "Could not save profile."));
     } else {
-      showMessage(language === "ar" ? "تم حفظ الملف الشخصي بنجاح." : "Profile saved successfully.");
+      showMessage(translateAppMessage(language, "تم حفظ الملف الشخصي بنجاح.", "Profile saved successfully."));
       setShowProfileEditor(false);
     }
     setProfileSaving(false);
@@ -2482,7 +2591,7 @@ export default function App() {
       console.error("LIVORA profile image save failed:", error);
       const { error: cleanupError } = await supabase.storage.from("livora-profile-media").remove([path]);
       if (cleanupError) console.warn("New profile image could not be cleaned up after profile save failed:", cleanupError);
-      showMessage(language === "ar" ? "تعذر حفظ الصورة. حاول مرة أخرى." : "Could not save the image. Please try again.");
+      showMessage(translateAppMessage(language, "تعذّر حفظ الصورة. يُرجى المحاولة مرة أخرى.", "Could not save the image. Please try again."));
       return;
     }
     if (kind === "avatar") setProfileAvatarUrl(url); else setProfileCoverUrl(url);
@@ -2497,7 +2606,7 @@ export default function App() {
         console.warn("Profile image updated, but the previous image path could not be cleaned up:", cleanupError);
       }
     }
-    showMessage(language === "ar" ? "تم تحديث الصورة." : "Image updated.");
+    showMessage(translateAppMessage(language, "تم تحديث الصورة.", "Image updated."));
   }
 
   useEffect(() => {
@@ -2549,10 +2658,10 @@ export default function App() {
           username: String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
         });
       }
-      showMessage(language === "ar" ? "تم إلغاء طلب الحذف واستعادة حسابك." : "Deletion canceled. Your account has been restored.");
+      showMessage(translateAppMessage(language, "أُلغي طلب الحذف واستُعيد حسابك.", "Deletion canceled. Your account has been restored."));
     } catch (error) {
       console.error("LIVORA deletion cancellation failed:", error);
-      showMessage(language === "ar" ? "تعذر إلغاء طلب الحذف. حاول مرة أخرى." : "Could not cancel the deletion request. Please try again.");
+      showMessage(translateAppMessage(language, "تعذّر إلغاء طلب الحذف. يُرجى المحاولة مرة أخرى.", "Could not cancel the deletion request. Please try again."));
     } finally {
       setAccountDeleting(false);
     }
@@ -2601,7 +2710,7 @@ export default function App() {
     const { error } = await supabase.from("profiles").update({ is_private: nextValue, updated_at: new Date().toISOString() }).eq("id", piUser.id);
     if (error) {
       console.error("Private account update failed:", error);
-      showMessage(language === "ar" ? "تعذر تحديث خصوصية الحساب." : "Could not update account privacy.");
+      showMessage(translateAppMessage(language, "تعذّر تحديث إعدادات خصوصية الحساب.", "Could not update account privacy."));
     } else {
       setIsPrivateAccount(nextValue);
       showMessage(nextValue ? (language === "ar" ? "أصبح حسابك خاصاً. المتابعون الحاليون احتُفظ بهم." : "Your account is now private. Existing followers were kept.") : (language === "ar" ? "أصبح حسابك عاماً." : "Your account is now public."));
@@ -2629,7 +2738,7 @@ export default function App() {
     const { error } = await supabase.from("user_privacy_settings").upsert({ user_id: piUser.id, show_activity: nextValue, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
     if (error) {
       console.error("LIVORA privacy setting update failed:", error);
-      showMessage(language === "ar" ? "تعذر حفظ إعداد الخصوصية." : "Could not save privacy setting.");
+      showMessage(translateAppMessage(language, "تعذّر حفظ إعداد الخصوصية.", "Could not save privacy setting."));
     } else {
       setShowActivity(nextValue);
       showMessage(nextValue ? (language === "ar" ? "سيظهر نشاطك للآخرين." : "Your activity is visible.") : (language === "ar" ? "أخفيت حالة نشاطك عن الآخرين." : "Your activity is hidden."));
@@ -6627,7 +6736,7 @@ export default function App() {
                         await activatePiAccount(account.uid);
                       } catch (error) {
                         setAuthReady(true);
-                        showMessage(error instanceof Error ? error.message : (language === "ar" ? "تعذر تبديل الحساب." : "Could not switch account."));
+                        showMessage(error instanceof Error ? error.message : (translateAppMessage(language, "تعذّر التبديل بين الحسابات.", "Could not switch account.")));
                       }
                     }} style={{ flex: 1, minWidth: 0, display: "block", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "transparent", color: "#dfffea", cursor: "pointer" }}>@{account.username}</button>
                     {piUser.accountType !== "sub" && account.uid.startsWith("sub:") && <button type="button" disabled={revokingAccountId === account.userId} onClick={() => {
