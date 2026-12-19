@@ -912,8 +912,42 @@ export default function App() {
   const [showSubAccountSetupPage, setShowSubAccountSetupPage] = useState(false);
   const [subAccountUsername, setSubAccountUsername] = useState("");
   const [subAccountDisplayName, setSubAccountDisplayName] = useState("");
+  const [subAccountBio, setSubAccountBio] = useState("");
+  const [subAccountPrivate, setSubAccountPrivate] = useState(false);
+  const [subAccountAvatarFile, setSubAccountAvatarFile] = useState<File | null>(null);
+  const [subAccountAvatarPreview, setSubAccountAvatarPreview] = useState("");
+  const [subAccountUsernameStatus, setSubAccountUsernameStatus] = useState<"idle" | "checking" | "available" | "taken" | "error">("idle");
+  const [subAccountCount, setSubAccountCount] = useState(1);
   const [subAccountSaving, setSubAccountSaving] = useState(false);
   const [revokingAccountId, setRevokingAccountId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!showSubAccountSetupPage || !piUser || piUser.accountType === "sub") return;
+    let cancelled = false;
+    const username = subAccountUsername.trim().toLowerCase();
+    if (!/^[a-z0-9_]{3,24}$/.test(username)) { setSubAccountUsernameStatus("idle"); return; }
+    setSubAccountUsernameStatus("checking");
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data, error } = await supabase.functions.invoke("livora-accounts", { body: { action: "username_available", username } });
+        if (error) throw error;
+        if (!cancelled) setSubAccountUsernameStatus(data?.available ? "available" : "taken");
+      } catch (error) {
+        console.warn("LIVORA username availability check failed:", error);
+        if (!cancelled) setSubAccountUsernameStatus("error");
+      }
+    }, 450);
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [showSubAccountSetupPage, subAccountUsername, piUser?.id]);
+
+  useEffect(() => {
+    if (!showSubAccountSetupPage || !piUser || piUser.accountType === "sub") return;
+    let cancelled = false;
+    void supabase.functions.invoke("livora-accounts", { body: { action: "list" } }).then(({ data, error }) => {
+      if (!cancelled && !error && Array.isArray(data?.accounts)) setSubAccountCount(data.accounts.filter((item: any) => item.status === "active").length);
+    }).catch(error => console.warn("Could not load account count:", error));
+    return () => { cancelled = true; };
+  }, [showSubAccountSetupPage, piUser?.id]);
+
   const orderedStoryGroups = [...groupedStories].sort((a, b) => {
     const aOwn = a.userId === piUser?.id;
     const bOwn = b.userId === piUser?.id;
@@ -2657,7 +2691,7 @@ export default function App() {
       showMessage(language === "ar" ? "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفاً أو رقماً أو _." : "Username must be 3–24 characters using letters, numbers or underscores.");
       return;
     }
-    if (displayName.length < 1 || displayName.length > 40) {
+    if (displayName.length < 1 || displayName.length > 40 || subAccountBio.trim().length > 160) {
       showMessage(language === "ar" ? "الاسم الظاهر يجب ألا يتجاوز 40 حرفاً." : "Display name must be 1–40 characters.");
       return;
     }
@@ -2709,6 +2743,8 @@ export default function App() {
           piAccessToken: piAuth.accessToken,
           username,
           displayName,
+          bio: subAccountBio.trim(),
+          isPrivate: subAccountPrivate,
         },
       });
       if (error) throw error;
@@ -2726,6 +2762,22 @@ export default function App() {
         throw sessionError || new Error("The linked account session could not be started.");
       }
 
+      let avatarUploadWarning = false;
+      if (subAccountAvatarFile) {
+        try {
+          const extension = subAccountAvatarFile.name.split(".").pop()?.toLowerCase() || "jpg";
+          const avatarPath = `${sessionData.user.id}/avatar-${Date.now()}.${extension}`;
+          const { error: uploadError } = await childClient.storage.from("livora-profile-media").upload(avatarPath, subAccountAvatarFile, { contentType: subAccountAvatarFile.type, upsert: true });
+          if (uploadError) throw uploadError;
+          const { data: publicAvatar } = childClient.storage.from("livora-profile-media").getPublicUrl(avatarPath);
+          const { error: avatarUpdateError } = await childClient.from("profiles").update({ avatar_url: publicAvatar.publicUrl }).eq("id", sessionData.user.id);
+          if (avatarUpdateError) throw avatarUpdateError;
+        } catch (avatarError) {
+          console.warn("LIVORA sub-account avatar upload failed:", avatarError);
+          avatarUploadWarning = true;
+        }
+      }
+
       await activatePiAccount(accountKey);
       rememberPiAccount({ uid: accountKey, userId: sessionData.user.id, username: data.user.username });
       setSavedPiAccounts(getSavedPiAccounts());
@@ -2734,8 +2786,15 @@ export default function App() {
       setShowSubAccountSetupPage(false);
       setSubAccountUsername("");
       setSubAccountDisplayName("");
+      setSubAccountBio("");
+      setSubAccountPrivate(false);
+      setSubAccountAvatarFile(null);
+      setSubAccountAvatarPreview("");
+      setSubAccountUsernameStatus("idle");
       setShowAccountMenu(false);
-      showMessage(language === "ar" ? "تم إنشاء الحساب الفرعي وتسجيل الدخول إليه." : "Linked account created and signed in.");
+      showMessage(avatarUploadWarning
+        ? (language === "ar" ? "تم إنشاء الحساب، لكن تعذر رفع الصورة. يمكنك إضافتها لاحقاً." : "Account created, but the avatar could not be uploaded. You can add it later.")
+        : (language === "ar" ? "تم إنشاء الحساب الفرعي وتسجيل الدخول إليه." : "Linked account created and signed in."));
     } catch (error) {
       console.error("LIVORA linked account creation failed:", error);
       const message = error instanceof Error ? error.message : "";
