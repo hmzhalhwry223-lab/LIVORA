@@ -7750,3 +7750,66 @@ body:has(.reel-card.reel-fullscreen-active){
   .topbar>.top-actions.top-actions-reordered .pi-signin-button{width:100px!important;max-width:100px!important}
   .topbar>.topbar-wordmark{font-size:17px!important;letter-spacing:1.2px!important}
 }
+
+
+/* Keep the mobile language menu independent from the header layout.
+   Opening it must not move the wordmark or squeeze the language options. */
+@media(max-width:700px){
+  .topbar:has(.language-menu){
+    height:62px!important;
+    min-height:62px!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+    padding-top:0!important;
+    padding-bottom:0!important;
+  }
+  .topbar:has(.language-menu) .top-actions-reordered{
+    height:0!important;
+    flex-wrap:nowrap!important;
+    align-items:center!important;
+  }
+  .topbar:has(.language-menu) .language-picker:has(.language-menu){
+    position:absolute!important;
+    top:50%!important;
+    right:54px!important;
+    left:auto!important;
+    transform:translateY(-50%)!important;
+    width:auto!important;
+    height:36px!important;
+    flex:0 0 auto!important;
+    display:flex!important;
+    flex-direction:row!important;
+    align-items:center!important;
+    order:initial!important;
+    z-index:4!important;
+  }
+  .topbar:has(.language-menu) .language-menu-dismiss{
+    display:block!important;
+    position:fixed!important;
+    inset:0!important;
+    z-index:1600!important;
+  }
+  .topbar:has(.language-menu) .language-menu{
+    position:fixed!important;
+    top:72px!important;
+    right:12px!important;
+    left:auto!important;
+    inset-inline-end:12px!important;
+    z-index:1601!important;
+    width:min(250px,calc(100vw - 24px))!important;
+    max-height:min(68dvh,470px)!important;
+    margin:0!important;
+    box-sizing:border-box!important;
+    display:flex!important;
+    flex-direction:column!important;
+    align-items:stretch!important;
+    overflow-y:auto!important;
+    background:#0b1711!important;
+    border:1px solid rgba(101,230,160,.24)!important;
+    border-radius:17px!important;
+    box-shadow:0 18px 48px rgba(0,0,0,.48)!important;
+  }
+  .topbar:has(.language-menu) .topbar-wordmark{
+    top:50%!important;
+  }
+}
