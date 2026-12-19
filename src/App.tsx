@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 
+// Multi-account sessions keep each LIVORA identity isolated in its own Supabase client.
 type PiAuthResult = {
   accessToken: string;
   user: { uid: string; username: string };
