@@ -86,6 +86,7 @@ type PostComment = {
 
 type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null; is_private?: boolean };
 type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
+type GroupConversation = { id: string; name: string; avatar_url?: string | null; updated_at: string; lastMessage?: { content: string; sender_id: string; created_at: string } | null };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; edited_at?: string | null; reply_to_message_id?: string | null };
 type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_archived: boolean };
 type ChatMediaPayload = { kind: "image" | "file" | "audio" | "video"; path: string; poster_path?: string; name: string; mime: string; size: number };
@@ -2610,6 +2611,8 @@ export default function App() {
   const [chatSearch, setChatSearch] = useState("");
   const [chatResults, setChatResults] = useState<ChatProfile[]>([]);
   const [chatConversations, setChatConversations] = useState<ChatConversation[]>([]);
+  const [groupConversations, setGroupConversations] = useState<GroupConversation[]>([]);
+  const [activeGroupId, setActiveGroupId] = useState<string | null>(null);
   const [activeConversation, setActiveConversation] = useState<ChatConversation | null>(null);
   const [showChatInfo, setShowChatInfo] = useState(false);
   const [showChatGallery, setShowChatGallery] = useState(false);
@@ -2639,6 +2642,25 @@ export default function App() {
   const [chatRequestConversationIds, setChatRequestConversationIds] = useState<string[]>([]);
   const [chatSettings, setChatSettings] = useState<Record<string, ChatConversationSettings>>({});
   const [chatLastMessages, setChatLastMessages] = useState<Record<string, ChatMessage>>({});
+  useEffect(() => {
+    if (!piUser?.id) { setGroupConversations([]); return; }
+    let cancelled = false;
+    const loadGroupConversations = async () => {
+      const { data: memberships, error: membershipError } = await supabase.from("chat_group_members").select("group_id, chat_groups(id,name,avatar_url,updated_at)").eq("user_id", piUser.id);
+      if (membershipError) { console.error("Could not load group conversations:", membershipError); return; }
+      const groups = (memberships || []).map((row: any) => row.chat_groups).filter(Boolean) as GroupConversation[];
+      if (!groups.length) { if (!cancelled) setGroupConversations([]); return; }
+      const ids = groups.map(group => group.id);
+      const { data: messages, error: messagesError } = await supabase.from("chat_group_messages").select("id,group_id,sender_id,content,created_at").in("group_id", ids).order("created_at", { ascending: false }).limit(500);
+      if (messagesError) console.error("Could not load group previews:", messagesError);
+      const latest = new Map<string, { content: string; sender_id: string; created_at: string }>();
+      for (const message of messages || []) if (!latest.has(message.group_id)) latest.set(message.group_id, message);
+      const merged = groups.map(group => ({ ...group, lastMessage: latest.get(group.id) || null, updated_at: latest.get(group.id)?.created_at || group.updated_at }));
+      if (!cancelled) setGroupConversations(merged);
+    };
+    void loadGroupConversations();
+    return () => { cancelled = true; };
+  }, [piUser?.id]);
   const [chatUnreadByConversation, setChatUnreadByConversation] = useState<Record<string, number>>({});
   const [chatActionMenu, setChatActionMenu] = useState<string | null>(null);
   const [chatAttachment, setChatAttachment] = useState<File | null>(null);
@@ -8285,7 +8307,8 @@ export default function App() {
                             if (activityDiff) return activityDiff;
                             return Number(!!chatSettings[b.id]?.is_pinned) - Number(!!chatSettings[a.id]?.is_pinned);
                           });
-                        return <div className="chat-conversation-list">{visibleConversations.length ? <>{visibleConversations.map((conversation) => {
+                        const combinedItems = [...visibleConversations.map(conversation => ({ kind: "private" as const, id: conversation.id, time: new Date(chatLastMessages[conversation.id]?.created_at || conversation.updated_at).getTime(), conversation })), ...(chatListFilter === "all" || chatListFilter === "unread" ? groupConversations.map(group => ({ kind: "group" as const, id: group.id, time: new Date(group.updated_at).getTime(), group })) : [])].sort((a,b) => b.time - a.time);
+                        return <div className="chat-conversation-list">{combinedItems.length ? <>{combinedItems.map((entry) => { if (entry.kind === "group") { const group = entry.group; const groupUnread = notifications.filter(item => item.type === "group_message" && item.groupId === group.id && !item.read).length; const last = group.lastMessage; const preview = last ? (last.content.startsWith("LIVORA_CHAT_MEDIA::") ? (language === "ar" ? "📎 مرفق" : "📎 Attachment") : last.content) : (language === "ar" ? "ابدأ المحادثة الآن" : "Start chatting"); return <div className="chat-conversation-item" key={"group:"+group.id}><button className="chat-conversation-open" type="button" onClick={() => setActiveGroupId(group.id)}><span className="chat-avatar">{group.avatar_url ? <img src={group.avatar_url} alt="" /> : <Users size={19}/>}</span><span className="chat-conversation-meta"><strong>{group.name}</strong><small className="chat-last-message-preview" style={{display:"block",maxWidth:"100%",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap",fontWeight:groupUnread?700:400}}>{last?.sender_id === piUser?.id ? (language === "ar" ? "أنت: " : "You: ") : ""}{preview}</small></span><span className="chat-conversation-side">{last && <time>{formatChatListTime(last.created_at)}</time>}{groupUnread > 0 && <b>{groupUnread > 99 ? "99+" : groupUnread}</b>}</span></button></div>; } const conversation = entry.conversation;
                           const settings = chatSettings[conversation.id] || { is_pinned: false, is_muted: false, is_archived: false };
                           const last = chatLastMessages[conversation.id];
                           const unread = chatUnreadByConversation[conversation.id] || 0;
@@ -8308,7 +8331,7 @@ export default function App() {
                               <button type="button" className="chat-conversation-delete-trigger" onClick={() => { setChatConversationDeleteTarget(conversation.id); setChatActionMenu(null); }}><Trash2 size={15}/>{translateAppMessage(language, "حذف المحادثة", "Delete conversation")}</button>
                             </div>}
                           </div>;
-                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "لا توجد لديك محادثات حتى الآن" : "No conversations yet")}</h3><p>{translateAppMessage(language, "ابحث عن اسم مستخدم بالأعلى لبدء محادثة.", "Search for a username above to start a conversation.")}</p></div>}<div id="chat-groups-list-target" /><ChatGroups userId={piUser.id} language={language} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" groupListTargetId="chat-groups-list-target" /></div>;
+                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "لا توجد لديك محادثات حتى الآن" : "No conversations yet")}</h3><p>{translateAppMessage(language, "ابحث عن اسم مستخدم بالأعلى لبدء محادثة.", "Search for a username above to start a conversation.")}</p></div>}<ChatGroups userId={piUser.id} language={language} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" openGroupId={activeGroupId} onGroupOpened={() => setActiveGroupId(null)} /></div>;
                       })()}
                     </div>
                   )}
