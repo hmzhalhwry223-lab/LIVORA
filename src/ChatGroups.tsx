@@ -1621,7 +1621,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
         </div>
       </div>}
     </>}
-    {pendingAddd && <div role="alertdialog" aria-modal="true" aria-labelledby="group-block-warning-title" style={warningOverlay}>
+    {pendingAdd && <div role="alertdialog" aria-modal="true" aria-labelledby="group-block-warning-title" style={warningOverlay}>
       <div style={warningCard}>
         <strong id="group-block-warning-title" style={{ color: "#fbbf24", fontSize: 15 }}>
           {translateGroup(language, "تنبيه: يوجد حظر بين أعضاء القروب", "Warning: a block exists with a group member")}
