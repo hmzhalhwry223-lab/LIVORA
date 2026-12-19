@@ -1509,7 +1509,6 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Text on photo": {"ar":"الكتابة على الصورة","es":"Texto en la foto","fr":"Texte sur la photo","zh":"照片文字","ja":"写真にテキスト","pt":"Texto na foto","ko":"사진에 텍스트","tr":"Fotoğrafa metin"},
   "Story audio settings": {"ar":"إعدادات صوت القصة","es":"Ajustes de audio de la historia","fr":"Paramètres audio de la story","zh":"快拍音频设置","ja":"ストーリーの音声設定","pt":"Configurações de áudio do story","ko":"스토리 오디오 설정","tr":"Hikâye ses ayarları"},
   "Choose audio file": {"ar":"اختيار ملف صوتي","es":"Elegir archivo de audio","fr":"Choisir un fichier audio","zh":"选择音频文件","ja":"音声ファイルを選択","pt":"Escolher arquivo de áudio","ko":"오디오 파일 선택","tr":"Ses dosyası seç"},
-,
   "Drag to select": {
     "ar": "اسحب لتحديد الجزء",
     "es": "Arrastra para seleccionar",
