@@ -51,6 +51,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [pendingDeleteMessage, setPendingDeleteMessage] = useState<GroupMessage | null>(null);
   const [attachment, setAttachment] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -196,12 +197,23 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
   async function deleteGroupMessage(message: GroupMessage) {
     const canModerate = myGroupRole === "owner" || myGroupRole === "admin";
     if (!selected || busy || (message.sender_id !== userId && !canModerate)) return;
-    if (!window.confirm(isArabic ? "هل تريد حذف هذه الرسالة من القروب؟" : "Delete this group message?")) return;
+    setPendingDeleteMessage(message);
+  }
+
+  async function confirmDeleteGroupMessage() {
+    if (!pendingDeleteMessage || !selected || busy) return;
+    const message = pendingDeleteMessage;
     setBusy(true); setError("");
     const { error: deleteError } = await supabase.rpc("delete_chat_group_message", { p_message_id: message.id });
     setBusy(false);
-    if (deleteError) { console.error("LIVORA group message delete:", deleteError); setError(isArabic ? "تعذر حذف الرسالة." : "Could not delete message."); return; }
+    if (deleteError) {
+      console.error("LIVORA group message delete:", deleteError);
+      setPendingDeleteMessage(null);
+      setError(isArabic ? "تعذر حذف الرسالة. حاول مرة ثانية." : "Could not delete message. Please try again.");
+      return;
+    }
     setMessages(current => current.filter(item => item.id !== message.id));
+    setPendingDeleteMessage(null);
   }
 
   async function saveGroupDetails() {
@@ -895,6 +907,17 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
         <div style={{ display: "flex", gap: 10 }}>
           <button type="button" disabled={busy} onClick={() => void confirmManageMember()} style={{ ...sendButton, flex: 1, minHeight: 46 }}>{busy ? (isArabic ? "جارٍ التنفيذ..." : "Working...") : (isArabic ? "تأكيد" : "Confirm")}</button>
           <button type="button" disabled={busy} onClick={() => setPendingManage(null)} style={{ ...iconButton, flex: 1, minHeight: 46 }}>{isArabic ? "إلغاء" : "Cancel"}</button>
+        </div>
+      </div>
+    </div>}
+    {pendingDeleteMessage && <div role="alertdialog" aria-modal="true" aria-labelledby="group-message-delete-title" aria-describedby="group-message-delete-description" style={{ position: "fixed", inset: 0, zIndex: 11900, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "rgba(0,8,4,.76)", backdropFilter: "blur(10px)" }}>
+      <div style={{ width: "100%", maxWidth: 370, padding: 23, borderRadius: 24, border: "1px solid rgba(248,113,113,.24)", background: "linear-gradient(155deg,#17251d,#09140e)", boxShadow: "0 24px 80px rgba(0,0,0,.58)", textAlign: "center" }}>
+        <div aria-hidden="true" style={{ width: 62, height: 62, margin: "0 auto 16px", borderRadius: 20, display: "grid", placeItems: "center", background: "rgba(248,113,113,.12)", color: "#fca5a5", border: "1px solid rgba(248,113,113,.18)" }}><Trash2 size={27}/></div>
+        <strong id="group-message-delete-title" style={{ display: "block", color: "#f8fafc", fontSize: 19, fontWeight: 800, marginBottom: 9 }}>{isArabic ? "حذف الرسالة؟" : "Delete message?"}</strong>
+        <p id="group-message-delete-description" style={{ margin: "0 0 22px", color: "#b8c8be", fontSize: 14, lineHeight: 1.8 }}>{isArabic ? "هل أنت متأكد أنك تريد حذف هذه الرسالة من القروب؟ لا يمكن التراجع عن هذا الإجراء." : "Are you sure you want to delete this message from the group? This action cannot be undone."}</p>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+          <button type="button" disabled={busy} onClick={() => void confirmDeleteGroupMessage()} style={{ appearance: "none", minHeight: 49, border: "1px solid rgba(248,113,113,.3)", borderRadius: 14, background: "linear-gradient(135deg,#dc3545,#a91f32)", color: "#fff", fontSize: 14, fontWeight: 800, cursor: busy ? "default" : "pointer" }}>{busy ? (isArabic ? "جارٍ الحذف..." : "Deleting...") : (isArabic ? "حذف الرسالة" : "Delete message")}</button>
+          <button type="button" disabled={busy} onClick={() => setPendingDeleteMessage(null)} style={{ appearance: "none", minHeight: 49, border: "1px solid rgba(116,220,165,.2)", borderRadius: 14, background: "rgba(20,65,42,.35)", color: "#cfe8d8", fontSize: 14, fontWeight: 700, cursor: busy ? "default" : "pointer" }}>{isArabic ? "إلغاء" : "Cancel"}</button>
         </div>
       </div>
     </div>}
