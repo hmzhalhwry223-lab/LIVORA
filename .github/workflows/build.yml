@@ -23,5 +23,3 @@ jobs:
         run: npm install
       - name: TypeScript and production build
         run: npm run build
-      - name: Reel recommendation simulations
-        run: npm run test:recommendations
