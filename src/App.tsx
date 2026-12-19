@@ -476,6 +476,19 @@ const translations: Record<Language, string[]> = {
 };
 
 const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
+  "Story progress": {"ar":"تقدم القصص","es":"Progreso de historias","fr":"Progression des stories","zh":"快拍进度","ja":"ストーリーの進行状況","pt":"Progresso dos stories","ko":"스토리 진행률","tr":"Hikâye ilerlemesi"},
+  "Story options": {"ar":"خيارات القصة","es":"Opciones de historia","fr":"Options de la story","zh":"快拍选项","ja":"ストーリーのオプション","pt":"Opções do story","ko":"스토리 옵션","tr":"Hikâye seçenekleri"},
+  "Delete story": {"ar":"حذف القصة","es":"Eliminar historia","fr":"Supprimer la story","zh":"删除快拍","ja":"ストーリーを削除","pt":"Excluir story","ko":"스토리 삭제","tr":"Hikâyeyi sil"},
+  "Close story": {"ar":"إغلاق القصة","es":"Cerrar historia","fr":"Fermer la story","zh":"关闭快拍","ja":"ストーリーを閉じる","pt":"Fechar story","ko":"스토리 닫기","tr":"Hikâyeyi kapat"},
+  "views": {"ar":"مشاهدة","es":"vistas","fr":"vues","zh":"次观看","ja":"回の閲覧","pt":"visualizações","ko":"조회","tr":"görüntüleme"},
+  "Refresh viewers": {"ar":"تحديث المشاهدات","es":"Actualizar espectadores","fr":"Actualiser les spectateurs","zh":"刷新观看者","ja":"閲覧者を更新","pt":"Atualizar visualizadores","ko":"시청자 새로고침","tr":"İzleyicileri yenile"},
+  "Refresh": {"ar":"تحديث","es":"Actualizar","fr":"Actualiser","zh":"刷新","ja":"更新","pt":"Atualizar","ko":"새로고침","tr":"Yenile"},
+  "Previous story": {"ar":"القصة السابقة","es":"Historia anterior","fr":"Story précédente","zh":"上一条快拍","ja":"前のストーリー","pt":"Story anterior","ko":"이전 스토리","tr":"Önceki hikâye"},
+  "Next story": {"ar":"القصة التالية","es":"Historia siguiente","fr":"Story suivante","zh":"下一条快拍","ja":"次のストーリー","pt":"Próximo story","ko":"다음 스토리","tr":"Sonraki hikâye"},
+  "Send heart": {"ar":"إرسال قلب","es":"Enviar corazón","fr":"Envoyer un cœur","zh":"发送爱心","ja":"ハートを送信","pt":"Enviar coração","ko":"하트 보내기","tr":"Kalp gönder"},
+  "Send reply": {"ar":"إرسال الرد","es":"Enviar respuesta","fr":"Envoyer la réponse","zh":"发送回复","ja":"返信を送信","pt":"Enviar resposta","ko":"답장 보내기","tr":"Yanıt gönder"},
+  "Reply to story...": {"ar":"الرد على القصة...","es":"Responder a la historia...","fr":"Répondre à la story...","zh":"回复快拍...","ja":"ストーリーに返信...","pt":"Responder ao story...","ko":"스토리에 답장...","tr":"Hikâyeye yanıt ver..."},
+
   "Share a moment": {"ar":"شارك لحظتك","es":"Comparte un momento","fr":"Partagez un instant","zh":"分享此刻","ja":"今この瞬間をシェア","pt":"Compartilhe um momento","ko":"순간을 공유하세요","tr":"Bir anını paylaş"},
   "A photo or video that lasts 24 hours": {"ar":"صورة أو فيديو يبقى لمدة 24 ساعة","es":"Una foto o vídeo que dura 24 horas","fr":"Une photo ou vidéo visible pendant 24 heures","zh":"照片或视频将保留 24 小时","ja":"写真や動画は24時間表示されます","pt":"Uma foto ou vídeo que dura 24 horas","ko":"24시간 동안 표시되는 사진 또는 동영상","tr":"24 saat boyunca kalan fotoğraf veya video"},
   "JPG · PNG · WebP": {"ar":"JPG · PNG · WebP","es":"JPG · PNG · WebP","fr":"JPG · PNG · WebP","zh":"JPG · PNG · WebP","ja":"JPG · PNG · WebP","pt":"JPG · PNG · WebP","ko":"JPG · PNG · WebP","tr":"JPG · PNG · WebP"},
@@ -8635,7 +8648,7 @@ export default function App() {
                 storyHoldTriggered.current = false;
               }
             }}
-          >            <div className="story-viewer-progress" aria-label={language === "ar" ? "تقدم القصص" : "Story progress"}>
+          >            <div className="story-viewer-progress" aria-label={translateAppMessage(language, "تقدم القصص", "Story progress")}>
               {activeUserStories.map((story, index) => (
                 <span className="story-viewer-progress-segment" key={story.id}>
                   <i
@@ -8655,14 +8668,14 @@ export default function App() {
                     type="button"
                     className="story-options-trigger"
                     onClick={() => setShowStoryMenu((open) => !open)}
-                    aria-label={language === "ar" ? "خيارات القصة" : "Story options"}
+                    aria-label={translateAppMessage(language, "خيارات القصة", "Story options")}
                     aria-haspopup="menu"
                     aria-expanded={showStoryMenu}
-                    title={language === "ar" ? "خيارات القصة" : "Story options"}
+                    title={translateAppMessage(language, "خيارات القصة", "Story options")}
                   >
                     <MoreHorizontal size={21}/>
                   </button>
-                  {showStoryViewers && <div className="story-viewers-backdrop" onClick={() => setShowStoryViewers(false)}><section className="story-viewers-sheet" dir={language === "ar" ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}><div className="story-viewers-handle" /><div className="story-viewers-topbar"><div className="story-viewers-heading"><strong>{translateAppMessage(language, "مشاهدو القصة", "Story viewers")}</strong><small>{storyViewerCount} {language === "ar" ? "مشاهدة" : "views"}</small></div><div className="story-viewers-actions"><button type="button" onClick={() => setShowStoryViewers(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={19}/></button><button type="button" onClick={() => void openStoryViewers()} disabled={storyViewersLoading} aria-label={language === "ar" ? "تحديث المشاهدات" : "Refresh viewers"} title={language === "ar" ? "تحديث" : "Refresh"}><RotateCw size={18} className={storyViewersLoading ? "story-viewers-refreshing" : ""}/></button></div></div>{storyViewersLoading ? <p className="story-viewers-empty">{translateAppMessage(language, "جارٍ تحميل المشاهدين...", "Loading viewers...")}</p> : storyViewerList.length ? storyViewerList.map((viewer) => <div className="story-viewer-person" key={viewer.id}>{viewer.avatar_url ? <img src={viewer.avatar_url} alt=""/> : <span>{viewer.display_name.slice(0,1).toUpperCase()}</span>}<div className="story-viewer-names"><strong><span>{viewer.display_name}</span>{storyReactionViewerIds.has(viewer.id) && <span className="story-viewer-reaction-heart" title={translateAppMessage(language, "تفاعل مع القصة", "Reacted to story")} aria-label={translateAppMessage(language, "تفاعل مع القصة", "Reacted to story")}>❤️</span>}</strong><small>@{viewer.username}</small><time>{new Date(viewer.viewed_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</time></div></div>) : <p className="story-viewers-empty">{translateAppMessage(language, "لا توجد مشاهدات بعد.", "No views yet.")}</p>}</section></div>}{showStoryMenu && (
+                  {showStoryViewers && <div className="story-viewers-backdrop" onClick={() => setShowStoryViewers(false)}><section className="story-viewers-sheet" dir={language === "ar" ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}><div className="story-viewers-handle" /><div className="story-viewers-topbar"><div className="story-viewers-heading"><strong>{translateAppMessage(language, "مشاهدو القصة", "Story viewers")}</strong><small>{storyViewerCount} {translateAppMessage(language, "مشاهدة", "views")}</small></div><div className="story-viewers-actions"><button type="button" onClick={() => setShowStoryViewers(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={19}/></button><button type="button" onClick={() => void openStoryViewers()} disabled={storyViewersLoading} aria-label={translateAppMessage(language, "تحديث المشاهدات", "Refresh viewers")} title={translateAppMessage(language, "تحديث", "Refresh")}><RotateCw size={18} className={storyViewersLoading ? "story-viewers-refreshing" : ""}/></button></div></div>{storyViewersLoading ? <p className="story-viewers-empty">{translateAppMessage(language, "جارٍ تحميل المشاهدين...", "Loading viewers...")}</p> : storyViewerList.length ? storyViewerList.map((viewer) => <div className="story-viewer-person" key={viewer.id}>{viewer.avatar_url ? <img src={viewer.avatar_url} alt=""/> : <span>{viewer.display_name.slice(0,1).toUpperCase()}</span>}<div className="story-viewer-names"><strong><span>{viewer.display_name}</span>{storyReactionViewerIds.has(viewer.id) && <span className="story-viewer-reaction-heart" title={translateAppMessage(language, "تفاعل مع القصة", "Reacted to story")} aria-label={translateAppMessage(language, "تفاعل مع القصة", "Reacted to story")}>❤️</span>}</strong><small>@{viewer.username}</small><time>{new Date(viewer.viewed_at).toLocaleTimeString(language === "ar" ? "ar" : undefined,{hour:"2-digit",minute:"2-digit"})}</time></div></div>) : <p className="story-viewers-empty">{translateAppMessage(language, "لا توجد مشاهدات بعد.", "No views yet.")}</p>}</section></div>}{showStoryMenu && (
                     <div className="story-options-menu" role="menu">
                       <button
                         type="button"
@@ -8672,14 +8685,14 @@ export default function App() {
                         onClick={() => { setShowStoryMenu(false); requestDeleteActiveStory(); }}
                       >
                         {storyDeleting ? <span className="story-delete-spinner"/> : <Trash2 size={17}/>}
-                        <span>{language === "ar" ? "حذف القصة" : "Delete story"}</span>
+                        <span>{translateAppMessage(language, "حذف القصة", "Delete story")}</span>
                       </button>
                     </div>
                   )}
                 </div>
               )}
 
-              <button type="button" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }} aria-label={language === "ar" ? "إغلاق القصة" : "Close story"}><X size={21}/></button>
+              <button type="button" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }} aria-label={translateAppMessage(language, "إغلاق القصة", "Close story")}><X size={21}/></button>
             </header>
             {activeStory.media_type === "video"
               ? <video className="story-viewer-image" src={activeStory.media_url} muted={activeStory.mute_original_audio === true} autoPlay playsInline webkit-playsinline="true" preload="metadata" onLoadedData={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }} onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = activeStory.mute_original_audio === true; void video.play().catch((error) => console.warn("Story video autoplay was blocked by the browser:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { navigateAcrossStories(1); }}/>
@@ -8717,8 +8730,8 @@ export default function App() {
       storyReplyWasVideoPlayingRef.current = false;
     }
   }}>
-    <input value={storyReplyDraft} onChange={(event) => setStoryReplyDraft(event.target.value)} onFocus={() => { const video = document.querySelector<HTMLVideoElement>(".story-viewer video.story-viewer-image"); storyReplyWasVideoPlayingRef.current = Boolean(video && !video.paused && !video.ended); setStoryPaused(true); video?.pause(); }} onBlur={(event) => { if (event.currentTarget.form?.contains(event.relatedTarget as Node | null)) return; setStoryPaused(false); const video = document.querySelector<HTMLVideoElement>(".story-viewer video.story-viewer-image"); if (storyReplyWasVideoPlayingRef.current && video && !video.ended) void video.play().catch(() => undefined); storyReplyWasVideoPlayingRef.current = false; }} placeholder={language === "ar" ? "الرد على القصة..." : "Reply to story..."} aria-label={language === "ar" ? "الرد على القصة" : "Reply to story"} />
-    <button className={`story-reply-heart ${storyHeartSentIds.has(activeStory.id) ? "is-reacted" : ""}`} type="button" aria-label={language === "ar" ? "إرسال قلب" : "Send heart"} aria-pressed={storyHeartSentIds.has(activeStory.id)} disabled={storyHeartSending || storyHeartSentIds.has(activeStory.id)} onClick={async (event) => {
+    <input value={storyReplyDraft} onChange={(event) => setStoryReplyDraft(event.target.value)} onFocus={() => { const video = document.querySelector<HTMLVideoElement>(".story-viewer video.story-viewer-image"); storyReplyWasVideoPlayingRef.current = Boolean(video && !video.paused && !video.ended); setStoryPaused(true); video?.pause(); }} onBlur={(event) => { if (event.currentTarget.form?.contains(event.relatedTarget as Node | null)) return; setStoryPaused(false); const video = document.querySelector<HTMLVideoElement>(".story-viewer video.story-viewer-image"); if (storyReplyWasVideoPlayingRef.current && video && !video.ended) void video.play().catch(() => undefined); storyReplyWasVideoPlayingRef.current = false; }} placeholder={translateAppMessage(language, "الرد على القصة...", "Reply to story...")} aria-label={language === "ar" ? "الرد على القصة" : "Reply to story"} />
+    <button className={`story-reply-heart ${storyHeartSentIds.has(activeStory.id) ? "is-reacted" : ""}`} type="button" aria-label={translateAppMessage(language, "إرسال قلب", "Send heart")} aria-pressed={storyHeartSentIds.has(activeStory.id)} disabled={storyHeartSending || storyHeartSentIds.has(activeStory.id)} onClick={async (event) => {
       event.preventDefault();
       event.stopPropagation();
       if (!piUser) { showMessage(translateAppMessage(language, "سجّل الدخول عبر Pi للتفاعل.", "Sign in with Pi to react.")); return; }
@@ -8732,11 +8745,11 @@ export default function App() {
       } catch (error) { console.error("Story reaction failed:", error); showMessage(translateAppMessage(language, "تعذر إرسال التفاعل. حاول مرة ثانية.", "Could not send reaction. Try again.")); }
       finally { setStoryHeartSending(false); }
     }}><Heart size={21} fill={storyHeartSentIds.has(activeStory.id) ? "currentColor" : "none"} strokeWidth={2.2}/></button>
-    <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim() || storyReplySending} aria-label={language === "ar" ? "إرسال الرد" : "Send reply"} onClick={(event) => { event.stopPropagation(); }}>{storyReplySending ? <span className="story-reply-spinner"/> : <Send size={18}/>}</button>
+    <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim() || storyReplySending} aria-label={translateAppMessage(language, "إرسال الرد", "Send reply")} onClick={(event) => { event.stopPropagation(); }}>{storyReplySending ? <span className="story-reply-spinner"/> : <Send size={18}/>}</button>
   </form>
 )}
-<button className="story-viewer-nav prev" type="button" aria-label={language === "ar" ? "القصة السابقة" : "Previous story"} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(1); }}/>
-            <button className="story-viewer-nav next" type="button" aria-label={language === "ar" ? "القصة التالية" : "Next story"} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(-1); }}/>
+<button className="story-viewer-nav prev" type="button" aria-label={translateAppMessage(language, "القصة السابقة", "Previous story")} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(1); }}/>
+            <button className="story-viewer-nav next" type="button" aria-label={translateAppMessage(language, "القصة التالية", "Next story")} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(-1); }}/>
           </section>
         </div>
       )}
