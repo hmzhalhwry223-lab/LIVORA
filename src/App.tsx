@@ -1509,7 +1509,147 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Text on photo": {"ar":"الكتابة على الصورة","es":"Texto en la foto","fr":"Texte sur la photo","zh":"照片文字","ja":"写真にテキスト","pt":"Texto na foto","ko":"사진에 텍스트","tr":"Fotoğrafa metin"},
   "Story audio settings": {"ar":"إعدادات صوت القصة","es":"Ajustes de audio de la historia","fr":"Paramètres audio de la story","zh":"快拍音频设置","ja":"ストーリーの音声設定","pt":"Configurações de áudio do story","ko":"스토리 오디오 설정","tr":"Hikâye ses ayarları"},
   "Choose audio file": {"ar":"اختيار ملف صوتي","es":"Elegir archivo de audio","fr":"Choisir un fichier audio","zh":"选择音频文件","ja":"音声ファイルを選択","pt":"Escolher arquivo de áudio","ko":"오디오 파일 선택","tr":"Ses dosyası seç"},
-};
+,
+  "Drag to select": {
+    "ar": "اسحب لتحديد الجزء",
+    "es": "Arrastra para seleccionar",
+    "fr": "Faites glisser pour sélectionner",
+    "zh": "拖动以选择",
+    "ja": "ドラッグして選択",
+    "pt": "Arraste para selecionar",
+    "ko": "드래그하여 선택",
+    "tr": "Seçmek için sürükleyin"
+  },
+  "Reset selection": {
+    "ar": "إعادة التحديد",
+    "es": "Restablecer selección",
+    "fr": "Réinitialiser la sélection",
+    "zh": "重置选择",
+    "ja": "選択をリセット",
+    "pt": "Redefinir seleção",
+    "ko": "선택 초기화",
+    "tr": "Seçimi sıfırla"
+  },
+  "Free": {
+    "ar": "حر",
+    "es": "Libre",
+    "fr": "Libre",
+    "zh": "自由",
+    "ja": "フリー",
+    "pt": "Livre",
+    "ko": "자유",
+    "tr": "Serbest"
+  },
+  "Original": {
+    "ar": "أصلية",
+    "es": "Original",
+    "fr": "Original",
+    "zh": "原始",
+    "ja": "オリジナル",
+    "pt": "Original",
+    "ko": "원본",
+    "tr": "Orijinal"
+  },
+  "Warm": {
+    "ar": "دافئة",
+    "es": "Cálido",
+    "fr": "Chaud",
+    "zh": "暖色",
+    "ja": "暖色",
+    "pt": "Quente",
+    "ko": "따뜻함",
+    "tr": "Sıcak"
+  },
+  "Mono": {
+    "ar": "أبيض وأسود",
+    "es": "Monocromo",
+    "fr": "Monochrome",
+    "zh": "单色",
+    "ja": "モノクロ",
+    "pt": "Monocromático",
+    "ko": "흑백",
+    "tr": "Tek renk"
+  },
+  "Vivid": {
+    "ar": "حيوية",
+    "es": "Vívido",
+    "fr": "Vif",
+    "zh": "鲜艳",
+    "ja": "鮮やか",
+    "pt": "Vívido",
+    "ko": "선명함",
+    "tr": "Canlı"
+  },
+  "Rotate": {
+    "ar": "تدوير",
+    "es": "Girar",
+    "fr": "Faire pivoter",
+    "zh": "旋转",
+    "ja": "回転",
+    "pt": "Girar",
+    "ko": "회전",
+    "tr": "Döndür"
+  },
+  "Flip": {
+    "ar": "قلب الصورة",
+    "es": "Voltear",
+    "fr": "Retourner",
+    "zh": "翻转",
+    "ja": "反転",
+    "pt": "Virar",
+    "ko": "뒤집기",
+    "tr": "Çevir"
+  },
+  "Overlays": {
+    "ar": "التراكيب",
+    "es": "Superposiciones",
+    "fr": "Superpositions",
+    "zh": "叠加效果",
+    "ja": "オーバーレイ",
+    "pt": "Sobreposições",
+    "ko": "오버레이",
+    "tr": "Kaplamalar"
+  },
+  "None": {
+    "ar": "بدون",
+    "es": "Ninguno",
+    "fr": "Aucun",
+    "zh": "无",
+    "ja": "なし",
+    "pt": "Nenhum",
+    "ko": "없음",
+    "tr": "Yok"
+  },
+  "Soft": {
+    "ar": "ناعم",
+    "es": "Suave",
+    "fr": "Doux",
+    "zh": "柔和",
+    "ja": "ソフト",
+    "pt": "Suave",
+    "ko": "부드럽게",
+    "tr": "Yumuşak"
+  },
+  "Cinema": {
+    "ar": "سينمائي",
+    "es": "Cine",
+    "fr": "Cinéma",
+    "zh": "电影",
+    "ja": "シネマ",
+    "pt": "Cinema",
+    "ko": "시네마",
+    "tr": "Sinema"
+  },
+  "Frame": {
+    "ar": "إطار",
+    "es": "Marco",
+    "fr": "Cadre",
+    "zh": "边框",
+    "ja": "フレーム",
+    "pt": "Moldura",
+    "ko": "프레임",
+    "tr": "Çerçeve"
+  }};
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
   if (language === "ar") return arabic;
@@ -8347,15 +8487,15 @@ export default function App() {
               <div className="story-editor-toolbar"><strong>{language === "ar" ? (storyIsVideo ? "معاينة الفيديو" : "تعديل الصورة") : (storyIsVideo ? translateAppMessage(language, "معاينة الفيديو", "Video preview") : translateAppMessage(language, "تعديل الصورة", "Edit photo"))}</strong><button type="button" onClick={() => setStoryFile(null)}>{translateAppMessage(language, "تغيير الملف", "Change file")}</button></div>
               <div className="story-editor-canvas" onPointerDown={event=>{if(storyEditorTool!=="ratio")return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox({x,y,w:Math.max(8,100-x),h:Math.max(8,100-y)});setStoryCropDragging(true);}} onPointerMove={event=>{if(!storyCropDragging)return;const r=event.currentTarget.getBoundingClientRect();const x=Math.max(0,Math.min(100,(event.clientX-r.left)/r.width*100));const y=Math.max(0,Math.min(100,(event.clientY-r.top)/r.height*100));setStoryCropBox(b=>({...b,w:Math.max(8,x-b.x),h:Math.max(8,y-b.y)}));}} onPointerUp={()=>setStoryCropDragging(false)} onPointerCancel={()=>setStoryCropDragging(false)}>
                 {storyIsVideo ? <video className="story-upload-preview" src={storyPreviewUrl || undefined} muted={storyMuteOriginalAudio} controls playsInline preload="metadata" onError={() => showMessage(language==="ar"?"تعذر تشغيل معاينة الفيديو. جرّب فيديو MP4 بترميز H.264.":"Video preview failed. Try an MP4 encoded with H.264.")} /> : <img className="story-upload-preview" src={storyPreviewUrl || undefined} alt="Story preview" style={{filter:`${storyImageFilter==="warm"?"sepia(.28)":storyImageFilter==="mono"?"grayscale(1)":storyImageFilter==="vivid"?"saturate(1.25)":""} brightness(${storyImageBrightness}%) contrast(${storyImageContrast}%) saturate(${storyImageSaturation}%)`,transform:`rotate(${storyImageRotation}deg) scale(${storyImageZoom}) scaleX(${storyImageFlip?-1:1})`,...(storyCropAspect!=="free"?{width:"100%",height:"100%",maxHeight:"46dvh",aspectRatio:storyCropAspect.replace(":"," / "),objectFit:"cover" as const,objectPosition:`${storyCropX}% ${storyCropY}%`}:{})}}/>}
-                {!storyIsVideo && storyEditorTool==="ratio" && <div className="story-crop-selection" style={{left:storyCropBox.x+"%",top:storyCropBox.y+"%",width:storyCropBox.w+"%",height:storyCropBox.h+"%"}}><span>{language==="ar"?"اسحب لتحديد الجزء":"Drag to select"}</span></div>}
+                {!storyIsVideo && storyEditorTool==="ratio" && <div className="story-crop-selection" style={{left:storyCropBox.x+"%",top:storyCropBox.y+"%",width:storyCropBox.w+"%",height:storyCropBox.h+"%"}}><span>{translateAppMessage(language, "اسحب لتحديد الجزء", "Drag to select")}</span></div>}
                 {!storyIsVideo && !!storyOverlayText && <div className={`story-image-text-preview story-text-${storyOverlayFrame}`} style={{top:storyTextY+"%",color:storyTextColor,fontSize:`${storyTextSize}vw`}}>{storyOverlayText}</div>}
               </div>
               {!storyIsVideo && <div className="story-editor-controls">
-                {storyEditorTool === "ratio" && <div className="story-crop-tools"><strong>{translateAppMessage(language, "النسبة والقص اليدوي", "Ratio & manual crop")}</strong><div className="story-crop-ratios">{(["free","1:1","4:5","9:16"] as const).map((ratio)=><button type="button" key={ratio} className={storyCropAspect===ratio?"active":""} onClick={()=>setStoryCropAspect(ratio)}>{ratio==="free"?(language==="ar"?"حر":"Free"):ratio}</button>)}</div><small>{language==="ar"?"اسحب بإصبعك على الصورة لتحديد الجزء الذي تريد قصّه، ثم اضغط إعادة التحديد عند الحاجة.":"Drag on the image to select the crop area. Reset to start again."}</small><button type="button" onClick={()=>setStoryCropBox({x:8,y:8,w:84,h:84})}>{language==="ar"?"إعادة التحديد":"Reset selection"}</button></div>}
+                {storyEditorTool === "ratio" && <div className="story-crop-tools"><strong>{translateAppMessage(language, "النسبة والقص اليدوي", "Ratio & manual crop")}</strong><div className="story-crop-ratios">{(["free","1:1","4:5","9:16"] as const).map((ratio)=><button type="button" key={ratio} className={storyCropAspect===ratio?"active":""} onClick={()=>setStoryCropAspect(ratio)}>{ratio==="free"?(language==="ar"?"حر":"Free"):ratio}</button>)}</div><small>{language==="ar"?"اسحب بإصبعك على الصورة لتحديد الجزء الذي تريد قصّه، ثم اضغط إعادة التحديد عند الحاجة.":"Drag on the image to select the crop area. Reset to start again."}</small><button type="button" onClick={()=>setStoryCropBox({x:8,y:8,w:84,h:84})}>{translateAppMessage(language, "إعادة التحديد", "Reset selection")}</button></div>}
                 
-                {storyEditorTool === "filter" && <div className="story-editor-filter-row"><button type="button" className={storyImageFilter==="original"?"active":""} onClick={()=>setStoryImageFilter("original")}>{language==="ar"?"أصلية":"Original"}</button><button type="button" className={storyImageFilter==="warm"?"active":""} onClick={()=>setStoryImageFilter("warm")}>{language==="ar"?"دافئة":"Warm"}</button><button type="button" className={storyImageFilter==="mono"?"active":""} onClick={()=>setStoryImageFilter("mono")}>{language==="ar"?"أبيض وأسود":"Mono"}</button><button type="button" className={storyImageFilter==="vivid"?"active":""} onClick={()=>setStoryImageFilter("vivid")}>{language==="ar"?"حيوية":"Vivid"}</button></div>}
-                {storyEditorTool === "adjust" && <div className="story-editor-adjust"><button type="button" onClick={()=>setStoryImageRotation(v=>(v+270)%360)}><RotateCw size={17}/>{language==="ar"?"تدوير":"Rotate"}</button><button type="button" onClick={()=>setStoryImageFlip(v=>!v)}>{language==="ar"?"قلب الصورة":"Flip"}</button></div>}
-                {storyEditorTool === "overlays" && <div className="story-crop-tools"><strong>{language==="ar"?"التراكيب":"Overlays"}</strong><div className="story-crop-ratios">{([{id:"none",ar:"بدون",en:"None"},{id:"soft",ar:"ناعم",en:"Soft"},{id:"cinema",ar:"سينمائي",en:"Cinema"},{id:"border",ar:"إطار",en:"Frame"}] as const).map(item=><button type="button" key={item.id} className={storyOverlayFrame===item.id?"active":""} onClick={()=>setStoryOverlayFrame(item.id)}>{language==="ar"?item.ar:item.en}</button>)}</div></div>}
+                {storyEditorTool === "filter" && <div className="story-editor-filter-row"><button type="button" className={storyImageFilter==="original"?"active":""} onClick={()=>setStoryImageFilter("original")}>{translateAppMessage(language, "أصلية", "Original")}</button><button type="button" className={storyImageFilter==="warm"?"active":""} onClick={()=>setStoryImageFilter("warm")}>{translateAppMessage(language, "دافئة", "Warm")}</button><button type="button" className={storyImageFilter==="mono"?"active":""} onClick={()=>setStoryImageFilter("mono")}>{translateAppMessage(language, "أبيض وأسود", "Mono")}</button><button type="button" className={storyImageFilter==="vivid"?"active":""} onClick={()=>setStoryImageFilter("vivid")}>{translateAppMessage(language, "حيوية", "Vivid")}</button></div>}
+                {storyEditorTool === "adjust" && <div className="story-editor-adjust"><button type="button" onClick={()=>setStoryImageRotation(v=>(v+270)%360)}><RotateCw size={17}/>{translateAppMessage(language, "تدوير", "Rotate")}</button><button type="button" onClick={()=>setStoryImageFlip(v=>!v)}>{translateAppMessage(language, "قلب الصورة", "Flip")}</button></div>}
+                {storyEditorTool === "overlays" && <div className="story-crop-tools"><strong>{translateAppMessage(language, "التراكيب", "Overlays")}</strong><div className="story-crop-ratios">{([{id:"none",ar:"بدون",en:"None"},{id:"soft",ar:"ناعم",en:"Soft"},{id:"cinema",ar:"سينمائي",en:"Cinema"},{id:"border",ar:"إطار",en:"Frame"}] as const).map(item=><button type="button" key={item.id} className={storyOverlayFrame===item.id?"active":""} onClick={()=>setStoryOverlayFrame(item.id)}>{language==="ar"?item.ar:item.en}</button>)}</div></div>}
                 {storyEditorTool === "text" && <div className="story-crop-tools story-text-controls"><strong>{translateAppMessage(language, "الكتابة على الصورة", "Text on photo")}</strong><input value={storyOverlayText} maxLength={100} onChange={e=>setStoryOverlayText(e.target.value)} placeholder={language==="ar"?"اكتب النص هنا...":"Type text here..."}/><div className="story-text-colors">{["#ffffff","#111111","#44dfa0","#ffd166","#ff6b6b","#69b7ff"].map(color=><button key={color} type="button" aria-label={color} className={storyTextColor===color?"active":""} style={{background:color}} onClick={()=>setStoryTextColor(color)}/>)}</div><label>{language==="ar"?"حجم النص":"Text size"}<input type="range" min="3" max="10" step=".5" value={storyTextSize} onChange={e=>setStoryTextSize(Number(e.target.value))}/></label><label>{language==="ar"?"مكان النص":"Text position"}<input type="range" min="10" max="90" value={storyTextY} onChange={e=>setStoryTextY(Number(e.target.value))}/></label></div>}
                 
               </div>}
