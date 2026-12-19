@@ -34,6 +34,7 @@ type VerifiedPiUser = {
   id: string;
   uid: string;
   username: string;
+  accountType?: "primary" | "sub";
 };
 
 type Language = "ar" | "en" | "es" | "fr" | "zh" | "ja" | "pt" | "ko" | "tr";
@@ -903,6 +904,10 @@ export default function App() {
   const [activeClientRevision, setActiveClientRevision] = useState(0);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [savedPiAccounts, setSavedPiAccounts] = useState(() => getSavedPiAccounts());
+  const [showAddSubAccountForm, setShowAddSubAccountForm] = useState(false);
+  const [subAccountUsername, setSubAccountUsername] = useState("");
+  const [subAccountDisplayName, setSubAccountDisplayName] = useState("");
+  const [subAccountSaving, setSubAccountSaving] = useState(false);
   const orderedStoryGroups = [...groupedStories].sort((a, b) => {
     const aOwn = a.userId === piUser?.id;
     const bOwn = b.userId === piUser?.id;
@@ -1308,16 +1313,24 @@ export default function App() {
       setProfileLocation(profile?.location || "");
       setProfileWebsite(profile?.website || "");
       setProfileCoverUrl(profile?.cover_url || null);
-      const resolvedUid = String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || "");
+      const isSubAccount = user.app_metadata?.livora_account_type === "sub";
+      const resolvedUid = isSubAccount
+        ? `sub:${user.id}`
+        : String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || "");
       if (resolvedUid) {
         registerActivePiAccount(resolvedUid);
-        rememberPiAccount({ uid: resolvedUid, userId: user.id, username: profile?.username || String(user.user_metadata?.pi_username || user.email || "Pi Pioneer") });
+        rememberPiAccount({
+          uid: resolvedUid,
+          userId: user.id,
+          username: profile?.username || String(user.user_metadata?.pi_username || user.email || "LIVORA account"),
+        });
         setSavedPiAccounts(getSavedPiAccounts());
       }
       setPiUser({
         id: user.id,
-        uid: String(user.app_metadata?.pi_uid || user.user_metadata?.pi_uid || ""),
-        username: profile?.username || String(user.user_metadata?.pi_username || user.email || "Pi Pioneer"),
+        uid: resolvedUid,
+        username: profile?.username || String(user.user_metadata?.pi_username || user.email || "LIVORA account"),
+        accountType: isSubAccount ? "sub" : "primary",
       });
       setAuthReady(true);
     };
@@ -2589,6 +2602,76 @@ export default function App() {
     window.addEventListener("scroll", handleFeedScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleFeedScroll);
   }, [activePage, feedCursor, feedHasMore, feedLoadingMore, postsLoading, piUser?.id, language]);
+
+  async function createLinkedSubAccount() {
+    if (!piUser || piUser.accountType === "sub" || piUser.uid.startsWith("sub:")) {
+      showMessage(language === "ar" ? "ارجع إلى الحساب الأساسي لإضافة حساب فرعي." : "Switch to your primary account to add a linked account.");
+      return;
+    }
+    const username = subAccountUsername.trim().toLowerCase();
+    const displayName = subAccountDisplayName.trim() || username;
+    if (!/^[a-z0-9_]{3,24}$/.test(username)) {
+      showMessage(language === "ar" ? "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفاً أو رقماً أو _." : "Username must be 3–24 characters using letters, numbers or underscores.");
+      return;
+    }
+    if (displayName.length < 1 || displayName.length > 40) {
+      showMessage(language === "ar" ? "الاسم الظاهر يجب ألا يتجاوز 40 حرفاً." : "Display name must be 1–40 characters.");
+      return;
+    }
+    if (!window.Pi) {
+      showMessage(language === "ar" ? "افتح LIVORA من متصفح Pi للتحقق من الملكية." : "Open LIVORA in Pi Browser to verify ownership.");
+      return;
+    }
+
+    setSubAccountSaving(true);
+    setPiLoginLoading(true);
+    try {
+      // Pi.authenticate must be called directly from this user interaction.
+      const piAuth = await window.Pi.authenticate(
+        ["username"],
+        (payment) => console.warn("LIVORA received an incomplete Pi payment:", payment)
+      );
+      const { data, error } = await supabase.functions.invoke("livora-accounts", {
+        body: {
+          action: "create",
+          piAccessToken: piAuth.accessToken,
+          username,
+          displayName,
+        },
+      });
+      if (error) throw error;
+      if (!data?.tokenHash || !data?.user?.id || !data?.accountId) {
+        throw new Error(data?.error || "Could not create the linked account.");
+      }
+
+      const accountKey = `sub:${data.user.id}`;
+      const childClient = getPiAccountClient(accountKey);
+      const { data: sessionData, error: sessionError } = await childClient.auth.verifyOtp({
+        token_hash: data.tokenHash,
+        type: "magiclink",
+      });
+      if (sessionError || !sessionData.user || !sessionData.session) {
+        throw sessionError || new Error("The linked account session could not be started.");
+      }
+
+      await activatePiAccount(accountKey);
+      rememberPiAccount({ uid: accountKey, userId: sessionData.user.id, username: data.user.username });
+      setSavedPiAccounts(getSavedPiAccounts());
+      setPiUser({ id: sessionData.user.id, uid: accountKey, username: data.user.username, accountType: "sub" });
+      setShowAddSubAccountForm(false);
+      setSubAccountUsername("");
+      setSubAccountDisplayName("");
+      setShowAccountMenu(false);
+      showMessage(language === "ar" ? "تم إنشاء الحساب الفرعي وتسجيل الدخول إليه." : "Linked account created and signed in.");
+    } catch (error) {
+      console.error("LIVORA linked account creation failed:", error);
+      const message = error instanceof Error ? error.message : "";
+      showMessage(message || (language === "ar" ? "تعذر إنشاء الحساب الفرعي." : "Could not create the linked account."));
+    } finally {
+      setSubAccountSaving(false);
+      setPiLoginLoading(false);
+    }
+  }
 
   async function signInWithPi() {
     if (piLoginLoading) return;
@@ -5778,7 +5861,12 @@ export default function App() {
               <div style={{ padding: "8px 10px 12px", color: "#effff4", fontWeight: 750 }}>@{piUser.username}</div>
               {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <button key={account.uid} type="button" role="menuitem" onClick={async () => { setShowAccountMenu(false); setAuthReady(false); try { await activatePiAccount(account.uid); } catch (error) { setAuthReady(true); showMessage(error instanceof Error ? error.message : (language === "ar" ? "تعذر تبديل الحساب." : "Could not switch account.")); } }} style={{ width: "100%", display: "block", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "transparent", color: "#dfffea", cursor: "pointer" }}>@{account.username}</button>)}
               <div style={{ height: 1, background: "rgba(255,255,255,.08)", margin: "7px 0" }}/>
-              <button type="button" role="menuitem" onClick={() => { setShowAccountMenu(false); void signInWithPi(); }} style={{ width: "100%", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "rgba(56,217,149,.1)", color: "#8af5b6", fontWeight: 800, cursor: "pointer" }}>{language === "ar" ? "+ إضافة حساب" : "+ Add account"}</button>
+              {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => setShowAddSubAccountForm(value => !value)} style={{ width: "100%", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "rgba(56,217,149,.1)", color: "#8af5b6", fontWeight: 800, cursor: "pointer" }}>{language === "ar" ? "+ إضافة حساب فرعي" : "+ Add linked account"}</button>}
+              {showAddSubAccountForm && piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <div style={{ display: "grid", gap: 8, padding: "10px 4px 4px" }}>
+                <input value={subAccountUsername} onChange={event => setSubAccountUsername(event.target.value)} placeholder={language === "ar" ? "اسم المستخدم" : "Username"} autoComplete="off" maxLength={24} style={{ width: "100%", boxSizing: "border-box", border: "1px solid rgba(138,245,182,.22)", borderRadius: 9, padding: "10px", background: "#12231a", color: "#effff4" }}/>
+                <input value={subAccountDisplayName} onChange={event => setSubAccountDisplayName(event.target.value)} placeholder={language === "ar" ? "الاسم الظاهر" : "Display name"} autoComplete="off" maxLength={40} style={{ width: "100%", boxSizing: "border-box", border: "1px solid rgba(138,245,182,.22)", borderRadius: 9, padding: "10px", background: "#12231a", color: "#effff4" }}/>
+                <button type="button" disabled={subAccountSaving || piLoginLoading} onClick={() => void createLinkedSubAccount()} style={{ width: "100%", border: 0, borderRadius: 9, padding: "10px", background: "#38d995", color: "#062015", fontWeight: 800, opacity: subAccountSaving || piLoginLoading ? .6 : 1 }}>{subAccountSaving ? (language === "ar" ? "جارٍ الإنشاء..." : "Creating...") : (language === "ar" ? "إنشاء الحساب" : "Create account")}</button>
+              </div>}
             </div>}
           </div>
         </div>
