@@ -1217,6 +1217,22 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Change the LIVORA interface language": {"ar":"تغيير لغة واجهة LIVORA","es":"Cambia el idioma de la interfaz de LIVORA","fr":"Modifiez la langue de l’interface de LIVORA","zh":"更改 LIVORA 界面语言","ja":"LIVORAの表示言語を変更します","pt":"Altere o idioma da interface do LIVORA","ko":"LIVORA 인터페이스 언어 변경","tr":"LIVORA arayüz dilini değiştirin"},
   "Likes": {"ar":"الإعجابات","es":"Me gusta","fr":"J’aime","zh":"赞","ja":"いいね","pt":"Curtidas","ko":"좋아요","tr":"Beğenmeler"},
   "Posts you liked": {"ar":"المنشورات التي أعجبتك","es":"Publicaciones que te gustaron","fr":"Publications que vous avez aimées","zh":"你点赞过的帖子","ja":"「いいね」した投稿","pt":"Publicações que você curtiu","ko":"좋아요를 누른 게시물","tr":"Beğendiğiniz gönderiler"},
+  "Saved posts": {"ar":"المنشورات المحفوظة","es":"Publicaciones guardadas","fr":"Publications enregistrées","zh":"已保存的帖子","ja":"保存した投稿","pt":"Publicações salvas","ko":"저장된 게시물","tr":"Kaydedilen gönderiler"},
+  "Posts you saved": {"ar":"المنشورات التي حفظتها","es":"Publicaciones que guardaste","fr":"Publications que vous avez enregistrées","zh":"你保存的帖子","ja":"保存した投稿","pt":"Publicações que você salvou","ko":"저장한 게시물","tr":"Kaydettiğiniz gönderiler"},
+  "Notifications": {"ar":"الإشعارات","es":"Notificaciones","fr":"Notifications","zh":"通知","ja":"通知","pt":"Notificações","ko":"알림","tr":"Bildirimler"},
+  "View and manage your alerts": {"ar":"عرض تنبيهاتك وإدارتها","es":"Consulta y administra tus notificaciones","fr":"Consultez et gérez vos notifications","zh":"查看并管理通知","ja":"通知を表示・管理します","pt":"Veja e gerencie seus alertas","ko":"알림을 확인하고 관리하세요","tr":"Bildirimlerinizi görüntüleyin ve yönetin"},
+  "Account security": {"ar":"أمان الحساب","es":"Seguridad de la cuenta","fr":"Sécurité du compte","zh":"账户安全","ja":"アカウントのセキュリティ","pt":"Segurança da conta","ko":"계정 보안","tr":"Hesap güvenliği"},
+  "Confirm account deletion": {"ar":"تأكيد طلب حذف الحساب","es":"Confirmar la eliminación de la cuenta","fr":"Confirmer la suppression du compte","zh":"确认删除账户","ja":"アカウント削除を確認","pt":"Confirmar a exclusão da conta","ko":"계정 삭제 확인","tr":"Hesap silme işlemini onayla"},
+  "Your account will be suspended for 30 days before permanent deletion. During this period, you can sign in and cancel the request to restore your account.": {"ar":"سيُعلّق حسابك لمدة 30 يوماً قبل حذفه نهائياً. خلال هذه المدة، يمكنك تسجيل الدخول وإلغاء الطلب لاستعادة حسابك.","es":"Tu cuenta se suspenderá durante 30 días antes de eliminarse permanentemente. Durante este periodo, puedes iniciar sesión y cancelar la solicitud para restaurarla.","fr":"Votre compte sera suspendu pendant 30 jours avant sa suppression définitive. Pendant cette période, vous pouvez vous connecter et annuler la demande pour restaurer votre compte.","zh":"账户将在永久删除前暂停 30 天。在此期间，你可以登录并取消申请以恢复账户。","ja":"アカウントは完全に削除される前に30日間停止されます。この期間中にログインして申請を取り消すと、アカウントを復元できます。","pt":"Sua conta ficará suspensa por 30 dias antes da exclusão permanente. Durante esse período, você poderá entrar e cancelar a solicitação para restaurar sua conta.","ko":"계정은 영구 삭제 전에 30일 동안 정지됩니다. 이 기간에 로그인하여 요청을 취소하면 계정을 복원할 수 있습니다.","tr":"Hesabınız kalıcı olarak silinmeden önce 30 gün süreyle askıya alınır. Bu süre içinde giriş yapıp talebi iptal ederek hesabınızı geri yükleyebilirsiniz."},
+  "Your account will not be deleted immediately; you have 30 days to change your mind.": {"ar":"لن يُحذف حسابك فوراً؛ لديك 30 يوماً للتراجع عن الطلب.","es":"Tu cuenta no se eliminará de inmediato; tienes 30 días para cambiar de opinión.","fr":"Votre compte ne sera pas supprimé immédiatement ; vous disposez de 30 jours pour changer d’avis.","zh":"账户不会立即删除；你有 30 天时间可以撤回申请。","ja":"アカウントは直ちに削除されません。取り消すための猶予期間は30日間です。","pt":"Sua conta não será excluída imediatamente; você terá 30 dias para mudar de ideia.","ko":"계정은 즉시 삭제되지 않습니다. 30일 동안 요청을 철회할 수 있습니다.","tr":"Hesabınız hemen silinmez; fikrinizi değiştirmek için 30 gününüz vardır."},
+  "Cancel": {"ar":"إلغاء","es":"Cancelar","fr":"Annuler","zh":"取消","ja":"キャンセル","pt":"Cancelar","ko":"취소","tr":"İptal"},
+  "Submitting...": {"ar":"جارٍ إرسال الطلب...","es":"Enviando...","fr":"Envoi en cours...","zh":"正在提交...","ja":"送信中...","pt":"Enviando...","ko":"제출 중...","tr":"Gönderiliyor..."},
+  "Confirm deletion request": {"ar":"تأكيد طلب الحذف","es":"Confirmar solicitud de eliminación","fr":"Confirmer la demande de suppression","zh":"确认删除申请","ja":"削除リクエストを確認","pt":"Confirmar solicitação de exclusão","ko":"삭제 요청 확인","tr":"Silme talebini onayla"},
+  "Your account is pending deletion": {"ar":"حسابك بانتظار الحذف","es":"Tu cuenta está pendiente de eliminación","fr":"Votre compte est en attente de suppression","zh":"你的账户正在等待删除","ja":"アカウントは削除待ちです","pt":"Sua conta está aguardando a exclusão","ko":"계정 삭제가 대기 중입니다","tr":"Hesabınız silinmeyi bekliyor"},
+  "Scheduled deletion date:": {"ar":"موعد الحذف النهائي المتوقع:","es":"Fecha prevista de eliminación:","fr":"Date de suppression prévue :","zh":"计划删除日期：","ja":"削除予定日：","pt":"Data prevista para exclusão:","ko":"예정된 삭제 날짜:","tr":"Planlanan silinme tarihi:"},
+  "Cancel deletion and restore my account": {"ar":"إلغاء طلب الحذف واستعادة حسابي","es":"Cancelar la eliminación y restaurar mi cuenta","fr":"Annuler la suppression et restaurer mon compte","zh":"取消删除并恢复我的账户","ja":"削除を取り消してアカウントを復元","pt":"Cancelar a exclusão e restaurar minha conta","ko":"삭제를 취소하고 계정 복원","tr":"Silme işlemini iptal et ve hesabımı geri yükle"},
+  "Restoring...": {"ar":"جارٍ استعادة الحساب...","es":"Restaurando...","fr":"Restauration...","zh":"正在恢复...","ja":"復元中...","pt":"Restaurando...","ko":"복원 중...","tr":"Geri yükleniyor..."},
+  "Sign out": {"ar":"تسجيل الخروج","es":"Cerrar sesión","fr":"Se déconnecter","zh":"退出登录","ja":"ログアウト","pt":"Sair","ko":"로그아웃","tr":"Çıkış yap"},
   "Manage accounts you have blocked": {"ar":"إدارة الحسابات التي حظرتها","es":"Administrar las cuentas que has bloqueado","fr":"Gérer les comptes que vous avez bloqués","zh":"管理你已屏蔽的账户","ja":"ブロックしたアカウントを管理","pt":"Gerenciar as contas que você bloqueou","ko":"차단한 계정 관리","tr":"Engellediğiniz hesapları yönetin"},
 };
 
@@ -7075,7 +7091,7 @@ export default function App() {
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحسابات المحظورة", "Blocked accounts")}</strong><small>{translateAppMessage(language, "إدارة الحسابات التي حظرتها", "Manage accounts you have blocked")}</small></span><span className="settings-page-value">{blockedUserIds.length}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => { changePage("profile"); setProfileTab("saved"); }}>
-                  <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "المحفوظات" : "Saved posts"}</strong><small>{language === "ar" ? "المنشورات التي حفظتها" : "Posts you saved"}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><Bookmark size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "المنشورات المحفوظة", "Saved posts")}</strong><small>{translateAppMessage(language, "المنشورات التي حفظتها", "Posts you saved")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
 
 
@@ -7084,7 +7100,7 @@ export default function App() {
                   <span className="settings-page-icon"><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "سياسة الخصوصية", "Privacy policy")}</strong><small>{translateAppMessage(language, "كيفية تعاملنا مع معلوماتك وبياناتك", "How we handle your information and data")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => changePage("notifications")}>
-                  <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{language === "ar" ? "الإشعارات" : "Notifications"}</strong><small>{language === "ar" ? "عرض وإدارة تنبيهاتك" : "View and manage your alerts"}</small></span>{unreadCount > 0 && <span className="settings-page-value">{unreadCount}</span>}<ArrowRight size={18} className="settings-page-chevron"/>
+                  <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الإشعارات", "Notifications")}</strong><small>{translateAppMessage(language, "عرض تنبيهاتك وإدارتها", "View and manage your alerts")}</small></span>{unreadCount > 0 && <span className="settings-page-value">{unreadCount}</span>}<ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
 
               </div>
@@ -7388,7 +7404,7 @@ export default function App() {
                     <div className="chat-window">
                       <div className="chat-contact"><button className="chat-back-button chat-contact-back" type="button" onClick={() => { persistActiveChatScroll(); setChatUnreadDivider(null); setChatSelectionMode(false); setSelectedChatMessageIds([]); setActiveConversation(null); }} aria-label={language === "ar" ? "الرجوع إلى المحادثات" : "Back to conversations"}><ArrowRight size={19}/></button><span className="chat-contact-avatar">{activeConversation.other.avatar_url ? <img src={activeConversation.other.avatar_url} alt="" /> : (activeConversation.other.display_name || activeConversation.other.username).slice(0,1).toUpperCase()}</span><button type="button" className="chat-contact-identity" onClick={() => setShowChatInfo(true)} style={{appearance:"none",border:0,background:"transparent",color:"inherit",textAlign:"start",cursor:"pointer",padding:0}}><strong>{activeConversation.other.display_name || activeConversation.other.username}</strong><small>@{activeConversation.other.username}</small><small className={otherUserTyping ? "chat-typing-status" : (isUserOnline(activeConversation.other.id) ? "chat-presence-online" : "chat-presence-offline")}>{otherUserTyping ? <><span>{language === "ar" ? "يكتب الآن" : "Typing"}</span><span className="chat-typing-dots" aria-hidden="true"><i/><i/><i/></span></> : <><i/>{isUserOnline(activeConversation.other.id) ? (language === "ar" ? "نشط الآن" : "Active now") : (language === "ar" ? "غير نشط" : "Offline")}</>}</small></button><div className="chat-call-actions" style={{display:"flex",alignItems:"center",gap:8,marginInlineStart:"auto",flexShrink:0}}><button type="button" aria-label={language==="ar"?"اتصال صوتي":"Voice call"} title={language==="ar"?"قريباً":"Coming soon"} style={{width:40,height:40,borderRadius:13,border:"1px solid rgba(134,239,172,.22)",background:"rgba(34,197,94,.10)",color:"#a7f3c5",display:"grid",placeItems:"center",padding:0}}><Phone size={19}/></button><button type="button" aria-label={language==="ar"?"اتصال فيديو":"Video call"} title={language==="ar"?"قريباً":"Coming soon"} style={{width:40,height:40,borderRadius:13,border:"1px solid rgba(134,239,172,.22)",background:"rgba(34,197,94,.10)",color:"#a7f3c5",display:"grid",placeItems:"center",padding:0}}><Video size={19}/></button></div></div>
                       {chatSelectionMode && <div className="chat-selection-toolbar">
-                        <button type="button" className="chat-selection-cancel" onClick={() => { setChatSelectionMode(false); setSelectedChatMessageIds([]); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+                        <button type="button" className="chat-selection-cancel" onClick={() => { setChatSelectionMode(false); setSelectedChatMessageIds([]); }}>{translateAppMessage(language, "إلغاء", "Cancel")}</button>
                         <strong>{language === "ar" ? `تم تحديد ${selectedChatMessageIds.length}` : `${selectedChatMessageIds.length} selected`}</strong>
                         <button type="button" onClick={() => { const visible = chatMessages.filter(message => !hiddenChatMessageIds.includes(message.id)).map(message => message.id); setSelectedChatMessageIds(selectedChatMessageIds.length === visible.length ? [] : visible); }}>{selectedChatMessageIds.length === chatMessages.filter(message => !hiddenChatMessageIds.includes(message.id)).length ? (language === "ar" ? "إلغاء الكل" : "Deselect all") : (language === "ar" ? "تحديد الكل" : "Select all")}</button>
                         <button type="button" className="chat-selection-delete" disabled={!selectedChatMessageIds.length || chatBulkDeleting} onClick={() => void deleteSelectedChatMessages("me")}>{chatBulkDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : <><Trash2 size={16}/>{language === "ar" ? "حذف المحدد" : "Delete selected"}</>}</button>
@@ -7517,7 +7533,7 @@ export default function App() {
                                 ) : editingChatMessageId === message.id ? (
                                   <form className="chat-message-edit-form" onSubmit={(event) => { event.preventDefault(); void saveEditedChatMessage(message); }}>
                                     <textarea value={editingChatMessageDraft} onChange={(event) => setEditingChatMessageDraft(event.target.value)} maxLength={5000} autoFocus aria-label={language === "ar" ? "تعديل نص الرسالة" : "Edit message text"} />
-                                    <div><button type="button" disabled={chatMessageSaving} onClick={() => { setEditingChatMessageId(null); setEditingChatMessageDraft(""); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button><button type="submit" disabled={chatMessageSaving || !editingChatMessageDraft.trim()}>{chatMessageSaving ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ" : "Save")}</button></div>
+                                    <div><button type="button" disabled={chatMessageSaving} onClick={() => { setEditingChatMessageId(null); setEditingChatMessageDraft(""); }}>{translateAppMessage(language, "إلغاء", "Cancel")}</button><button type="submit" disabled={chatMessageSaving || !editingChatMessageDraft.trim()}>{chatMessageSaving ? (language === "ar" ? "جارٍ الحفظ..." : "Saving...") : (language === "ar" ? "حفظ" : "Save")}</button></div>
                                   </form>
                                 ) : <p>{message.content}</p>}
                                 <small>{new Date(message.created_at).toLocaleTimeString(language === "ar" ? "ar" : language, { hour: "2-digit", minute: "2-digit" })}{message.sender_id === piUser.id && <span>{message.read_at ? " · ✓✓" : " · ✓"}</span>}{message.edited_at && <span className="chat-message-edited">{language === "ar" ? " · تم التعديل" : " · edited"}</span>}</small>
@@ -7772,12 +7788,12 @@ export default function App() {
         <div className="modal-backdrop account-delete-confirm-backdrop" onClick={() => !accountDeleting && setShowDeleteAccountConfirm(false)}>
           <section className="create-modal account-delete-confirm" role="alertdialog" aria-modal="true" aria-labelledby="account-delete-confirm-title" dir={rtl ? "rtl" : "ltr"} onClick={(event) => event.stopPropagation()}>
             <div className="account-delete-confirm-icon"><Trash2 size={25}/></div>
-            <span className="account-delete-eyebrow">{language === "ar" ? "تنبيه أمان الحساب" : "ACCOUNT SECURITY"}</span>
-            <h2 id="account-delete-confirm-title">{language === "ar" ? "تأكيد طلب حذف الحساب" : "Confirm account deletion"}</h2>
-            <p>{language === "ar" ? "سيتم تعليق حسابك لمدة 30 يوماً قبل الحذف النهائي. خلال هذه المهلة يمكنك تسجيل الدخول وإلغاء طلب الحذف لاستعادة حسابك." : "Your account will be suspended for 30 days before permanent deletion. During this period, you can sign in and cancel the request to restore your account."}</p>
-            <div className="account-delete-notice"><ShieldCheck size={18}/><span>{language === "ar" ? "لن يتم الحذف النهائي فوراً؛ لديك 30 يوماً للتراجع." : "Your account will not be deleted immediately; you have 30 days to change your mind."}</span></div>
+            <span className="account-delete-eyebrow">{translateAppMessage(language, "أمان الحساب", "Account security")}</span>
+            <h2 id="account-delete-confirm-title">{translateAppMessage(language, "تأكيد طلب حذف الحساب", "Confirm account deletion")}</h2>
+            <p>{translateAppMessage(language, "سيُعلّق حسابك لمدة 30 يوماً قبل حذفه نهائياً. خلال هذه المدة، يمكنك تسجيل الدخول وإلغاء الطلب لاستعادة حسابك.", "Your account will be suspended for 30 days before permanent deletion. During this period, you can sign in and cancel the request to restore your account.")}</p>
+            <div className="account-delete-notice"><ShieldCheck size={18}/><span>{translateAppMessage(language, "لن يُحذف حسابك فوراً؛ لديك 30 يوماً للتراجع عن الطلب.", "Your account will not be deleted immediately; you have 30 days to change your mind.")}</span></div>
             <div className="account-delete-confirm-actions">
-              <button type="button" className="account-delete-cancel" disabled={accountDeleting} onClick={() => setShowDeleteAccountConfirm(false)}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+              <button type="button" className="account-delete-cancel" disabled={accountDeleting} onClick={() => setShowDeleteAccountConfirm(false)}>{translateAppMessage(language, "إلغاء", "Cancel")}</button>
               <button type="button" className="account-delete-submit" disabled={accountDeleting} onClick={() => void deleteMyAccount()}>{accountDeleting ? (language === "ar" ? "جارٍ إرسال الطلب..." : "Submitting...") : (language === "ar" ? "تأكيد طلب الحذف" : "Confirm deletion request")}</button>
             </div>
           </section>
@@ -7788,11 +7804,11 @@ export default function App() {
         <div className="modal-backdrop" style={{ zIndex: 5000 }}>
           <section className="create-modal" role="alertdialog" aria-modal="true" dir={rtl ? "rtl" : "ltr"} style={{ width: "min(92vw, 480px)", padding: "28px", textAlign: "center" }}>
             <div style={{ width: 62, height: 62, margin: "0 auto 16px", borderRadius: "50%", display: "grid", placeItems: "center", background: "rgba(239,68,68,.12)", color: "#ef4444" }}><Trash2 size={28}/></div>
-            <h2 style={{ margin: "0 0 10px", color: "#f3fff7" }}>{language === "ar" ? "حسابك بانتظار الحذف" : "Your account is pending deletion"}</h2>
+            <h2 style={{ margin: "0 0 10px", color: "#f3fff7" }}>{translateAppMessage(language, "حسابك بانتظار الحذف", "Your account is pending deletion")}</h2>
             <p style={{ color: "#b7c9be", lineHeight: 1.8 }}>{language === "ar" ? "حسابك غير متاح حالياً. سيتم حذفه نهائياً بعد انتهاء مهلة 30 يوماً، ويمكنك إلغاء الطلب الآن لاستعادة حسابك." : "Your account is currently unavailable. It will be permanently deleted after the 30-day waiting period. You can cancel the request now to restore your account."}</p>
-            <p style={{ color: "#79e5aa", fontWeight: 700 }}>{language === "ar" ? "موعد الحذف النهائي المتوقع:" : "Scheduled deletion date:"}<br/>{new Date(accountDeletionRequest.scheduled_for).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</p>
+            <p style={{ color: "#79e5aa", fontWeight: 700 }}>{translateAppMessage(language, "موعد الحذف النهائي المتوقع:", "Scheduled deletion date:")}<br/>{new Date(accountDeletionRequest.scheduled_for).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</p>
             <button type="button" disabled={accountDeleting} onClick={() => void cancelAccountDeletion()} style={{ width: "100%", minHeight: 48, border: 0, borderRadius: 14, background: "#35d995", color: "#052216", fontWeight: 800, marginTop: 14, cursor: "pointer" }}>{accountDeleting ? (language === "ar" ? "جارٍ الاستعادة..." : "Restoring...") : (language === "ar" ? "إلغاء طلب الحذف واستعادة حسابي" : "Cancel deletion and restore my account")}</button>
-            <button type="button" onClick={() => void supabase.auth.signOut()} style={{ marginTop: 12, border: 0, background: "transparent", color: "#a9bdb1", padding: 10, cursor: "pointer" }}>{language === "ar" ? "تسجيل الخروج" : "Sign out"}</button>
+            <button type="button" onClick={() => void supabase.auth.signOut()} style={{ marginTop: 12, border: 0, background: "transparent", color: "#a9bdb1", padding: 10, cursor: "pointer" }}>{translateAppMessage(language, "تسجيل الخروج", "Sign out")}</button>
           </section>
         </div>
       )}
@@ -8269,7 +8285,7 @@ export default function App() {
                           <div className="comment-edit-inline">
                             <textarea value={editingCommentDraft} onChange={(event) => setEditingCommentDraft(event.target.value)} maxLength={2000} rows={3} />
                             <div>
-                              <button type="button" onClick={() => { setEditingCommentId(null); setEditingCommentDraft(""); }}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+                              <button type="button" onClick={() => { setEditingCommentId(null); setEditingCommentDraft(""); }}>{translateAppMessage(language, "إلغاء", "Cancel")}</button>
                               <button type="button" disabled={!editingCommentDraft.trim()} onClick={() => void saveEditedComment(activeCommentPost, comment)}>{language === "ar" ? "حفظ" : "Save"}</button>
                             </div>
                           </div>
@@ -8465,7 +8481,7 @@ export default function App() {
             <div className="chat-delete-options">
               <button type="button" className="chat-delete-me" disabled={chatDeleting} onClick={() => void deleteChatConversation(chatConversationDeleteTarget, "me")}>{chatDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : (language === "ar" ? "حذف لدي فقط" : "Delete for me only")}</button>
               <button type="button" className="chat-delete-everyone" disabled={chatDeleting} onClick={() => void deleteChatConversation(chatConversationDeleteTarget, "everyone")}>{chatDeleting ? (language === "ar" ? "جارٍ الحذف..." : "Deleting...") : (language === "ar" ? "حذف لدى الجميع" : "Delete for everyone")}</button>
-              <button type="button" className="delete-cancel-button" disabled={chatDeleting} onClick={() => setChatConversationDeleteTarget(null)}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+              <button type="button" className="delete-cancel-button" disabled={chatDeleting} onClick={() => setChatConversationDeleteTarget(null)}>{translateAppMessage(language, "إلغاء", "Cancel")}</button>
             </div>
           </section>
         </div>
@@ -8484,7 +8500,7 @@ export default function App() {
               <button type="button" className="chat-delete-me" disabled={chatDeleting} onClick={() => void deleteChatMessage(chatDeleteTarget, "me")}>
                 {language === "ar" ? "الحذف لديك فقط" : "Delete for me"}
               </button>
-              <button type="button" className="delete-cancel-button" disabled={chatDeleting} onClick={() => setChatDeleteTarget(null)}>{language === "ar" ? "إلغاء" : "Cancel"}</button>
+              <button type="button" className="delete-cancel-button" disabled={chatDeleting} onClick={() => setChatDeleteTarget(null)}>{translateAppMessage(language, "إلغاء", "Cancel")}</button>
             </div>
           </section>
         </div>
@@ -8510,7 +8526,7 @@ export default function App() {
                 disabled={deleting}
                 onClick={() => setDeleteConfirmation(null)}
               >
-                {language === "ar" ? "إلغاء" : "Cancel"}
+                {translateAppMessage(language, "إلغاء", "Cancel")}
               </button>
               <button
                 type="button"
