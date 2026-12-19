@@ -1,7 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
 
-// This feature branch is deliberately pinned to the isolated TEST project.
-// Do not merge this configuration into mainnet/production.
 export const supabaseUrl = "https://kjisrmzulifukhglftnr.supabase.co";
 export const supabasePublishableKey = "sb_publishable_73ufmb15Z2whK8tIOiDnnw_wCF7WwK-";
 
