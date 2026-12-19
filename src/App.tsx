@@ -13,10 +13,6 @@ import {
 } from "lucide-react";
 
 
-type PiAuthResult = {
-  accessToken: string;
-  user: { uid: string; username: string };
-};
 
 declare global {
   interface Window {
