@@ -79,7 +79,7 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
 
   const loadMessages = useCallback(async (group: GroupRow) => {
     const { data, error: loadError } = await supabase.from("chat_group_messages")
-      .select("id,group_id,sender_id,content,created_at,pinned_at,pinned_by")
+      .select("id,group_id,sender_id,content,created_at,edited_at,pinned_at,pinned_by")
       .eq("group_id", group.id).order("created_at", { ascending: true }).limit(300);
     if (loadError) { console.error("LIVORA group messages:", loadError); setError(isArabic ? "تعذر تحميل رسائل القروب." : "Could not load group messages."); return; }
     const rows = (data || []) as GroupMessage[];
