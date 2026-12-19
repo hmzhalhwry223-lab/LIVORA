@@ -264,7 +264,7 @@ Deno.serve(async (req: Request) => {
       const { data: target, error: targetError } = await admin
         .from("livora_accounts")
         .select("id, auth_user_id, account_type")
-        .eq("auth_user_id", accountUserId)
+        .eq("id", accountUserId)
         .eq("owner_id", owner.id)
         .maybeSingle();
       if (targetError || !target) return reply(404, { error: "Linked account was not found." }, origin);
