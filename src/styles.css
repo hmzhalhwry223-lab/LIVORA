@@ -7615,3 +7615,47 @@ body:has(.reel-card.reel-fullscreen-active){
  .profile-actions-pro .profile-relationship-action,.profile-actions-pro .profile-message-action{min-width:0!important;flex:1 1 0!important;min-height:46px!important;padding:0 9px!important;font-size:13px!important;white-space:nowrap!important}
  .profile-actions-pro .profile-safety-menu-wrap{flex:0 0 40px!important}
 }
+
+
+/* Final mobile header order: notifications at the far left, language beside them, Pi account at the far right. */
+.topbar>.top-actions.top-actions-reordered{
+  direction:ltr!important;
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  width:100%!important;
+  min-width:0!important;
+  flex:1 1 auto!important;
+}
+.topbar>.top-actions.top-actions-reordered>.notification-button{
+  order:1!important;
+  margin:0 auto 0 0!important;
+  flex:0 0 42px!important;
+}
+.topbar>.top-actions.top-actions-reordered>.language-picker{
+  order:2!important;
+  margin:0 auto 0 0!important;
+  flex:0 0 auto!important;
+}
+.topbar>.top-actions.top-actions-reordered>div:has(>.pi-signin-button){
+  order:3!important;
+  margin-left:auto!important;
+  flex:0 0 auto!important;
+}
+.topbar>.top-actions.top-actions-reordered>.language-picker .language-picker-trigger{
+  direction:rtl!important;
+}
+@media(max-width:700px){
+  .topbar>.top-actions.top-actions-reordered{
+    gap:10px!important;
+  }
+  .topbar>.top-actions.top-actions-reordered>.notification-button{
+    width:40px!important;
+    height:40px!important;
+    flex-basis:40px!important;
+  }
+  .topbar>.top-actions.top-actions-reordered>.language-picker{
+    margin-left:0!important;
+  }
+}
