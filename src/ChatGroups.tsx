@@ -896,7 +896,14 @@ export default function ChatGroups({ userId, isArabic, createButtonTargetId }: {
         </div>
       </div>
     </div>}
-    {error && <p role="alert" style={{ color: "#f87171", fontSize: 12, margin: "9px 0 0" }}>{error}</p>}
+    {error && <div role="alertdialog" aria-modal="true" aria-labelledby="group-error-title" aria-describedby="group-error-message" style={{ position: "fixed", inset: 0, zIndex: 12000, display: "flex", alignItems: "center", justifyContent: "center", padding: 20, background: "rgba(0,8,4,.78)", backdropFilter: "blur(8px)" }}>
+      <div style={{ width: "100%", maxWidth: 360, padding: 22, borderRadius: 22, border: "1px solid rgba(248,113,113,.28)", background: "linear-gradient(160deg,#18231c,#0a130e)", boxShadow: "0 22px 70px rgba(0,0,0,.55)", textAlign: "center" }}>
+        <div aria-hidden="true" style={{ width: 58, height: 58, margin: "0 auto 14px", borderRadius: 18, display: "grid", placeItems: "center", background: "rgba(248,113,113,.12)", color: "#fca5a5", fontSize: 30 }}>⚠️</div>
+        <strong id="group-error-title" style={{ display: "block", color: "#fff", fontSize: 18, marginBottom: 9 }}>{isArabic ? "تعذر تنفيذ العملية" : "Action could not be completed"}</strong>
+        <p id="group-error-message" style={{ margin: "0 0 20px", color: "#cbd5ce", fontSize: 14, lineHeight: 1.8, overflowWrap: "anywhere" }}>{error}</p>
+        <button type="button" autoFocus onClick={() => setError("")} style={{ appearance: "none", width: "100%", minHeight: 48, border: 0, borderRadius: 14, background: "linear-gradient(135deg,#159447,#08733a)", color: "#fff", fontSize: 15, fontWeight: 750, cursor: "pointer" }}>{isArabic ? "حسناً" : "OK"}</button>
+      </div>
+    </div>}
   </section>;
 }
 
