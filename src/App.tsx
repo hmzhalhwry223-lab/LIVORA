@@ -1280,7 +1280,7 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Moments that disappear after 24 hours": {"ar":"لحظات تختفي بعد 24 ساعة","es":"Momentos que desaparecen después de 24 horas","fr":"Des moments qui disparaissent après 24 heures","zh":"24 小时后消失的瞬间","ja":"24時間後に消えるモーメント","pt":"Momentos que desaparecem após 24 horas","ko":"24시간 후 사라지는 순간","tr":"24 saat sonra kaybolan anlar"},
   "LIVE": {"ar":"مباشر","es":"EN DIRECTO","fr":"EN DIRECT","zh":"直播","ja":"ライブ","pt":"AO VIVO","ko":"라이브","tr":"CANLI"},
   "Add story": {"ar":"إضافة قصة","es":"Añadir historia","fr":"Ajouter une story","zh":"添加快拍","ja":"ストーリーズを追加","pt":"Adicionar story","ko":"스토리 추가","tr":"Hikâye ekle"},
-  "Post collaboration invitations": {"ar":"دعوات التعاون على المنشورات","es":"Invitaciones para colaborar en publicaciones","fr":"Invitations à collaborer sur des publications","zh":"帖子协作邀请","ja":"投稿へのコラボレーション招待","pt":"Convites para colaborar em publicações","ko":"게시물 공동 작업 초대","tr":"Gönderi iş birliği davetleri"}
+  "Post collaboration invitations": {"ar":"دعوات التعاون على المنشورات","es":"Invitaciones para colaborar en publicaciones","fr":"Invitations à collaborer sur des publications","zh":"帖子协作邀请","ja":"投稿へのコラボレーション招待","pt":"Convites para colaborar em publicações","ko":"게시물 공동 작업 초대","tr":"Gönderi iş birliği davetleri"},
 
   "Search content...": {"ar":"ابحث عن محتوى...","es":"Buscar contenido...","fr":"Rechercher du contenu...","zh":"搜索内容...","ja":"コンテンツを検索...","pt":"Pesquisar conteúdo...","ko":"콘텐츠 검색...","tr":"İçerik ara..."},
   "Search categories": {"ar":"فئات البحث","es":"Categorías de búsqueda","fr":"Catégories de recherche","zh":"搜索类别","ja":"検索カテゴリー","pt":"Categorias de pesquisa","ko":"검색 카테고리","tr":"Arama kategorileri"},
@@ -1306,7 +1306,7 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Enable audio": {"ar":"تشغيل الصوت","es":"Activar audio","fr":"Activer le son","zh":"开启声音","ja":"音声を有効にする","pt":"Ativar áudio","ko":"오디오 켜기","tr":"Sesi aç"},
   "Play video": {"ar":"تشغيل الفيديو","es":"Reproducir video","fr":"Lire la vidéo","zh":"播放视频","ja":"動画を再生","pt":"Reproduzir vídeo","ko":"동영상 재생","tr":"Videoyu oynat"},
   "Search hashtag": {"ar":"البحث عن الوسم","es":"Buscar hashtag","fr":"Rechercher le hashtag","zh":"搜索话题标签","ja":"ハッシュタグを検索","pt":"Pesquisar hashtag","ko":"해시태그 검색","tr":"Etiketi ara"},
-  "More": {"ar":"المزيد","es":"Más","fr":"Plus","zh":"更多","ja":"もっと見る","pt":"Mais","ko":"더보기","tr":"Daha fazla"}
+  "More": {"ar":"المزيد","es":"Más","fr":"Plus","zh":"更多","ja":"もっと見る","pt":"Mais","ko":"더보기","tr":"Daha fazla"},
 
   "Sign in with Pi first.": {"ar":"يرجى تسجيل الدخول عبر Pi أولاً.","es":"Inicia sesión con Pi primero.","fr":"Connectez-vous d’abord avec Pi.","zh":"请先使用 Pi 登录。","ja":"まずPiでログインしてください。","pt":"Entre primeiro com o Pi.","ko":"먼저 Pi로 로그인하세요.","tr":"Önce Pi ile giriş yapın."},
   "Your story": {"ar":"قصتك","es":"Tu historia","fr":"Votre story","zh":"你的快拍","ja":"あなたのストーリーズ","pt":"Seu story","ko":"내 스토리","tr":"Hikâyen"},
