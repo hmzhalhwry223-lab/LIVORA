@@ -5867,7 +5867,6 @@ export default function App() {
                 <input value={subAccountDisplayName} onChange={event => setSubAccountDisplayName(event.target.value)} placeholder={language === "ar" ? "الاسم الظاهر" : "Display name"} autoComplete="off" maxLength={40} style={{ width: "100%", boxSizing: "border-box", border: "1px solid rgba(138,245,182,.22)", borderRadius: 9, padding: "10px", background: "#12231a", color: "#effff4" }}/>
                 <button type="button" disabled={subAccountSaving || piLoginLoading} onClick={() => void createLinkedSubAccount()} style={{ width: "100%", border: 0, borderRadius: 9, padding: "10px", background: "#38d995", color: "#062015", fontWeight: 800, opacity: subAccountSaving || piLoginLoading ? .6 : 1 }}>{subAccountSaving ? (language === "ar" ? "جارٍ الإنشاء..." : "Creating...") : (language === "ar" ? "إنشاء الحساب" : "Create account")}</button>
               </div>}</div>, document.body)}
-            </div>}
           </div>
         </div>
         <div className="topbar-wordmark" aria-label="LIVORA">LIVORA</div>
