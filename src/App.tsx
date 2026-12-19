@@ -715,6 +715,160 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Could not save comment like. Please try again.": {"ar":"تعذر حفظ إعجاب التعليق. حاول مرة أخرى.","es":"No se pudo guardar el Me gusta del comentario. Inténtalo de nuevo.","fr":"Impossible d’enregistrer le J’aime du commentaire. Réessayez.","zh":"无法保存评论点赞，请重试。","ja":"コメントへの「いいね」を保存できませんでした。もう一度お試しください。","pt":"Não foi possível salvar a curtida do comentário. Tente novamente.","ko":"댓글 좋아요를 저장하지 못했습니다. 다시 시도하세요.","tr":"Yorum beğenisi kaydedilemedi. Tekrar deneyin."}
 };
 
+  "Could not load conversations.": {
+    "es": "No se pudieron cargar las conversaciones.",
+    "fr": "Impossible de charger les conversations.",
+    "zh": "无法加载对话。",
+    "ja": "会話を読み込めませんでした。",
+    "pt": "Não foi possível carregar as conversas.",
+    "ko": "대화를 불러오지 못했습니다.",
+    "tr": "Sohbetler yüklenemedi."
+  },
+  "Could not save chat setting.": {
+    "es": "No se pudo guardar la configuración del chat.",
+    "fr": "Impossible d’enregistrer les paramètres de discussion.",
+    "zh": "无法保存聊天设置。",
+    "ja": "チャット設定を保存できませんでした。",
+    "pt": "Não foi possível salvar a configuração do chat.",
+    "ko": "채팅 설정을 저장하지 못했습니다.",
+    "tr": "Sohbet ayarı kaydedilemedi."
+  },
+  "Could not delete the conversation. Please try again.": {
+    "es": "No se pudo eliminar la conversación. Inténtalo de nuevo.",
+    "fr": "Impossible de supprimer la conversation. Réessayez.",
+    "zh": "无法删除对话，请重试。",
+    "ja": "会話を削除できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível excluir a conversa. Tente novamente.",
+    "ko": "대화를 삭제하지 못했습니다. 다시 시도하세요.",
+    "tr": "Sohbet silinemedi. Tekrar deneyin."
+  },
+  "Maximum file size is 25 MB.": {
+    "es": "El tamaño máximo del archivo es de 25 MB.",
+    "fr": "La taille maximale du fichier est de 25 Mo.",
+    "zh": "文件最大为 25 MB。",
+    "ja": "ファイルの最大サイズは25 MBです。",
+    "pt": "O tamanho máximo do arquivo é 25 MB.",
+    "ko": "파일 크기는 최대 25MB입니다.",
+    "tr": "Maksimum dosya boyutu 25 MB."
+  },
+  "Attachment sent.": {
+    "es": "Adjunto enviado.",
+    "fr": "Pièce jointe envoyée.",
+    "zh": "附件已发送。",
+    "ja": "添付ファイルを送信しました。",
+    "pt": "Anexo enviado.",
+    "ko": "첨부 파일을 보냈습니다.",
+    "tr": "Ek gönderildi."
+  },
+  "Could not send attachment. Your file is still selected; please try again.": {
+    "es": "No se pudo enviar el archivo adjunto. El archivo sigue seleccionado; inténtalo de nuevo.",
+    "fr": "Impossible d’envoyer la pièce jointe. Votre fichier est toujours sélectionné ; réessayez.",
+    "zh": "无法发送附件。文件仍处于选中状态，请重试。",
+    "ja": "添付ファイルを送信できませんでした。ファイルは選択されたままです。もう一度お試しください。",
+    "pt": "Não foi possível enviar o anexo. Seu arquivo continua selecionado; tente novamente.",
+    "ko": "첨부 파일을 보내지 못했습니다. 파일은 선택된 상태입니다. 다시 시도하세요.",
+    "tr": "Ek gönderilemedi. Dosyanız hâlâ seçili; tekrar deneyin."
+  },
+  "Audio recording is not supported in this browser.": {
+    "es": "Este navegador no admite la grabación de audio.",
+    "fr": "L’enregistrement audio n’est pas pris en charge dans ce navigateur.",
+    "zh": "此浏览器不支持录音。",
+    "ja": "このブラウザーは音声録音に対応していません。",
+    "pt": "Este navegador não oferece suporte à gravação de áudio.",
+    "ko": "이 브라우저는 오디오 녹음을 지원하지 않습니다.",
+    "tr": "Bu tarayıcı ses kaydını desteklemiyor."
+  },
+  "Allow microphone access to record a voice message.": {
+    "es": "Permite el acceso al micrófono para grabar un mensaje de voz.",
+    "fr": "Autorisez l’accès au microphone pour enregistrer un message vocal.",
+    "zh": "请允许使用麦克风以录制语音消息。",
+    "ja": "音声メッセージを録音するには、マイクへのアクセスを許可してください。",
+    "pt": "Permita o acesso ao microfone para gravar uma mensagem de voz.",
+    "ko": "음성 메시지를 녹음하려면 마이크 액세스를 허용하세요.",
+    "tr": "Sesli mesaj kaydetmek için mikrofon erişimine izin verin."
+  },
+  "Message edited.": {
+    "es": "Mensaje editado.",
+    "fr": "Message modifié.",
+    "zh": "消息已编辑。",
+    "ja": "メッセージを編集しました。",
+    "pt": "Mensagem editada.",
+    "ko": "메시지가 수정되었습니다.",
+    "tr": "Mesaj düzenlendi."
+  },
+  "Could not edit the message. Please try again.": {
+    "es": "No se pudo editar el mensaje. Inténtalo de nuevo.",
+    "fr": "Impossible de modifier le message. Réessayez.",
+    "zh": "无法编辑消息，请重试。",
+    "ja": "メッセージを編集できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível editar a mensagem. Tente novamente.",
+    "ko": "메시지를 수정하지 못했습니다. 다시 시도하세요.",
+    "tr": "Mesaj düzenlenemedi. Tekrar deneyin."
+  },
+  "Could not delete the message. Please try again.": {
+    "es": "No se pudo eliminar el mensaje. Inténtalo de nuevo.",
+    "fr": "Impossible de supprimer le message. Réessayez.",
+    "zh": "无法删除消息，请重试。",
+    "ja": "メッセージを削除できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível excluir a mensagem. Tente novamente.",
+    "ko": "메시지를 삭제하지 못했습니다. 다시 시도하세요.",
+    "tr": "Mesaj silinemedi. Tekrar deneyin."
+  },
+  "You can only delete your own messages for everyone.": {
+    "es": "Solo puedes eliminar para todos tus propios mensajes.",
+    "fr": "Vous ne pouvez supprimer pour tout le monde que vos propres messages.",
+    "zh": "你只能为所有人删除自己发送的消息。",
+    "ja": "全員に対して削除できるのは自分のメッセージのみです。",
+    "pt": "Você só pode excluir para todos as suas próprias mensagens.",
+    "ko": "모두에게 삭제할 수 있는 것은 본인이 보낸 메시지뿐입니다.",
+    "tr": "Herkes için yalnızca kendi mesajlarınızı silebilirsiniz."
+  },
+  "Could not delete selected messages. Please try again.": {
+    "es": "No se pudieron eliminar los mensajes seleccionados. Inténtalo de nuevo.",
+    "fr": "Impossible de supprimer les messages sélectionnés. Réessayez.",
+    "zh": "无法删除所选消息，请重试。",
+    "ja": "選択したメッセージを削除できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível excluir as mensagens selecionadas. Tente novamente.",
+    "ko": "선택한 메시지를 삭제하지 못했습니다. 다시 시도하세요.",
+    "tr": "Seçili mesajlar silinemedi. Tekrar deneyin."
+  },
+  "Could not search users.": {
+    "es": "No se pudo buscar usuarios.",
+    "fr": "Impossible de rechercher des utilisateurs.",
+    "zh": "无法搜索用户。",
+    "ja": "ユーザーを検索できませんでした。",
+    "pt": "Não foi possível pesquisar usuários.",
+    "ko": "사용자를 검색하지 못했습니다.",
+    "tr": "Kullanıcılar aranamadı."
+  },
+  "Could not open conversation.": {
+    "es": "No se pudo abrir la conversación.",
+    "fr": "Impossible d’ouvrir la conversation.",
+    "zh": "无法打开对话。",
+    "ja": "会話を開けませんでした。",
+    "pt": "Não foi possível abrir a conversa.",
+    "ko": "대화를 열지 못했습니다.",
+    "tr": "Sohbet açılamadı."
+  },
+  "A new conversation cannot be started because of blocking settings.": {
+    "es": "No se puede iniciar una nueva conversación debido a la configuración de bloqueo.",
+    "fr": "Impossible de démarrer une nouvelle conversation en raison des paramètres de blocage.",
+    "zh": "由于屏蔽设置，无法开始新对话。",
+    "ja": "ブロック設定により、新しい会話を開始できません。",
+    "pt": "Não é possível iniciar uma nova conversa devido às configurações de bloqueio.",
+    "ko": "차단 설정으로 인해 새 대화를 시작할 수 없습니다.",
+    "tr": "Engelleme ayarları nedeniyle yeni bir sohbet başlatılamaz."
+  },
+  "Could not create conversation.": {
+    "es": "No se pudo crear la conversación.",
+    "fr": "Impossible de créer la conversation.",
+    "zh": "无法创建对话。",
+    "ja": "会話を作成できませんでした。",
+    "pt": "Não foi possível criar a conversa.",
+    "ko": "대화를 만들지 못했습니다.",
+    "tr": "Sohbet oluşturulamadı."
+  },
+
 function translateAppMessage(language: Language, arabic: string, english: string): string {
   if (language === "ar") return arabic;
   if (language === "en") return english;
@@ -4091,7 +4245,7 @@ export default function App() {
       .order("updated_at", { ascending: false });
     if (error) {
       console.error("LIVORA conversations load failed:", error);
-      showMessage(language === "ar" ? "تعذر تحميل المحادثات." : "Could not load conversations.");
+      showMessage(translateAppMessage(language, "تعذر تحميل المحادثات.", "Could not load conversations."));
       if (showLoading) setChatLoading(false);
       return;
     }
@@ -4152,7 +4306,7 @@ export default function App() {
     if (error) {
       console.error("LIVORA chat setting update failed:", error);
       setChatSettings((items) => ({ ...items, [conversationId]: current }));
-      showMessage(language === "ar" ? "تعذر حفظ إعداد المحادثة." : "Could not save chat setting.");
+      showMessage(translateAppMessage(language, "تعذر حفظ إعداد المحادثة.", "Could not save chat setting."));
       return;
     }
     setChatActionMenu(null);
@@ -4188,7 +4342,7 @@ export default function App() {
       showMessage(language === "ar" ? (mode === "me" ? "تم حذف المحادثة من قائمتك فقط." : "تم حذف المحادثة لدى الطرفين.") : (mode === "me" ? "Conversation deleted from your list only." : "Conversation deleted for both participants."));
     } catch (error) {
       console.error("LIVORA conversation deletion failed:", error);
-      showMessage(language === "ar" ? "تعذر حذف المحادثة. حاول مرة أخرى." : "Could not delete the conversation. Please try again.");
+      showMessage(translateAppMessage(language, "تعذر حذف المحادثة. حاول مرة أخرى.", "Could not delete the conversation. Please try again."));
     } finally { setChatDeleting(false); }
   }
 
@@ -4229,7 +4383,7 @@ export default function App() {
   async function uploadChatAttachment(file: File, kind: "image" | "file" | "audio" | "video" = "file") {
     if (!piUser || !activeConversation || chatAttachmentUploading) return;
     if (file.size > 25 * 1024 * 1024) {
-      showMessage(language === "ar" ? "الحد الأقصى لحجم الملف 25 ميغابايت." : "Maximum file size is 25 MB.");
+      showMessage(translateAppMessage(language, "الحد الأقصى لحجم الملف 25 ميغابايت.", "Maximum file size is 25 MB."));
       return;
     }
 
@@ -4286,7 +4440,7 @@ export default function App() {
       setChatLastMessages((items) => ({ ...items, [conversationId]: data as ChatMessage }));
       setReplyingToMessage(null);
       setChatAttachment(null);
-      showMessage(language === "ar" ? "تم إرسال المرفق." : "Attachment sent.");
+      showMessage(translateAppMessage(language, "تم إرسال المرفق.", "Attachment sent."));
 
       // Do not keep the send button spinning while non-critical inbox refreshes run.
       void supabase.from("conversations")
@@ -4302,7 +4456,7 @@ export default function App() {
         const { error: cleanupError } = await supabase.storage.from("livora-chat-media").remove([uploadedPath]);
         if (cleanupError) console.warn("LIVORA failed upload cleanup:", cleanupError);
       }
-      showMessage(language === "ar" ? "تعذر إرسال المرفق. بقي الملف محدداً؛ حاول مرة أخرى." : "Could not send attachment. Your file is still selected; please try again.");
+      showMessage(translateAppMessage(language, "تعذر إرسال المرفق. بقي الملف محدداً؛ حاول مرة أخرى.", "Could not send attachment. Your file is still selected; please try again."));
     } finally {
       setChatAttachmentUploading(false);
     }
@@ -4316,7 +4470,7 @@ export default function App() {
       return;
     }
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      showMessage(language === "ar" ? "تسجيل الصوت غير مدعوم في هذا المتصفح." : "Audio recording is not supported in this browser.");
+      showMessage(translateAppMessage(language, "تسجيل الصوت غير مدعوم في هذا المتصفح.", "Audio recording is not supported in this browser."));
       return;
     }
     try {
@@ -4334,7 +4488,7 @@ export default function App() {
       setChatRecording(true);
     } catch (error) {
       console.error("LIVORA microphone permission failed:", error);
-      showMessage(language === "ar" ? "اسمح باستخدام الميكروفون لتسجيل رسالة صوتية." : "Allow microphone access to record a voice message.");
+      showMessage(translateAppMessage(language, "اسمح باستخدام الميكروفون لتسجيل رسالة صوتية.", "Allow microphone access to record a voice message."));
     }
   }
 
@@ -4357,10 +4511,10 @@ export default function App() {
       setChatLastMessages((current) => current[activeConversation.id]?.id === updated.id ? { ...current, [activeConversation.id]: updated } : current);
       setEditingChatMessageId(null);
       setEditingChatMessageDraft("");
-      showMessage(language === "ar" ? "تم تعديل الرسالة." : "Message edited.");
+      showMessage(translateAppMessage(language, "تم تعديل الرسالة.", "Message edited."));
     } catch (error) {
       console.error("LIVORA chat message edit failed:", error);
-      showMessage(language === "ar" ? "تعذر تعديل الرسالة. حاول مرة أخرى." : "Could not edit the message. Please try again.");
+      showMessage(translateAppMessage(language, "تعذر تعديل الرسالة. حاول مرة أخرى.", "Could not edit the message. Please try again."));
     } finally { setChatMessageSaving(false); }
   }
 
@@ -4392,7 +4546,7 @@ export default function App() {
       showMessage(language === "ar" ? (mode === "everyone" ? "تم حذف الرسالة لدى الجميع." : "تم حذف الرسالة من محادثتك.") : (mode === "everyone" ? "Message deleted for everyone." : "Message deleted from your chat."));
     } catch (error) {
       console.error("LIVORA chat message deletion failed:", error);
-      showMessage(language === "ar" ? "تعذر حذف الرسالة. حاول مرة أخرى." : "Could not delete the message. Please try again.");
+      showMessage(translateAppMessage(language, "تعذر حذف الرسالة. حاول مرة أخرى.", "Could not delete the message. Please try again."));
     } finally { setChatDeleting(false); }
   }
 
@@ -4401,7 +4555,7 @@ export default function App() {
     const selected = chatMessages.filter(message => selectedChatMessageIds.includes(message.id) && !hiddenChatMessageIds.includes(message.id));
     if (!selected.length) return;
     if (mode === "everyone" && selected.some(message => message.sender_id !== piUser.id)) {
-      showMessage(language === "ar" ? "يمكن حذف رسائلك فقط لدى الجميع." : "You can only delete your own messages for everyone.");
+      showMessage(translateAppMessage(language, "يمكن حذف رسائلك فقط لدى الجميع.", "You can only delete your own messages for everyone."));
       return;
     }
     setChatBulkDeleting(true);
@@ -4432,7 +4586,7 @@ export default function App() {
       showMessage(language === "ar" ? `تم حذف ${selected.length} رسائل.` : `Deleted ${selected.length} messages.`);
     } catch (error) {
       console.error("LIVORA bulk chat deletion failed:", error);
-      showMessage(language === "ar" ? "تعذر حذف الرسائل المحددة. حاول مرة أخرى." : "Could not delete selected messages. Please try again.");
+      showMessage(translateAppMessage(language, "تعذر حذف الرسائل المحددة. حاول مرة أخرى.", "Could not delete selected messages. Please try again."));
     } finally { setChatBulkDeleting(false); }
   }
 
@@ -4450,7 +4604,7 @@ export default function App() {
       .limit(8);
     if (error) {
       console.error("LIVORA user search failed:", error);
-      showMessage(language === "ar" ? "تعذر البحث عن المستخدمين." : "Could not search users.");
+      showMessage(translateAppMessage(language, "تعذر البحث عن المستخدمين.", "Could not search users."));
       return;
     }
     setChatResults(((data || []) as ChatProfile[]).filter(profile => !blockedUserIds.includes(profile.id) && !blockedByUserIds.includes(profile.id)));
@@ -4479,12 +4633,12 @@ export default function App() {
     if (requestId !== chatOpenRequestRef.current) return;
     if (findError) {
       console.error("LIVORA conversation lookup failed:", findError);
-      showMessage(language === "ar" ? "تعذر فتح المحادثة." : "Could not open conversation.");
+      showMessage(translateAppMessage(language, "تعذر فتح المحادثة.", "Could not open conversation."));
       return;
     }
     let conversation = existing;
     if (!conversation && isBlockedWithProfile) {
-      showMessage(language === "ar" ? "لا يمكن بدء محادثة جديدة بسبب إعدادات الحظر." : "A new conversation cannot be started because of blocking settings.");
+      showMessage(translateAppMessage(language, "لا يمكن بدء محادثة جديدة بسبب إعدادات الحظر.", "A new conversation cannot be started because of blocking settings."));
       return;
     }
     if (!conversation) {
@@ -4496,7 +4650,7 @@ export default function App() {
       if (requestId !== chatOpenRequestRef.current) return;
       if (error) {
         console.error("LIVORA conversation create failed:", error);
-        showMessage(language === "ar" ? "تعذر إنشاء المحادثة." : "Could not create conversation.");
+        showMessage(translateAppMessage(language, "تعذر إنشاء المحادثة.", "Could not create conversation."));
         return;
       }
       conversation = data;
