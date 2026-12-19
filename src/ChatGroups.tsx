@@ -346,6 +346,15 @@ const groupTranslations: Record<string, Partial<Record<ChatGroupLanguage, string
     "ko": "뒤로",
     "tr": "Geri"
   },
+  "Could not create group. Please try again.": {
+    "es": "No se pudo crear el grupo. Inténtalo de nuevo.",
+    "fr": "Impossible de créer le groupe. Réessayez.",
+    "zh": "无法创建群组。请重试。",
+    "ja": "グループを作成できませんでした。もう一度お試しください。",
+    "pt": "Não foi possível criar o grupo. Tente novamente.",
+    "ko": "그룹을 만들 수 없습니다. 다시 시도하세요.",
+    "tr": "Grup oluşturulamadı. Tekrar deneyin."
+  },
   "Could not load groups.": {
     "es": "No se pudieron cargar los grupos.",
     "fr": "Impossible de charger les groupes.",
