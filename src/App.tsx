@@ -1481,6 +1481,16 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Profile QR code": {"ar":"رمز QR للملف الشخصي","es":"Código QR del perfil","fr":"Code QR du profil","zh":"个人资料二维码","ja":"プロフィールのQRコード","pt":"Código QR do perfil","ko":"프로필 QR 코드","tr":"Profil QR kodu"},
   "Profile sharing message": {"ar":"شاهد الملف الشخصي على LIVORA","es":"Mira este perfil en LIVORA","fr":"Découvrez ce profil sur LIVORA","zh":"在 LIVORA 查看此个人资料","ja":"LIVORAでこのプロフィールを見てください","pt":"Veja este perfil no LIVORA","ko":"LIVORA에서 이 프로필을 확인하세요","tr":"Bu profili LIVORA'da görüntüle"},
 
+  "You already have an open report for this content.": {"ar":"سبق وأرسلت بلاغاً عن هذا المحتوى، وبلاغك الحالي ما زال قيد المراجعة.","es":"Ya tienes un informe abierto sobre este contenido.","fr":"Vous avez déjà un signalement en cours pour ce contenu.","zh":"你已举报过此内容，当前举报仍在审核中。","ja":"このコンテンツに関する報告はすでに審査中です。","pt":"Você já tem uma denúncia aberta sobre este conteúdo.","ko":"이 콘텐츠에 대한 신고가 이미 검토 중입니다.","tr":"Bu içerik için zaten açık bir bildiriminiz var."},
+  "Use a JPG, PNG, or WebP image under 5 MB.": {"ar":"استخدم صورة JPG أو PNG أو WebP بحجم أقل من 5 ميغابايت.","es":"Usa una imagen JPG, PNG o WebP de menos de 5 MB.","fr":"Utilisez une image JPG, PNG ou WebP de moins de 5 Mo.","zh":"请使用小于 5 MB 的 JPG、PNG 或 WebP 图片。","ja":"5 MB未満のJPG、PNG、WebP画像を使用してください。","pt":"Use uma imagem JPG, PNG ou WebP com menos de 5 MB.","ko":"5MB 미만의 JPG, PNG 또는 WebP 이미지를 사용하세요.","tr":"5 MB'tan küçük JPG, PNG veya WebP görseli kullanın."},
+  "Image upload failed: ": {"ar":"فشل رفع الصورة: ","es":"Error al subir la imagen: ","fr":"Échec du téléversement de l’image : ","zh":"图片上传失败：","ja":"画像のアップロードに失敗しました：","pt":"Falha ao enviar a imagem: ","ko":"이미지 업로드 실패: ","tr":"Görsel yüklenemedi: "},
+  "Deletion request received. Your account is pending for 30 days and can be restored during that period.": {"ar":"تم استلام طلب الحذف. حسابك معلّق لمدة 30 يوماً ويمكنك استعادته خلال المهلة.","es":"Hemos recibido tu solicitud. Tu cuenta quedará pendiente durante 30 días y podrás restaurarla en ese plazo.","fr":"Votre demande a été reçue. Votre compte sera en attente pendant 30 jours et pourra être restauré durant cette période.","zh":"已收到删除申请。你的账户将暂停 30 天，在此期间可以恢复。","ja":"削除リクエストを受け付けました。アカウントは30日間保留され、その期間中に復元できます。","pt":"Recebemos sua solicitação. Sua conta ficará pendente por 30 dias e poderá ser restaurada nesse período.","ko":"계정 삭제 요청이 접수되었습니다. 계정은 30일 동안 보류되며 이 기간에 복원할 수 있습니다.","tr":"Silme talebiniz alındı. Hesabınız 30 gün beklemede kalacak ve bu süre içinde geri yüklenebilecek."},
+  "Your account is now private. Existing followers were kept.": {"ar":"أصبح حسابك خاصاً. المتابعون الحاليون احتُفظ بهم.","es":"Tu cuenta ahora es privada. Se conservaron tus seguidores actuales.","fr":"Votre compte est désormais privé. Vos abonnés actuels ont été conservés.","zh":"你的账户现已设为私密，现有粉丝不会受到影响。","ja":"アカウントが非公開になりました。既存のフォロワーはそのままです。","pt":"Sua conta agora é privada. Os seguidores atuais foram mantidos.","ko":"계정이 비공개로 전환되었습니다. 기존 팔로워는 유지됩니다.","tr":"Hesabınız artık gizli. Mevcut takipçileriniz korundu."},
+  "Your account is now public.": {"ar":"أصبح حسابك عاماً.","es":"Tu cuenta ahora es pública.","fr":"Votre compte est désormais public.","zh":"你的账户现已公开。","ja":"アカウントが公開になりました。","pt":"Sua conta agora é pública.","ko":"계정이 공개로 전환되었습니다.","tr":"Hesabınız artık herkese açık."},
+  "Your activity is visible.": {"ar":"سيظهر نشاطك للآخرين.","es":"Tu actividad es visible para los demás.","fr":"Votre activité est visible par les autres.","zh":"其他人可以看到你的活动状态。","ja":"あなたのアクティビティが他の人に表示されます。","pt":"Sua atividade está visível para outras pessoas.","ko":"다른 사람에게 내 활동 상태가 표시됩니다.","tr":"Etkinliğiniz diğer kişilere görünür."},
+  "Your activity is hidden.": {"ar":"أخفيت حالة نشاطك عن الآخرين.","es":"Tu actividad está oculta para los demás.","fr":"Votre activité est masquée aux autres.","zh":"你的活动状态已对其他人隐藏。","ja":"あなたのアクティビティは他の人に表示されません。","pt":"Sua atividade está oculta para outras pessoas.","ko":"다른 사람에게 내 활동 상태가 숨겨집니다.","tr":"Etkinliğiniz diğer kişilerden gizlendi."},
+  "A LIVORA member": {"ar":"أحد أعضاء LIVORA","es":"Un miembro de LIVORA","fr":"Un membre de LIVORA","zh":"一位 LIVORA 成员","ja":"LIVORAのメンバー","pt":"Um membro do LIVORA","ko":"LIVORA 회원","tr":"Bir LIVORA üyesi"},
+  "Download link is ready. Check your Downloads folder.": {"ar":"تم تجهيز رابط التنزيل. تحقق من مجلد التنزيلات.","es":"El enlace de descarga está listo. Revisa tu carpeta de descargas.","fr":"Le lien de téléchargement est prêt. Consultez votre dossier Téléchargements.","zh":"下载链接已准备好。请查看下载文件夹。","ja":"ダウンロードリンクの準備ができました。ダウンロードフォルダを確認してください。","pt":"O link de download está pronto. Verifique sua pasta de downloads.","ko":"다운로드 링크가 준비되었습니다. 다운로드 폴더를 확인하세요.","tr":"İndirme bağlantısı hazır. İndirilenler klasörünüzü kontrol edin."},
 };
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
@@ -2956,7 +2966,7 @@ export default function App() {
     });
     if (error) {
       if (error.code === "23505") {
-        showMessage(language === "ar" ? "سبق وأرسلت بلاغاً عن هذا المحتوى، وبلاغك الحالي ما زال قيد المراجعة." : "You already have an open report for this content.");
+        showMessage(translateAppMessage(language, "سبق وأرسلت بلاغاً عن هذا المحتوى، وبلاغك الحالي ما زال قيد المراجعة.", "You already have an open report for this content."));
       } else {
         console.error("LIVORA report submission failed:", error);
         showMessage(translateAppMessage(language, "تعذر إرسال البلاغ. حاول مرة أخرى.", "Could not submit the report. Please try again."));
@@ -3095,7 +3105,7 @@ export default function App() {
   async function uploadProfileImage(file: File, kind: "avatar" | "cover") {
     if (!piUser) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024) {
-      showMessage(language === "ar" ? "استخدم صورة JPG أو PNG أو WebP بحجم أقل من 5 ميغابايت." : "Use a JPG, PNG, or WebP image under 5 MB.");
+      showMessage(translateAppMessage(language, "استخدم صورة JPG أو PNG أو WebP بحجم أقل من 5 ميغابايت.", "Use a JPG, PNG, or WebP image under 5 MB."));
       return;
     }
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
@@ -3112,7 +3122,7 @@ export default function App() {
         fileSize: file.size,
         bucket: "livora-profile-media",
       });
-      showMessage(language === "ar" ? `فشل رفع الصورة: ${uploadError.message}` : `Image upload failed: ${uploadError.message}`);
+      showMessage(translateAppMessage(language, "فشل رفع الصورة: ", "Image upload failed: ") + uploadError.message);
       return;
     }
     const { data } = supabase.storage.from("livora-profile-media").getPublicUrl(path);
@@ -3164,7 +3174,7 @@ export default function App() {
       setAccountDeletionRequest(data.request);
       setPiUser(null);
       setActivePage("home");
-      showMessage(language === "ar" ? "تم استلام طلب الحذف. حسابك معلّق لمدة 30 يوماً ويمكنك استعادته خلال المهلة." : "Deletion request received. Your account is pending for 30 days and can be restored during that period.");
+      showMessage(translateAppMessage(language, "تم استلام طلب الحذف. حسابك معلّق لمدة 30 يوماً ويمكنك استعادته خلال المهلة.", "Deletion request received. Your account is pending for 30 days and can be restored during that period."));
     } catch (error) {
       console.error("LIVORA account deletion request failed:", error);
       const message = error instanceof Error ? error.message : "";
@@ -3246,7 +3256,7 @@ export default function App() {
       showMessage(translateAppMessage(language, "تعذّر تحديث إعدادات خصوصية الحساب.", "Could not update account privacy."));
     } else {
       setIsPrivateAccount(nextValue);
-      showMessage(nextValue ? (language === "ar" ? "أصبح حسابك خاصاً. المتابعون الحاليون احتُفظ بهم." : "Your account is now private. Existing followers were kept.") : (language === "ar" ? "أصبح حسابك عاماً." : "Your account is now public."));
+      showMessage(nextValue ? translateAppMessage(language, "أصبح حسابك خاصاً. المتابعون الحاليون احتُفظ بهم.", "Your account is now private. Existing followers were kept.") : translateAppMessage(language, "أصبح حسابك عاماً.", "Your account is now public."));
     }
     setPrivateAccountSaving(false);
   }
@@ -3274,7 +3284,7 @@ export default function App() {
       showMessage(translateAppMessage(language, "تعذّر حفظ إعداد الخصوصية.", "Could not save privacy setting."));
     } else {
       setShowActivity(nextValue);
-      showMessage(nextValue ? (language === "ar" ? "سيظهر نشاطك للآخرين." : "Your activity is visible.") : (language === "ar" ? "أخفيت حالة نشاطك عن الآخرين." : "Your activity is hidden."));
+      showMessage(nextValue ? translateAppMessage(language, "سيظهر نشاطك للآخرين.", "Your activity is visible.") : translateAppMessage(language, "أخفيت حالة نشاطك عن الآخرين.", "Your activity is hidden."));
     }
     setPrivacySaving(false);
   }
@@ -3384,7 +3394,7 @@ export default function App() {
         const base = toNotificationItem(row);
         return {
           ...base,
-          actorName: actor?.display_name || actor?.username || (language === "ar" ? "أحد أعضاء LIVORA" : "A LIVORA member"),
+          actorName: actor?.display_name || actor?.username || translateAppMessage(language, "أحد أعضاء LIVORA", "A LIVORA member"),
           actorUsername: actor?.username || "",
           actorAvatar: actor?.avatar_url || null,
           postPreview: String(post?.content || "").trim().slice(0, 110),
@@ -3538,7 +3548,7 @@ export default function App() {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      showMessage(language === "ar" ? "تم تجهيز رابط التنزيل. تحقق من مجلد التنزيلات." : "Download link is ready. Check your Downloads folder.");
+      showMessage(translateAppMessage(language, "تم تجهيز رابط التنزيل. تحقق من مجلد التنزيلات.", "Download link is ready. Check your Downloads folder."));
     } catch (error) {
       console.error("LIVORA reel download failed:", error);
       showMessage(translateAppMessage(language, "تعذّر تنزيل مقطع الريلز. يُرجى تحديث الصفحة ثم المحاولة مرة أخرى.", "Could not download this Reel. Please refresh and try again."));
