@@ -204,7 +204,7 @@ function formatVoiceTime(seconds: number) {
   return `${mins}:${String(secs).padStart(2, "0")}`;
 }
 
-function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) {
+function ChatVoicePlayer({ src, language }: { src: string; language: Language }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -276,7 +276,7 @@ function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) 
         onEnded={() => { setPlaying(false); setCurrentTime(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
         onError={() => setPlaying(false)}
       />
-      <button type="button" className="chat-voice-play" disabled={loading} onClick={() => void togglePlayback()} aria-label={loading ? (isArabic ? "جارٍ تجهيز الصوت" : "Preparing audio") : playing ? (isArabic ? "إيقاف مؤقت" : "Pause voice message") : (isArabic ? "تشغيل الرسالة الصوتية" : "Play voice message")}>
+      <button type="button" className="chat-voice-play" disabled={loading} onClick={() => void togglePlayback()} aria-label={loading ? translateAppMessage(language, "جارٍ تجهيز الصوت", "Preparing audio") : playing ? translateAppMessage(language, "إيقاف مؤقت", "Pause voice message") : translateAppMessage(language, "تشغيل الرسالة الصوتية", "Play voice message")}>
         {playing ? <Pause size={19} fill="currentColor"/> : <Play size={19} fill="currentColor"/>}
       </button>
       <div className="chat-voice-track">
@@ -287,7 +287,7 @@ function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) 
         </div>
         <div className="chat-voice-time">
           <span>{formatVoiceTime(currentTime)}</span>
-          <span>{loading ? (isArabic ? "جارٍ تجهيز الصوت..." : "Preparing audio...") : loadError ? (isArabic ? "تعذّر تحميل الصوت" : "Could not load audio") : formatVoiceTime(duration)}</span>
+          <span>{loading ? translateAppMessage(language, "جارٍ تجهيز الصوت...", "Preparing audio...") : loadError ? translateAppMessage(language, "تعذر تحميل الصوت", "Could not load audio") : formatVoiceTime(duration)}</span>
         </div>
         <input
           className="chat-voice-seek"
@@ -297,7 +297,7 @@ function ChatVoicePlayer({ src, isArabic }: { src: string; isArabic: boolean }) 
           step="0.1"
           value={Math.min(currentTime, duration || 0)}
           onChange={seekTo}
-          aria-label={isArabic ? "تقدم الرسالة الصوتية" : "Voice message progress"}
+          aria-label={translateAppMessage(language, "تقدم الرسالة الصوتية", "Voice message progress")}
           disabled={!duration}
         />
       </div>
@@ -1333,6 +1333,12 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Be the first to share a short video on LIVORA.": {"ar":"كن أول من يشارك مقطع فيديو قصيراً على LIVORA.","es":"Sé el primero en compartir un video corto en LIVORA.","fr":"Soyez le premier à partager une courte vidéo sur LIVORA.","zh":"成为第一个在 LIVORA 分享短视频的人。","ja":"LIVORAで最初のショート動画をシェアしましょう。","pt":"Seja a primeira pessoa a compartilhar um vídeo curto no LIVORA.","ko":"LIVORA에서 가장 먼저 짧은 동영상을 공유해 보세요.","tr":"LIVORA'da kısa video paylaşan ilk kişi olun."},
   "Create the first reel": {"ar":"أنشئ أول مقطع ريلز","es":"Crear el primer reel","fr":"Créer le premier reel","zh":"创建第一个短视频","ja":"最初のリールを作成","pt":"Criar o primeiro reel","ko":"첫 릴스 만들기","tr":"İlk Reels videosunu oluştur"}
 
+  "Preparing audio": {"ar":"جارٍ تجهيز الصوت","es":"Preparando el audio","fr":"Préparation de l’audio","zh":"正在准备音频","ja":"音声を準備しています","pt":"Preparando o áudio","ko":"오디오 준비 중","tr":"Ses hazırlanıyor"},
+  "Preparing audio...": {"ar":"جارٍ تجهيز الصوت...","es":"Preparando el audio...","fr":"Préparation de l’audio...","zh":"正在准备音频...","ja":"音声を準備しています...","pt":"Preparando o áudio...","ko":"오디오 준비 중...","tr":"Ses hazırlanıyor..."},
+  "Pause voice message": {"ar":"إيقاف الرسالة الصوتية مؤقتاً","es":"Pausar mensaje de voz","fr":"Mettre le message vocal en pause","zh":"暂停语音消息","ja":"音声メッセージを一時停止","pt":"Pausar mensagem de voz","ko":"음성 메시지 일시 정지","tr":"Sesli mesajı duraklat"},
+  "Play voice message": {"ar":"تشغيل الرسالة الصوتية","es":"Reproducir mensaje de voz","fr":"Lire le message vocal","zh":"播放语音消息","ja":"音声メッセージを再生","pt":"Reproduzir mensagem de voz","ko":"음성 메시지 재생","tr":"Sesli mesajı oynat"},
+  "Could not load audio": {"ar":"تعذر تحميل الصوت","es":"No se pudo cargar el audio","fr":"Impossible de charger l’audio","zh":"无法加载音频","ja":"音声を読み込めませんでした","pt":"Não foi possível carregar o áudio","ko":"오디오를 불러오지 못했습니다","tr":"Ses yüklenemedi"},
+  "Voice message progress": {"ar":"تقدم الرسالة الصوتية","es":"Progreso del mensaje de voz","fr":"Progression du message vocal","zh":"语音消息进度","ja":"音声メッセージの再生位置","pt":"Progresso da mensagem de voz","ko":"음성 메시지 진행률","tr":"Sesli mesaj ilerlemesi"},
 };
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
@@ -7620,7 +7626,7 @@ export default function App() {
                                  ) : isChatMedia && chatMedia ? (
                                   <div className="chat-media-message">
                                     {chatMedia.kind === "image" && chatMediaUrl ? <button type="button" className="chat-image-preview-trigger" onClick={() => setChatImagePreview({ url: chatMediaUrl, path: chatMedia.path, name: chatMedia.name })} aria-label={language === "ar" ? "عرض الصورة بالحجم الكامل" : "View image full size"}><img src={chatMediaUrl} alt={chatMedia.name}/></button> : null}
-                                    {chatMedia.kind === "audio" && chatMediaUrl ? <ChatVoicePlayer src={chatMediaUrl} isArabic={language === "ar"}/> : null}
+                                    {chatMedia.kind === "audio" && chatMediaUrl ? <ChatVoicePlayer src={chatMediaUrl} language={language}/> : null}
                                     {(chatMedia.kind === "video" || chatMedia.mime?.startsWith("video/") || /\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name)) && chatMediaUrl ? <div className="chat-video-attachment-wrap"><video className="chat-video-attachment" src={chatMediaUrl} controls playsInline preload="metadata" aria-label={chatMedia.name}/><button type="button" className="chat-video-download" onPointerDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()} onClick={async (event) => { event.preventDefault(); event.stopPropagation(); showMessage(language === "ar" ? "جارٍ تجهيز الفيديو للحفظ..." : "Preparing video download..."); try { await downloadChatMediaFile(chatMedia.path, chatMedia.name); showMessage(language === "ar" ? "تم تجهيز الفيديو. تحقق من التنزيلات." : "Video download prepared. Check your downloads."); } catch (error) { console.error("LIVORA video download failed:", error); showMessage(language === "ar" ? "تعذر حفظ الفيديو. حاول مرة أخرى." : "Could not save video. Please try again."); } }}><Download size={16}/><span>{language === "ar" ? "حفظ الفيديو" : "Save video"}</span></button></div> : null}
                                     {chatMedia.kind === "file" && !chatMedia.mime?.startsWith("video/") && !/\\.(mp4|webm|mov|m4v|ogv)$/i.test(chatMedia.name) && chatMediaUrl ? <a className="chat-file-download" href={chatMediaUrl} target="_blank" rel="noreferrer"><Paperclip size={17}/><span>{chatMedia.name}</span><small>{(chatMedia.size / 1024 / 1024).toFixed(2)} MB</small></a> : null}
                                     {!chatMediaUrl && <span className="chat-media-pending">{language === "ar" ? "جارٍ تحميل المرفق..." : "Loading attachment..."}</span>}
