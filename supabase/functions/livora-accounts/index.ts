@@ -128,6 +128,17 @@ Deno.serve(async (req: Request) => {
       return reply(403, { error: "Cancel the pending account deletion before managing linked accounts." }, origin);
     }
 
+    if (body.action === "username_available") {
+      const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
+      if (!/^[a-z0-9_]{3,24}$/.test(username)) return reply(400, { error: "Username must be 3–24 characters using letters, numbers or underscores." }, origin);
+      const { data: existing, error: usernameError } = await admin.from("profiles").select("id").eq("username", username).limit(1).maybeSingle();
+      if (usernameError) {
+        console.error("Username availability lookup failed:", usernameError.message);
+        return reply(503, { error: "Could not check username availability." }, origin);
+      }
+      return reply(200, { available: !existing }, origin);
+    }
+
     if (body.action === "list") {
       const { data, error } = await admin
         .from("livora_accounts")
@@ -176,7 +187,9 @@ Deno.serve(async (req: Request) => {
       }
       const username = typeof body.username === "string" ? body.username.trim().toLowerCase() : "";
       const displayName = typeof body.displayName === "string" ? body.displayName.trim() : username;
-      if (!/^[a-z0-9_]{3,24}$/.test(username) || displayName.length < 1 || displayName.length > 40) {
+      const bio = typeof body.bio === "string" ? body.bio.trim() : "";
+      const isPrivate = body.isPrivate === true;
+      if (!/^[a-z0-9_]{3,24}$/.test(username) || displayName.length < 1 || displayName.length > 40 || bio.length > 160) {
         return reply(400, { error: "Choose a username (3–24 letters, numbers or underscores) and display name (1–40 characters)." }, origin);
       }
 
@@ -209,6 +222,8 @@ Deno.serve(async (req: Request) => {
         id: created.user.id,
         username,
         display_name: displayName,
+        bio,
+        is_private: isPrivate,
       });
       if (profileError) {
         await admin.auth.admin.deleteUser(created.user.id);
