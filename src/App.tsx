@@ -699,7 +699,20 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Story deleted successfully.": {"ar":"تم حذف القصة بنجاح.","es":"Historia eliminada correctamente.","fr":"Story supprimée avec succès.","zh":"快拍已成功删除。","ja":"ストーリーを削除しました。","pt":"Story excluído com sucesso.","ko":"스토리가 삭제되었습니다.","tr":"Hikâye başarıyla silindi."},
   "Could not delete story. Check delete permissions and try again.": {"ar":"تعذر حذف القصة. تحقق من صلاحيات الحذف وحاول مرة أخرى.","es":"No se pudo eliminar la historia. Comprueba los permisos e inténtalo de nuevo.","fr":"Impossible de supprimer la story. Vérifiez les autorisations et réessayez.","zh":"无法删除快拍。请检查删除权限后重试。","ja":"ストーリーを削除できませんでした。削除権限を確認して再試行してください。","pt":"Não foi possível excluir o story. Verifique as permissões e tente novamente.","ko":"스토리를 삭제하지 못했습니다. 삭제 권한을 확인하고 다시 시도하세요.","tr":"Hikâye silinemedi. Silme izinlerini kontrol edip tekrar deneyin."},
   "Reel size must be 50MB or less.": {"ar":"حجم الريلز يجب ألا يتجاوز 50MB.","es":"El reel no debe superar los 50 MB.","fr":"La taille du Reel ne doit pas dépasser 50 Mo.","zh":"Reel 大小不得超过 50MB。","ja":"リールのサイズは50MB以下にしてください。","pt":"O Reel deve ter no máximo 50 MB.","ko":"릴스 크기는 50MB 이하여야 합니다.","tr":"Reel boyutu 50 MB veya daha az olmalıdır."},
-  "Your reel is live! 💚": {"ar":"تم نشر الريلز بنجاح! 💚","es":"¡Tu reel ya está publicado! 💚","fr":"Votre Reel est en ligne ! 💚","zh":"你的 Reel 已成功发布！💚","ja":"リールを公開しました！💚","pt":"Seu Reel já está no ar! 💚","ko":"릴스가 게시되었습니다! 💚","tr":"Reel'iniz yayında! 💚"}
+  "Your reel is live! 💚": {"ar":"تم نشر الريلز بنجاح! 💚","es":"¡Tu reel ya está publicado! 💚","fr":"Votre Reel est en ligne ! 💚","zh":"你的 Reel 已成功发布！💚","ja":"リールを公開しました！💚","pt":"Seu Reel já está no ar! 💚","ko":"릴스가 게시되었습니다! 💚","tr":"Reel'iniz yayında! 💚"},
+  "Could not update collaboration invitation.": {"ar":"تعذر تحديث دعوة المنشور.","es":"No se pudo actualizar la invitación de colaboración.","fr":"Impossible de mettre à jour l’invitation de collaboration.","zh":"无法更新协作邀请。","ja":"コラボレーションへの招待を更新できませんでした。","pt":"Não foi possível atualizar o convite de colaboração.","ko":"공동 작업 초대를 업데이트하지 못했습니다.","tr":"İş birliği daveti güncellenemedi."},
+  "Accepted! The post will appear on your profile.": {"ar":"وافقت! سيظهر المنشور في ملفك الشخصي.","es":"¡Aceptaste! La publicación aparecerá en tu perfil.","fr":"Accepté ! La publication apparaîtra sur votre profil.","zh":"已接受！帖子将显示在你的个人资料中。","ja":"承認しました！投稿がプロフィールに表示されます。","pt":"Aceito! A publicação aparecerá no seu perfil.","ko":"수락했습니다! 게시물이 프로필에 표시됩니다.","tr":"Kabul edildi! Gönderi profilinizde görünecek."},
+  "Invitation declined.": {"ar":"تم رفض الدعوة.","es":"Invitación rechazada.","fr":"Invitation refusée.","zh":"邀请已拒绝。","ja":"招待を辞退しました。","pt":"Convite recusado.","ko":"초대를 거절했습니다.","tr":"Davet reddedildi."},
+  "Comments are available for saved posts only.": {"ar":"التعليقات متاحة للمنشورات المحفوظة فقط.","es":"Los comentarios solo están disponibles para publicaciones guardadas.","fr":"Les commentaires sont disponibles uniquement pour les publications enregistrées.","zh":"只有已保存的帖子可以评论。","ja":"コメントできるのは保存済みの投稿のみです。","pt":"Os comentários estão disponíveis apenas para publicações salvas.","ko":"저장된 게시물에만 댓글을 작성할 수 있습니다.","tr":"Yorumlar yalnızca kaydedilmiş gönderilerde kullanılabilir."},
+  "Could not load comment likes.": {"ar":"تعذر تحميل إعجابات التعليقات.","es":"No se pudieron cargar los Me gusta de los comentarios.","fr":"Impossible de charger les mentions J’aime des commentaires.","zh":"无法加载评论点赞。","ja":"コメントへの「いいね」を読み込めませんでした。","pt":"Não foi possível carregar as curtidas dos comentários.","ko":"댓글 좋아요를 불러오지 못했습니다.","tr":"Yorum beğenileri yüklenemedi."},
+  "Sign in to comment on posts.": {"ar":"سجّل الدخول للتعليق على المنشورات.","es":"Inicia sesión para comentar las publicaciones.","fr":"Connectez-vous pour commenter les publications.","zh":"请登录后评论帖子。","ja":"投稿にコメントするにはログインしてください。","pt":"Entre para comentar publicações.","ko":"게시물에 댓글을 달려면 로그인하세요.","tr":"Gönderilere yorum yapmak için giriş yapın."},
+  "Could not add comment.": {"ar":"تعذر إضافة التعليق.","es":"No se pudo añadir el comentario.","fr":"Impossible d’ajouter le commentaire.","zh":"无法添加评论。","ja":"コメントを追加できませんでした。","pt":"Não foi possível adicionar o comentário.","ko":"댓글을 추가하지 못했습니다.","tr":"Yorum eklenemedi."},
+  "Comment added": {"ar":"تم إضافة تعليقك","es":"Se añadió tu comentario","fr":"Commentaire ajouté","zh":"评论已添加","ja":"コメントを追加しました","pt":"Comentário adicionado","ko":"댓글이 추가되었습니다","tr":"Yorum eklendi"},
+  "Sign in to reply to comments.": {"ar":"سجّل الدخول للرد على التعليقات.","es":"Inicia sesión para responder a los comentarios.","fr":"Connectez-vous pour répondre aux commentaires.","zh":"请登录后回复评论。","ja":"コメントに返信するにはログインしてください。","pt":"Entre para responder aos comentários.","ko":"댓글에 답글을 달려면 로그인하세요.","tr":"Yorumlara yanıt vermek için giriş yapın."},
+  "Could not send reply. Please try again.": {"ar":"تعذر إرسال الرد. حاول مرة أخرى.","es":"No se pudo enviar la respuesta. Inténtalo de nuevo.","fr":"Impossible d’envoyer la réponse. Réessayez.","zh":"无法发送回复，请重试。","ja":"返信を送信できませんでした。もう一度お試しください。","pt":"Não foi possível enviar a resposta. Tente novamente.","ko":"답글을 보내지 못했습니다. 다시 시도하세요.","tr":"Yanıt gönderilemedi. Tekrar deneyin."},
+  "Your reply was sent.": {"ar":"تم إرسال ردك.","es":"Tu respuesta se envió.","fr":"Votre réponse a été envoyée.","zh":"你的回复已发送。","ja":"返信を送信しました。","pt":"Sua resposta foi enviada.","ko":"답글이 전송되었습니다.","tr":"Yanıtınız gönderildi."},
+  "This comment cannot be liked yet.": {"ar":"لا يمكن حفظ إعجاب هذا التعليق.","es":"Este comentario aún no se puede marcar con Me gusta.","fr":"Ce commentaire ne peut pas encore recevoir de mention J’aime.","zh":"暂时无法点赞此评论。","ja":"このコメントにはまだ「いいね」できません。","pt":"Ainda não é possível curtir este comentário.","ko":"이 댓글에는 아직 좋아요를 누를 수 없습니다.","tr":"Bu yorum henüz beğenilemiyor."},
+  "Could not save comment like. Please try again.": {"ar":"تعذر حفظ إعجاب التعليق. حاول مرة أخرى.","es":"No se pudo guardar el Me gusta del comentario. Inténtalo de nuevo.","fr":"Impossible d’enregistrer le J’aime du commentaire. Réessayez.","zh":"无法保存评论点赞，请重试。","ja":"コメントへの「いいね」を保存できませんでした。もう一度お試しください。","pt":"Não foi possível salvar a curtida do comentário. Tente novamente.","ko":"댓글 좋아요를 저장하지 못했습니다. 다시 시도하세요.","tr":"Yorum beğenisi kaydedilemedi. Tekrar deneyin."}
 };
 
 function translateAppMessage(language: Language, arabic: string, english: string): string {
@@ -3652,12 +3665,12 @@ export default function App() {
     const { data, error } = await supabase.rpc("respond_to_post_collaboration", {p_invitation_id: inviteId, p_accept: accept});
     if (error || data !== true) {
       console.error("Post collaboration response failed:", error);
-      showMessage(language === "ar" ? "تعذر تحديث دعوة المنشور." : "Could not update collaboration invitation.");
+      showMessage(translateAppMessage(language, "تعذر تحديث دعوة المنشور.", "Could not update collaboration invitation."));
     } else {
       setCollaborationInvites(current => current.filter(item => item.id !== inviteId));
       showMessage(accept
-        ? (language === "ar" ? "وافقت! سيظهر المنشور في ملفك الشخصي." : "Accepted! The post will appear on your profile.")
-        : (language === "ar" ? "تم رفض الدعوة." : "Invitation declined."));
+        ? (translateAppMessage(language, "وافقت! سيظهر المنشور في ملفك الشخصي.", "Accepted! The post will appear on your profile."))
+        : (translateAppMessage(language, "تم رفض الدعوة.", "Invitation declined.")));
     }
     setCollaborationRespondingId(null);
   }
@@ -3756,7 +3769,7 @@ export default function App() {
 
   async function openComments(postId: string | number) {
     if (typeof postId !== "string") {
-      showMessage(language === "ar" ? "التعليقات متاحة للمنشورات المحفوظة فقط." : "Comments are available for saved posts only.");
+      showMessage(translateAppMessage(language, "التعليقات متاحة للمنشورات المحفوظة فقط.", "Comments are available for saved posts only."));
       return;
     }
 
@@ -3792,7 +3805,7 @@ export default function App() {
       : { data: [], error: null };
     if (commentLikesError) {
       console.error("LIVORA comment likes load failed:", commentLikesError);
-      showMessage(language === "ar" ? "تعذر تحميل إعجابات التعليقات." : "Could not load comment likes.");
+      showMessage(translateAppMessage(language, "تعذر تحميل إعجابات التعليقات.", "Could not load comment likes."));
     }
     const mappedComments = new Map<string, PostComment>();
     (rows || []).forEach((row: any) => {
@@ -3835,7 +3848,7 @@ export default function App() {
     if (!content) return;
 
     if (!piUser || typeof activeCommentPost !== "string") {
-      showMessage(language === "ar" ? "سجّل الدخول للتعليق على المنشورات." : "Sign in to comment on posts.");
+      showMessage(translateAppMessage(language, "سجّل الدخول للتعليق على المنشورات.", "Sign in to comment on posts."));
       return;
     }
     const { data: commentRow, error: commentError } = await supabase
@@ -3844,7 +3857,7 @@ export default function App() {
       .select("id, user_id, content, created_at")
       .single();
     if (commentError || !commentRow) {
-      showMessage(language === "ar" ? "تعذر إضافة التعليق." : "Could not add comment.");
+      showMessage(translateAppMessage(language, "تعذر إضافة التعليق.", "Could not add comment."));
       return;
     }
 
@@ -3875,7 +3888,7 @@ export default function App() {
 
 
     setCommentDrafts((current) => ({ ...current, [activeCommentPost]: "" }));
-    showMessage(language === "ar" ? "تم إضافة تعليقك" : "Comment added");
+    showMessage(translateAppMessage(language, "تم إضافة تعليقك", "Comment added"));
   }
 
   async function addCommentReply(postId: string | number, parentComment: PostComment) {
@@ -3883,7 +3896,7 @@ export default function App() {
     const content = (replyDrafts[parentId] || "").trim();
     if (!content) return;
     if (!piUser || typeof postId !== "string" || typeof parentComment.id !== "string") {
-      showMessage(language === "ar" ? "سجّل الدخول للرد على التعليقات." : "Sign in to reply to comments.");
+      showMessage(translateAppMessage(language, "سجّل الدخول للرد على التعليقات.", "Sign in to reply to comments."));
       return;
     }
     const { data: replyRow, error } = await supabase
@@ -3893,7 +3906,7 @@ export default function App() {
       .single();
     if (error || !replyRow) {
       console.error("LIVORA comment reply failed:", error);
-      showMessage(language === "ar" ? "تعذر إرسال الرد. حاول مرة أخرى." : "Could not send reply. Please try again.");
+      showMessage(translateAppMessage(language, "تعذر إرسال الرد. حاول مرة أخرى.", "Could not send reply. Please try again."));
       return;
     }
     const reply: PostComment = {
@@ -3918,7 +3931,7 @@ export default function App() {
     }));
     setReplyDrafts((current) => ({ ...current, [parentId]: "" }));
     setReplyingToCommentId(null);
-    showMessage(language === "ar" ? "تم إرسال ردك." : "Your reply was sent.");
+    showMessage(translateAppMessage(language, "تم إرسال ردك.", "Your reply was sent."));
   }
 
   async function toggleCommentLike(postId: string | number, commentId: string | number) {
@@ -3938,7 +3951,7 @@ export default function App() {
       return;
     }
     if (typeof commentId !== "string") {
-      showMessage(language === "ar" ? "لا يمكن حفظ إعجاب هذا التعليق." : "This comment cannot be liked yet.");
+      showMessage(translateAppMessage(language, "لا يمكن حفظ إعجاب هذا التعليق.", "This comment cannot be liked yet."));
       return;
     }
 
@@ -3970,7 +3983,7 @@ export default function App() {
         userId: sessionUserId,
         commentId,
       });
-      showMessage(language === "ar" ? "تعذر حفظ إعجاب التعليق. حاول مرة أخرى." : "Could not save comment like. Please try again.");
+      showMessage(translateAppMessage(language, "تعذر حفظ إعجاب التعليق. حاول مرة أخرى.", "Could not save comment like. Please try again."));
       return;
     }
 
