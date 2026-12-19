@@ -1326,6 +1326,23 @@ export default function App() {
           userId: user.id,
           username: profile?.username || String(user.user_metadata?.pi_username || user.email || "LIVORA account"),
         });
+        if (!isSubAccount) {
+          const { data: accountList, error: accountListError } = await supabase.functions.invoke("livora-accounts", { body: { action: "list" } });
+          if (!mounted) return;
+          if (accountListError) {
+            console.error("LIVORA linked account list failed:", accountListError);
+          } else if (Array.isArray(accountList?.accounts)) {
+            for (const account of accountList.accounts) {
+              if (account?.account_type !== "sub" || account.status !== "active" || typeof account.auth_user_id !== "string") continue;
+              const linkedProfile = Array.isArray(account.profiles) ? account.profiles[0] : account.profiles;
+              rememberPiAccount({
+                uid: `sub:${account.auth_user_id}`,
+                userId: account.auth_user_id,
+                username: String(linkedProfile?.username || "LIVORA account"),
+              });
+            }
+          }
+        }
         setSavedPiAccounts(getSavedPiAccounts());
       }
       setPiUser({
