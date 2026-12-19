@@ -921,6 +921,10 @@ export default function App() {
   const [subAccountSaving, setSubAccountSaving] = useState(false);
   const [revokingAccountId, setRevokingAccountId] = useState<string | null>(null);
   useEffect(() => {
+    return () => { if (subAccountAvatarPreview) URL.revokeObjectURL(subAccountAvatarPreview); };
+  }, [subAccountAvatarPreview]);
+
+  useEffect(() => {
     if (!showSubAccountSetupPage || !piUser || piUser.accountType === "sub") return;
     let cancelled = false;
     const username = subAccountUsername.trim().toLowerCase();
