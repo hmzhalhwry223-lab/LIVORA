@@ -869,6 +869,97 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
     "tr": "Sohbet oluşturulamadı."
   },
 
+  "Story like": {
+    "es": "Me gusta en tu historia",
+    "fr": "J’aime sur votre story",
+    "zh": "赞了你的快拍",
+    "ja": "ストーリーに「いいね」しました",
+    "pt": "Curtiu seu story",
+    "ko": "스토리에 좋아요를 눌렀습니다",
+    "tr": "Hikâyeni beğendi"
+  },
+  "New message": {
+    "es": "Mensaje nuevo",
+    "fr": "Nouveau message",
+    "zh": "新消息",
+    "ja": "新しいメッセージ",
+    "pt": "Nova mensagem",
+    "ko": "새 메시지",
+    "tr": "Yeni mesaj"
+  },
+  "Comment liked": {
+    "es": "Le gustó tu comentario",
+    "fr": "A aimé votre commentaire",
+    "zh": "赞了你的评论",
+    "ja": "コメントに「いいね」しました",
+    "pt": "Curtiu seu comentário",
+    "ko": "댓글을 좋아합니다",
+    "tr": "Yorumunu beğendi"
+  },
+  "New comment": {
+    "es": "Comentario nuevo",
+    "fr": "Nouveau commentaire",
+    "zh": "新评论",
+    "ja": "新しいコメント",
+    "pt": "Novo comentário",
+    "ko": "새 댓글",
+    "tr": "Yeni yorum"
+  },
+  "Post liked": {
+    "es": "Le gustó tu publicación",
+    "fr": "A aimé votre publication",
+    "zh": "赞了你的帖子",
+    "ja": "投稿に「いいね」しました",
+    "pt": "Curtiu sua publicação",
+    "ko": "게시물을 좋아합니다",
+    "tr": "Gönderini beğendi"
+  },
+  "liked your story ❤️": {
+    "es": "le gustó tu historia ❤️",
+    "fr": "a aimé votre story ❤️",
+    "zh": "赞了你的快拍 ❤️",
+    "ja": "あなたのストーリーに「いいね」しました ❤️",
+    "pt": "curtiu seu story ❤️",
+    "ko": "회원님의 스토리를 좋아합니다 ❤️",
+    "tr": "hikâyeni beğendi ❤️"
+  },
+  "commented on one of your posts": {
+    "es": "comentó una de tus publicaciones",
+    "fr": "a commenté l’une de vos publications",
+    "zh": "评论了你的一个帖子",
+    "ja": "あなたの投稿にコメントしました",
+    "pt": "comentou uma de suas publicações",
+    "ko": "회원님의 게시물에 댓글을 남겼습니다",
+    "tr": "gönderilerinden birine yorum yaptı"
+  },
+  "liked your comment": {
+    "es": "le gustó tu comentario",
+    "fr": "a aimé votre commentaire",
+    "zh": "赞了你的评论",
+    "ja": "あなたのコメントに「いいね」しました",
+    "pt": "curtiu seu comentário",
+    "ko": "회원님의 댓글을 좋아합니다",
+    "tr": "yorumunu beğendi"
+  },
+  "liked one of your posts": {
+    "es": "le gustó una de tus publicaciones",
+    "fr": "a aimé l’une de vos publications",
+    "zh": "赞了你的一个帖子",
+    "ja": "あなたの投稿に「いいね」しました",
+    "pt": "curtiu uma de suas publicações",
+    "ko": "회원님의 게시물을 좋아합니다",
+    "tr": "gönderilerinden birini beğendi"
+  },
+  "sent you a new message": {
+    "es": "te envió un mensaje nuevo",
+    "fr": "vous a envoyé un nouveau message",
+    "zh": "给你发送了一条新消息",
+    "ja": "新しいメッセージを送信しました",
+    "pt": "enviou uma nova mensagem para você",
+    "ko": "새 메시지를 보냈습니다",
+    "tr": "sana yeni bir mesaj gönderdi"
+  },
+
 function translateAppMessage(language: Language, arabic: string, english: string): string {
   if (language === "ar") return arabic;
   if (language === "en") return english;
@@ -2413,14 +2504,14 @@ export default function App() {
     const { data, error } = await supabase.from("follow_requests").update({ status: accept ? "accepted" : "rejected", updated_at: new Date().toISOString() }).eq("id", requestId).eq("status", "pending").select("id").maybeSingle();
     if (error || !data) {
       console.error("Follow request response failed:", error);
-      showMessage(language === "ar" ? "تعذر تحديث طلب المتابعة." : "Could not update follow request.");
+      showMessage(translateAppMessage(language, "تعذر تحديث طلب المتابعة.", "Could not update follow request."));
       return;
     }
     setIncomingFollowRequests((current) => current.filter((item) => item.id !== requestId));
     if (accept) {
       setFollowerCount((count) => count + 1);
-      showMessage(language === "ar" ? "تم قبول طلب المتابعة." : "Follow request accepted.");
-    } else showMessage(language === "ar" ? "تم رفض طلب المتابعة." : "Follow request declined.");
+      showMessage(translateAppMessage(language, "تم قبول طلب المتابعة.", "Follow request accepted."));
+    } else showMessage(translateAppMessage(language, "تم رفض طلب المتابعة.", "Follow request declined."));
   }
 
   async function updateShowActivity(nextValue: boolean) {
@@ -2479,27 +2570,27 @@ export default function App() {
     const toNotificationItem = (row: any): NotificationItem => {
       const type = row.type === "comment_like" ? "commentLike" : row.type;
       const title = type === "story_reaction"
-        ? (language === "ar" ? "إعجاب بالقصة" : "Story like")
+        ? (translateAppMessage(language, "إعجاب بالقصة", "Story like"))
         : type === "message"
-        ? (language === "ar" ? "رسالة جديدة" : "New message")
+        ? (translateAppMessage(language, "رسالة جديدة", "New message"))
         : type === "commentLike"
-          ? (language === "ar" ? "إعجاب بتعليق" : "Comment liked")
+          ? (translateAppMessage(language, "إعجاب بتعليق", "Comment liked"))
           : type === "comment"
-            ? (language === "ar" ? "تعليق جديد" : "New comment")
-            : (language === "ar" ? "إعجاب بالمنشور" : "Post liked");
+            ? (translateAppMessage(language, "تعليق جديد", "New comment"))
+            : (translateAppMessage(language, "إعجاب بالمنشور", "Post liked"));
       return {
         id: row.id,
         type,
         title,
         message: type === "story_reaction"
-          ? (language === "ar" ? "أعجب بقصتك ❤️" : "liked your story ❤️")
+          ? (translateAppMessage(language, "أعجب بقصتك ❤️", "liked your story ❤️"))
           : type === "comment"
-          ? (language === "ar" ? "أضاف تعليقاً على أحد منشوراتك" : "commented on one of your posts")
+          ? (translateAppMessage(language, "أضاف تعليقاً على أحد منشوراتك", "commented on one of your posts"))
           : type === "commentLike"
-            ? (language === "ar" ? "أعجب بتعليقك" : "liked your comment")
+            ? (translateAppMessage(language, "أعجب بتعليقك", "liked your comment"))
             : type === "like"
-              ? (language === "ar" ? "أعجب بأحد منشوراتك" : "liked one of your posts")
-              : (language === "ar" ? "أرسل إليك رسالة جديدة" : "sent you a new message"),
+              ? (translateAppMessage(language, "أعجب بأحد منشوراتك", "liked one of your posts"))
+              : (translateAppMessage(language, "أرسل إليك رسالة جديدة", "sent you a new message")),
         postId: row.post_id || "",
         commentId: row.comment_id || null,
         actorId: row.actor_id || null,
@@ -2520,7 +2611,7 @@ export default function App() {
       if (!active) return;
       if (error) {
         console.error("LIVORA notifications load failed:", error);
-        showMessage(language === "ar" ? "تعذر تحميل الإشعارات." : "Could not load notifications.");
+        showMessage(translateAppMessage(language, "تعذر تحميل الإشعارات.", "Could not load notifications."));
         return;
       }
       const rows = (data || []).filter((row: any) => row.type !== "message");
@@ -5185,11 +5276,11 @@ export default function App() {
       .eq("user_id", piUser.id);
     if (error) {
       console.error("LIVORA notification deletion failed:", error);
-      showMessage(language === "ar" ? "تعذر حذف الإشعار." : "Could not delete notification.");
+      showMessage(translateAppMessage(language, "تعذر حذف الإشعار.", "Could not delete notification."));
       return;
     }
     setNotifications((current) => current.filter((notification) => notification.id !== item.id));
-    showMessage(language === "ar" ? "تم حذف الإشعار." : "Notification deleted.");
+    showMessage(translateAppMessage(language, "تم حذف الإشعار.", "Notification deleted."));
   }
 
   async function markAllNotificationsRead() {
@@ -5207,11 +5298,11 @@ export default function App() {
       const { error } = await supabase.from("notifications").delete().eq("user_id", piUser.id);
       if (error) {
         console.error("Could not clear notifications:", error);
-        showMessage(language === "ar" ? "تعذر مسح الإشعارات من قاعدة البيانات." : "Could not clear notifications.");
+        showMessage(translateAppMessage(language, "تعذر مسح الإشعارات من قاعدة البيانات.", "Could not clear notifications."));
         return;
       }
     }
-    showMessage(language === "ar" ? "تم مسح الإشعارات" : "Notifications cleared");
+    showMessage(translateAppMessage(language, "تم مسح الإشعارات", "Notifications cleared"));
   }
 
   async function openNotification(item: NotificationItem) {
