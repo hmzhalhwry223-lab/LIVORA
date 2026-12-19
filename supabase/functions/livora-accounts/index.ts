@@ -121,6 +121,35 @@ Deno.serve(async (req: Request) => {
       return reply(200, { accounts: data ?? [] }, origin);
     }
 
+    if (body.action === "session") {
+      const targetUserId = typeof body.userId === "string" ? body.userId : "";
+      if (!targetUserId) return reply(400, { error: "Account user ID is required." }, origin);
+      const { data: target, error: targetError } = await admin
+        .from("livora_accounts")
+        .select("id, auth_user_id, account_type, status")
+        .eq("owner_id", owner.id)
+        .eq("auth_user_id", targetUserId)
+        .maybeSingle();
+      if (targetError) {
+        console.error("Linked account lookup failed:", targetError.message);
+        return reply(503, { error: "Could not verify the linked account." }, origin);
+      }
+      if (!target || target.account_type !== "sub" || target.status !== "active") {
+        return reply(404, { error: "This linked account is unavailable." }, origin);
+      }
+      const { data: targetAuth, error: targetAuthError } = await admin.auth.admin.getUserById(target.auth_user_id);
+      const email = targetAuth.user?.email;
+      if (targetAuthError || !email || targetAuth.user?.banned_until && new Date(targetAuth.user.banned_until).getTime() > Date.now()) {
+        return reply(403, { error: "This linked account cannot sign in." }, origin);
+      }
+      const { data: link, error: linkError } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+      if (linkError || !link.properties?.hashed_token) {
+        console.error("Linked account session generation failed:", linkError?.message);
+        return reply(500, { error: "Could not start the linked account session." }, origin);
+      }
+      return reply(200, { tokenHash: link.properties.hashed_token, userId: target.auth_user_id }, origin);
+    }
+
     if (body.action === "create") {
       if (typeof body.piAccessToken !== "string" || body.piAccessToken.length < 20 || body.piAccessToken.length > 4096) {
         return reply(400, { error: "Pi verification is required to create an account." }, origin);
