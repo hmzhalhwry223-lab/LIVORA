@@ -2634,8 +2634,14 @@ export default function App() {
     if (!confirmed) return;
     setRevokingAccountId(account.userId);
     try {
+      const { data: accountList, error: listError } = await supabase.functions.invoke("livora-accounts", { body: { action: "list" } });
+      if (listError) throw listError;
+      const target = Array.isArray(accountList?.accounts)
+        ? accountList.accounts.find((item: any) => item.auth_user_id === account.userId && item.account_type === "sub" && item.status === "active")
+        : null;
+      if (!target?.id) throw new Error(language === "ar" ? "لم يتم العثور على الحساب الفرعي." : "Linked account was not found.");
       const { data, error } = await supabase.functions.invoke("livora-accounts", {
-        body: { action: "revoke", accountId: account.userId }
+        body: { action: "revoke", accountId: target.id }
       });
       if (error) throw error;
       if (!data?.revoked) throw new Error(data?.error || "Could not revoke the linked account.");
