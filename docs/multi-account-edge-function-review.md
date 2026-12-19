@@ -29,7 +29,7 @@ Source:
 - A different authenticated primary cannot list, create, or revoke this owner's accounts.
 - Wrong Pi UID and invalid Pi token cannot create a sub-account.
 - Missing/invalid Supabase JWT is rejected.
-- Concurrent creation respects the database's six-account limit.
+- Concurrent creation respects the database's five-account limit.
 - Username collision rolls back the new Auth user.
 - Auth/profile/account partial failures leave no persistent orphan after reconciliation.
 - Child session can refresh and is isolated from every other account session.
