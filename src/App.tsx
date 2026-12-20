@@ -3391,7 +3391,11 @@ export default function App() {
     if (exists) {
       const { error } = await supabase.from("profile_pinned_reels").delete().eq("user_id", piUser.id).eq("post_id", id);
       if (error) { showMessage(translateAppMessage(language, "تعذّر إلغاء تثبيت الريلز.", "Could not unpin this Reel.")); return; }
-      setProfilePinnedReelIds(current.filter((item) => item !== id));
+      const remaining = current.filter((item) => item !== id);
+      for (let index = 0; index < remaining.length; index += 1) {
+        await supabase.from("profile_pinned_reels").update({ position: index + 1 }).eq("user_id", piUser.id).eq("post_id", remaining[index]);
+      }
+      setProfilePinnedReelIds(remaining);
       showMessage(translateAppMessage(language, "تم إلغاء تثبيت الريلز.", "Reel unpinned."));
       return;
     }
