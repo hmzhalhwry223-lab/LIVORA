@@ -8312,3 +8312,34 @@ body:has(.reel-card.reel-fullscreen-active){
   object-fit:cover!important;
   border-radius:50%!important;
 }
+
+
+/* Collaborative avatars use the compact triangular cluster from the design reference. */
+.post-header .post-user > .post-avatar:has(> span){
+  display:block!important;
+  position:relative!important;
+  flex:0 0 auto!important;
+  height:56px!important;
+  overflow:visible!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.post-header .post-user > .post-avatar:has(> span) > span{
+  position:absolute!important;
+  display:grid!important;
+  flex:none!important;
+  margin:0!important;
+  inset:auto!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+}
+.post-header .post-user > .post-avatar:has(> span) > span img{
+  display:block!important;
+  width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;
+  max-width:100%!important;max-height:100%!important;
+  object-fit:cover!important;border-radius:50%!important;
+}
