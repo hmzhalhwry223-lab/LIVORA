@@ -7519,28 +7519,28 @@ export default function App() {
               <>
                 <button type="button" aria-label="Close account menu" onClick={() => setShowAccountMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 9997, border: 0, background: "transparent" }}/>
 
-                <div role="menu" aria-label={language === "ar" ? "الحسابات" : "Accounts"} dir={rtl ? "rtl" : "ltr"} style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 32px)", left: 18, zIndex: 9998, width: "min(430px, calc(100vw - 90px))", maxHeight: "min(500px, calc(68vh - 8px))", overflowY: "auto", boxSizing: "border-box", padding: 14, border: "1.5px solid rgba(75,235,146,.82)", borderRadius: 25, background: "linear-gradient(145deg,rgba(7,29,18,.97),rgba(4,18,11,.985))", boxShadow: "0 0 0 1px rgba(52,205,124,.14), 0 0 28px rgba(52,226,139,.22), 0 22px 65px rgba(0,0,0,.62), inset 0 1px 0 rgba(190,255,214,.12)", backdropFilter: "blur(22px)" }}>
-                  <div style={{ display: "flex", flexDirection: "row", direction: "ltr", alignItems: "center", gap: 12, padding: "2px 2px 14px", borderBottom: "1px solid rgba(111,229,157,.16)" }}>
+                <div role="menu" aria-label={language === "ar" ? "الحسابات" : "Accounts"} dir={rtl ? "rtl" : "ltr"} style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 58px)", left: 18, zIndex: 9998, width: "min(400px, calc(100vw - 90px))", maxHeight: "min(330px, calc(68vh - 8px))", overflowY: "auto", boxSizing: "border-box", padding: 10, border: "1.5px solid rgba(75,235,146,.82)", borderRadius: 25, background: "linear-gradient(145deg,rgba(7,29,18,.97),rgba(4,18,11,.985))", boxShadow: "0 0 0 1px rgba(52,205,124,.14), 0 0 28px rgba(52,226,139,.22), 0 22px 65px rgba(0,0,0,.62), inset 0 1px 0 rgba(190,255,214,.12)", backdropFilter: "blur(22px)" }}>
+                  <div style={{ display: "flex", flexDirection: "row", direction: "ltr", alignItems: "center", gap: 9, padding: "0 2px 9px", borderBottom: "1px solid rgba(111,229,157,.16)" }}>
                     <button type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setShowAccountMenu(false)} style={{ width: 34, height: 34, flex: "0 0 34px", display: "grid", placeItems: "center", border: 0, borderRadius: 10, background: "transparent", color: "#d5f6e1", cursor: "pointer" }}><X size={21}/></button>
                     <div style={{ flex: 1, textAlign: "center", direction: rtl ? "rtl" : "ltr" }}>
-                      <div style={{ color: "#f0fff5", fontSize: 19, lineHeight: 1.25, fontWeight: 950 }}>{language === "ar" ? "الحسابات" : "Accounts"}</div>
-                      <div style={{ color: "#8ba998", fontSize: 12, marginTop: 4 }}>{language === "ar" ? "إدارة حساباتك على LIVORA" : "Manage your accounts on LIVORA"}</div>
+                      <div style={{ color: "#f0fff5", fontSize: 16, lineHeight: 1.25, fontWeight: 950 }}>{language === "ar" ? "الحسابات" : "Accounts"}</div>
+                      <div style={{ color: "#8ba998", fontSize: 10, marginTop: 3 }}>{language === "ar" ? "إدارة حساباتك على LIVORA" : "Manage your accounts on LIVORA"}</div>
                     </div>
-                    <span style={{ width: 48, height: 48, flex: "0 0 48px", display: "grid", placeItems: "center", borderRadius: 15, color: "#c9ffe0", background: "linear-gradient(145deg,rgba(77,229,145,.35),rgba(24,111,68,.28))", border: "1px solid rgba(104,244,166,.42)", boxShadow: "0 5px 20px rgba(44,214,126,.14)" }}><UserRound size={25} fill="rgba(169,255,202,.30)"/></span>
+                    <span style={{ width: 38, height: 38, flex: "0 0 38px", display: "grid", placeItems: "center", borderRadius: 12, color: "#c9ffe0", background: "linear-gradient(145deg,rgba(77,229,145,.35),rgba(24,111,68,.28))", border: "1px solid rgba(104,244,166,.42)", boxShadow: "0 5px 20px rgba(44,214,126,.14)" }}><UserRound size={20} fill="rgba(169,255,202,.30)"/></span>
                   </div>
-                  <div style={{ display: "grid", gap: 8, marginTop: 13 }}>
-                    <div style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 12, minHeight: 88, padding: "9px 12px", borderRadius: 19, border: "1.5px solid rgba(84,238,153,.78)", background: "linear-gradient(100deg,rgba(22,91,55,.46),rgba(11,39,24,.78))", boxShadow: "0 0 22px rgba(52,219,133,.10)" }}>
+                  <div style={{ display: "grid", gap: 6, marginTop: 9 }}>
+                    <div style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 8, minHeight: 60, padding: "6px 8px", borderRadius: 15, border: "1.5px solid rgba(84,238,153,.78)", background: "linear-gradient(100deg,rgba(22,91,55,.46),rgba(11,39,24,.78))", boxShadow: "0 0 22px rgba(52,219,133,.10)" }}>
                       <span style={{ width: 31, height: 31, flex: "0 0 31px", display: "grid", placeItems: "center", borderRadius: "50%", background: "#45e895", color: "#062416" }}><Check size={19} strokeWidth={3.2}/></span>
-                      <span style={{ width: 68, height: 68, flex: "0 0 68px", borderRadius: "50%", padding: 2, boxSizing: "border-box", border: "2px solid #58e99d", background: "#10281a", overflow: "hidden", display: "grid", placeItems: "center", color: "#b4ffd1", fontWeight: 900 }}>
+                      <span style={{ width: 46, height: 46, flex: "0 0 46px", borderRadius: "50%", padding: 2, boxSizing: "border-box", border: "2px solid #58e99d", background: "#10281a", overflow: "hidden", display: "grid", placeItems: "center", color: "#b4ffd1", fontWeight: 900 }}>
                         {accountProfileMap[piUser.id]?.avatar_url ? <img src={accountProfileMap[piUser.id].avatar_url!} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}/> : (piUser.username || "L").slice(0,1).toUpperCase()}
                       </span>
                       <span style={{ flex: 1, minWidth: 0, textAlign: "right", direction: rtl ? "rtl" : "ltr" }}>
-                        <strong style={{ display: "block", color: "#f0fff5", fontSize: 16, overflow: "hidden", textOverflow: "ellipsis" }}>@{piUser.username}</strong>
-                        <small style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 6, color: "#9bd6b1", fontSize: 12 }}>{language === "ar" ? "الحساب الرئيسي" : "Primary account"} <span style={{ color: "#9af5bd" }}>♛</span></small>
+                        <strong style={{ display: "block", color: "#f0fff5", fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>@{piUser.username}</strong>
+                        <small style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3, color: "#9bd6b1", fontSize: 10 }}>{language === "ar" ? "الحساب الرئيسي" : "Primary account"} <span style={{ color: "#9af5bd" }}>♛</span></small>
                       </span>
                       <button type="button" aria-label={language === "ar" ? "خيارات الحساب" : "Account options"} onClick={() => {}} style={{ width: 30, height: 36, flex: "0 0 30px", display: "grid", placeItems: "center", border: 0, borderRadius: 9, background: "transparent", color: "#e2f8e9", cursor: "pointer" }}><MoreHorizontal size={22}/></button>
                     </div>
-                    {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 10, minHeight: 82, padding: "8px 12px", borderRadius: 19, border: "1px solid rgba(151,201,169,.15)", background: "linear-gradient(100deg,rgba(255,255,255,.045),rgba(255,255,255,.018))" }}>
+                    {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 10, minHeight: 58, padding: "5px 8px", borderRadius: 15, border: "1px solid rgba(151,201,169,.15)", background: "linear-gradient(100deg,rgba(255,255,255,.045),rgba(255,255,255,.018))" }}>
                       <button type="button" role="menuitem" aria-label={language === "ar" ? "تبديل الحساب" : "Switch account"} onClick={async () => {
                         setShowAccountMenu(false); setAuthReady(false);
                         try {
@@ -7557,8 +7557,8 @@ export default function App() {
                           setAuthReady(true);
                           showMessage(error instanceof Error ? error.message : (translateAppMessage(language, "تعذّر التبديل بين الحسابات.", "Could not switch account.")));
                         }
-                      }} style={{ width: 31, height: 42, flex: "0 0 31px", display: "grid", placeItems: "center", border: 0, background: "transparent", cursor: "pointer" }}><span style={{ width: 27, height: 27, borderRadius: "50%", border: "2px solid rgba(190,220,202,.62)" }}/></button>
-                      <span style={{ width: 64, height: 64, flex: "0 0 64px", borderRadius: "50%", padding: 2, boxSizing: "border-box", border: "1.5px solid rgba(130,235,170,.62)", background: "#10251a", overflow: "hidden", display: "grid", placeItems: "center", color: "#b4ffd1", fontSize: 22, fontWeight: 900 }}>
+                      }} style={{ width: 24, height: 34, flex: "0 0 24px", display: "grid", placeItems: "center", border: 0, background: "transparent", cursor: "pointer" }}><span style={{ width: 20, height: 20, borderRadius: "50%", border: "2px solid rgba(190,220,202,.62)" }}/></button>
+                      <span style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", padding: 2, boxSizing: "border-box", border: "1.5px solid rgba(130,235,170,.62)", background: "#10251a", overflow: "hidden", display: "grid", placeItems: "center", color: "#b4ffd1", fontSize: 14, fontWeight: 900 }}>
                         {accountProfileMap[account.userId]?.avatar_url ? <img src={accountProfileMap[account.userId].avatar_url!} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}/> : (account.username || "L").slice(0,1).toUpperCase()}
                       </span>
                       <button type="button" role="menuitem" onClick={async () => {
@@ -7577,9 +7577,9 @@ export default function App() {
                           setAuthReady(true);
                           showMessage(error instanceof Error ? error.message : (translateAppMessage(language, "تعذّر التبديل بين الحسابات.", "Could not switch account.")));
                         }
-                      }} style={{ flex: 1, minWidth: 0, display: "block", padding: "8px 2px", border: 0, background: "transparent", color: "#f0fff5", textAlign: "start", cursor: "pointer" }}>
-                        <strong style={{ display: "block", fontSize: 16, textAlign: "right", overflow: "hidden", textOverflow: "ellipsis" }}>@{account.username}</strong>
-                        <small style={{ display: "block", marginTop: 5, color: "#829d8c", fontSize: 11 }}>{language === "ar" ? "حساب فرعي" : "Linked account"}</small>
+                      }} style={{ flex: 1, minWidth: 0, display: "block", padding: "5px 2px", border: 0, background: "transparent", color: "#f0fff5", textAlign: "start", cursor: "pointer" }}>
+                        <strong style={{ display: "block", fontSize: 13, textAlign: "right", overflow: "hidden", textOverflow: "ellipsis" }}>@{account.username}</strong>
+                        <small style={{ display: "block", marginTop: 3, color: "#829d8c", fontSize: 9 }}>{language === "ar" ? "حساب فرعي" : "Linked account"}</small>
                       </button>
                       {piUser.accountType !== "sub" && account.uid.startsWith("sub:") && <button type="button" aria-label={language === "ar" ? "إلغاء ربط الحساب" : "Revoke account"} disabled={revokingAccountId === account.userId} onClick={() => {
                         setShowAccountMenu(false);
@@ -7587,8 +7587,8 @@ export default function App() {
                       }} style={{ width: 34, height: 38, flex: "0 0 34px", display: "grid", placeItems: "center", border: 0, borderRadius: 9, background: "transparent", color: "#d6e9dc", cursor: "pointer" }}><MoreHorizontal size={22}/></button>}
                     </div>)}
                   </div>
-                  <div style={{ marginTop: 14, paddingTop: 13, borderTop: "1px solid rgba(111,229,157,.14)" }}>
-                    {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => { setShowAccountMenu(false); setShowSubAccountSetupPage(true); }} style={{ width: "100%", minHeight: 58, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, textAlign: "center", padding: "12px 14px", border: "1.5px solid rgba(91,238,158,.78)", borderRadius: 17, background: "linear-gradient(100deg,rgba(27,113,69,.38),rgba(15,67,41,.30))", color: "#9af7bd", fontSize: 17, fontWeight: 900, cursor: "pointer" }}><Plus size={25}/>{language === "ar" ? "إضافة حساب فرعي" : "Add linked account"}</button>}
+                  <div style={{ marginTop: 9, paddingTop: 8, borderTop: "1px solid rgba(111,229,157,.14)" }}>
+                    {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => { setShowAccountMenu(false); setShowSubAccountSetupPage(true); }} style={{ width: "100%", minHeight: 42, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textAlign: "center", padding: "8px 10px", border: "1.5px solid rgba(91,238,158,.78)", borderRadius: 14, background: "linear-gradient(100deg,rgba(27,113,69,.38),rgba(15,67,41,.30))", color: "#9af7bd", fontSize: 17, fontWeight: 900, cursor: "pointer" }}><Plus size={19}/>{language === "ar" ? "إضافة حساب فرعي" : "Add linked account"}</button>}
                   </div>
                 </div>
               </>,
