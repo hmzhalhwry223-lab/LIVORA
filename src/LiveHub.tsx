@@ -1,0 +1,333 @@
+import { useMemo, useState } from "react";
+import {
+  Radio, Video, Search, Gamepad2, Trophy, Music2, MessageCircle, LayoutGrid,
+  Eye, Heart, Share2, Gift, MoreHorizontal, Send, ChevronLeft, X, Volume2,
+  Maximize2, Crown, Sparkles, Users, Play, Mic2, Camera, ShieldCheck
+} from "lucide-react";
+
+type LiveCategory = "all" | "chat" | "games" | "music" | "sports";
+
+type LiveStream = {
+  id: number;
+  creator: string;
+  title: string;
+  category: Exclude<LiveCategory, "all">;
+  viewers: string;
+  avatar: string;
+  scene: string;
+  tag: string;
+};
+
+type LiveHubProps = {
+  language: string;
+  onNotice?: (message: string) => void;
+};
+
+const streams: LiveStream[] = [
+  { id: 1, creator: "gaming_pro", title: "بث ألعاب مباشر 🔥 وتحديات", category: "games", viewers: "3.2K", avatar: "avatar-green", scene: "scene-gaming", tag: "VALORANT" },
+  { id: 2, creator: "livora_user", title: "دردشة مسائية معكم 💚", category: "chat", viewers: "1.8K", avatar: "avatar-purple", scene: "scene-camp", tag: "JUST CHATTING" },
+  { id: 3, creator: "pi_artist", title: "جلسة موسيقية ومناقشة 🎶", category: "music", viewers: "924", avatar: "avatar-blue", scene: "scene-music", tag: "MUSIC" },
+  { id: 4, creator: "gamer_pi", title: "بطولة جماعية ⚔️", category: "games", viewers: "1.1K", avatar: "avatar-gold", scene: "scene-arena", tag: "GAMING" },
+];
+
+const creators = [
+  { name: "ha173h", avatar: "avatar-mint", viewers: "12.4K" },
+  { name: "music_live", avatar: "avatar-pink", viewers: "2.1K" },
+  { name: "wdf342", avatar: "avatar-green", viewers: "1.8K" },
+  { name: "livora_tv", avatar: "avatar-purple", viewers: "980" },
+  { name: "pi_gamer", avatar: "avatar-blue", viewers: "760" },
+];
+
+const copy = {
+  ar: {
+    title: "البث المباشر", subtitle: "شاهد البثوث المباشرة وتفاعل مع المبدعين في الوقت الحقيقي",
+    start: "ابدأ بثاً مباشراً", all: "الكل", chat: "دردشة", games: "الألعاب", music: "الموسيقى", sports: "الرياضة",
+    now: "البثوث المباشرة الآن", seeAll: "عرض الكل", creators: "المبدعون المباشرون",
+    live: "بث مباشر", watching: "مشاهدة", follow: "متابعة", comments: "الدردشة المباشرة",
+    comment: "اكتب تعليقاً...", send: "إرسال", like: "إعجاب", share: "مشاركة", gift: "هدية",
+    close: "إغلاق", sound: "الصوت", full: "ملء الشاشة", more: "المزيد",
+    soon: "ستتوفر ميزة البث المباشر قريباً. هذه معاينة للتصميم فقط.",
+    giftSoon: "الهدايا ستتوفر عند إطلاق نظام البث.",
+    copied: "يمكنك مشاركة البث عند تفعيل الميزة.",
+    empty: "لا توجد بثوث في هذا التصنيف حالياً.",
+    sample1: "أهلاً بالجميع! نبدأ التحدي اليوم 🔥",
+    sample2: "جودة البث ممتازة 💚",
+    sample3: "من معنا من الأردن؟ 🇯🇴",
+    preview: "معاينة واجهة البث"
+  },
+  en: {
+    title: "Live streaming", subtitle: "Discover live streams and connect with creators in real time",
+    start: "Go live", all: "All", chat: "Chat", games: "Gaming", music: "Music", sports: "Sports",
+    now: "Live now", seeAll: "See all", creators: "Live creators",
+    live: "LIVE", watching: "Watching", follow: "Follow", comments: "Live chat",
+    comment: "Write a comment...", send: "Send", like: "Like", share: "Share", gift: "Gift",
+    close: "Close", sound: "Sound", full: "Fullscreen", more: "More",
+    soon: "Live streaming will be available soon. This is a design preview only.",
+    giftSoon: "Gifts will be available when streaming launches.",
+    copied: "Stream sharing will be available when this feature launches.",
+    empty: "No streams in this category yet.",
+    sample1: "Welcome everyone! Let's start today's challenge 🔥",
+    sample2: "Stream quality looks amazing 💚",
+    sample3: "Who's watching from Jordan? 🇯🇴",
+    preview: "Live room preview"
+  }
+};
+
+export default function LiveHub({ language, onNotice }: LiveHubProps) {
+  const isArabic = language === "ar";
+  const t = isArabic ? copy.ar : copy.en;
+  const [category, setCategory] = useState<LiveCategory>("all");
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<LiveStream | null>(null);
+  const [liked, setLiked] = useState(false);
+  const [likes, setLikes] = useState(12400);
+  const [commentDraft, setCommentDraft] = useState("");
+  const [comments, setComments] = useState([
+    { user: "ha173h", text: t.sample1, avatar: "avatar-mint" },
+    { user: "livora_user", text: t.sample2, avatar: "avatar-purple" },
+    { user: "pi_jordan", text: t.sample3, avatar: "avatar-gold" },
+    { user: "user9852", text: "استمر يا بطل 💚", avatar: "avatar-blue" }
+  ]);
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const categories: { id: LiveCategory; label: string; Icon: typeof LayoutGrid }[] = [
+    { id: "all", label: t.all, Icon: LayoutGrid },
+    { id: "chat", label: t.chat, Icon: MessageCircle },
+    { id: "games", label: t.games, Icon: Gamepad2 },
+    { id: "music", label: t.music, Icon: Music2 },
+    { id: "sports", label: t.sports, Icon: Trophy }
+  ];
+
+  const visibleStreams = useMemo(() => streams.filter(stream =>
+    (category === "all" || stream.category === category) &&
+    (!query.trim() || stream.creator.toLowerCase().includes(query.toLowerCase()) || stream.title.includes(query))
+  ), [category, query]);
+
+  const notify = (message: string) => onNotice?.(message);
+
+  const openStream = (stream: LiveStream) => {
+    setSelected(stream);
+    setLiked(false);
+    setLikes(12400);
+    setComments([
+      { user: "ha173h", text: t.sample1, avatar: "avatar-mint" },
+      { user: "livora_user", text: t.sample2, avatar: "avatar-purple" },
+      { user: "pi_jordan", text: t.sample3, avatar: "avatar-gold" },
+      { user: "user9852", text: "استمر يا بطل 💚", avatar: "avatar-blue" }
+    ]);
+  };
+
+  const sendComment = () => {
+    const text = commentDraft.trim();
+    if (!text) return;
+    setComments(current => [...current, { user: "ha173h", text, avatar: "avatar-mint" }]);
+    setCommentDraft("");
+  };
+
+  return (
+    <section className="lv-live" dir={isArabic ? "rtl" : "ltr"}>
+      <style>{`
+        .lv-live{--lv-green:#27e58b;--lv-bright:#62ffad;--lv-muted:#8da99a;color:#effff5;width:100%;max-width:1180px;margin:0 auto;padding:22px 20px 34px;box-sizing:border-box}
+        .lv-live *{box-sizing:border-box}
+        .lv-live button{font:inherit}
+        .lv-live-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+        .lv-live-brand{display:flex;align-items:center;gap:12px;min-width:0}
+        .lv-live-mark{width:46px;height:46px;display:grid;place-items:center;border-radius:15px;color:#062416;background:linear-gradient(145deg,#9affc8,#20d985);box-shadow:0 0 28px #1cce7840}
+        .lv-live-word{font-size:12px;letter-spacing:.2em;color:#76e9ac;font-weight:900}
+        .lv-live-head h1{font-size:clamp(23px,4vw,32px);margin:2px 0 0;font-weight:950;letter-spacing:-.03em}
+        .lv-live-head-actions{display:flex;gap:9px}
+        .lv-live-icon-btn{width:42px;height:42px;border:1px solid #8bd9ad26;background:#ffffff08;color:#dfffea;border-radius:14px;display:grid;place-items:center;cursor:pointer}
+        .lv-live-search{height:42px;width:min(260px,40vw);border:1px solid #53d99542;background:#07170f;border-radius:14px;color:#effff5;padding:0 13px;outline:0}
+        .lv-live-hero{position:relative;overflow:hidden;min-height:218px;border:1px solid #38df9142;border-radius:25px;padding:28px 30px;display:flex;align-items:center;justify-content:space-between;gap:24px;background:radial-gradient(ellipse at 16% 50%,#0d874e66,transparent 38%),radial-gradient(ellipse at 88% 12%,#12633e66,transparent 38%),linear-gradient(115deg,#06140d,#0b2418 56%,#030a07);box-shadow:inset 0 1px #ffffff0d,0 20px 55px #0005}
+        .lv-live-hero:before{content:"";position:absolute;width:360px;height:360px;border:1px solid #36ec9340;border-radius:50%;left:-120px;top:-200px;box-shadow:0 0 0 25px #31db8710,0 0 0 55px #31db8709,0 0 70px #18d47a22;pointer-events:none}
+        .lv-live-hero-copy{position:relative;z-index:1;max-width:560px}
+        .lv-live-eyebrow{display:inline-flex;align-items:center;gap:8px;color:#7df0b0;font-size:11px;font-weight:900;letter-spacing:.13em;margin-bottom:11px}
+        .lv-live-eyebrow i,.lv-live-online-dot{width:8px;height:8px;border-radius:50%;background:#36f29a;box-shadow:0 0 12px #36f29a;display:inline-block}
+        .lv-live-hero h2{font-size:clamp(26px,5vw,39px);font-weight:950;margin:0 0 9px;line-height:1.2}
+        .lv-live-hero p{margin:0;color:#a6c4b3;font-size:14px;line-height:1.8}
+        .lv-live-primary{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:54px;padding:0 25px;border:1px solid #8affbd;border-radius:17px;background:linear-gradient(110deg,#9bffca,#27df88 62%,#0fbd70);color:#042313;font-weight:950;font-size:15px;box-shadow:0 8px 32px #22e28a42,inset 0 1px #ffffffa8;cursor:pointer;white-space:nowrap;transition:transform .2s,filter .2s}
+        .lv-live-primary:hover{transform:translateY(-2px);filter:brightness(1.06)}
+        .lv-live-hero-art{position:absolute;left:34%;top:50%;transform:translateY(-50%);width:230px;height:180px;opacity:.42;pointer-events:none}
+        .lv-live-camera{position:absolute;left:35px;top:26px;width:150px;height:100px;border:2px solid #6cf4a7;border-radius:19px;background:linear-gradient(140deg,#0c4930,#03140c);box-shadow:0 0 35px #26e68c66,inset 0 0 25px #24e88c44;transform:skewY(-7deg)}
+        .lv-live-camera:before{content:"";position:absolute;left:-23px;top:24px;width:27px;height:47px;background:#0c3321;border:1px solid #56e99b;border-radius:7px 0 0 7px}
+        .lv-live-camera:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 30%,#75ffb522 50%,transparent 70%)}
+        .lv-live-camera-play{position:absolute;left:90px;top:55px;color:#74ffb1;filter:drop-shadow(0 0 13px #31f49a)}
+        .lv-live-categories{display:flex;gap:10px;overflow-x:auto;padding:18px 0 20px;scrollbar-width:none}
+        .lv-live-categories::-webkit-scrollbar{display:none}
+        .lv-live-category{flex:1 0 94px;min-height:66px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:1px solid #ffffff12;border-radius:16px;background:linear-gradient(145deg,#101b15,#07100b);color:#a9bdb1;cursor:pointer;font-size:11px;font-weight:800;transition:.2s}
+        .lv-live-category svg{width:20px;height:20px}
+        .lv-live-category.active{border-color:#27e58b;background:linear-gradient(145deg,#0d3b27,#082016);color:#72f3ad;box-shadow:0 0 22px #1cdb7e1c}
+        .lv-live-section{margin-top:5px}
+        .lv-live-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:6px 0 14px}
+        .lv-live-section-title{display:flex;align-items:center;gap:9px;font-size:19px;font-weight:950;margin:0}
+        .lv-live-seeall{border:0;background:none;color:#5ee8a1;font-size:12px;font-weight:850;cursor:pointer}
+        .lv-live-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+        .lv-live-card{position:relative;overflow:hidden;min-width:0;text-align:start;border:1px solid #b0ffd31a;border-radius:19px;background:#08130d;padding:0;color:#effff5;cursor:pointer;box-shadow:0 10px 25px #0003;transition:transform .2s,border-color .2s}
+        .lv-live-card:hover{transform:translateY(-3px);border-color:#46e99b88}
+        .lv-live-thumb{position:relative;height:clamp(140px,22vw,220px);overflow:hidden;background:#0a2417}
+        .lv-live-thumb:before,.lv-live-room-scene:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0005,transparent 34%,#000a)}
+        .lv-live-thumb:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 20%,transparent 20%,#0008 100%)}
+        .scene-gaming{background:radial-gradient(ellipse at 76% 44%,#6d27bd 0,transparent 34%),linear-gradient(125deg,#050d0a,#063c28 45%,#140b28)}
+        .scene-gaming .lv-live-scene-art{background:linear-gradient(140deg,#111c25,#07130e);border:5px solid #172c25;box-shadow:0 0 25px #13df8b66}
+        .scene-camp{background:radial-gradient(ellipse at 52% 65%,#ff9a43 0,transparent 14%),linear-gradient(155deg,#14254a,#11172b 48%,#080c16)}
+        .scene-camp .lv-live-scene-art{background:radial-gradient(ellipse,#f9a34c 0,transparent 40%);filter:blur(7px)}
+        .scene-music{background:radial-gradient(ellipse at 50% 48%,#3b1b76,transparent 42%),linear-gradient(135deg,#070b12,#17102c 55%,#05251c)}
+        .scene-music .lv-live-scene-art{background:linear-gradient(90deg,#12151e,#293440);box-shadow:0 0 22px #a54dff66}
+        .scene-arena{background:linear-gradient(135deg,#172d34,#0d171b 55%,#332018)}
+        .scene-arena .lv-live-scene-art{background:linear-gradient(140deg,#334e56,#101c22);box-shadow:0 0 25px #31df9266}
+        .lv-live-scene-art{position:absolute;left:15%;right:15%;top:22%;height:53%;border-radius:12px;transform:perspective(300px) rotateY(-7deg);display:grid;place-items:center;color:#83ffc0;z-index:1}
+        .lv-live-scene-art svg{width:37px;height:37px;filter:drop-shadow(0 0 12px currentColor)}
+        .lv-live-scene-glow{position:absolute;inset:auto 0 0;height:50%;background:linear-gradient(0deg,#020805cc,transparent);z-index:1}
+        .lv-live-live-pill,.lv-live-view-pill{position:absolute;top:12px;z-index:2;display:inline-flex;align-items:center;gap:6px;border-radius:30px;padding:6px 10px;font-size:10px;font-weight:950}
+        .lv-live-live-pill{right:11px;background:#ed2345;color:#fff;box-shadow:0 4px 16px #e51e4a55}
+        .lv-live-view-pill{left:11px;background:#020806c9;color:#effff5;border:1px solid #ffffff20}
+        .lv-live-card-info{display:flex;align-items:center;gap:10px;padding:11px 12px 13px}
+        .lv-live-card-avatar{width:38px;height:38px;flex:0 0 38px;border:2px solid #31e68e;border-radius:50%;display:grid;place-items:center;color:#eafff2;font-size:12px;font-weight:900}
+        .lv-live-card-copy{min-width:0;flex:1}
+        .lv-live-card-copy strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+        .lv-live-card-copy small{display:block;margin-top:4px;color:#69e8a4;font-size:10px}
+        .lv-live-card-title{padding:0 12px 12px;font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .lv-live-creators{display:flex;gap:22px;overflow-x:auto;padding:5px 2px 14px;scrollbar-width:none}
+        .lv-live-creator{min-width:78px;border:0;background:none;color:#effff5;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer}
+        .lv-live-creator-ring{width:68px;height:68px;padding:3px;border:2px solid #2ce58e;border-radius:50%;box-shadow:0 0 17px #24d98224}
+        .lv-live-creator-ring span{height:100%;width:100%;border-radius:50%;display:grid;place-items:center;background:#12251b;color:#d8ffea;font-size:21px;font-weight:900}
+        .lv-live-creator small{font-size:11px;font-weight:800}
+        .lv-live-creator em{font-style:normal;color:#fff;background:#ef2849;border-radius:20px;padding:3px 9px;font-size:9px;font-weight:900;margin-top:-13px}
+        .avatar-green{background:radial-gradient(circle at 30% 28%,#7dffbd,#126a49 35%,#08150f 75%)}
+        .avatar-purple{background:radial-gradient(circle at 35% 28%,#d28aff,#6426a3 40%,#150b24 78%)}
+        .avatar-blue{background:radial-gradient(circle at 35% 28%,#80d8ff,#245b82 40%,#0b1721 78%)}
+        .avatar-gold{background:radial-gradient(circle at 35% 28%,#ffd08a,#94602a 40%,#1b120a 78%)}
+        .avatar-mint{background:radial-gradient(circle at 35% 28%,#c4ffe0,#30c982 40%,#07311d 78%)}
+        .avatar-pink{background:radial-gradient(circle at 35% 28%,#ff9fcd,#8c326f 40%,#1b0a1a 78%)}
+        .lv-live-viewer{position:fixed;inset:0;z-index:12000;background:#020604;color:#f0fff5;display:flex;flex-direction:column;overflow:hidden}
+        .lv-live-viewer-top{position:absolute;z-index:4;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top) + 15px) 18px 16px;display:flex;align-items:center;gap:12px;background:linear-gradient(180deg,#000c,transparent)}
+        .lv-live-back{width:38px;height:38px;display:grid;place-items:center;border:1px solid #ffffff22;border-radius:13px;background:#07110cc9;color:#fff;cursor:pointer}
+        .lv-live-streamer{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+        .lv-live-streamer-avatar{width:43px;height:43px;border:2px solid #31e58f;border-radius:50%;display:grid;place-items:center;font-weight:900}
+        .lv-live-streamer-copy{min-width:0}
+        .lv-live-streamer-copy strong{display:flex;align-items:center;gap:5px;font-size:13px}
+        .lv-live-streamer-copy small{display:block;margin-top:4px;color:#b2c8ba;font-size:10px}
+        .lv-live-stat{display:flex;align-items:center;gap:6px;border:1px solid #ffffff20;border-radius:30px;background:#020805a8;padding:8px 10px;font-size:11px;white-space:nowrap}
+        .lv-live-room-scene{position:absolute;inset:0;background:radial-gradient(ellipse at 78% 40%,#174e39 0,transparent 36%),radial-gradient(ellipse at 28% 55%,#0a5b39 0,transparent 37%),linear-gradient(135deg,#07110c,#020604 65%);overflow:hidden}
+        .lv-live-room-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0005,transparent 30%,transparent 70%,#0007),linear-gradient(0deg,#000e,transparent 60%,#0008)}
+        .lv-live-room-monitor{position:absolute;left:13%;top:25%;width:52%;height:39%;border:9px solid #14261d;border-radius:15px;background:radial-gradient(ellipse at 50% 40%,#215b43,#07140e 68%);box-shadow:0 0 35px #24e58b55,0 20px 40px #0009;transform:perspective(600px) rotateY(-8deg);display:grid;place-items:center}
+        .lv-live-room-monitor:after{content:"";position:absolute;inset:10px;border:1px solid #7bffc344;border-radius:4px}
+        .lv-live-room-logo{font-size:clamp(25px,6vw,58px);font-weight:950;letter-spacing:.16em;color:#d9ffea;text-shadow:0 0 20px #2ee98f}
+        .lv-live-room-desk{position:absolute;left:8%;top:65%;width:66%;height:5%;background:linear-gradient(180deg,#22553c,#08140d);box-shadow:0 15px 30px #000}
+        .lv-live-room-person{position:absolute;right:4%;bottom:10%;width:30%;height:43%;border-radius:48% 48% 12% 12%;background:radial-gradient(ellipse at 50% 15%,#26342e 0 18%,transparent 19%),linear-gradient(90deg,#020604,#15251d 48%,#020604);filter:drop-shadow(0 0 25px #000);opacity:.96}
+        .lv-live-room-person:before{content:"";position:absolute;left:27%;top:-22%;width:48%;height:42%;border-radius:50%;background:radial-gradient(circle at 40% 25%,#243c31,#030705 70%);border:5px solid #111b15}
+        .lv-live-room-light{position:absolute;left:0;top:16%;width:14%;height:55%;background:linear-gradient(90deg,#1df58d66,transparent);filter:blur(17px)}
+        .lv-live-viewer-content{position:relative;z-index:2;display:flex;flex:1;align-items:flex-end;justify-content:space-between;padding:100px 18px calc(env(safe-area-inset-bottom) + 24px);min-height:0}
+        .lv-live-chat{width:min(72%,470px);display:flex;flex-direction:column;gap:9px;max-height:52%;overflow:auto;mask-image:linear-gradient(180deg,transparent 0,#000 12%,#000 100%);padding-top:28px}
+        .lv-live-chat-row{display:flex;align-items:center;gap:8px;width:fit-content;max-width:100%;padding:7px 11px 7px 7px;border:1px solid #ffffff13;border-radius:30px;background:#030906b9;backdrop-filter:blur(12px);font-size:11px}
+        .lv-live-chat-row strong{color:#fff;white-space:nowrap}
+        .lv-live-chat-row span:last-child{color:#e4f4e9;overflow-wrap:anywhere}
+        .lv-live-chat-avatar{width:28px;height:28px;flex:0 0 28px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:900}
+        .lv-live-side-actions{display:flex;flex-direction:column;align-items:center;gap:15px;margin-bottom:70px}
+        .lv-live-side-actions button{width:48px;height:48px;border:1px solid #7cefb34a;border-radius:50%;display:grid;place-items:center;background:#06150dc9;color:#baffd5;cursor:pointer;backdrop-filter:blur(10px)}
+        .lv-live-side-actions small{font-size:10px;color:#e8fff0;margin-top:-12px}
+        .lv-live-chat-compose{position:absolute;z-index:5;bottom:calc(env(safe-area-inset-bottom) + 18px);left:16px;right:82px;display:flex;align-items:center;gap:8px;min-height:52px;padding:5px 7px 5px 15px;border:1px solid #a6ffd333;border-radius:40px;background:#07140fcf;backdrop-filter:blur(18px)}
+        .lv-live-chat-compose input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#fff;font:inherit;font-size:13px}
+        .lv-live-chat-compose button{width:38px;height:38px;border:0;border-radius:50%;background:#2be58e;color:#052415;display:grid;place-items:center;cursor:pointer}
+        .lv-live-gift-button{position:absolute;z-index:5;bottom:calc(env(safe-area-inset-bottom) + 23px);right:17px;width:48px;height:48px;border:1px solid #74e9aa55;border-radius:50%;background:#06140dcf;color:#79f0b1;display:grid;place-items:center;cursor:pointer}
+        .lv-live-viewer-footer{position:absolute;z-index:3;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom) + 82px);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+        .lv-live-viewer-footer span{font-size:10px;color:#c2d8ca}
+        .lv-live-viewer-footer button{pointer-events:auto;border:1px solid #ffffff22;border-radius:30px;padding:7px 11px;background:#07130dc9;color:#eafff1;font-size:10px}
+        @media(min-width:760px){.lv-live-viewer{inset:20px 8%;border:1px solid #2be58e55;border-radius:24px}.lv-live-viewer-content{padding-left:34px;padding-right:34px}.lv-live-room-monitor{left:20%;width:46%}.lv-live-room-person{right:13%;width:23%}}
+        @media(max-width:620px){.lv-live{padding:13px 12px 24px}.lv-live-head{margin-bottom:13px}.lv-live-mark{width:40px;height:40px}.lv-live-head h1{font-size:23px}.lv-live-hero{min-height:190px;padding:22px 18px;align-items:flex-end}.lv-live-hero-art{left:38%;top:0;transform:none;opacity:.34}.lv-live-hero-copy{max-width:100%}.lv-live-hero p{max-width:270px;font-size:12px}.lv-live-primary{min-height:45px;padding:0 14px;font-size:12px}.lv-live-categories{gap:8px;padding:14px 0 17px}.lv-live-category{flex-basis:76px;min-height:62px}.lv-live-grid{gap:9px}.lv-live-thumb{height:clamp(120px,36vw,165px)}.lv-live-card-info{gap:7px;padding:9px 8px}.lv-live-card-avatar{width:32px;height:32px;flex-basis:32px}.lv-live-card-copy strong{font-size:10px}.lv-live-card-title{font-size:10px;padding:0 9px 10px}.lv-live-section-title{font-size:16px}.lv-live-creators{gap:16px}.lv-live-creator-ring{width:59px;height:59px}.lv-live-creator{min-width:67px}.lv-live-search{width:42vw}.lv-live-stat{font-size:9px;padding:7px}.lv-live-viewer-top{padding-left:10px;padding-right:10px;gap:7px}.lv-live-streamer-avatar{width:36px;height:36px}.lv-live-streamer-copy strong{font-size:11px}.lv-live-stat{gap:4px}.lv-live-viewer-content{padding:95px 10px calc(env(safe-area-inset-bottom) + 20px)}.lv-live-chat{width:76%;max-height:47%}.lv-live-chat-row{font-size:10px}.lv-live-side-actions{gap:12px;margin-bottom:62px}.lv-live-side-actions button{width:42px;height:42px}.lv-live-chat-compose{left:10px;right:67px;bottom:calc(env(safe-area-inset-bottom) + 13px);min-height:48px}.lv-live-gift-button{right:10px;bottom:calc(env(safe-area-inset-bottom) + 16px);width:43px;height:43px}}
+        @media(max-width:370px){.lv-live-grid{grid-template-columns:1fr}.lv-live-thumb{height:190px}.lv-live-hero{min-height:205px}.lv-live-head-actions{gap:5px}.lv-live-stat{font-size:8px;padding:6px}}
+        @media(prefers-reduced-motion:reduce){.lv-live *{scroll-behavior:auto!important;transition:none!important}}
+      `}</style>
+
+      {!selected ? (
+        <>
+          <header className="lv-live-head">
+            <div className="lv-live-brand">
+              <span className="lv-live-mark"><Radio size={25}/></span>
+              <div><div className="lv-live-word">LIVORA LIVE</div><h1>{t.title}</h1></div>
+            </div>
+            <div className="lv-live-head-actions">
+              {searchOpen && <input className="lv-live-search" autoFocus value={query} onChange={event => setQuery(event.target.value)} placeholder={isArabic ? "ابحث عن بث أو مبدع..." : "Search streams or creators..."}/>}
+              <button type="button" className="lv-live-icon-btn" aria-label={isArabic ? "بحث" : "Search"} onClick={() => { setSearchOpen(value => !value); setQuery(""); }}><Search size={19}/></button>
+            </div>
+          </header>
+
+          <section className="lv-live-hero">
+            <div className="lv-live-hero-art"><div className="lv-live-camera"/><Play className="lv-live-camera-play" size={35} fill="currentColor"/></div>
+            <div className="lv-live-hero-copy">
+              <div className="lv-live-eyebrow"><i/>{isArabic ? "عالم البث المباشر في LIVORA" : "THE LIVORA LIVE EXPERIENCE"}</div>
+              <h2>{t.title}</h2>
+              <p>{t.subtitle}</p>
+            </div>
+            <button type="button" className="lv-live-primary" onClick={() => notify(t.soon)}><Video size={21}/>{t.start}</button>
+          </section>
+
+          <nav className="lv-live-categories" aria-label={isArabic ? "تصنيفات البث" : "Live categories"}>
+            {categories.map(({ id, label, Icon }) => <button key={id} type="button" className={`lv-live-category ${category === id ? "active" : ""}`} onClick={() => setCategory(id)}><Icon/><span>{label}</span></button>)}
+          </nav>
+
+          <section className="lv-live-section">
+            <div className="lv-live-section-head">
+              <h2 className="lv-live-section-title"><i className="lv-live-online-dot"/> {t.now}</h2>
+              <button type="button" className="lv-live-seeall" onClick={() => setCategory("all")}>{t.seeAll} <ChevronLeft size={14}/></button>
+            </div>
+            <div className="lv-live-grid">
+              {visibleStreams.map(stream => <button type="button" key={stream.id} className="lv-live-card" onClick={() => openStream(stream)}>
+                <div className={`lv-live-thumb ${stream.scene}`}>
+                  <div className="lv-live-scene-art"><Play size={34}/></div><span className="lv-live-view-pill"><Eye size={13}/>{stream.viewers}</span><span className="lv-live-live-pill"><i className="lv-live-online-dot"/>{t.live}</span><div className="lv-live-scene-glow"/>
+                </div>
+                <div className="lv-live-card-info"><span className={`lv-live-card-avatar ${stream.avatar}`}>{stream.creator.slice(0,1).toUpperCase()}</span><span className="lv-live-card-copy"><strong>{stream.creator}</strong><small>{stream.tag}</small></span><ShieldCheck size={15} color="#45e99b"/></div>
+                <div className="lv-live-card-title">{stream.title}</div>
+              </button>)}
+              {visibleStreams.length === 0 && <div style={{gridColumn:"1/-1",padding:30,textAlign:"center",color:"#8da99a"}}>{t.empty}</div>}
+            </div>
+          </section>
+
+          <section className="lv-live-section">
+            <div className="lv-live-section-head"><h2 className="lv-live-section-title"><Crown size={20} color="#64efa8"/>{t.creators}</h2><button type="button" className="lv-live-seeall" onClick={() => notify(t.soon)}>{t.seeAll} <ChevronLeft size={14}/></button></div>
+            <div className="lv-live-creators">
+              {creators.map(creator => <button type="button" key={creator.name} className="lv-live-creator" onClick={() => openStream(streams.find(stream => stream.creator === creator.name) || streams[0])}><span className="lv-live-creator-ring"><span className={creator.avatar}>{creator.name.slice(0,1).toUpperCase()}</span></span><em>{t.live}</em><small>{creator.name}</small></button>)}
+            </div>
+          </section>
+        </>
+      ) : (
+        <div className="lv-live-viewer" role="dialog" aria-modal="true" aria-label={t.preview}>
+          <div className={`lv-live-room-scene ${selected.scene}`}>
+            <div className="lv-live-room-light"/>
+            <div className="lv-live-room-monitor"><span className="lv-live-room-logo">LIVORA</span></div>
+            <div className="lv-live-room-desk"/>
+            <div className="lv-live-room-person"/>
+          </div>
+          <header className="lv-live-viewer-top">
+            <button type="button" className="lv-live-back" aria-label={t.close} onClick={() => setSelected(null)}><ChevronLeft size={22}/></button>
+            <span className={`lv-live-streamer-avatar ${selected.avatar}`}>{selected.creator.slice(0,1).toUpperCase()}</span>
+            <div className="lv-live-streamer-copy"><strong>{selected.creator} <ShieldCheck size={14} color="#45e99b"/></strong><small>{t.watching} · 37.4K</small></div>
+            <span className="lv-live-stat"><Eye size={14}/>{selected.viewers}</span>
+            <span className="lv-live-live-pill"><i className="lv-live-online-dot"/>{t.live}</span>
+            <button type="button" className="lv-live-icon-btn" onClick={() => setMoreOpen(value => !value)} aria-label={t.more}><MoreHorizontal size={19}/></button>
+          </header>
+          <div className="lv-live-viewer-content">
+            <div className="lv-live-chat" aria-label={t.comments}>
+              {comments.map((comment, index) => <div className="lv-live-chat-row" key={`${comment.user}-${index}`}><span className={`lv-live-chat-avatar ${comment.avatar}`}>{comment.user.slice(0,1).toUpperCase()}</span><strong>{comment.user}</strong><span>{comment.text}</span></div>)}
+            </div>
+            <div className="lv-live-side-actions">
+              <button type="button" aria-label={t.like} onClick={() => { setLiked(value => !value); setLikes(value => Math.max(0, value + (liked ? -1 : 1))); }}><Heart size={22} fill={liked ? "currentColor" : "none"}/></button><small>{(likes/1000).toFixed(1)}K</small>
+              <button type="button" aria-label={t.share} onClick={() => notify(t.copied)}><Share2 size={21}/></button><small>1,280</small>
+              <button type="button" aria-label={t.gift} onClick={() => notify(t.giftSoon)}><Gift size={22}/></button>
+              <button type="button" aria-label={t.more} onClick={() => setMoreOpen(value => !value)}><MoreHorizontal size={22}/></button>
+            </div>
+          </div>
+          {moreOpen && <div style={{position:"absolute",zIndex:7,top:78,right:16,padding:12,border:"1px solid #3ce89555",borderRadius:14,background:"#07150e",color:"#eafff1",fontSize:12}}><div style={{display:"flex",gap:8,alignItems:"center",marginBottom:9}}><Volume2 size={15}/>{t.sound}</div><div style={{display:"flex",gap:8,alignItems:"center"}}><Maximize2 size={15}/>{t.full}</div></div>}
+          <div className="lv-live-chat-compose">
+            <MessageCircle size={18} color="#b6d9c4"/>
+            <input value={commentDraft} onChange={event => setCommentDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") sendComment(); }} placeholder={t.comment}/>
+            <button type="button" aria-label={t.send} onClick={sendComment}><Send size={17}/></button>
+          </div>
+          <button type="button" className="lv-live-gift-button" aria-label={t.gift} onClick={() => notify(t.giftSoon)}><Gift size={22}/></button>
+          <div className="lv-live-viewer-footer"><span>{t.preview} · {selected.creator}</span><button type="button" onClick={() => setSelected(null)}>{t.close}</button></div>
+        </div>
+      )}
+    </section>
+  );
+}
