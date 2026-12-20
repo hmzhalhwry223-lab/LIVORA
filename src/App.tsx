@@ -2881,6 +2881,8 @@ export default function App() {
   const [profileRepostedIds, setProfileRepostedIds] = useState<string[]>([]);
   const [profileReelViewCounts, setProfileReelViewCounts] = useState<Record<string, number>>({});
   const [profilePinnedReelIds, setProfilePinnedReelIds] = useState<string[]>([]);
+  const [profileReelManagePost, setProfileReelManagePost] = useState<Post | null>(null);
+  const [profileReelCaptionDraft, setProfileReelCaptionDraft] = useState("");
 
 
 
@@ -3418,13 +3420,14 @@ export default function App() {
     if (!error) setProfileReelViewCounts((current) => ({ ...current, [id]: (current[id] || 0) + 1 }));
   }
 
-  async function editOwnReelCaption(post: Post) {
+  async function editOwnReelCaption(post: Post, caption: string) {
     if (!piUser || post.ownerId !== piUser.id || typeof post.id !== "string") return;
-    const nextText = window.prompt(language === "ar" ? "تعديل وصف الريلز" : "Edit Reel caption", post.text);
-    if (nextText === null || nextText.trim() === post.text.trim()) return;
-    const { error } = await supabase.from("posts").update({ content: nextText.trim() }).eq("id", post.id).eq("user_id", piUser.id);
+    const nextText = caption.trim();
+    if (nextText === post.text.trim()) { setProfileReelManagePost(null); return; }
+    const { error } = await supabase.from("posts").update({ content: nextText }).eq("id", post.id).eq("user_id", piUser.id);
     if (error) { showMessage(translateAppMessage(language, "تعذّر تعديل وصف الريلز.", "Could not update Reel caption.")); return; }
-    setPosts((current) => current.map((item) => String(item.id) === post.id ? { ...item, text: nextText.trim() } : item));
+    setPosts((current) => current.map((item) => String(item.id) === post.id ? { ...item, text: nextText } : item));
+    setProfileReelManagePost(null);
     showMessage(translateAppMessage(language, "تم تحديث وصف الريلز.", "Reel caption updated."));
   }
 
@@ -8636,9 +8639,27 @@ export default function App() {
                         <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setReelSearchQuery(""); setReelSearchSettled(""); openSharedReelInFeed(post.id); }}>
                           <ProfileReelThumbnail src={post.mediaUrl || ""} views={profileReelViewCounts[String(post.id)] || 0} pinned={profilePinnedReelIds.includes(String(post.id))} durationLabel="" caption={post.text || ""}/>
                           <span className="profile-media-video"><Film size={17}/></span>
-                          {piUser && post.ownerId === piUser.id && <span className="profile-reel-manage" onClick={(event) => { event.stopPropagation(); const action = window.prompt(language === "ar" ? "اكتب 1 للتثبيت أو إلغاء التثبيت، 2 لتعديل الوصف، 3 للحذف، 4 لنسخ الرابط" : "1 Pin/unpin · 2 Edit caption · 3 Delete · 4 Copy link"); if (action === "1") void togglePinnedReel(post); else if (action === "2") void editOwnReelCaption(post); else if (action === "3") void deleteOwnPost(post); else if (action === "4") void copyReelLink(post); }}><MoreHorizontal size={17}/></span>}
+                          {piUser && post.ownerId === piUser.id && <span className="profile-reel-manage" role="button" tabIndex={0} aria-label={language === "ar" ? "إدارة الريلز" : "Manage Reel"} onClick={(event) => { event.stopPropagation(); setProfileReelCaptionDraft(post.text || ""); setProfileReelManagePost(post); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); setProfileReelCaptionDraft(post.text || ""); setProfileReelManagePost(post); } }}><MoreHorizontal size={17}/></span>}
                         </button>
                       ))}
+                      {profileReelManagePost && (
+                        <div className="reel-manage-backdrop" role="presentation" onClick={() => setProfileReelManagePost(null)}>
+                          <section className="reel-manage-dialog" role="dialog" aria-modal="true" aria-labelledby="reel-manage-title" onClick={(event) => event.stopPropagation()}>
+                            <div className="reel-manage-heading">
+                              <div><span className="reel-manage-kicker">{language === "ar" ? "إدارة المحتوى" : "CONTENT TOOLS"}</span><h3 id="reel-manage-title">{language === "ar" ? "إدارة الريلز" : "Manage Reel"}</h3></div>
+                              <button type="button" className="reel-manage-close" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setProfileReelManagePost(null)}><X size={19}/></button>
+                            </div>
+                            <label className="reel-manage-caption-label" htmlFor="profile-reel-caption">{language === "ar" ? "وصف المقطع" : "Reel caption"}</label>
+                            <textarea id="profile-reel-caption" className="reel-manage-caption" value={profileReelCaptionDraft} onChange={(event) => setProfileReelCaptionDraft(event.target.value)} rows={3} maxLength={2200} />
+                            <button type="button" className="reel-manage-save" onClick={() => void editOwnReelCaption(profileReelManagePost, profileReelCaptionDraft)}><Check size={18}/>{language === "ar" ? "حفظ الوصف" : "Save caption"}</button>
+                            <div className="reel-manage-actions">
+                              <button type="button" onClick={() => { const target = profileReelManagePost; setProfileReelManagePost(null); void togglePinnedReel(target); }}><Pin size={18}/><span>{profilePinnedReelIds.includes(String(profileReelManagePost.id)) ? (language === "ar" ? "إلغاء التثبيت" : "Unpin") : (language === "ar" ? "تثبيت في الملف الشخصي" : "Pin to profile")}</span></button>
+                              <button type="button" onClick={() => { const target = profileReelManagePost; setProfileReelManagePost(null); void copyReelLink(target); }}><Copy size={18}/><span>{language === "ar" ? "نسخ رابط الريلز" : "Copy Reel link"}</span></button>
+                              <button type="button" className="reel-manage-delete" onClick={() => { const target = profileReelManagePost; setProfileReelManagePost(null); void deleteOwnPost(target); }}><Trash2 size={18}/><span>{language === "ar" ? "حذف الريلز" : "Delete Reel"}</span></button>
+                            </div>
+                          </section>
+                        </div>
+                      )}
                     </div>
                   ) : null}
                 </section>              ) : (
