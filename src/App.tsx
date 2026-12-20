@@ -3069,25 +3069,7 @@ export default function App() {
       }
     };
     void loadFollowData();
-    const channel = supabase
-      .channel(`livora-follows-${piUser.id}`)
-      .on("postgres_changes", {
-        event: "*",
-        schema: "public",
-        table: "user_follows",
-        filter: `follower_id=eq.${piUser.id}`,
-      }, () => { void loadFollowData(); })
-      .on("postgres_changes", {
-        event: "*",
-        schema: "public",
-        table: "user_follows",
-        filter: `following_id=eq.${piUser.id}`,
-      }, () => { void loadFollowData(); })
-      .subscribe();
-    return () => {
-      active = false;
-      void supabase.removeChannel(channel);
-    };
+    return () => { active = false; };
   }, [piUser?.id, activeClientRevision]);
 
   useEffect(() => {
