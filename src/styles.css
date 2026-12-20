@@ -8170,14 +8170,6 @@ body:has(.reel-card.reel-fullscreen-active){
 @media(prefers-reduced-motion:reduce){.reel-manage-dialog,.reel-manage-close,.reel-manage-save,.reel-manage-actions button{animation:none;transition:none}}
 
 
-/* Reference-match refinements: sweeping wave, reel play mark, accurate counter */
-.reel-manage-dialog{isolation:isolate}
-.reel-manage-dialog::before{content:"";position:absolute;z-index:0;pointer-events:none;top:72px;left:0;width:57%;height:190px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 190' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='g' x='-30%25' y='-60%25' width='160%25' height='220%25'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M-12 166 C76 83 123 142 214 93 S328 6 430 8' fill='none' stroke='%2300f76c' stroke-width='3' opacity='.72' filter='url(%23g)'/%3E%3Cpath d='M-12 166 C76 83 123 142 214 93 S328 6 430 8' fill='none' stroke='%2300e968' stroke-width='2.2' opacity='.85'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:100% 100%;filter:drop-shadow(0 0 8px rgba(0,255,105,.35));opacity:.95}
-.reel-manage-dialog::after{content:"";position:absolute;z-index:0;pointer-events:none;top:90px;left:0;width:50%;height:220px;background:radial-gradient(ellipse at 40% 70%,rgba(0,190,80,.12),transparent 68%)}
-.reel-manage-dialog>*{position:relative;z-index:1}
-.reel-manage-mark{position:relative}
-.reel-manage-mark .reel-manage-mark-play{position:absolute;left:50%;top:55%;transform:translate(-42%,-42%);color:#42f4a0;stroke-width:2.8;pointer-events:none}
-.reel-manage-char-count{left:22px;right:auto;inset-inline-start:auto;inset-inline-end:auto;direction:ltr;unicode-bidi:isolate;text-align:left}
-.reel-manage-save{flex-direction:row-reverse}
-.reel-manage-actions .reel-manage-action-chevron{transform:none}
-@media(max-width:600px){.reel-manage-dialog::before{top:75px;left:0;width:57%;height:180px}.reel-manage-dialog::after{top:88px;height:170px}.reel-manage-char-count{left:18px}}
+/* Match the reference wave: low, smooth entry from the left, then one gradual rise */
+.reel-manage-dialog::before{content:"";position:absolute;z-index:0;pointer-events:none;top:74px;left:0;width:58%;height:180px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 180' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='glow' x='-30%25' y='-80%25' width='170%25' height='260%25'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M-8 158 C62 158 91 157 137 129 C190 96 222 37 310 18 C350 9 384 8 420 8' fill='none' stroke='%2300ed69' stroke-width='4' opacity='.52' filter='url(%23glow)'/%3E%3Cpath d='M-8 158 C62 158 91 157 137 129 C190 96 222 37 310 18 C350 9 384 8 420 8' fill='none' stroke='%2300ee70' stroke-width='2.3' opacity='.9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:100% 100%;filter:drop-shadow(0 0 7px rgba(0,255,105,.35));opacity:.9}
+@media(max-width:600px){.reel-manage-dialog::before{top:74px;left:0;width:58%;height:180px}}
