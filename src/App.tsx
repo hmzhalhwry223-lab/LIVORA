@@ -2404,6 +2404,15 @@ export default function App() {
   const [showSubAccountProfilePreview, setShowSubAccountProfilePreview] = useState(false);
   const [subAccountSaving, setSubAccountSaving] = useState(false);
   const [revokingAccountId, setRevokingAccountId] = useState<string | null>(null);
+  const primaryPiAccount = savedPiAccounts.find(account => !account.uid.startsWith("sub:"))
+    || (piUser && !piUser.uid.startsWith("sub:") ? { uid: piUser.uid, userId: piUser.id, username: piUser.username } : null);
+  const linkedPiAccounts = [
+    ...savedPiAccounts.filter(account => account.uid.startsWith("sub:")),
+    ...(piUser?.uid.startsWith("sub:") && !savedPiAccounts.some(account => account.uid === piUser.uid)
+      ? [{ uid: piUser.uid, userId: piUser.id, username: piUser.username }]
+      : []),
+  ];
+  const isPrimaryPiAccountActive = !!primaryPiAccount && piUser?.uid === primaryPiAccount.uid;
 
   useEffect(() => {
     if (!showAccountMenu || !piUser) return;
@@ -7531,17 +7540,22 @@ export default function App() {
                     <span style={{ position: "relative", isolation: "isolate", width: 38, height: 38, flex: "0 0 38px", display: "grid", placeItems: "center", borderRadius: 12, color: "#d5ffe5", background: "radial-gradient(circle at 50% 35%,rgba(112,255,174,.34),transparent 62%),linear-gradient(145deg,rgba(49,174,105,.52),rgba(8,57,33,.82))", border: "1px solid rgba(119,255,177,.68)", boxShadow: "0 0 0 1px rgba(64,235,139,.16),0 0 10px rgba(54,235,139,.38),0 0 23px rgba(31,184,101,.28),inset 0 1px 0 rgba(226,255,237,.25),inset 0 -7px 13px rgba(0,0,0,.22)" }}><span style={{ position: "absolute", zIndex: -1, inset: -7, borderRadius: 16, background: "radial-gradient(ellipse,rgba(49,226,130,.30),rgba(27,152,83,.13) 48%,transparent 74%)", filter: "blur(5px)" }}/><UserRound size={20} strokeWidth={2.1} fill="rgba(169,255,202,.30)"/></span>
                   </div>
                   <div style={{ display: "grid", gap: 6, marginTop: 9 }}>
-                    <div style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 8, minHeight: 60, padding: "6px 8px", borderRadius: 15, border: "1.5px solid rgba(84,238,153,.78)", background: "linear-gradient(100deg,rgba(22,91,55,.46),rgba(11,39,24,.78))", boxShadow: "0 0 22px rgba(52,219,133,.10)" }}>
-                      <span style={{ width: 31, height: 31, flex: "0 0 31px", display: "grid", placeItems: "center", borderRadius: "50%", background: "#45e895", color: "#062416" }}><Check size={19} strokeWidth={3.2}/></span>
+                    {primaryPiAccount && <div role="button" tabIndex={0} aria-label={language === "ar" ? "الحساب الرئيسي" : "Primary account"} onClick={async () => {
+                      if (isPrimaryPiAccountActive) return;
+                      setShowAccountMenu(false); setAuthReady(false);
+                      try { await activatePiAccount(primaryPiAccount.uid); }
+                      catch (error) { setAuthReady(true); showMessage(error instanceof Error ? error.message : translateAppMessage(language, "تعذّر التبديل إلى الحساب الرئيسي.", "Could not switch to the primary account.")); }
+                    }} onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!isPrimaryPiAccountActive) void activatePiAccount(primaryPiAccount.uid); } }} style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 8, minHeight: 60, padding: "6px 8px", borderRadius: 15, border: isPrimaryPiAccountActive ? "1.5px solid rgba(84,238,153,.78)" : "1px solid rgba(151,201,169,.15)", background: isPrimaryPiAccountActive ? "linear-gradient(100deg,rgba(22,91,55,.46),rgba(11,39,24,.78))" : "linear-gradient(100deg,rgba(255,255,255,.045),rgba(255,255,255,.018))", boxShadow: isPrimaryPiAccountActive ? "0 0 22px rgba(52,219,133,.10)" : "none", cursor: isPrimaryPiAccountActive ? "default" : "pointer" }}>
+                      <span style={{ width: 31, height: 31, flex: "0 0 31px", display: "grid", placeItems: "center", borderRadius: "50%", background: isPrimaryPiAccountActive ? "#45e895" : "transparent", color: "#062416", border: isPrimaryPiAccountActive ? "0" : "2px solid rgba(190,220,202,.62)" }}>{isPrimaryPiAccountActive && <Check size={19} strokeWidth={3.2}/>}</span>
                       <span style={{ width: 46, height: 46, flex: "0 0 46px", borderRadius: "50%", padding: 2, boxSizing: "border-box", border: "2px solid #58e99d", background: "#10281a", overflow: "hidden", display: "grid", placeItems: "center", color: "#b4ffd1", fontWeight: 900 }}>
-                        {accountProfileMap[piUser.id]?.avatar_url ? <img src={accountProfileMap[piUser.id].avatar_url!} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}/> : (piUser.username || "L").slice(0,1).toUpperCase()}
+                        {accountProfileMap[primaryPiAccount.userId]?.avatar_url ? <img src={accountProfileMap[primaryPiAccount.userId].avatar_url!} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}/> : (primaryPiAccount.username || "L").slice(0,1).toUpperCase()}
                       </span>
                       <span style={{ flex: 1, minWidth: 0, textAlign: "right", direction: rtl ? "rtl" : "ltr" }}>
-                        <strong style={{ display: "block", color: "#f0fff5", fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>@{piUser.username}</strong>
+                        <strong style={{ display: "block", color: "#f0fff5", fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>@{primaryPiAccount.username}</strong>
                         <small style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3, color: "#9bd6b1", fontSize: 10 }}>{language === "ar" ? "الحساب الرئيسي" : "Primary account"} <span style={{ color: "#9af5bd" }}>♛</span></small>
                       </span>
-                    </div>
-                    {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 10, minHeight: 58, padding: "5px 8px", borderRadius: 15, border: "1px solid rgba(151,201,169,.15)", background: "linear-gradient(100deg,rgba(255,255,255,.045),rgba(255,255,255,.018))" }}>
+                    </div>}
+                    {linkedPiAccounts.map(account => <div key={account.uid} style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 10, minHeight: 58, padding: "5px 8px", borderRadius: 15, border: "1px solid rgba(151,201,169,.15)", background: "linear-gradient(100deg,rgba(255,255,255,.045),rgba(255,255,255,.018))" }}>
                       <button type="button" role="menuitem" aria-label={language === "ar" ? "تبديل الحساب" : "Switch account"} onClick={async () => {
                         setShowAccountMenu(false); setAuthReady(false);
                         try {
@@ -7558,7 +7572,7 @@ export default function App() {
                           setAuthReady(true);
                           showMessage(error instanceof Error ? error.message : (translateAppMessage(language, "تعذّر التبديل بين الحسابات.", "Could not switch account.")));
                         }
-                      }} style={{ width: 24, height: 34, flex: "0 0 24px", display: "grid", placeItems: "center", border: 0, background: "transparent", cursor: "pointer" }}><span style={{ width: 20, height: 20, borderRadius: "50%", border: "2px solid rgba(190,220,202,.62)" }}/></button>
+                      }} style={{ width: 24, height: 34, flex: "0 0 24px", display: "grid", placeItems: "center", border: 0, background: "transparent", cursor: "pointer" }}><span style={{ width: 20, height: 20, borderRadius: "50%", border: account.uid === piUser.uid ? "0" : "2px solid rgba(190,220,202,.62)", background: account.uid === piUser.uid ? "#45e895" : "transparent", color: "#062416", display: "grid", placeItems: "center" }}>{account.uid === piUser.uid && <Check size={13} strokeWidth={3.2}/>}</span></button>
                       <span style={{ width: 44, height: 44, flex: "0 0 44px", borderRadius: "50%", padding: 2, boxSizing: "border-box", border: "1.5px solid rgba(130,235,170,.62)", background: "#10251a", overflow: "hidden", display: "grid", placeItems: "center", color: "#b4ffd1", fontSize: 14, fontWeight: 900 }}>
                         {accountProfileMap[account.userId]?.avatar_url ? <img src={accountProfileMap[account.userId].avatar_url!} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}/> : (account.username || "L").slice(0,1).toUpperCase()}
                       </span>

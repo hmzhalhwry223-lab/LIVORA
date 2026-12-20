@@ -35,7 +35,7 @@ export function getSavedPiAccounts(): LivoraSavedAccount[] {
 export function rememberPiAccount(account: LivoraSavedAccount): void {
   const accounts = getSavedPiAccounts().filter(item => item.uid !== account.uid);
   accounts.unshift(account);
-  try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts.slice(0, 5))); }
+  try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts.slice(0, 6))); }
   catch (error) { console.warn("Could not save LIVORA account list:", error); }
 }
 export function forgetPiAccount(uid: string): void {
