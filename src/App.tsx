@@ -3124,7 +3124,8 @@ export default function App() {
     if (!showCreate || !piUser?.id) {
       if (!showCreate) {
         setCollaborationCandidates([]);
-        setSelectedPostCollaboratorId("");
+        setSelectedPostCollaboratorIds([]);
+        setCollaborationSearch("");
       }
       return;
     }
@@ -3133,7 +3134,8 @@ export default function App() {
     const loadCollaborationCandidates = async () => {
       setCollaborationCandidatesLoading(true);
       setCollaborationCandidates([]);
-      setSelectedPostCollaboratorId("");
+      setSelectedPostCollaboratorIds([]);
+        setCollaborationSearch("");
 
       const { data: follows, error: followsError } = await supabase
         .from("user_follows")
@@ -3868,7 +3870,7 @@ export default function App() {
 
 
   const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || (!blockedUserIds.includes(post.ownerId) && !blockedByUserIds.includes(post.ownerId))), [posts, blockedUserIds, blockedByUserIds]);
-  const profileOwnerPosts = useMemo(() => visiblePosts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)), [visiblePosts, viewedProfile?.id, piUser?.id]);
+  const profileOwnerPosts = useMemo(() => visiblePosts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id) || post.coauthors?.some((person) => person.id === (viewedProfile?.id || piUser?.id))), [visiblePosts, viewedProfile?.id, piUser?.id]);
   const isVideoPost = (post: Post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl);
   const profileReelPosts = useMemo(() => profileOwnerPosts.filter(isVideoPost), [profileOwnerPosts]);
   const profileWrittenPosts = useMemo(() => profileOwnerPosts.filter((post) => !isVideoPost(post)), [profileOwnerPosts]);
@@ -4115,10 +4117,15 @@ export default function App() {
       const { data: coauthorProfiles } = coauthorIds.length
         ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", coauthorIds)
         : { data: [] as any[] };
-      const coauthorNameMap = new Map((coauthorProfiles || []).map((profile: any) => [profile.id, profile.display_name || profile.username || ""]));
-      const coauthorAvatarMap = new Map((coauthorProfiles || []).map((profile: any) => [profile.id, profile.avatar_url || null]));
-      const coauthorByPost = new Map((collaboratorsResult.data || []).map((row: any) => [String(row.post_id), coauthorNameMap.get(row.collaborator_id) || ""]));
-      const coauthorAvatarByPost = new Map((collaboratorsResult.data || []).map((row: any) => [String(row.post_id), coauthorAvatarMap.get(row.collaborator_id) || null]));
+      const coauthorProfileMap = new Map((coauthorProfiles || []).map((profile: any) => [profile.id, profile]));
+      const coauthorsByPost = new Map<string, Array<{id:string;name:string;username:string;avatarUrl:string|null}>>();
+      (collaboratorsResult.data || []).forEach((row: any) => {
+        const profile: any = coauthorProfileMap.get(row.collaborator_id);
+        if (!profile) return;
+        const list = coauthorsByPost.get(String(row.post_id)) || [];
+        list.push({id:String(profile.id),name:profile.display_name || profile.username || "LIVORA member",username:profile.username || "",avatarUrl:profile.avatar_url || null});
+        coauthorsByPost.set(String(row.post_id), list);
+      });
 
       const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
@@ -4147,9 +4154,10 @@ export default function App() {
           reposted: myRepostedIds.has(String(row.id)),
           reposts: repostCountMap.get(String(row.id)) || 0,
           shares: shareCountMap.get(String(row.id)) || 0,
-          coauthorName: coauthorByPost.get(String(row.id)) || null,
-          coauthorId: (collaboratorsResult.data || []).find((item: any) => String(item.post_id) === String(row.id))?.collaborator_id || null,
-          coauthorAvatarUrl: coauthorAvatarByPost.get(String(row.id)) || null,
+          coauthors: coauthorsByPost.get(String(row.id)) || [],
+          coauthorName: coauthorsByPost.get(String(row.id))?.[0]?.name || null,
+          coauthorId: coauthorsByPost.get(String(row.id))?.[0]?.id || null,
+          coauthorAvatarUrl: coauthorsByPost.get(String(row.id))?.[0]?.avatarUrl || null,
         };
       });
 
@@ -5129,9 +5137,9 @@ export default function App() {
         });
       }
 
-      const { data, error } = await supabase.rpc("create_collaborative_post", {
+      const { data, error } = await supabase.rpc("create_collaborative_post_multi", {
         p_content: content,
-        p_collaborator_id: selectedPostCollaboratorId || null,
+        p_collaborator_ids: selectedPostCollaboratorIds,
       });
 
       if (error || !data) {
@@ -5170,7 +5178,8 @@ export default function App() {
 
       setPosts((current) => [newPost, ...current.filter((post) => post.id !== data.id)]);
       setDraft("");
-      setSelectedPostCollaboratorId("");
+      setSelectedPostCollaboratorIds([]);
+        setCollaborationSearch("");
       setShowCreate(false);
       setActivePage("home");
       showMessage(language === "ar"
