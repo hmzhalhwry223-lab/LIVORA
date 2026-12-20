@@ -53,6 +53,7 @@ const copy = {
     sample1: "أهلاً بالجميع! نبدأ التحدي اليوم 🔥",
     sample2: "جودة البث ممتازة 💚",
     sample3: "من معنا من الأردن؟ 🇯🇴",
+    sample4: "استمر يا بطل 💚",
     preview: "معاينة واجهة البث"
   },
   en: {
@@ -69,13 +70,133 @@ const copy = {
     sample1: "Welcome everyone! Let's start today's challenge 🔥",
     sample2: "Stream quality looks amazing 💚",
     sample3: "Who's watching from Jordan? 🇯🇴",
+    sample4: "Keep it up, legend! 💚",
     preview: "Live room preview"
+  },
+  es: {
+    title: "Transmisiones en directo", subtitle: "Descubre directos y conecta con creadores en tiempo real",
+    start: "Empezar directo", all: "Todo", chat: "Chat", games: "Videojuegos", music: "Música", sports: "Deportes",
+    now: "En directo ahora", seeAll: "Ver todo", creators: "Creadores en directo",
+    live: "EN VIVO", watching: " viendo", follow: "Seguir", comments: "Chat en directo",
+    comment: "Escribe un comentario...", send: "Enviar", like: "Me gusta", share: "Compartir", gift: "Regalo",
+    close: "Cerrar", sound: "Sonido", full: "Pantalla completa", more: "Más",
+    soon: "Las transmisiones en directo estarán disponibles pronto. Esta es solo una vista previa del diseño.",
+    giftSoon: "Los regalos estarán disponibles cuando se lance la transmisión.",
+    copied: "La opción para compartir estará disponible cuando se lance esta función.",
+    empty: "Todavía no hay directos en esta categoría.",
+    sample1: "¡Bienvenidos! Empezamos el reto de hoy 🔥",
+    sample2: "¡La calidad del directo es increíble! 💚",
+    sample3: "¿Quién nos ve desde Jordania? 🇯🇴",
+    sample4: "¡Sigue así, campeón! 💚",
+    preview: "Vista previa de la sala en directo"
+  },
+  fr: {
+    title: "Diffusion en direct", subtitle: "Découvrez des directs et échangez avec les créateurs en temps réel",
+    start: "Lancer un direct", all: "Tout", chat: "Discussion", games: "Jeux", music: "Musique", sports: "Sports",
+    now: "En direct maintenant", seeAll: "Tout voir", creators: "Créateurs en direct",
+    live: "EN DIRECT", watching: " spectateurs", follow: "Suivre", comments: "Discussion en direct",
+    comment: "Écrire un commentaire...", send: "Envoyer", like: "J’aime", share: "Partager", gift: "Cadeau",
+    close: "Fermer", sound: "Son", full: "Plein écran", more: "Plus",
+    soon: "La diffusion en direct sera bientôt disponible. Ceci est uniquement un aperçu du design.",
+    giftSoon: "Les cadeaux seront disponibles au lancement de la diffusion.",
+    copied: "Le partage du direct sera disponible au lancement de cette fonctionnalité.",
+    empty: "Aucun direct dans cette catégorie pour le moment.",
+    sample1: "Bienvenue à tous ! Le défi du jour commence 🔥",
+    sample2: "La qualité du direct est excellente 💚",
+    sample3: "Qui regarde depuis la Jordanie ? 🇯🇴",
+    sample4: "Continue comme ça, champion ! 💚",
+    preview: "Aperçu de la salle en direct"
+  },
+  zh: {
+    title: "直播", subtitle: "发现精彩直播，与创作者实时互动",
+    start: "开始直播", all: "全部", chat: "聊天", games: "游戏", music: "音乐", sports: "体育",
+    now: "正在直播", seeAll: "查看全部", creators: "正在直播的创作者",
+    live: "直播中", watching: "观看", follow: "关注", comments: "实时聊天",
+    comment: "输入评论...", send: "发送", like: "点赞", share: "分享", gift: "礼物",
+    close: "关闭", sound: "声音", full: "全屏", more: "更多",
+    soon: "直播功能即将推出。目前仅为界面设计预览。",
+    giftSoon: "直播功能上线后即可赠送礼物。",
+    copied: "此功能上线后即可分享直播。",
+    empty: "此分类暂时没有直播。",
+    sample1: "欢迎大家！今天的挑战开始啦 🔥",
+    sample2: "直播画质真棒 💚",
+    sample3: "有来自约旦的朋友吗？🇯🇴",
+    sample4: "继续加油！💚",
+    preview: "直播间界面预览"
+  },
+  ja: {
+    title: "ライブ配信", subtitle: "ライブ配信を見つけて、クリエイターとリアルタイムで交流しましょう",
+    start: "配信を開始", all: "すべて", chat: "チャット", games: "ゲーム", music: "音楽", sports: "スポーツ",
+    now: "配信中", seeAll: "すべて見る", creators: "配信中のクリエイター",
+    live: "配信中", watching: "視聴中", follow: "フォロー", comments: "ライブチャット",
+    comment: "コメントを書く...", send: "送信", like: "いいね", share: "共有", gift: "ギフト",
+    close: "閉じる", sound: "音声", full: "全画面", more: "その他",
+    soon: "ライブ配信機能は近日公開予定です。現在はデザインのプレビューです。",
+    giftSoon: "配信機能の公開後にギフトを利用できます。",
+    copied: "この機能の公開後に配信を共有できます。",
+    empty: "このカテゴリーにはまだ配信がありません。",
+    sample1: "皆さん、ようこそ！今日のチャレンジを始めましょう 🔥",
+    sample2: "配信の画質がとてもきれいです 💚",
+    sample3: "ヨルダンから見ている人はいますか？🇯🇴",
+    sample4: "その調子！💚",
+    preview: "ライブ画面のプレビュー"
+  },
+  pt: {
+    title: "Transmissões ao vivo", subtitle: "Descubra lives e interaja com criadores em tempo real",
+    start: "Iniciar transmissão", all: "Tudo", chat: "Bate-papo", games: "Jogos", music: "Música", sports: "Esportes",
+    now: "Ao vivo agora", seeAll: "Ver tudo", creators: "Criadores ao vivo",
+    live: "AO VIVO", watching: "Assistindo", follow: "Seguir", comments: "Chat ao vivo",
+    comment: "Escreva um comentário...", send: "Enviar", like: "Curtir", share: "Compartilhar", gift: "Presente",
+    close: "Fechar", sound: "Som", full: "Tela cheia", more: "Mais",
+    soon: "As transmissões ao vivo estarão disponíveis em breve. Esta é apenas uma prévia do design.",
+    giftSoon: "Os presentes estarão disponíveis quando as transmissões forem lançadas.",
+    copied: "O compartilhamento estará disponível quando este recurso for lançado.",
+    empty: "Ainda não há transmissões nesta categoria.",
+    sample1: "Boas-vindas a todos! Vamos começar o desafio de hoje 🔥",
+    sample2: "A qualidade da transmissão está ótima 💚",
+    sample3: "Quem está assistindo da Jordânia? 🇯🇴",
+    sample4: "Continue assim, campeão! 💚",
+    preview: "Prévia da sala ao vivo"
+  },
+  ko: {
+    title: "라이브 방송", subtitle: "라이브 방송을 발견하고 크리에이터와 실시간으로 소통하세요",
+    start: "라이브 시작", all: "전체", chat: "채팅", games: "게임", music: "음악", sports: "스포츠",
+    now: "현재 라이브", seeAll: "모두 보기", creators: "라이브 크리에이터",
+    live: "LIVE", watching: "시청 중", follow: "팔로우", comments: "실시간 채팅",
+    comment: "댓글을 입력하세요...", send: "보내기", like: "좋아요", share: "공유", gift: "선물",
+    close: "닫기", sound: "소리", full: "전체 화면", more: "더보기",
+    soon: "라이브 방송 기능이 곧 제공됩니다. 현재는 디자인 미리보기입니다.",
+    giftSoon: "방송 기능 출시 후 선물을 이용할 수 있습니다.",
+    copied: "이 기능이 출시되면 방송을 공유할 수 있습니다.",
+    empty: "이 카테고리에는 아직 방송이 없습니다.",
+    sample1: "여러분 환영합니다! 오늘의 도전을 시작해요 🔥",
+    sample2: "방송 화질이 정말 좋아요 💚",
+    sample3: "요르단에서 보고 계신 분 있나요? 🇯🇴",
+    sample4: "계속 힘내세요! 💚",
+    preview: "라이브 룸 미리보기"
+  },
+  tr: {
+    title: "Canlı yayın", subtitle: "Canlı yayınları keşfet ve içerik üreticileriyle gerçek zamanlı etkileşim kur",
+    start: "Canlı yayın başlat", all: "Tümü", chat: "Sohbet", games: "Oyunlar", music: "Müzik", sports: "Spor",
+    now: "Şu anda canlı", seeAll: "Tümünü gör", creators: "Canlı yayın yapanlar",
+    live: "CANLI", watching: "İzleniyor", follow: "Takip et", comments: "Canlı sohbet",
+    comment: "Yorum yaz...", send: "Gönder", like: "Beğen", share: "Paylaş", gift: "Hediye",
+    close: "Kapat", sound: "Ses", full: "Tam ekran", more: "Daha fazla",
+    soon: "Canlı yayın özelliği yakında kullanıma sunulacak. Bu yalnızca tasarım önizlemesidir.",
+    giftSoon: "Yayın özelliği kullanıma açıldığında hediyeler de sunulacak.",
+    copied: "Bu özellik kullanıma açıldığında yayın paylaşılabilecek.",
+    empty: "Bu kategoride henüz canlı yayın yok.",
+    sample1: "Herkese hoş geldiniz! Bugünkü mücadele başlıyor 🔥",
+    sample2: "Yayın kalitesi harika 💚",
+    sample3: "Ürdün'den izleyen var mı? 🇯🇴",
+    sample4: "Aynen devam, şampiyon! 💚",
+    preview: "Canlı yayın odası önizlemesi"
   }
 };
 
 export default function LiveHub({ language, onNotice }: LiveHubProps) {
   const isArabic = language === "ar";
-  const t = isArabic ? copy.ar : copy.en;
+  const t = copy[language as keyof typeof copy] || copy.en;
   const [category, setCategory] = useState<LiveCategory>("all");
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -87,7 +208,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     { user: "ha173h", text: t.sample1, avatar: "avatar-mint" },
     { user: "livora_user", text: t.sample2, avatar: "avatar-purple" },
     { user: "pi_jordan", text: t.sample3, avatar: "avatar-gold" },
-    { user: "user9852", text: "استمر يا بطل 💚", avatar: "avatar-blue" }
+    { user: "user9852", text: t.sample4, avatar: "avatar-blue" }
   ]);
   const [moreOpen, setMoreOpen] = useState(false);
 
