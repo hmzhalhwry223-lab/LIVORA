@@ -6,8 +6,9 @@ import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import ChatGroups from "./ChatGroups";
+import LiveHub from "./LiveHub";
 import {
-  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2,
+  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2, Radio,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
@@ -3859,7 +3860,7 @@ export default function App() {
     { id: "home", icon: House, label: t[0] },
     { id: "reels", icon: Clapperboard, label: translateAppMessage(language, "ريلز", "Reels") },
     { id: "messages", icon: MessageCircle, label: t[2] },
-    { id: "notifications", icon: Bell, label: t[3] },
+    { id: "live", icon: Radio, label: translateAppMessage(language, "البث المباشر", "Live") },
     { id: "profile", icon: UserRound, label: t[4] },
   ];
 
@@ -7834,6 +7835,8 @@ export default function App() {
                 })}
               </div>
             </section>
+          ) : activePage === "live" ? (
+            <LiveHub language={language} onNotice={showMessage} />
           ) : activePage === "privacy" ? (
             <section className="privacy-page">
               <div className="settings-page-heading">
