@@ -77,7 +77,7 @@ const copy = {
     title: "Transmisiones en directo", subtitle: "Descubre directos y conecta con creadores en tiempo real",
     start: "Empezar directo", all: "Todo", chat: "Chat", games: "Videojuegos", music: "Música", sports: "Deportes",
     now: "En directo ahora", seeAll: "Ver todo", creators: "Creadores en directo",
-    live: "EN VIVO", watching: " viendo", follow: "Seguir", comments: "Chat en directo",
+    live: "EN VIVO", watching: "Espectadores", follow: "Seguir", comments: "Chat en directo",
     comment: "Escribe un comentario...", send: "Enviar", like: "Me gusta", share: "Compartir", gift: "Regalo",
     close: "Cerrar", sound: "Sonido", full: "Pantalla completa", more: "Más",
     soon: "Las transmisiones en directo estarán disponibles pronto. Esta es solo una vista previa del diseño.",
@@ -94,7 +94,7 @@ const copy = {
     title: "Diffusion en direct", subtitle: "Découvrez des directs et échangez avec les créateurs en temps réel",
     start: "Lancer un direct", all: "Tout", chat: "Discussion", games: "Jeux", music: "Musique", sports: "Sports",
     now: "En direct maintenant", seeAll: "Tout voir", creators: "Créateurs en direct",
-    live: "EN DIRECT", watching: " spectateurs", follow: "Suivre", comments: "Discussion en direct",
+    live: "EN DIRECT", watching: "Spectateurs", follow: "Suivre", comments: "Discussion en direct",
     comment: "Écrire un commentaire...", send: "Envoyer", like: "J’aime", share: "Partager", gift: "Cadeau",
     close: "Fermer", sound: "Son", full: "Plein écran", more: "Plus",
     soon: "La diffusion en direct sera bientôt disponible. Ceci est uniquement un aperçu du design.",
@@ -111,7 +111,7 @@ const copy = {
     title: "直播", subtitle: "发现精彩直播，与创作者实时互动",
     start: "开始直播", all: "全部", chat: "聊天", games: "游戏", music: "音乐", sports: "体育",
     now: "正在直播", seeAll: "查看全部", creators: "正在直播的创作者",
-    live: "直播中", watching: "观看", follow: "关注", comments: "实时聊天",
+    live: "直播中", watching: "观看中", follow: "关注", comments: "实时聊天",
     comment: "输入评论...", send: "发送", like: "点赞", share: "分享", gift: "礼物",
     close: "关闭", sound: "声音", full: "全屏", more: "更多",
     soon: "直播功能即将推出。目前仅为界面设计预览。",
@@ -235,7 +235,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
       { user: "ha173h", text: t.sample1, avatar: "avatar-mint" },
       { user: "livora_user", text: t.sample2, avatar: "avatar-purple" },
       { user: "pi_jordan", text: t.sample3, avatar: "avatar-gold" },
-      { user: "user9852", text: "استمر يا بطل 💚", avatar: "avatar-blue" }
+      { user: "user9852", text: t.sample4, avatar: "avatar-blue" }
     ]);
   };
 
