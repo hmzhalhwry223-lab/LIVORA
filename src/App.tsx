@@ -66,12 +66,10 @@ type Post = {
   coauthorAvatarUrl?: string | null;
 };
 
-function ProfileReelThumbnail({ src, views, pinned, durationLabel, caption }: { src: string; views: number; pinned: boolean; durationLabel: string; caption: string }) {
+function ProfileReelThumbnail({ src, views, pinned, durationLabel }: { src: string; views: number; pinned: boolean; durationLabel: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
   const [duration, setDuration] = useState("");
-  // Keep hashtags in the Reel itself, but hide them from profile-grid thumbnails.
-  const profileCaption = caption.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").trim();
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -98,7 +96,7 @@ function ProfileReelThumbnail({ src, views, pinned, durationLabel, caption }: { 
       setDuration(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
       setReady(true);
     }
-  }} onSeeked={() => setReady(true)} />{!ready && <span className="profile-reel-thumbnail-placeholder"><Film size={24}/></span>}<span className="profile-reel-duration">{duration || durationLabel || "••:••"}</span><span className="profile-reel-view-count"><Eye size={13}/>{views.toLocaleString()}</span>{pinned && <span className="profile-reel-pinned"><Pin size={13}/></span>}{profileCaption && <span className="profile-reel-caption">{profileCaption}</span>}</>;
+  }} onSeeked={() => setReady(true)} />{!ready && <span className="profile-reel-thumbnail-placeholder"><Film size={24}/></span>}<span className="profile-reel-duration">{duration || durationLabel || "••:••"}</span><span className="profile-reel-view-count"><Eye size={13}/>{views.toLocaleString()}</span>{pinned && <span className="profile-reel-pinned"><Pin size={13}/></span>}</>;
 }
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
@@ -8639,7 +8637,7 @@ export default function App() {
                         <div className="profile-empty"><Film size={30}/><strong>{translateAppMessage(language, "لا توجد مقاطع ريلز حتى الآن", "No Reels yet")}</strong><span>{translateAppMessage(language, "ستظهر مقاطع الفيديو التي تنشرها هنا.", "Videos you publish will appear here.")}</span></div>
                       ) : sortedProfileReelPosts.map((post) => (
                         <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setReelSearchQuery(""); setReelSearchSettled(""); openSharedReelInFeed(post.id); }}>
-                          <ProfileReelThumbnail src={post.mediaUrl || ""} views={profileReelViewCounts[String(post.id)] || 0} pinned={profilePinnedReelIds.includes(String(post.id))} durationLabel="" caption={post.text || ""}/>
+                          <ProfileReelThumbnail src={post.mediaUrl || ""} views={profileReelViewCounts[String(post.id)] || 0} pinned={profilePinnedReelIds.includes(String(post.id))} durationLabel=""/>
                           <span className="profile-media-video"><Film size={17}/></span>
                           {piUser && post.ownerId === piUser.id && <span className="profile-reel-manage" role="button" tabIndex={0} aria-label={language === "ar" ? "إدارة الريلز" : "Manage Reel"} onClick={(event) => { event.stopPropagation(); setProfileReelCaptionDraft(post.text || ""); setProfileReelManagePost(post); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); setProfileReelCaptionDraft(post.text || ""); setProfileReelManagePost(post); } }}><MoreHorizontal size={17}/></span>}
                         </button>
