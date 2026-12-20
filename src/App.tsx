@@ -6642,16 +6642,29 @@ export default function App() {
         showMessage(language === "ar" ? "لم يتم العثور على هذا الريلز في القائمة حالياً." : "This Reel is not currently available in the feed.");
         return;
       }
-      // The Reels page scrolls inside .reels-list; scrolling the document
-      // with scrollIntoView can leave the list at its first Reel.
-      reelList.scrollTo({ top: card.offsetTop, left: 0, behavior: "auto" });
+      // Measure the card relative to the actual scroll container. offsetTop
+      // can be relative to a nested positioned element, which sends the list
+      // to the wrong Reel on mobile layouts.
+      const scrollToSelectedReel = () => {
+        const listRect = reelList.getBoundingClientRect();
+        const cardRect = card.getBoundingClientRect();
+        const targetTop = reelList.scrollTop + cardRect.top - listRect.top;
+        reelList.scrollTo({ top: Math.max(0, targetTop), left: 0, behavior: "auto" });
+      };
+      scrollToSelectedReel();
       window.requestAnimationFrame(() => {
-        reelList.scrollTo({ top: card.offsetTop, left: 0, behavior: "auto" });
-        const video = card.querySelector("video");
-        if (video instanceof HTMLVideoElement) {
-          video.muted = !reelSoundOn;
-          void video.play().catch(() => undefined);
-        }
+        scrollToSelectedReel();
+        window.requestAnimationFrame(() => {
+          scrollToSelectedReel();
+          const video = card.querySelector("video");
+          if (video instanceof HTMLVideoElement) {
+            reelList.querySelectorAll<HTMLVideoElement>(".reel-video").forEach((item) => {
+              if (item !== video) item.pause();
+            });
+            video.muted = !reelSoundOn;
+            void video.play().catch(() => undefined);
+          }
+        });
       });
     };
     // Wait until the Reels page has mounted and its initial-position reset is complete.
