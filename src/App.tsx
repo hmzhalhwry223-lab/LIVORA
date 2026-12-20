@@ -8524,7 +8524,7 @@ export default function App() {
                         <div className="profile-empty"><Film size={30}/><strong>{translateAppMessage(language, "لا توجد مقاطع ريلز حتى الآن", "No Reels yet")}</strong><span>{translateAppMessage(language, "ستظهر مقاطع الفيديو التي تنشرها هنا.", "Videos you publish will appear here.")}</span></div>
                       ) : profileReelPosts.map((post) => (
                         <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setReelSearchQuery(""); setReelSearchSettled(""); openSharedReelInFeed(post.id); }}>
-                          <video src={post.mediaUrl || ""} muted playsInline preload="metadata"/>
+                          <video src={post.mediaUrl || ""} muted playsInline preload="metadata" onLoadedMetadata={(event) => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { try { video.currentTime = Math.min(0.12, video.duration / 2); } catch { /* Wait for metadata before requesting the preview frame. */ } } }}/>
                           <span className="profile-media-video"><Film size={17}/></span>
                           {post.text && <span className="profile-reel-caption">{post.text}</span>}
                         </button>
