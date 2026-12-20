@@ -8644,7 +8644,7 @@ export default function App() {
                       ) : sortedProfileReelPosts.map((post) => (
                         <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setReelSearchQuery(""); setReelSearchSettled(""); openSharedReelInFeed(post.id); }}>
                           <ProfileReelThumbnail src={post.mediaUrl || ""} views={profileReelViewCounts[String(post.id)] || 0} pinned={profilePinnedReelIds.includes(String(post.id))} durationLabel=""/>
-                          <span className="profile-media-video"><Film size={17}/></span>
+                          <span className="profile-media-video"><Clapperboard size={17}/></span>
                           {piUser && post.ownerId === piUser.id && <span className="profile-reel-manage" role="button" tabIndex={0} aria-label={language === "ar" ? "إدارة الريلز" : "Manage Reel"} onClick={(event) => { event.stopPropagation(); setProfileReelCaptionDraft(post.text || ""); setProfileReelManagePost(post); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); setProfileReelCaptionDraft(post.text || ""); setProfileReelManagePost(post); } }}><MoreHorizontal size={17}/></span>}
                         </button>
                       ))}
