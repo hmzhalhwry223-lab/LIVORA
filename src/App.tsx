@@ -2390,6 +2390,12 @@ export default function App() {
   const [activeClientRevision, setActiveClientRevision] = useState(0);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const accountMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
+  useEffect(() => {
+    if (!showAccountMenu) return;
+    const closeAccountMenuOnPageScroll = () => setShowAccountMenu(false);
+    window.addEventListener("scroll", closeAccountMenuOnPageScroll, { passive: true });
+    return () => window.removeEventListener("scroll", closeAccountMenuOnPageScroll);
+  }, [showAccountMenu]);
   const [savedPiAccounts, setSavedPiAccounts] = useState(() => getSavedPiAccounts());
   const [accountProfileMap, setAccountProfileMap] = useState<Record<string, { avatar_url?: string | null; display_name?: string | null }>>({});
   const [showSubAccountSetupPage, setShowSubAccountSetupPage] = useState(false);
