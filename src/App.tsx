@@ -8632,7 +8632,7 @@ export default function App() {
                         return (
                           <a className="profile-media-tile" href={mediaUrl} target="_blank" rel="noreferrer" key={post.id} aria-label={post.text || (isVideo ? translateAppMessage(language, "فيديو", "Video") : translateAppMessage(language, "صورة", "Photo"))}>
                             {isVideo ? <video src={mediaUrl} muted playsInline preload="metadata"/> : <img src={mediaUrl} alt={post.text || "LIVORA media"} loading="lazy"/>}
-                            {isVideo && <span className="profile-media-video"><Film size={17}/></span>}
+                            {isVideo && <span className="profile-media-video"><Clapperboard size={17}/></span>}
                           </a>
                         );
                       })}
