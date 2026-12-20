@@ -71,7 +71,7 @@ function ProfileReelThumbnail({ src, views, pinned, durationLabel, caption }: { 
   const [ready, setReady] = useState(false);
   const [duration, setDuration] = useState("");
   // Keep hashtags in the Reel itself, but hide them from profile-grid thumbnails.
-  const profileCaption = caption.replace(/#[\\p{L}\\p{N}_]+/gu, "").replace(/\\s+/g, " ").trim();
+  const profileCaption = caption.replace(/#[\p{L}\p{N}_]+/gu, "").replace(/\s+/g, " ").trim();
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
