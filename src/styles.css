@@ -8170,6 +8170,9 @@ body:has(.reel-card.reel-fullscreen-active){
 @media(prefers-reduced-motion:reduce){.reel-manage-dialog,.reel-manage-close,.reel-manage-save,.reel-manage-actions button{animation:none;transition:none}}
 
 
-/* Match the reference wave: low, smooth entry from the left, then one gradual rise */
-.reel-manage-dialog::before{content:"";position:absolute;z-index:0;pointer-events:none;top:74px;left:0;width:58%;height:180px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 560 180' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='glow' x='-30%25' y='-80%25' width='170%25' height='260%25'%3E%3CfeGaussianBlur stdDeviation='5'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M-8 158 C62 158 91 157 137 129 C190 96 222 37 310 18 C350 9 384 8 420 8' fill='none' stroke='%2300ed69' stroke-width='4' opacity='.52' filter='url(%23glow)'/%3E%3Cpath d='M-8 158 C62 158 91 157 137 129 C190 96 222 37 310 18 C350 9 384 8 420 8' fill='none' stroke='%2300ee70' stroke-width='2.3' opacity='.9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:100% 100%;filter:drop-shadow(0 0 7px rgba(0,255,105,.35));opacity:.9}
-@media(max-width:600px){.reel-manage-dialog::before{top:74px;left:0;width:58%;height:180px}}
+/* Accurate reference curve: starts low and nearly flat, then makes one gentle rise */
+.reel-manage-dialog::before{content:"";position:absolute;z-index:0;pointer-events:none;top:0;left:0;width:58%;height:180px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 180' preserveAspectRatio='none'%3E%3Cdefs%3E%3Cfilter id='soft' x='-20%25' y='-30%25' width='140%25' height='160%25'%3E%3CfeGaussianBlur stdDeviation='3'/%3E%3C/filter%3E%3C/defs%3E%3Cpath d='M-5 145 C38 145 56 120 104 120 C164 120 177 58 260 54' fill='none' stroke='%2300ed70' stroke-width='3.5' opacity='.38' filter='url(%23soft)'/%3E%3Cpath d='M-5 145 C38 145 56 120 104 120 C164 120 177 58 260 54' fill='none' stroke='%2300ed70' stroke-width='2' opacity='.72'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:100% 100%;opacity:.86}
+.reel-manage-mark{position:relative}
+.reel-manage-mark .reel-manage-mark-play{position:absolute;z-index:3;left:50%;top:53%;width:11px;height:11px;transform:translate(-50%,-42%);color:#42f4a0;stroke-width:2.8;pointer-events:none}
+.reel-manage-char-count{direction:ltr;unicode-bidi:isolate;text-align:left}
+@media(max-width:600px){.reel-manage-dialog::before{top:0;left:0;width:58%;height:180px}}
