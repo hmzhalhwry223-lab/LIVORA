@@ -2414,8 +2414,7 @@ export default function App() {
     ];
     Promise.all(accounts.map(async account => {
       try {
-        const client = account.uid === piUser.uid ? supabase : getPiAccountClient(account.uid);
-        const { data, error } = await client.from("profiles").select("avatar_url, display_name").eq("id", account.userId).maybeSingle();
+        const { data, error } = await supabase.from("profiles").select("avatar_url, display_name").eq("id", account.userId).maybeSingle();
         if (error) return null;
         return [account.userId, data] as const;
       } catch {
@@ -7520,10 +7519,10 @@ export default function App() {
               <>
                 <button type="button" aria-label="Close account menu" onClick={() => setShowAccountMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 9997, border: 0, background: "transparent" }}/>
 
-                <div role="menu" aria-label={language === "ar" ? "الحسابات" : "Accounts"} dir={rtl ? "rtl" : "ltr"} style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 88px)", left: 18, zIndex: 9998, width: "min(510px, calc(100vw - 36px))", minHeight: "min(495px, calc(68vh - 8px))", maxHeight: "min(68vh, 560px)", overflowY: "auto", boxSizing: "border-box", padding: 14, border: "1.5px solid rgba(75,235,146,.82)", borderRadius: 25, background: "linear-gradient(145deg,rgba(7,29,18,.97),rgba(4,18,11,.985))", boxShadow: "0 0 0 1px rgba(52,205,124,.14), 0 0 24px rgba(52,226,139,.16), 0 22px 65px rgba(0,0,0,.62), inset 0 1px 0 rgba(190,255,214,.12)", backdropFilter: "blur(22px)" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "2px 2px 14px", borderBottom: "1px solid rgba(111,229,157,.16)" }}>
+                <div role="menu" aria-label={language === "ar" ? "الحسابات" : "Accounts"} dir={rtl ? "rtl" : "ltr"} style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 32px)", left: 18, zIndex: 9998, width: "min(430px, calc(100vw - 90px))", maxHeight: "min(500px, calc(68vh - 8px))", overflowY: "auto", boxSizing: "border-box", padding: 14, border: "1.5px solid rgba(75,235,146,.82)", borderRadius: 25, background: "linear-gradient(145deg,rgba(7,29,18,.97),rgba(4,18,11,.985))", boxShadow: "0 0 0 1px rgba(52,205,124,.14), 0 0 28px rgba(52,226,139,.22), 0 22px 65px rgba(0,0,0,.62), inset 0 1px 0 rgba(190,255,214,.12)", backdropFilter: "blur(22px)" }}>
+                  <div style={{ display: "flex", flexDirection: "row", direction: "ltr", alignItems: "center", gap: 12, padding: "2px 2px 14px", borderBottom: "1px solid rgba(111,229,157,.16)" }}>
                     <button type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setShowAccountMenu(false)} style={{ width: 34, height: 34, flex: "0 0 34px", display: "grid", placeItems: "center", border: 0, borderRadius: 10, background: "transparent", color: "#d5f6e1", cursor: "pointer" }}><X size={21}/></button>
-                    <div style={{ flex: 1, textAlign: "center" }}>
+                    <div style={{ flex: 1, textAlign: "center", direction: rtl ? "rtl" : "ltr" }}>
                       <div style={{ color: "#f0fff5", fontSize: 19, lineHeight: 1.25, fontWeight: 950 }}>{language === "ar" ? "الحسابات" : "Accounts"}</div>
                       <div style={{ color: "#8ba998", fontSize: 12, marginTop: 4 }}>{language === "ar" ? "إدارة حساباتك على LIVORA" : "Manage your accounts on LIVORA"}</div>
                     </div>
