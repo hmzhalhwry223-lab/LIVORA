@@ -8052,3 +8052,13 @@ body:has(.reel-card.reel-fullscreen-active){
   .profile-tabs-pro button{font-size:10px!important;padding-inline:2px!important}
   .profile-empty{min-height:220px!important;margin-inline:4px!important}
 }
+
+
+/* Keep profile statistics clean: remove individual outlined boxes */
+.profile-stats-pro button{
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.profile-stats-pro button:active{background:transparent!important;transform:none!important}
