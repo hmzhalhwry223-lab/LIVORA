@@ -3043,9 +3043,17 @@ export default function App() {
   }, [piUser?.id]);
 
   useEffect(() => {
-    if (!piUser) return;
+    if (!piUser) {
+      setFollowerCount(0);
+      setFollowingCount(0);
+      setFollowingIds([]);
+      return;
+    }
     let active = true;
     const loadFollowData = async () => {
+      // Do not let a request from the previous account update the newly active account's counters.
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      if (!active || sessionError || sessionData.session?.user?.id !== piUser.id) return;
       const [followers, following] = await Promise.all([
         supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", piUser.id),
         supabase.from("user_follows").select("following_id").eq("follower_id", piUser.id),
@@ -3053,14 +3061,16 @@ export default function App() {
       if (!active) return;
       if (followers.error) console.error("LIVORA followers load failed:", followers.error);
       if (following.error) console.error("LIVORA following load failed:", following.error);
-      setFollowerCount(followers.count || 0);
-      const ids = (following.data || []).map((row: any) => String(row.following_id));
-      setFollowingIds(ids);
-      setFollowingCount(ids.length);
+      if (!followers.error) setFollowerCount(followers.count || 0);
+      if (!following.error) {
+        const ids = (following.data || []).map((row: any) => String(row.following_id));
+        setFollowingIds(ids);
+        setFollowingCount(ids.length);
+      }
     };
     void loadFollowData();
     return () => { active = false; };
-  }, [piUser?.id]);
+  }, [piUser?.id, activeClientRevision]);
 
   useEffect(() => {
     if (!showCreate || !piUser?.id) {
