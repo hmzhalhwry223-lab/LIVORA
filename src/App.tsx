@@ -7538,7 +7538,6 @@ export default function App() {
                         <strong style={{ display: "block", color: "#f0fff5", fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>@{piUser.username}</strong>
                         <small style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 3, color: "#9bd6b1", fontSize: 10 }}>{language === "ar" ? "الحساب الرئيسي" : "Primary account"} <span style={{ color: "#9af5bd" }}>♛</span></small>
                       </span>
-                      <button type="button" aria-label={language === "ar" ? "خيارات الحساب" : "Account options"} onClick={() => {}} style={{ width: 30, height: 36, flex: "0 0 30px", display: "grid", placeItems: "center", border: 0, borderRadius: 9, background: "transparent", color: "#e2f8e9", cursor: "pointer" }}><MoreHorizontal size={22}/></button>
                     </div>
                     {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 10, minHeight: 58, padding: "5px 8px", borderRadius: 15, border: "1px solid rgba(151,201,169,.15)", background: "linear-gradient(100deg,rgba(255,255,255,.045),rgba(255,255,255,.018))" }}>
                       <button type="button" role="menuitem" aria-label={language === "ar" ? "تبديل الحساب" : "Switch account"} onClick={async () => {
@@ -7587,8 +7586,8 @@ export default function App() {
                       }} style={{ width: 34, height: 38, flex: "0 0 34px", display: "grid", placeItems: "center", border: 0, borderRadius: 9, background: "transparent", color: "#d6e9dc", cursor: "pointer" }}><MoreHorizontal size={22}/></button>}
                     </div>)}
                   </div>
-                  <div style={{ marginTop: 9, paddingTop: 8, borderTop: "1px solid rgba(111,229,157,.14)" }}>
-                    {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => { setShowAccountMenu(false); setShowSubAccountSetupPage(true); }} style={{ width: "100%", minHeight: 42, display: "flex", alignItems: "center", justifyContent: "center", gap: 8, textAlign: "center", padding: "8px 10px", border: "1.5px solid rgba(91,238,158,.78)", borderRadius: 14, background: "linear-gradient(100deg,rgba(27,113,69,.38),rgba(15,67,41,.30))", color: "#9af7bd", fontSize: 17, fontWeight: 900, cursor: "pointer" }}><Plus size={19}/>{language === "ar" ? "إضافة حساب فرعي" : "Add linked account"}</button>}
+                  <div style={{ marginTop: 8, paddingTop: 8, borderTop: "1px solid rgba(111,229,157,.12)" }}>
+                    {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => { setShowAccountMenu(false); setShowSubAccountSetupPage(true); }} style={{ width: "100%", minHeight: 46, display: "flex", flexDirection: "row", direction: rtl ? "rtl" : "ltr", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center", padding: "8px 14px", border: "1px solid rgba(91,238,158,.58)", borderRadius: 14, background: "linear-gradient(110deg,rgba(29,111,69,.42),rgba(12,58,35,.58))", color: "#b0f8ca", fontSize: 14, fontWeight: 850, letterSpacing: ".01em", boxShadow: "0 4px 16px rgba(18,125,70,.12), inset 0 1px 0 rgba(205,255,222,.08)", cursor: "pointer" }}><span style={{ display: "grid", placeItems: "center", width: 26, height: 26, flex: "0 0 26px", borderRadius: 9, background: "rgba(76,222,143,.16)", border: "1px solid rgba(106,238,164,.28)", color: "#9af7bd" }}><Plus size={17} strokeWidth={2.4}/></span><span>{language === "ar" ? "إضافة حساب فرعي" : "Add linked account"}</span></button>}
                   </div>
                 </div>
               </>,
