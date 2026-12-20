@@ -6504,14 +6504,29 @@ export default function App() {
     setFullscreenReelId(null);
     setReelZoom({ scale: 1, x: 0, y: 0 });
     setActivePage("reels");
-    window.setTimeout(() => {
-      const card = document.querySelector('[data-reel-post-id="' + String(postId) + '"]');
-      if (card instanceof HTMLElement) {
-        card.scrollIntoView({ behavior: "smooth", block: "start" });
+    let attempts = 0;
+    const revealSelectedReel = () => {
+      const reelList = document.querySelector<HTMLElement>(".reels-list");
+      const card = reelList?.querySelector<HTMLElement>('[data-reel-post-id="' + String(postId) + '"]');
+      if (!reelList || !card) {
+        if (attempts++ < 24) { window.requestAnimationFrame(revealSelectedReel); return; }
+        showMessage(language === "ar" ? "لم يتم العثور على هذا الريلز في القائمة حالياً." : "This Reel is not currently available in the feed.");
+        return;
+      }
+      // The Reels page scrolls inside .reels-list; scrolling the document
+      // with scrollIntoView can leave the list at its first Reel.
+      reelList.scrollTo({ top: card.offsetTop, left: 0, behavior: "auto" });
+      window.requestAnimationFrame(() => {
+        reelList.scrollTo({ top: card.offsetTop, left: 0, behavior: "auto" });
         const video = card.querySelector("video");
-        if (video instanceof HTMLVideoElement) { video.muted = !reelSoundOn; void video.play().catch(() => undefined); }
-      } else { showMessage(language === "ar" ? "لم يتم العثور على هذا الريلز في القائمة حالياً." : "This Reel is not currently available in the feed."); }
-    }, 220);
+        if (video instanceof HTMLVideoElement) {
+          video.muted = !reelSoundOn;
+          void video.play().catch(() => undefined);
+        }
+      });
+    };
+    // Wait until the Reels page has mounted and its initial-position reset is complete.
+    window.setTimeout(revealSelectedReel, 360);
   }
 
   async function copyReelLink(post: Post) {
