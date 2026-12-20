@@ -2887,7 +2887,13 @@ export default function App() {
 
 
 
-  useEffect(() => subscribeToActiveSupabaseClient(() => setActiveClientRevision(value => value + 1)), []);
+  useEffect(() => subscribeToActiveSupabaseClient(() => {
+    setViewedProfile(null);
+    setProfileTab("posts");
+    setActivePage("home");
+    setActiveClientRevision(value => value + 1);
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }), []);
 
   useEffect(() => {
     let mounted = true;
