@@ -8647,7 +8647,7 @@ export default function App() {
                           <section className="reel-manage-dialog" dir={language === "ar" ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-labelledby="reel-manage-title" onClick={(event) => event.stopPropagation()}>
                             <div className="reel-manage-heading">
                               <div className="reel-manage-title-group">
-                                <span className="reel-manage-mark"><Clapperboard size={31}/></span>
+                                <span className="reel-manage-mark"><Clapperboard size={31}/><Play className="reel-manage-mark-play" size={13} fill="currentColor"/></span>
                                 <div className="reel-manage-title-copy"><span className="reel-manage-kicker">{language === "ar" ? "إدارة المحتوى" : "CONTENT MANAGEMENT"}</span><h3 id="reel-manage-title">{language === "ar" ? "إدارة الريلز" : "Manage Reel"}</h3><p>{language === "ar" ? "تحكّم في تفاصيل الريل الخاص بك" : "Control the details of your reel"}</p></div>
                               </div>
                               <button type="button" className="reel-manage-close" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setProfileReelManagePost(null)}><X size={23}/></button>
@@ -8656,7 +8656,7 @@ export default function App() {
                             <label className="reel-manage-caption-label" htmlFor="profile-reel-caption"><FileText size={20}/>{language === "ar" ? "وصف المقطع" : "Reel caption"}</label>
                             <div className="reel-manage-caption-wrap">
                               <textarea id="profile-reel-caption" className="reel-manage-caption" value={profileReelCaptionDraft} onChange={(event) => setProfileReelCaptionDraft(event.target.value)} rows={3} maxLength={2200} />
-                              <span className="reel-manage-char-count" dir="ltr">{profileReelCaptionDraft.length.toLocaleString("en-US")} / 2,200</span>
+                              <span className="reel-manage-char-count" dir="ltr">{profileReelCaptionDraft.trim().length.toLocaleString("en-US")} / 2,200</span>
                             </div>
                             <button type="button" className="reel-manage-save" onClick={() => void editOwnReelCaption(profileReelManagePost, profileReelCaptionDraft)}>{language === "ar" ? "حفظ الوصف" : "Save caption"}<span className="reel-manage-save-icon"><CheckCircle2 size={23}/></span></button>
                             <div className="reel-manage-actions">
