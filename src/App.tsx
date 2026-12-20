@@ -7,7 +7,7 @@ import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import ChatGroups from "./ChatGroups";
 import {
-  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronLeft, Clock3, Film, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2,
+  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronLeft, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
@@ -8647,7 +8647,7 @@ export default function App() {
                           <section className="reel-manage-dialog" dir={language === "ar" ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-labelledby="reel-manage-title" onClick={(event) => event.stopPropagation()}>
                             <div className="reel-manage-heading">
                               <div className="reel-manage-title-group">
-                                <span className="reel-manage-mark"><Film size={29}/></span>
+                                <span className="reel-manage-mark"><Clapperboard size={31}/></span>
                                 <div className="reel-manage-title-copy"><span className="reel-manage-kicker">{language === "ar" ? "إدارة المحتوى" : "CONTENT MANAGEMENT"}</span><h3 id="reel-manage-title">{language === "ar" ? "إدارة الريلز" : "Manage Reel"}</h3><p>{language === "ar" ? "تحكّم في تفاصيل الريل الخاص بك" : "Control the details of your reel"}</p></div>
                               </div>
                               <button type="button" className="reel-manage-close" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setProfileReelManagePost(null)}><X size={23}/></button>
@@ -8656,13 +8656,13 @@ export default function App() {
                             <label className="reel-manage-caption-label" htmlFor="profile-reel-caption"><FileText size={20}/>{language === "ar" ? "وصف المقطع" : "Reel caption"}</label>
                             <div className="reel-manage-caption-wrap">
                               <textarea id="profile-reel-caption" className="reel-manage-caption" value={profileReelCaptionDraft} onChange={(event) => setProfileReelCaptionDraft(event.target.value)} rows={3} maxLength={2200} />
-                              <span className="reel-manage-char-count">{profileReelCaptionDraft.length.toLocaleString(language === "ar" ? "ar" : "en")} / 2,200</span>
+                              <span className="reel-manage-char-count" dir="ltr">{profileReelCaptionDraft.length.toLocaleString("en-US")} / 2,200</span>
                             </div>
                             <button type="button" className="reel-manage-save" onClick={() => void editOwnReelCaption(profileReelManagePost, profileReelCaptionDraft)}>{language === "ar" ? "حفظ الوصف" : "Save caption"}<span className="reel-manage-save-icon"><CheckCircle2 size={23}/></span></button>
                             <div className="reel-manage-actions">
-                              <button type="button" onClick={() => { const target = profileReelManagePost; setProfileReelManagePost(null); void togglePinnedReel(target); }}><Pin size={23}/><span>{profilePinnedReelIds.includes(String(profileReelManagePost.id)) ? (language === "ar" ? "إلغاء التثبيت" : "Unpin") : (language === "ar" ? "تثبيت في الملف الشخصي" : "Pin to profile")}</span><ChevronLeft className="reel-manage-action-chevron" size={20}/></button>
-                              <button type="button" onClick={() => { const target = profileReelManagePost; setProfileReelManagePost(null); void copyReelLink(target); }}><Copy size={23}/><span>{language === "ar" ? "نسخ رابط الريلز" : "Copy Reel link"}</span><ChevronLeft className="reel-manage-action-chevron" size={20}/></button>
-                              <button type="button" className="reel-manage-delete" onClick={() => { const target = profileReelManagePost; setProfileReelManagePost(null); void deleteOwnPost(target); }}><Trash2 size={23}/><span>{language === "ar" ? "حذف الريلز" : "Delete Reel"}</span><ChevronLeft className="reel-manage-action-chevron" size={20}/></button>
+                              <button type="button" onClick={() => { const target = profileReelManagePost; setProfileReelManagePost(null); void togglePinnedReel(target); }}><Pin size={23}/><span>{profilePinnedReelIds.includes(String(profileReelManagePost.id)) ? (language === "ar" ? "إلغاء التثبيت" : "Unpin") : (language === "ar" ? "تثبيت في الملف الشخصي" : "Pin to profile")}</span><ChevronRight className="reel-manage-action-chevron" size={20}/></button>
+                              <button type="button" onClick={() => { const target = profileReelManagePost; setProfileReelManagePost(null); void copyReelLink(target); }}><Copy size={23}/><span>{language === "ar" ? "نسخ رابط الريلز" : "Copy Reel link"}</span><ChevronRight className="reel-manage-action-chevron" size={20}/></button>
+                              <button type="button" className="reel-manage-delete" onClick={() => { const target = profileReelManagePost; setProfileReelManagePost(null); void deleteOwnPost(target); }}><Trash2 size={23}/><span>{language === "ar" ? "حذف الريلز" : "Delete Reel"}</span><ChevronRight className="reel-manage-action-chevron" size={20}/></button>
                             </div>
                           </section>
                         </div>
