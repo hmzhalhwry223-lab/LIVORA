@@ -8252,3 +8252,63 @@ body:has(.reel-card.reel-fullscreen-active){
     width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;flex-basis:54px!important;
   }
 }
+
+
+/* Final collaborative feed avatar layout: show every participant side by side. */
+.post-header .post-user > .post-avatar:has(> span){
+  display:flex!important;
+  flex-direction:row!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:3px!important;
+  position:relative!important;
+  width:auto!important;
+  min-width:0!important;
+  max-width:none!important;
+  height:54px!important;
+  min-height:54px!important;
+  max-height:54px!important;
+  flex:0 0 auto!important;
+  overflow:visible!important;
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+}
+.post-header .post-user > .post-avatar:has(> span) > span{
+  position:relative!important;
+  inset:auto!important;
+  display:grid!important;
+  flex:0 0 auto!important;
+  box-sizing:border-box!important;
+  width:40px!important;
+  height:40px!important;
+  min-width:40px!important;
+  min-height:40px!important;
+  max-width:40px!important;
+  max-height:40px!important;
+  margin:0!important;
+  border-radius:50%!important;
+  overflow:hidden!important;
+}
+.post-header .post-user > .post-avatar:has(> span:nth-of-type(2)):not(:has(> span:nth-of-type(3))) > span{
+  width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;max-width:36px!important;max-height:36px!important;
+}
+.post-header .post-user > .post-avatar:has(> span:nth-of-type(3)):not(:has(> span:nth-of-type(4))) > span{
+  width:32px!important;height:32px!important;min-width:32px!important;min-height:32px!important;max-width:32px!important;max-height:32px!important;
+}
+.post-header .post-user > .post-avatar:has(> span:nth-of-type(4)):not(:has(> span:nth-of-type(5))) > span{
+  width:28px!important;height:28px!important;min-width:28px!important;min-height:28px!important;max-width:28px!important;max-height:28px!important;
+}
+.post-header .post-user > .post-avatar:has(> span:nth-of-type(5)) > span{
+  width:25px!important;height:25px!important;min-width:25px!important;min-height:25px!important;max-width:25px!important;max-height:25px!important;
+}
+.post-header .post-user > .post-avatar:has(> span) > span img{
+  display:block!important;
+  width:100%!important;height:100%!important;
+  min-width:100%!important;min-height:100%!important;
+  max-width:100%!important;max-height:100%!important;
+  object-fit:cover!important;
+  border-radius:50%!important;
+}
