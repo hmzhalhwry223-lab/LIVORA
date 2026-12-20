@@ -8077,3 +8077,20 @@ body:has(.reel-card.reel-fullscreen-active){
   -webkit-tap-highlight-color: transparent!important;
 }
 .profile-stats-pro button::-moz-focus-inner { border: 0!important; }
+
+
+/* Hard reset the visible rectangle on the Following statistic (third item in RTL profile row) */
+.profile-header-card .profile-stats-pro > button:nth-child(3),
+.profile-header-card .profile-stats-pro > button:nth-child(3):focus,
+.profile-header-card .profile-stats-pro > button:nth-child(3):focus-visible,
+.profile-header-card .profile-stats-pro > button:nth-child(3):active {
+  -webkit-appearance:none!important;
+  appearance:none!important;
+  border:0!important;
+  outline:0!important;
+  box-shadow:none!important;
+  background:transparent!important;
+  border-radius:0!important;
+}
+.profile-header-card .profile-stats-pro > button:nth-child(3)::before,
+.profile-header-card .profile-stats-pro > button:nth-child(3)::after { content:none!important; display:none!important; }
