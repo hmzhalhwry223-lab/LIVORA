@@ -2031,6 +2031,8 @@ export default function App() {
   const [reelFriendSearch, setReelFriendSearch] = useState("");
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
   const [fullscreenReelId, setFullscreenReelId] = useState<string | number | null>(null);
+  const [profileReelViewerIndex, setProfileReelViewerIndex] = useState<number | null>(null);
+  const profileReelTouchStartYRef = useRef<number | null>(null);
   // Holds an explicitly requested Reel until the user manually navigates away.
   const pendingSelectedReelIdRef = useRef<string | null>(null);
   const [reelZoom, setReelZoom] = useState({ scale: 1, x: 0, y: 0 });
@@ -2041,6 +2043,12 @@ export default function App() {
     window.addEventListener("keydown", exitOnEscape);
     return () => window.removeEventListener("keydown", exitOnEscape);
   }, [fullscreenReelId]);
+  useEffect(() => {
+    if (profileReelViewerIndex === null) return;
+    const closeOnEscape = (event: KeyboardEvent) => { if (event.key === "Escape") setProfileReelViewerIndex(null); };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [profileReelViewerIndex]);
   useEffect(() => {
     const closeReelMenuOutside = (event: PointerEvent) => {
       const target = event.target;
@@ -8683,12 +8691,34 @@ export default function App() {
                       {showSubAccountProfilePreview || profileReelPosts.length === 0 ? (
                         <div className="profile-empty"><Clapperboard size={30}/><strong>{translateAppMessage(language, "لا توجد مقاطع ريلز حتى الآن", "No Reels yet")}</strong><span>{translateAppMessage(language, "ستظهر مقاطع الفيديو التي تنشرها هنا.", "Videos you publish will appear here.")}</span></div>
                       ) : sortedProfileReelPosts.map((post) => (
-                        <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setReelSearchQuery(""); setReelSearchSettled(""); openSharedReelInFeed(post.id); }}>
+                        <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => setProfileReelViewerIndex(sortedProfileReelPosts.findIndex((item) => item.id === post.id))}>
                           <ProfileReelThumbnail src={post.mediaUrl || ""} views={profileReelViewCounts[String(post.id)] || 0} pinned={profilePinnedReelIds.includes(String(post.id))} durationLabel=""/>
                           <span className="profile-media-video"><Clapperboard size={17}/></span>
                           {piUser && post.ownerId === piUser.id && <span className="profile-reel-manage" role="button" tabIndex={0} aria-label={language === "ar" ? "إدارة الريلز" : "Manage Reel"} onClick={(event) => { event.stopPropagation(); setProfileReelCaptionDraft(post.text || ""); setProfileReelManagePost(post); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); event.stopPropagation(); setProfileReelCaptionDraft(post.text || ""); setProfileReelManagePost(post); } }}><MoreHorizontal size={17}/></span>}
                         </button>
                       ))}
+                      {profileReelViewerIndex !== null && sortedProfileReelPosts[profileReelViewerIndex] && (() => {
+                        const post = sortedProfileReelPosts[profileReelViewerIndex];
+                        const moveProfileReel = (direction: -1 | 1) => setProfileReelViewerIndex((current) => {
+                          if (current === null) return null;
+                          const next = current + direction;
+                          return next < 0 || next >= sortedProfileReelPosts.length ? current : next;
+                        });
+                        return (
+                          <div className="profile-reel-viewer" role="dialog" aria-modal="true" aria-label={language === "ar" ? "مشغل ريلز الملف الشخصي" : "Profile Reels viewer"} onTouchStart={(event) => { if (event.touches.length === 1) profileReelTouchStartYRef.current = event.touches[0].clientY; }} onTouchEnd={(event) => { const start = profileReelTouchStartYRef.current; profileReelTouchStartYRef.current = null; if (start === null || !event.changedTouches.length) return; const delta = start - event.changedTouches[0].clientY; if (Math.abs(delta) > 55) moveProfileReel(delta > 0 ? 1 : -1); }} style={{position:"fixed",inset:0,zIndex:100500,background:"#000",color:"#fff",display:"flex",flexDirection:"column",overflow:"hidden",touchAction:"pan-x"}}>
+                            <button type="button" aria-label={language === "ar" ? "إغلاق" : "Close"} onClick={() => setProfileReelViewerIndex(null)} style={{position:"absolute",top:"max(18px, env(safe-area-inset-top))",left:18,zIndex:5,width:44,height:44,border:0,borderRadius:"50%",background:"rgba(0,0,0,.48)",color:"#fff",display:"grid",placeItems:"center"}}><X size={25}/></button>
+                            <div style={{position:"absolute",top:"max(22px, env(safe-area-inset-top))",left:0,right:0,zIndex:4,textAlign:"center",fontWeight:800,pointerEvents:"none"}}>{language === "ar" ? "ريلز الملف الشخصي" : "Profile Reels"}</div>
+                            <video key={String(post.id)} src={post.mediaUrl || undefined} autoPlay playsInline loop controls={false} preload="auto" onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play(); else video.pause(); }} style={{width:"100%",height:"100%",objectFit:"contain",background:"#000"}} />
+                            <div style={{position:"absolute",right:14,bottom:"calc(110px + env(safe-area-inset-bottom))",zIndex:4,display:"flex",flexDirection:"column",alignItems:"center",gap:22}}>
+                              <button type="button" onClick={() => void togglePost(post.id,"liked")} aria-label={language === "ar" ? "إعجاب" : "Like"} style={{border:0,background:"transparent",color:post.liked?"#ff4d78":"#fff",display:"grid",justifyItems:"center",gap:4}}><Heart size={30} fill={post.liked?"currentColor":"none"}/><small>{post.likes.toLocaleString()}</small></button>
+                              <button type="button" onClick={() => void openComments(post.id)} aria-label={language === "ar" ? "التعليقات" : "Comments"} style={{border:0,background:"transparent",color:"#fff",display:"grid",justifyItems:"center",gap:4}}><MessageCircle size={29}/><small>{post.comments.toLocaleString()}</small></button>
+                              <button type="button" onClick={() => { setShareReelPost(post); setSelectedReelRecipients([]); setReelShareMessage(""); setReelFriendSearch(""); if (!chatConversations.length) void loadChatConversations(); }} aria-label={language === "ar" ? "مشاركة" : "Share"} style={{border:0,background:"transparent",color:"#fff",display:"grid",justifyItems:"center",gap:4}}><Send size={28}/><small>{language === "ar" ? "مشاركة" : "Share"}</small></button>
+                            </div>
+                            <div style={{position:"absolute",left:18,right:82,bottom:"calc(35px + env(safe-area-inset-bottom))",zIndex:4,textAlign:"start",textShadow:"0 1px 5px #000"}}><strong>{post.name}</strong><div style={{fontSize:13,opacity:.9,marginTop:6}}>{post.handle}</div>{post.text.trim() && <p style={{fontSize:14,marginTop:8,whiteSpace:"pre-wrap"}}>{post.text}</p>}<small style={{opacity:.75}}>{profileReelViewerIndex+1} / {sortedProfileReelPosts.length}</small></div>
+                            <div style={{position:"absolute",top:"50%",left:10,right:10,transform:"translateY(-50%)",display:"flex",justifyContent:"space-between",pointerEvents:"none",zIndex:3}}><button type="button" disabled={profileReelViewerIndex===0} onClick={() => moveProfileReel(-1)} aria-label={language === "ar" ? "الريلز السابق" : "Previous Reel"} style={{pointerEvents:"auto",opacity:profileReelViewerIndex===0?.25:.8,border:0,borderRadius:"50%",width:40,height:40,background:"rgba(0,0,0,.35)",color:"#fff"}}><ChevronLeft size={25}/></button><button type="button" disabled={profileReelViewerIndex===sortedProfileReelPosts.length-1} onClick={() => moveProfileReel(1)} aria-label={language === "ar" ? "الريلز التالي" : "Next Reel"} style={{pointerEvents:"auto",opacity:profileReelViewerIndex===sortedProfileReelPosts.length-1?.25:.8,border:0,borderRadius:"50%",width:40,height:40,background:"rgba(0,0,0,.35)",color:"#fff"}}><ChevronRight size={25}/></button></div>
+                          </div>
+                        );
+                      })()}
                       {profileReelManagePost && (
                         <div className="reel-manage-backdrop" role="presentation" onClick={() => setProfileReelManagePost(null)}>
                           <section className="reel-manage-dialog" dir={language === "ar" ? "rtl" : "ltr"} role="dialog" aria-modal="true" aria-labelledby="reel-manage-title" onClick={(event) => event.stopPropagation()}>
