@@ -65,6 +65,7 @@ type Post = {
   coauthorName?: string | null;
   coauthorId?: string | null;
   coauthorAvatarUrl?: string | null;
+  coauthors?: Array<{ id: string; name: string; username: string; avatarUrl: string | null }>;
 };
 
 function ProfileReelThumbnail({ src, views, pinned, durationLabel }: { src: string; views: number; pinned: boolean; durationLabel: string }) {
@@ -2012,7 +2013,8 @@ export default function App() {
   const [draft, setDraft] = useState("");
   const [showCreate, setShowCreate] = useState(false);
   const [collaborationCandidates, setCollaborationCandidates] = useState<ChatProfile[]>([]);
-  const [selectedPostCollaboratorId, setSelectedPostCollaboratorId] = useState("");
+  const [selectedPostCollaboratorIds, setSelectedPostCollaboratorIds] = useState<string[]>([]);
+  const [collaborationSearch, setCollaborationSearch] = useState("");
   const [collaborationCandidatesLoading, setCollaborationCandidatesLoading] = useState(false);
   const [collaborationInvites, setCollaborationInvites] = useState<Array<{id:string;post_id:string;creator_id:string;creatorName:string;creatorAvatar:string|null;postPreview:string;created_at:string}>>([]);
   const [collaborationRespondingId, setCollaborationRespondingId] = useState<string|null>(null);
