@@ -96,7 +96,7 @@ function ProfileReelThumbnail({ src, views, pinned, durationLabel }: { src: stri
       setDuration(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
       setReady(true);
     }
-  }} onSeeked={() => setReady(true)} />{!ready && <span className="profile-reel-thumbnail-placeholder"><Film size={24}/></span>}<span className="profile-reel-duration">{duration || durationLabel || "••:••"}</span><span className="profile-reel-view-count"><Eye size={13}/>{views.toLocaleString()}</span>{pinned && <span className="profile-reel-pinned"><Pin size={13}/></span>}</>;
+  }} onSeeked={() => setReady(true)} />{!ready && <span className="profile-reel-thumbnail-placeholder"><Clapperboard size={24}/></span>}<span className="profile-reel-duration">{duration || durationLabel || "••:••"}</span><span className="profile-reel-view-count"><Eye size={13}/>{views.toLocaleString()}</span>{pinned && <span className="profile-reel-pinned"><Pin size={13}/></span>}</>;
 }
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
@@ -8605,7 +8605,7 @@ export default function App() {
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
                     <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{translateAppMessage(language, "المنشورات", "Posts")}</button>
                     <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{translateAppMessage(language, "الصور", "Photos")}</button>
-                    <button className={profileTab === "reels" ? "active" : ""} onClick={() => setProfileTab("reels")} type="button"><Film size={15}/>{translateAppMessage(language, "ريلز", "Reels")}</button>
+                    <button className={profileTab === "reels" ? "active" : ""} onClick={() => setProfileTab("reels")} type="button"><Clapperboard size={15}/>{translateAppMessage(language, "ريلز", "Reels")}</button>
                     {!viewedProfile && !showSubAccountProfilePreview && <button className={profileTab === "reposts" ? "active" : ""} onClick={() => setProfileTab("reposts")} type="button"><Repeat2 size={15}/>{translateAppMessage(language, "إعادة النشر", "Reposts")}</button>}
                   </div>
                   {profileTab === "posts" || (!viewedProfile && (profileTab === "likes" || profileTab === "saved" || profileTab === "reposts")) ? (
@@ -8640,7 +8640,7 @@ export default function App() {
                   ) : profileTab === "reels" ? (
                     <div className="profile-media-grid profile-reels-grid">
                       {showSubAccountProfilePreview || profileReelPosts.length === 0 ? (
-                        <div className="profile-empty"><Film size={30}/><strong>{translateAppMessage(language, "لا توجد مقاطع ريلز حتى الآن", "No Reels yet")}</strong><span>{translateAppMessage(language, "ستظهر مقاطع الفيديو التي تنشرها هنا.", "Videos you publish will appear here.")}</span></div>
+                        <div className="profile-empty"><Clapperboard size={30}/><strong>{translateAppMessage(language, "لا توجد مقاطع ريلز حتى الآن", "No Reels yet")}</strong><span>{translateAppMessage(language, "ستظهر مقاطع الفيديو التي تنشرها هنا.", "Videos you publish will appear here.")}</span></div>
                       ) : sortedProfileReelPosts.map((post) => (
                         <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setReelSearchQuery(""); setReelSearchSettled(""); openSharedReelInFeed(post.id); }}>
                           <ProfileReelThumbnail src={post.mediaUrl || ""} views={profileReelViewCounts[String(post.id)] || 0} pinned={profilePinnedReelIds.includes(String(post.id))} durationLabel=""/>
