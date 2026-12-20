@@ -2392,7 +2392,6 @@ export default function App() {
   const accountMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [savedPiAccounts, setSavedPiAccounts] = useState(() => getSavedPiAccounts());
   const [accountProfileMap, setAccountProfileMap] = useState<Record<string, { avatar_url?: string | null; display_name?: string | null }>>({});
-  const [showAddSubAccountForm, setShowAddSubAccountForm] = useState(false);
   const [showSubAccountSetupPage, setShowSubAccountSetupPage] = useState(false);
   const [subAccountUsername, setSubAccountUsername] = useState("");
   const [subAccountDisplayName, setSubAccountDisplayName] = useState("");
@@ -4300,7 +4299,6 @@ export default function App() {
       rememberPiAccount({ uid: accountKey, userId: sessionData.user.id, username: data.user.username });
       setSavedPiAccounts(getSavedPiAccounts());
       setPiUser({ id: sessionData.user.id, uid: accountKey, username: data.user.username, accountType: "sub" });
-      setShowAddSubAccountForm(false);
       setShowSubAccountSetupPage(false);
       setSubAccountUsername("");
       setSubAccountDisplayName("");
@@ -7590,7 +7588,7 @@ export default function App() {
                     </div>)}
                   </div>
                   <div style={{ marginTop: 14, paddingTop: 13, borderTop: "1px solid rgba(111,229,157,.14)" }}>
-                    {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => { setShowAccountMenu(false); setShowAddSubAccountForm(false); setShowSubAccountSetupPage(true); }} style={{ width: "100%", minHeight: 58, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, textAlign: "center", padding: "12px 14px", border: "1.5px solid rgba(91,238,158,.78)", borderRadius: 17, background: "linear-gradient(100deg,rgba(27,113,69,.38),rgba(15,67,41,.30))", color: "#9af7bd", fontSize: 17, fontWeight: 900, cursor: "pointer" }}><Plus size={25}/>{language === "ar" ? "إضافة حساب فرعي" : "Add linked account"}</button>}
+                    {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => { setShowAccountMenu(false); setShowSubAccountSetupPage(true); }} style={{ width: "100%", minHeight: 58, display: "flex", alignItems: "center", justifyContent: "center", gap: 12, textAlign: "center", padding: "12px 14px", border: "1.5px solid rgba(91,238,158,.78)", borderRadius: 17, background: "linear-gradient(100deg,rgba(27,113,69,.38),rgba(15,67,41,.30))", color: "#9af7bd", fontSize: 17, fontWeight: 900, cursor: "pointer" }}><Plus size={25}/>{language === "ar" ? "إضافة حساب فرعي" : "Add linked account"}</button>}
                   </div>
                 </div>
               </>,
