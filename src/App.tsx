@@ -7,7 +7,7 @@ import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import ChatGroups from "./ChatGroups";
 import {
-  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, Clock3, Film, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video,
+  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, Clock3, Film, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
@@ -69,6 +69,7 @@ type Post = {
 function ProfileReelThumbnail({ src, views, pinned, durationLabel, caption }: { src: string; views: number; pinned: boolean; durationLabel: string; caption: string }) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
+  const [duration, setDuration] = useState("");
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -91,9 +92,11 @@ function ProfileReelThumbnail({ src, views, pinned, durationLabel, caption }: { 
     const video = event.currentTarget;
     if (Number.isFinite(video.duration) && video.duration > 0) {
       try { video.currentTime = Math.min(0.12, video.duration / 2); } catch { /* Browser will seek when ready. */ }
+      const seconds = Math.floor(video.duration);
+      setDuration(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
       setReady(true);
     }
-  }} onSeeked={() => setReady(true)} />{!ready && <span className="profile-reel-thumbnail-placeholder"><Film size={24}/></span>}<span className="profile-reel-duration">{durationLabel || "••:••"}</span><span className="profile-reel-view-count"><Eye size={13}/>{views.toLocaleString()}</span>{pinned && <span className="profile-reel-pinned"><Pin size={13}/></span>}{caption && <span className="profile-reel-caption">{caption}</span>}</>;
+  }} onSeeked={() => setReady(true)} />{!ready && <span className="profile-reel-thumbnail-placeholder"><Film size={24}/></span>}<span className="profile-reel-duration">{duration || durationLabel || "••:••"}</span><span className="profile-reel-view-count"><Eye size={13}/>{views.toLocaleString()}</span>{pinned && <span className="profile-reel-pinned"><Pin size={13}/></span>}{caption && <span className="profile-reel-caption">{caption}</span>}</>;
 }
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
