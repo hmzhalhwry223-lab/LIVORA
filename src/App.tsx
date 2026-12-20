@@ -3135,7 +3135,7 @@ export default function App() {
       setCollaborationCandidatesLoading(true);
       setCollaborationCandidates([]);
       setSelectedPostCollaboratorIds([]);
-        setCollaborationSearch("");
+      setCollaborationSearch("");
 
       const { data: follows, error: followsError } = await supabase
         .from("user_follows")
@@ -5179,7 +5179,7 @@ export default function App() {
       setPosts((current) => [newPost, ...current.filter((post) => post.id !== data.id)]);
       setDraft("");
       setSelectedPostCollaboratorIds([]);
-        setCollaborationSearch("");
+      setCollaborationSearch("");
       setShowCreate(false);
       setActivePage("home");
       showMessage(language === "ar"
@@ -8269,8 +8269,8 @@ export default function App() {
                           <div className="post-user">
                             <div className="post-avatar" role="button" tabIndex={0} aria-label={language === "ar" ? "فتح الملف الشخصي لصاحب المنشور" : "Open post author's profile"} onClick={() => { if (post.coauthorName) setSelectedCollaborativePost(post); else if (post.ownerId) void openMemberProfile({ id: post.ownerId, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null }); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (post.coauthorName) setSelectedCollaborativePost(post); else if (post.ownerId) void openMemberProfile({ id: post.ownerId, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null }); } }} style={post.coauthorName ? {position:"relative",overflow:"visible",width:50,flex:"0 0 50px",height:44,background:"transparent",cursor:"pointer"} : {cursor:"pointer"}}>{post.avatarUrl ? <img src={post.avatarUrl} alt={post.name} loading="lazy" style={post.coauthorName ? {position:"absolute",left:0,top:2,width:40,height:40,borderRadius:"50%",border:"2px solid #39d98a",boxShadow:"0 2px 10px rgba(0,0,0,.35)",objectFit:"cover",zIndex:1} : undefined} /> : post.avatar}{post.coauthorName && <span style={{position:"absolute",right:0,top:5,width:36,height:36,flex:"0 0 36px",boxSizing:"border-box",borderRadius:"50%",border:"2px solid #39d98a",background:"#102b20",boxShadow:"0 2px 10px rgba(0,0,0,.4)",overflow:"hidden",display:"grid",placeItems:"center",zIndex:2,fontSize:13}}>{post.coauthorAvatarUrl ? <img src={post.coauthorAvatarUrl} alt={post.coauthorName} style={{display:"block",width:32,height:32,minWidth:32,minHeight:32,borderRadius:"50%",objectFit:"cover"}} loading="lazy"/> : post.coauthorName.slice(0,1).toUpperCase()}</span>}</div>
                             <div className="post-user-info">
-                              <strong>{post.coauthorName ? `${post.name} & ${post.coauthorName}` : post.name}</strong>
-                              {post.coauthorName && <small style={{display:"block",color:"#8ee8b3",fontSize:10}}>{translateAppMessage(language, "منشور مشترك", "Collaborative post")}</small>}
+                              <strong>{post.coauthors?.length ? post.name + " & " + post.coauthors.map(person => person.name).join("، ") : post.coauthorName ? `${post.name} & ${post.coauthorName}` : post.name}</strong>
+                              {(post.coauthors?.length || post.coauthorName) && <small style={{display:"block",color:"#8ee8b3",fontSize:10}}>{translateAppMessage(language, "منشور مشترك", "Collaborative post")}</small>}
                               <small><span className="post-timestamp">{post.time}</span></small>
                             </div>
                           </div>
