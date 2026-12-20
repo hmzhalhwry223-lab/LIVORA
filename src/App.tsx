@@ -9094,13 +9094,34 @@ export default function App() {
               <span className="composer-privacy"><ShieldCheck size={14}/>{language === "ar" ? "منشور عام" : "Public post"}</span>
             </div>
             <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t[7]} autoFocus />
-            <div className="post-collaboration-picker" style={{margin:"14px 0",padding:"13px",border:"1px solid rgba(110,220,160,.22)",borderRadius:15,background:"rgba(13,55,37,.28)"}}>
-              <label htmlFor="post-collaborator" style={{display:"block",fontWeight:700,marginBottom:8,color:"#a9efc7"}}>{language === "ar" ? "🤝 إضافة شريك للمنشور" : "🤝 Add a post collaborator"}</label>
-              <select id="post-collaborator" value={selectedPostCollaboratorId} onChange={(event) => setSelectedPostCollaboratorId(event.target.value)} disabled={collaborationCandidatesLoading} style={{width:"100%",minHeight:42,padding:"9px 12px",borderRadius:10,background:"#0b1d14",color:"#e8fff0",border:"1px solid rgba(110,220,160,.28)"}}>
-                <option value="">{collaborationCandidatesLoading ? (language === "ar" ? "جارٍ تحميل الأشخاص..." : "Loading people...") : (language === "ar" ? "بدون شريك" : "No collaborator")}</option>
-                {collaborationCandidates.map((person) => <option key={person.id} value={person.id}>{person.display_name || person.username || "LIVORA member"} · @{person.username}</option>)}
-              </select>
-              <small style={{display:"block",marginTop:7,opacity:.72}}>{language === "ar" ? "سيصل للشريك طلب موافقة، ولن يظهر المنشور في ملفه إلا بعد قبوله." : "Your invitee must accept before the post appears on their profile."}</small>
+            <div className="post-collaboration-picker" style={{margin:"16px 0",padding:16,border:"1px solid rgba(110,220,160,.22)",borderRadius:20,background:"linear-gradient(145deg,rgba(13,55,37,.48),rgba(5,20,12,.72))",boxShadow:"0 12px 32px rgba(0,0,0,.16)"}}>
+              <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:12}}>
+                <div><div style={{fontWeight:850,color:"#c4f5d5",fontSize:14}}>{language === "ar" ? "🤝 منشور مشترك" : "🤝 Collaborative post"}</div><small style={{display:"block",marginTop:4,color:"#8eaa98",fontSize:11}}>{language === "ar" ? "اختر حتى 5 أصدقاء للمشاركة في هذا المنشور" : "Choose up to 5 friends to co-author this post"}</small></div>
+                <span style={{padding:"7px 10px",borderRadius:30,background:"rgba(83,220,143,.12)",border:"1px solid rgba(83,220,143,.24)",color:"#8af0b2",fontSize:11,fontWeight:900}}>{selectedPostCollaboratorIds.length}/5</span>
+              </div>
+              <div style={{position:"relative",marginBottom:12}}>
+                <Search size={17} style={{position:"absolute",insetInlineStart:13,top:"50%",transform:"translateY(-50%)",color:"#83b99a"}}/>
+                <input value={collaborationSearch} onChange={(event) => setCollaborationSearch(event.target.value)} placeholder={language === "ar" ? "ابحث عن صديق بالاسم أو اسم المستخدم..." : "Search friends by name or username..."} disabled={collaborationCandidatesLoading} style={{width:"100%",height:46,boxSizing:"border-box",padding:"0 42px",borderRadius:14,border:"1px solid rgba(110,220,160,.22)",outline:"none",background:"#07170f",color:"#effff4",fontSize:13}}/>
+              </div>
+              {selectedPostCollaboratorIds.length > 0 && <div style={{display:"flex",flexWrap:"wrap",gap:7,marginBottom:12}}>
+                {collaborationCandidates.filter(person => selectedPostCollaboratorIds.includes(person.id)).map(person => <button key={person.id} type="button" onClick={() => setSelectedPostCollaboratorIds(current => current.filter(id => id !== person.id))} style={{display:"inline-flex",alignItems:"center",gap:7,padding:"6px 9px 6px 6px",borderRadius:30,border:"1px solid rgba(96,226,150,.34)",background:"rgba(50,155,91,.16)",color:"#c9f8d9",fontSize:11,fontWeight:800}}>
+                  <span style={{width:25,height:25,borderRadius:"50%",overflow:"hidden",display:"grid",placeItems:"center",background:"#1d5437",fontSize:10}}>{person.avatar_url ? <img src={person.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/> : (person.display_name || person.username || "L").slice(0,1).toUpperCase()}</span>{person.display_name || person.username}<X size={13}/>
+                </button>)}
+              </div>}
+              <div style={{display:"flex",flexDirection:"column",gap:6,maxHeight:220,overflowY:"auto",paddingInlineEnd:2}}>
+                {collaborationCandidatesLoading ? <div style={{padding:18,textAlign:"center",color:"#91ad9b",fontSize:12}}>{language === "ar" ? "جارٍ تحميل الأصدقاء..." : "Loading friends..."}</div> :
+                  collaborationCandidates.filter(person => (person.display_name || "").toLowerCase().includes(collaborationSearch.trim().replace(/^@/,"").toLowerCase()) || (person.username || "").toLowerCase().includes(collaborationSearch.trim().replace(/^@/,"").toLowerCase())).map(person => {
+                    const selected = selectedPostCollaboratorIds.includes(person.id);
+                    const disabled = !selected && selectedPostCollaboratorIds.length >= 5;
+                    return <button key={person.id} type="button" disabled={disabled} onClick={() => setSelectedPostCollaboratorIds(current => selected ? current.filter(id => id !== person.id) : current.length < 5 ? [...current,person.id] : current)} style={{display:"flex",alignItems:"center",gap:11,width:"100%",padding:"9px 10px",borderRadius:13,border:selected ? "1px solid rgba(91,226,145,.48)" : "1px solid rgba(145,190,157,.09)",background:selected ? "rgba(51,151,88,.18)" : "rgba(255,255,255,.025)",color:"#eafff0",textAlign:"start",opacity:disabled ? .4 : 1,cursor:disabled ? "not-allowed" : "pointer"}}>
+                      <span style={{width:39,height:39,flex:"0 0 39px",borderRadius:"50%",overflow:"hidden",display:"grid",placeItems:"center",background:"linear-gradient(145deg,#a6ffcb,#34c981)",color:"#062316",fontWeight:900}}>{person.avatar_url ? <img src={person.avatar_url} alt="" style={{width:"100%",height:"100%",objectFit:"cover"}}/> : (person.display_name || person.username || "L").slice(0,1).toUpperCase()}</span>
+                      <span style={{flex:1,minWidth:0}}><strong style={{display:"block",fontSize:12,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{person.display_name || person.username || "LIVORA member"}</strong><small style={{display:"block",marginTop:3,color:"#8ca797",fontSize:10}}>@{person.username}</small></span>
+                      <span style={{width:22,height:22,flex:"0 0 22px",borderRadius:7,border:selected ? "1px solid #6de6a1" : "1px solid rgba(177,211,188,.35)",background:selected ? "linear-gradient(145deg,#8cf2b4,#35c982)" : "transparent",display:"grid",placeItems:"center",color:"#062316"}}>{selected && <Check size={15}/>}</span>
+                    </button>;
+                  })}
+                {!collaborationCandidatesLoading && collaborationCandidates.filter(person => (person.display_name || "").toLowerCase().includes(collaborationSearch.trim().replace(/^@/,"").toLowerCase()) || (person.username || "").toLowerCase().includes(collaborationSearch.trim().replace(/^@/,"").toLowerCase())).length === 0 && <div style={{padding:18,textAlign:"center",color:"#8ca797",fontSize:12}}>{language === "ar" ? "لا توجد نتائج مطابقة في قائمة الأصدقاء." : "No matching friends found."}</div>}
+              </div>
+              <small style={{display:"block",marginTop:11,color:"#8fa997",fontSize:10,lineHeight:1.7}}>{language === "ar" ? "ستُرسل دعوة لكل صديق تختاره. لن يظهر المنشور في ملفه إلا بعد موافقته." : "Each selected friend receives an invitation. The post appears on their profile only after they accept."}</small>
             </div>
             <div className="modal-footer">
               <span><Sparkles size={17}/> LIVORA</span>
