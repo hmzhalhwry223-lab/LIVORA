@@ -7529,17 +7529,18 @@ export default function App() {
                     <span style={{ width: 48, height: 48, flex: "0 0 48px", display: "grid", placeItems: "center", borderRadius: 15, color: "#c9ffe0", background: "linear-gradient(145deg,rgba(77,229,145,.35),rgba(24,111,68,.28))", border: "1px solid rgba(104,244,166,.42)", boxShadow: "0 5px 20px rgba(44,214,126,.14)" }}><UserRound size={25} fill="rgba(169,255,202,.30)"/></span>
                   </div>
                   <div style={{ display: "grid", gap: 8, marginTop: 13 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 88, padding: "9px 12px", borderRadius: 19, border: "1.5px solid rgba(84,238,153,.78)", background: "linear-gradient(100deg,rgba(22,91,55,.46),rgba(11,39,24,.78))", boxShadow: "0 0 22px rgba(52,219,133,.10)" }}>
+                    <div style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 12, minHeight: 88, padding: "9px 12px", borderRadius: 19, border: "1.5px solid rgba(84,238,153,.78)", background: "linear-gradient(100deg,rgba(22,91,55,.46),rgba(11,39,24,.78))", boxShadow: "0 0 22px rgba(52,219,133,.10)" }}>
                       <span style={{ width: 31, height: 31, flex: "0 0 31px", display: "grid", placeItems: "center", borderRadius: "50%", background: "#45e895", color: "#062416" }}><Check size={19} strokeWidth={3.2}/></span>
                       <span style={{ width: 68, height: 68, flex: "0 0 68px", borderRadius: "50%", padding: 2, boxSizing: "border-box", border: "2px solid #58e99d", background: "#10281a", overflow: "hidden", display: "grid", placeItems: "center", color: "#b4ffd1", fontWeight: 900 }}>
                         {accountProfileMap[piUser.id]?.avatar_url ? <img src={accountProfileMap[piUser.id].avatar_url!} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}/> : (piUser.username || "L").slice(0,1).toUpperCase()}
                       </span>
-                      <span style={{ flex: 1, minWidth: 0, textAlign: "start" }}>
+                      <span style={{ flex: 1, minWidth: 0, textAlign: "right", direction: rtl ? "rtl" : "ltr" }}>
                         <strong style={{ display: "block", color: "#f0fff5", fontSize: 16, overflow: "hidden", textOverflow: "ellipsis" }}>@{piUser.username}</strong>
                         <small style={{ display: "flex", alignItems: "center", gap: 5, marginTop: 6, color: "#9bd6b1", fontSize: 12 }}>{language === "ar" ? "الحساب الرئيسي" : "Primary account"} <span style={{ color: "#9af5bd" }}>♛</span></small>
                       </span>
+                      <button type="button" aria-label={language === "ar" ? "خيارات الحساب" : "Account options"} onClick={() => {}} style={{ width: 30, height: 36, flex: "0 0 30px", display: "grid", placeItems: "center", border: 0, borderRadius: 9, background: "transparent", color: "#e2f8e9", cursor: "pointer" }}><MoreHorizontal size={22}/></button>
                     </div>
-                    {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 82, padding: "8px 12px", borderRadius: 19, border: "1px solid rgba(151,201,169,.15)", background: "linear-gradient(100deg,rgba(255,255,255,.045),rgba(255,255,255,.018))" }}>
+                    {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", direction: "ltr", alignItems: "center", gap: 10, minHeight: 82, padding: "8px 12px", borderRadius: 19, border: "1px solid rgba(151,201,169,.15)", background: "linear-gradient(100deg,rgba(255,255,255,.045),rgba(255,255,255,.018))" }}>
                       <button type="button" role="menuitem" aria-label={language === "ar" ? "تبديل الحساب" : "Switch account"} onClick={async () => {
                         setShowAccountMenu(false); setAuthReady(false);
                         try {
@@ -7577,7 +7578,7 @@ export default function App() {
                           showMessage(error instanceof Error ? error.message : (translateAppMessage(language, "تعذّر التبديل بين الحسابات.", "Could not switch account.")));
                         }
                       }} style={{ flex: 1, minWidth: 0, display: "block", padding: "8px 2px", border: 0, background: "transparent", color: "#f0fff5", textAlign: "start", cursor: "pointer" }}>
-                        <strong style={{ display: "block", fontSize: 16, overflow: "hidden", textOverflow: "ellipsis" }}>@{account.username}</strong>
+                        <strong style={{ display: "block", fontSize: 16, textAlign: "right", overflow: "hidden", textOverflow: "ellipsis" }}>@{account.username}</strong>
                         <small style={{ display: "block", marginTop: 5, color: "#829d8c", fontSize: 11 }}>{language === "ar" ? "حساب فرعي" : "Linked account"}</small>
                       </button>
                       {piUser.accountType !== "sub" && account.uid.startsWith("sub:") && <button type="button" aria-label={language === "ar" ? "إلغاء ربط الحساب" : "Revoke account"} disabled={revokingAccountId === account.userId} onClick={() => {
