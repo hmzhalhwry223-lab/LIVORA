@@ -8062,3 +8062,18 @@ body:has(.reel-card.reel-fullscreen-active){
   box-shadow:none!important;
 }
 .profile-stats-pro button:active{background:transparent!important;transform:none!important}
+
+
+/* Remove the lingering focus rectangle around the Following statistic */
+.profile-stats-pro button,
+.profile-stats-pro button:focus,
+.profile-stats-pro button:focus-visible,
+.profile-stats-pro button:active {
+  outline: none!important;
+  border: 0!important;
+  border-radius: 0!important;
+  background: transparent!important;
+  box-shadow: none!important;
+  -webkit-tap-highlight-color: transparent!important;
+}
+.profile-stats-pro button::-moz-focus-inner { border: 0!important; }
