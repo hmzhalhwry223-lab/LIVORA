@@ -8508,7 +8508,7 @@ export default function App() {
                       {showSubAccountProfilePreview || profileReelPosts.length === 0 ? (
                         <div className="profile-empty"><Film size={30}/><strong>{translateAppMessage(language, "لا توجد مقاطع ريلز حتى الآن", "No Reels yet")}</strong><span>{translateAppMessage(language, "ستظهر مقاطع الفيديو التي تنشرها هنا.", "Videos you publish will appear here.")}</span></div>
                       ) : profileReelPosts.map((post) => (
-                        <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setActivePage("reels"); setReelSearchQuery(""); }}>
+                        <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setReelSearchQuery(""); setReelSearchSettled(""); openSharedReelInFeed(post.id); }}>
                           <video src={post.mediaUrl || ""} muted playsInline preload="metadata"/>
                           <span className="profile-media-video"><Film size={17}/></span>
                           {post.text && <span className="profile-reel-caption">{post.text}</span>}
