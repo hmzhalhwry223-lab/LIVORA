@@ -70,6 +70,8 @@ function ProfileReelThumbnail({ src, views, pinned, durationLabel, caption }: { 
   const videoRef = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
   const [duration, setDuration] = useState("");
+  // Keep hashtags in the Reel itself, but hide them from profile-grid thumbnails.
+  const profileCaption = caption.replace(/#[\\p{L}\\p{N}_]+/gu, "").replace(/\\s+/g, " ").trim();
   useEffect(() => {
     const video = videoRef.current;
     if (!video) return;
@@ -96,7 +98,7 @@ function ProfileReelThumbnail({ src, views, pinned, durationLabel, caption }: { 
       setDuration(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
       setReady(true);
     }
-  }} onSeeked={() => setReady(true)} />{!ready && <span className="profile-reel-thumbnail-placeholder"><Film size={24}/></span>}<span className="profile-reel-duration">{duration || durationLabel || "••:••"}</span><span className="profile-reel-view-count"><Eye size={13}/>{views.toLocaleString()}</span>{pinned && <span className="profile-reel-pinned"><Pin size={13}/></span>}{caption && <span className="profile-reel-caption">{caption}</span>}</>;
+  }} onSeeked={() => setReady(true)} />{!ready && <span className="profile-reel-thumbnail-placeholder"><Film size={24}/></span>}<span className="profile-reel-duration">{duration || durationLabel || "••:••"}</span><span className="profile-reel-view-count"><Eye size={13}/>{views.toLocaleString()}</span>{pinned && <span className="profile-reel-pinned"><Pin size={13}/></span>}{profileCaption && <span className="profile-reel-caption">{profileCaption}</span>}</>;
 }
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
