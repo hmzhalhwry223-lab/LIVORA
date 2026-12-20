@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
 import {
   Radio, Video, Search, Gamepad2, Trophy, Music2, MessageCircle, LayoutGrid,
-  Eye, Heart, Share2, Gift, MoreHorizontal, Send, ChevronLeft, X, Volume2,
-  Maximize2, Crown, Sparkles, Users, Play, Mic2, Camera, ShieldCheck
+  Eye, Heart, Share2, Gift, MoreHorizontal, Send, ChevronLeft, Volume2,
+  Maximize2, Crown, Play, ShieldCheck
 } from "lucide-react";
 
 type LiveCategory = "all" | "chat" | "games" | "music" | "sports";
