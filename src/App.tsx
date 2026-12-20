@@ -8621,18 +8621,16 @@ export default function App() {
         <div className="modal-backdrop" onClick={() => setShowProfileEditor(false)}>
           <section className="create-modal profile-editor-modal" onClick={(event) => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby="profile-editor-title">
             <div className="modal-header"><div><span className="section-kicker">YOUR IDENTITY</span><h3 id="profile-editor-title">{language === "ar" ? "تعديل الملف الشخصي" : "Edit profile"}</h3></div><button className="icon-button" type="button" onClick={() => setShowProfileEditor(false)} aria-label="Close"><X size={20}/></button></div>
-            <label className="profile-editor-label">{language === "ar" ? "الاسم الظاهر" : "Display name"}<input maxLength={40} value={profileDisplayName} onChange={(e) => setProfileDisplayName(e.target.value)} placeholder={piUser?.username}/></label>
+            <label className="profile-editor-hero-avatar">
+              <span className="profile-editor-hero-photo">{profileAvatarUrl ? <img src={profileAvatarUrl} alt="Profile preview"/> : <UserRound size={34}/>}</span>
+              <span className="profile-editor-camera"><ImagePlus size={18}/></span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"avatar"); e.currentTarget.value=""; }}/>
+            </label>
+            <label className="profile-editor-label">{language === "ar" ? "الاسم" : "Name"}<span className="profile-editor-input-icon"><UserRound size={18}/><input maxLength={40} value={profileDisplayName} onChange={(e) => setProfileDisplayName(e.target.value)} placeholder={piUser?.username}/></span></label>
+            <label className="profile-editor-label">{language === "ar" ? "اسم المستخدم" : "Username"}<span className="profile-editor-input-icon"><strong>@</strong><input dir="ltr" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={24} value={profileUsername} onChange={(e) => setProfileUsername(e.target.value.toLowerCase().replace(/[^a-z0-9_]/g,""))} placeholder="username"/></span><small>{language === "ar" ? "3–24 حرفاً: الإنجليزية أو الأرقام أو _" : "3–24 characters: letters, numbers or _"}</small></label>
             <label className="profile-editor-label">{language === "ar" ? "السيرة الذاتية" : "Bio"}<textarea maxLength={180} rows={3} value={profileBio} onChange={(e) => setProfileBio(e.target.value)} placeholder={language === "ar" ? "احكِ للناس عن نفسك..." : "Tell people about yourself..."}/><small>{profileBio.length}/180</small></label>
-            <label className="profile-editor-label">{language === "ar" ? "الموقع" : "Location"}<input maxLength={80} value={profileLocation} onChange={(e) => setProfileLocation(e.target.value)} placeholder={language === "ar" ? "مثلاً: الأردن" : "e.g. Jordan"}/></label>
-            <label className="profile-editor-label">{language === "ar" ? "رابط الموقع أو حسابك" : "Website or social link"}<input maxLength={180} value={profileWebsite} onChange={(e) => setProfileWebsite(e.target.value)} placeholder="https://..."/></label>
-            <div className="profile-editor-section-heading"><span>{language === "ar" ? "الصورة الشخصية" : "Profile photo"}</span><small>{language === "ar" ? "JPG أو PNG أو WebP · حتى 5MB" : "JPG, PNG or WebP · up to 5MB"}</small></div>
-            <div className="profile-upload-row">
-              <label className="profile-upload-card profile-avatar-upload">
-                <span className="profile-upload-preview">{profileAvatarUrl ? <img src={profileAvatarUrl} alt="Profile preview"/> : <UserRound size={30}/>}</span>
-                <span className="profile-upload-copy"><strong>{language === "ar" ? "الصورة الشخصية" : "Profile photo"}</strong><small>{language === "ar" ? "تظهر بجانب اسمك" : "Shown beside your name"}</small><span className="profile-upload-action"><ImagePlus size={15}/>{translateAppMessage(language, "اختيار صورة", "Choose photo")}</span></span>
-                <input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const file=e.target.files?.[0]; if(file) void uploadProfileImage(file,"avatar"); e.currentTarget.value=""; }}/>
-              </label>
-            </div>
+            <label className="profile-editor-label">{language === "ar" ? "الموقع" : "Location"}<span className="profile-editor-input-icon"><MapPin size={18}/><input maxLength={80} value={profileLocation} onChange={(e) => setProfileLocation(e.target.value)} placeholder={language === "ar" ? "مثلاً: الأردن" : "e.g. Jordan"}/></span></label>
+            <label className="profile-editor-label">{language === "ar" ? "رابط الموقع أو حساباتك" : "Website or social links"}<span className="profile-editor-input-icon"><Link2 size={18}/><input dir="ltr" maxLength={180} value={profileWebsite} onChange={(e) => setProfileWebsite(e.target.value)} placeholder="https://..."/></span></label>
             <div className="modal-footer"><span>{language === "ar" ? "تظهر التغييرات على ملفك" : "Changes appear on your profile"}</span><button className="primary-button" type="button" disabled={profileSaving} onClick={() => void saveProfileDetails()}>{profileSaving ? (translateAppMessage(language, "جارٍ الحفظ...", "Saving...")) : (language === "ar" ? "حفظ التغييرات" : "Save changes")}</button></div>
           </section>
         </div>
