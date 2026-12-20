@@ -2390,6 +2390,7 @@ export default function App() {
   const [activeClientRevision, setActiveClientRevision] = useState(0);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [savedPiAccounts, setSavedPiAccounts] = useState(() => getSavedPiAccounts());
+  const [accountProfileMap, setAccountProfileMap] = useState<Record<string, { avatar_url?: string | null; display_name?: string | null }>>({});
   const [showAddSubAccountForm, setShowAddSubAccountForm] = useState(false);
   const [showSubAccountSetupPage, setShowSubAccountSetupPage] = useState(false);
   const [subAccountUsername, setSubAccountUsername] = useState("");
@@ -2403,6 +2404,34 @@ export default function App() {
   const [showSubAccountProfilePreview, setShowSubAccountProfilePreview] = useState(false);
   const [subAccountSaving, setSubAccountSaving] = useState(false);
   const [revokingAccountId, setRevokingAccountId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!showAccountMenu || !piUser) return;
+    let active = true;
+    const accounts = [
+      { uid: piUser.uid, userId: piUser.id },
+      ...savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => ({ uid: account.uid, userId: account.userId })),
+    ];
+    Promise.all(accounts.map(async account => {
+      try {
+        const client = account.uid === piUser.uid ? supabase : getPiAccountClient(account.uid);
+        const { data, error } = await client.from("profiles").select("avatar_url, display_name").eq("id", account.userId).maybeSingle();
+        if (error) return null;
+        return [account.userId, data] as const;
+      } catch {
+        return null;
+      }
+    })).then(results => {
+      if (!active) return;
+      setAccountProfileMap(current => {
+        const next = { ...current };
+        results.forEach(item => { if (item?.[1]) next[item[0]] = item[1]; });
+        return next;
+      });
+    });
+    return () => { active = false; };
+  }, [showAccountMenu, piUser?.id, piUser?.uid, savedPiAccounts]);
+
   useEffect(() => {
     return () => { if (subAccountAvatarPreview) URL.revokeObjectURL(subAccountAvatarPreview); };
   }, [subAccountAvatarPreview]);
@@ -7490,35 +7519,63 @@ export default function App() {
             {showAccountMenu && piUser && createPortal(
               <>
                 <button type="button" aria-label="Close account menu" onClick={() => setShowAccountMenu(false)} style={{ position: "fixed", inset: 0, zIndex: 9997, border: 0, background: "transparent" }}/>
-                <div role="menu" aria-label={language === "ar" ? "الحسابات" : "Accounts"} style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 92px)", left: 12, zIndex: 9998, width: "min(320px, calc(100vw - 24px))", maxHeight: "min(65vh, 520px)", overflowY: "auto", boxSizing: "border-box", padding: 10, border: "1px solid rgba(101,230,160,.22)", borderRadius: 15, background: "#0b1711", boxShadow: "0 16px 42px rgba(0,0,0,.4)" }}>
-                  <div style={{ padding: "8px 10px", color: "#8af5b6", fontSize: 11, fontWeight: 800 }}>{language === "ar" ? "الحساب الحالي" : "CURRENT ACCOUNT"}</div>
-                  <div style={{ padding: "8px 10px 12px", color: "#effff4", fontWeight: 750 }}>@{piUser.username}</div>
-                  {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                    <button type="button" role="menuitem" onClick={async () => {
-                      setShowAccountMenu(false); setAuthReady(false);
-                      try {
-                        if (account.uid.startsWith("sub:")) {
-                          const { data: sessionResult, error: sessionRequestError } = await supabase.functions.invoke("livora-accounts", { body: { action: "session", userId: account.userId } });
-                          if (sessionRequestError) throw sessionRequestError;
-                          if (!sessionResult?.tokenHash) throw new Error(sessionResult?.error || "Could not start the linked account.");
-                          const childClient = getPiAccountClient(account.uid);
-                          const { data: childSession, error: childSessionError } = await childClient.auth.verifyOtp({ token_hash: sessionResult.tokenHash, type: "magiclink" });
-                          if (childSessionError || !childSession.session) throw childSessionError || new Error("Could not establish the linked account session.");
+                <div role="menu" aria-label={language === "ar" ? "الحسابات" : "Accounts"} dir={rtl ? "rtl" : "ltr"} style={{ position: "fixed", top: "calc(env(safe-area-inset-top, 0px) + 92px)", left: 12, zIndex: 9998, width: "min(370px, calc(100vw - 24px))", maxHeight: "min(72vh, 590px)", overflowY: "auto", boxSizing: "border-box", padding: 14, border: "1px solid rgba(101,230,160,.28)", borderRadius: 24, background: "linear-gradient(155deg,rgba(13,35,23,.98),rgba(5,17,11,.99))", boxShadow: "0 24px 70px rgba(0,0,0,.58), inset 0 1px 0 rgba(255,255,255,.05)", backdropFilter: "blur(22px)" }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "3px 2px 15px", borderBottom: "1px solid rgba(255,255,255,.08)" }}>
+                    <div>
+                      <div style={{ color: "#effff4", fontSize: 17, fontWeight: 950 }}>{language === "ar" ? "حساباتك" : "Your accounts"}</div>
+                      <div style={{ color: "#83a993", fontSize: 11, marginTop: 4 }}>{language === "ar" ? "إدارة هوياتك على LIVORA" : "Manage your LIVORA identities"}</div>
+                    </div>
+                    <span style={{ width: 42, height: 42, display: "grid", placeItems: "center", borderRadius: 14, color: "#8cf4b7", background: "rgba(56,217,149,.12)", border: "1px solid rgba(101,230,160,.18)" }}><UserRound size={21}/></span>
+                  </div>
+                  <div style={{ marginTop: 14, marginBottom: 8, color: "#8af5b6", fontSize: 10, fontWeight: 900, letterSpacing: ".08em" }}>{language === "ar" ? "الحساب النشط" : "ACTIVE ACCOUNT"}</div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, padding: 12, borderRadius: 18, border: "1px solid rgba(78,232,148,.65)", background: "linear-gradient(110deg,rgba(44,181,111,.18),rgba(17,48,31,.68))", boxShadow: "0 0 24px rgba(48,218,137,.08)" }}>
+                    <span style={{ width: 54, height: 54, flex: "0 0 54px", borderRadius: "50%", padding: 2, boxSizing: "border-box", border: "2px solid #55e99b", background: "#10281a", overflow: "hidden", display: "grid", placeItems: "center", color: "#b4ffd1", fontWeight: 900 }}>
+                      {accountProfileMap[piUser.id]?.avatar_url ? <img src={accountProfileMap[piUser.id].avatar_url!} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}/> : (piUser.username || "L").slice(0,1).toUpperCase()}
+                    </span>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <strong style={{ display: "block", color: "#f0fff5", fontSize: 14, overflow: "hidden", textOverflow: "ellipsis" }}>@{piUser.username}</strong>
+                      <small style={{ display: "block", marginTop: 5, color: "#8df0b5", fontSize: 11 }}>{language === "ar" ? (piUser.accountType === "sub" ? "حساب فرعي نشط" : "الحساب الرئيسي") : (piUser.accountType === "sub" ? "Active linked account" : "Primary account")}</small>
+                    </span>
+                    <span style={{ width: 27, height: 27, display: "grid", placeItems: "center", borderRadius: "50%", background: "#4be894", color: "#062315" }}><Check size={16} strokeWidth={3}/></span>
+                  </div>
+                  {savedPiAccounts.filter(account => account.uid !== piUser.uid).length > 0 && <div style={{ margin: "17px 2px 8px", color: "#8ba998", fontSize: 10, fontWeight: 900, letterSpacing: ".08em" }}>{language === "ar" ? "الحسابات الأخرى" : "OTHER ACCOUNTS"}</div>}
+                  <div style={{ display: "grid", gap: 8 }}>
+                    {savedPiAccounts.filter(account => account.uid !== piUser.uid).map(account => <div key={account.uid} style={{ display: "flex", alignItems: "center", gap: 9, padding: 9, border: "1px solid rgba(161,215,180,.12)", borderRadius: 17, background: "rgba(255,255,255,.035)" }}>
+                      <button type="button" role="menuitem" onClick={async () => {
+                        setShowAccountMenu(false); setAuthReady(false);
+                        try {
+                          if (account.uid.startsWith("sub:")) {
+                            const { data: sessionResult, error: sessionRequestError } = await supabase.functions.invoke("livora-accounts", { body: { action: "session", userId: account.userId } });
+                            if (sessionRequestError) throw sessionRequestError;
+                            if (!sessionResult?.tokenHash) throw new Error(sessionResult?.error || "Could not start the linked account.");
+                            const childClient = getPiAccountClient(account.uid);
+                            const { data: childSession, error: childSessionError } = await childClient.auth.verifyOtp({ token_hash: sessionResult.tokenHash, type: "magiclink" });
+                            if (childSessionError || !childSession.session) throw childSessionError || new Error("Could not establish the linked account session.");
+                          }
+                          await activatePiAccount(account.uid);
+                        } catch (error) {
+                          setAuthReady(true);
+                          showMessage(error instanceof Error ? error.message : (translateAppMessage(language, "تعذّر التبديل بين الحسابات.", "Could not switch account.")));
                         }
-                        await activatePiAccount(account.uid);
-                      } catch (error) {
-                        setAuthReady(true);
-                        showMessage(error instanceof Error ? error.message : (translateAppMessage(language, "تعذّر التبديل بين الحسابات.", "Could not switch account.")));
-                      }
-                    }} style={{ flex: 1, minWidth: 0, display: "block", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "transparent", color: "#dfffea", cursor: "pointer" }}>@{account.username}</button>
-                    {piUser.accountType !== "sub" && account.uid.startsWith("sub:") && <button type="button" disabled={revokingAccountId === account.userId} onClick={() => {
-                      setShowAccountMenu(false);
-                      if (window.confirm(language === "ar" ? `هل تريد إلغاء ربط الحساب @${account.username}؟` : `Revoke linked account @${account.username}?`)) void revokeLinkedSubAccount(account);
-                    }} style={{ flexShrink: 0, border: "1px solid rgba(255,120,120,.28)", borderRadius: 9, padding: "8px 9px", background: "rgba(255,90,90,.09)", color: "#ff9999", fontSize: 12, fontWeight: 800, cursor: "pointer" }}>{language === "ar" ? "إلغاء" : "Revoke"}</button>}
-                  </div>)}
-                  <div style={{ height: 1, background: "rgba(255,255,255,.08)", margin: "7px 0" }}/>
-                  {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => setShowAddSubAccountForm(value => !value)} style={{ width: "100%", textAlign: "start", padding: "11px 10px", border: 0, borderRadius: 10, background: "rgba(56,217,149,.1)", color: "#8af5b6", fontWeight: 800, cursor: "pointer" }}>{language === "ar" ? "+ إضافة حساب فرعي" : "+ Add linked account"}</button>}
-                  {showAddSubAccountForm && piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" onClick={() => { setShowAccountMenu(false); setShowAddSubAccountForm(false); setShowSubAccountSetupPage(true); }} style={{ width: "100%", marginTop: 9, border: 0, borderRadius: 10, padding: 12, background: "#38d995", color: "#062015", fontWeight: 900, cursor: "pointer" }}>{language === "ar" ? "إنشاء الحساب" : "Create account"}</button>}
+                      }} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 11, padding: 2, border: 0, borderRadius: 12, background: "transparent", color: "#e8fff0", textAlign: "start", cursor: "pointer" }}>
+                        <span style={{ width: 48, height: 48, flex: "0 0 48px", borderRadius: "50%", padding: 2, boxSizing: "border-box", border: "1px solid rgba(130,235,170,.5)", background: "#10251a", overflow: "hidden", display: "grid", placeItems: "center", color: "#b4ffd1", fontWeight: 900 }}>
+                          {accountProfileMap[account.userId]?.avatar_url ? <img src={accountProfileMap[account.userId].avatar_url!} alt="" style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "50%" }}/> : (account.username || "L").slice(0,1).toUpperCase()}
+                        </span>
+                        <span style={{ minWidth: 0, flex: 1 }}>
+                          <strong style={{ display: "block", fontSize: 13, overflow: "hidden", textOverflow: "ellipsis" }}>@{account.username}</strong>
+                          <small style={{ display: "block", marginTop: 4, color: "#789b86", fontSize: 10 }}>{language === "ar" ? (account.uid.startsWith("sub:") ? "حساب فرعي" : "حساب محفوظ") : (account.uid.startsWith("sub:") ? "Linked account" : "Saved account")}</small>
+                        </span>
+                        <ChevronDown size={16} style={{ transform: rtl ? "rotate(90deg)" : "rotate(-90deg)", color: "#719a81" }}/>
+                      </button>
+                      {piUser.accountType !== "sub" && account.uid.startsWith("sub:") && <button type="button" disabled={revokingAccountId === account.userId} onClick={() => {
+                        setShowAccountMenu(false);
+                        if (window.confirm(language === "ar" ? `هل تريد إلغاء ربط الحساب @${account.username}؟` : `Revoke linked account @${account.username}?`)) void revokeLinkedSubAccount(account);
+                      }} style={{ flexShrink: 0, border: "1px solid rgba(255,120,120,.24)", borderRadius: 11, padding: "9px 10px", background: "rgba(255,90,90,.08)", color: "#ffaaaa", fontSize: 11, fontWeight: 850, cursor: "pointer" }}>{language === "ar" ? "إلغاء" : "Revoke"}</button>}
+                    </div>)}
+                  </div>
+                  <div style={{ height: 1, background: "rgba(255,255,255,.08)", margin: "15px 0 12px" }}/>
+                  {piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" role="menuitem" onClick={() => setShowAddSubAccountForm(value => !value)} style={{ width: "100%", minHeight: 52, display: "flex", alignItems: "center", justifyContent: "center", gap: 9, textAlign: "center", padding: "12px 14px", border: "1px solid rgba(90,236,157,.38)", borderRadius: 15, background: "linear-gradient(105deg,rgba(45,191,119,.22),rgba(25,102,64,.18))", color: "#9af7bd", fontWeight: 900, cursor: "pointer" }}><Plus size={19}/>{language === "ar" ? "إضافة حساب فرعي" : "Add linked account"}</button>}
+                  {showAddSubAccountForm && piUser.accountType !== "sub" && !piUser.uid.startsWith("sub:") && <button type="button" onClick={() => { setShowAccountMenu(false); setShowAddSubAccountForm(false); setShowSubAccountSetupPage(true); }} style={{ width: "100%", marginTop: 9, border: 0, borderRadius: 14, padding: 13, background: "linear-gradient(100deg,#a4ffd0,#38d995)", color: "#062015", fontWeight: 950, cursor: "pointer" }}>{language === "ar" ? "متابعة إنشاء الحساب" : "Continue account setup"}</button>}
                 </div>
               </>,
               document.body
