@@ -8094,3 +8094,18 @@ body:has(.reel-card.reel-fullscreen-active){
 }
 .profile-header-card .profile-stats-pro > button:nth-child(3)::before,
 .profile-header-card .profile-stats-pro > button:nth-child(3)::after { content:none!important; display:none!important; }
+
+
+/* LIVORA identity editor refresh */
+.profile-editor-modal .profile-editor-hero-avatar{position:relative;display:grid;place-items:center;width:150px;height:150px;margin:0 auto 28px;border:0;background:transparent;cursor:pointer}
+.profile-editor-hero-photo{display:grid;place-items:center;width:136px;height:136px;overflow:hidden;border:3px solid #45e995;border-radius:50%;background:linear-gradient(145deg,#123c27,#07170e);color:#8cebb4;box-shadow:0 0 0 5px rgba(69,233,149,.09),0 0 28px rgba(47,223,128,.22)}
+.profile-editor-hero-photo img{width:100%;height:100%;object-fit:cover}
+.profile-editor-camera{position:absolute;right:4px;bottom:8px;display:grid;place-items:center;width:43px;height:43px;border:2px solid #07170e;border-radius:50%;background:#0c3d25;color:#71f0a7;box-shadow:0 0 16px rgba(61,232,139,.25)}
+.profile-editor-hero-avatar input{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important}
+.profile-editor-input-icon{display:flex;align-items:center;gap:12px;min-height:54px;padding:0 15px;border:1px solid rgba(76,218,140,.27);border-radius:15px;background:rgba(3,15,9,.82);color:#69e6a0;transition:border-color .2s,box-shadow .2s}
+.profile-editor-input-icon:focus-within{border-color:#4cda8c;box-shadow:0 0 0 3px rgba(76,218,140,.11);background:#071b10}
+.profile-editor-input-icon input{width:100%;min-width:0;min-height:50px;padding:0;border:0!important;outline:0!important;background:transparent!important;box-shadow:none!important;color:#f1fff5;font:inherit;font-size:15px}
+.profile-editor-input-icon strong{font-size:18px;color:#62e69b}
+.profile-editor-modal .profile-editor-label{margin-bottom:20px}
+.profile-editor-modal .profile-editor-label textarea{min-height:112px}
+@media(max-width:560px){.profile-editor-modal .profile-editor-hero-avatar{width:128px;height:128px;margin-bottom:23px}.profile-editor-hero-photo{width:116px;height:116px}.profile-editor-camera{width:39px;height:39px}}
