@@ -364,7 +364,7 @@ async function createLivoraMediaUrl(value: string | null | undefined): Promise<s
 
 type NotificationItem = {
   id: string | number;
-  type: "like" | "comment" | "commentLike" | "message" | "group_message" | "story_reaction";
+  type: "like" | "comment" | "commentLike" | "message" | "story_reaction";
   title: string;
   message: string;
   postId: string | number;
@@ -375,7 +375,6 @@ type NotificationItem = {
   actorAvatar?: string | null;
   postPreview?: string;
   conversationId?: string | null;
-  groupId?: string | null;
   storyId?: string | null;
   createdAt: string;
   read: boolean;
@@ -3562,8 +3561,6 @@ export default function App() {
       const type = row.type === "comment_like" ? "commentLike" : row.type;
       const title = type === "story_reaction"
         ? (translateAppMessage(language, "إعجاب بالقصة", "Story like"))
-        : type === "group_message"
-        ? translateAppMessage(language, "رسالة جديدة في مجموعة", "New group message")
         : type === "message"
         ? (translateAppMessage(language, "رسالة جديدة", "New message"))
         : type === "commentLike"
@@ -3577,8 +3574,6 @@ export default function App() {
         title,
         message: type === "story_reaction"
           ? (translateAppMessage(language, "أعجب بقصتك ❤️", "liked your story ❤️"))
-          : type === "group_message"
-          ? translateAppMessage(language, "أرسل رسالة في إحدى مجموعاتك", "sent a message in one of your groups")
           : type === "comment"
           ? (translateAppMessage(language, "أضاف تعليقاً على أحد منشوراتك", "commented on one of your posts"))
           : type === "commentLike"
@@ -3590,7 +3585,6 @@ export default function App() {
         commentId: row.comment_id || null,
         actorId: row.actor_id || null,
         conversationId: row.conversation_id || null,
-        groupId: row.group_id || null,
         storyId: type === "story_reaction" ? row.message || null : null,
         createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
         read: row.is_read,
@@ -3600,7 +3594,7 @@ export default function App() {
     const loadNotifications = async () => {
       const { data, error } = await supabase
         .from("notifications")
-        .select("id, type, message, post_id, comment_id, actor_id, conversation_id, group_id, is_read, created_at")
+        .select("id, type, message, post_id, comment_id, actor_id, conversation_id, is_read, created_at")
         .eq("user_id", piUser.id)
         .order("created_at", { ascending: false })
         .limit(30);
@@ -3610,7 +3604,7 @@ export default function App() {
         showMessage(translateAppMessage(language, "تعذر تحميل الإشعارات.", "Could not load notifications."));
         return;
       }
-      const rows = (data || []).filter((row: any) => row.type !== "message" || row.group_id);
+      const rows = (data || []).filter((row: any) => row.type !== "message" && row.type !== "group_message");
       const actorIds = [...new Set(rows.map((row: any) => row.actor_id).filter(Boolean))];
       const postIds = [...new Set(rows.map((row: any) => row.post_id).filter(Boolean))];
       const [actorResult, postResult] = await Promise.all([
@@ -6310,9 +6304,7 @@ export default function App() {
       if (error) console.error("Could not mark notification read:", error);
     }
 
-    if (item.type === "group_message") {
-      setActivePage("messages");
-    } else if (item.type === "message") {
+    if (item.type === "message") {
       setActivePage("messages");
       if (item.actorId) {
         const { data: profile, error } = await supabase
@@ -7825,7 +7817,7 @@ export default function App() {
                 </div>
                 <div className="notifications-list">
                   {notifications.filter((item) => notificationFilter === "all" || !item.read).map((item) => {
-                    const Icon = item.type === "comment" || item.type === "group_message" ? MessageCircle : Heart;
+                    const Icon = item.type === "comment" ? MessageCircle : Heart;
                     return (
                       <div className="notification-row" key={item.id}>
                         <button className={`notification-item notification-card-v2 ${item.read ? "notification-read" : "notification-unread"}`} type="button" onClick={() => openNotification(item)}>
