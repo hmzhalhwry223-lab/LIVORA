@@ -3857,7 +3857,7 @@ export default function App() {
 
   const navigation = [
     { id: "home", icon: House, label: t[0] },
-    { id: "reels", icon: Film, label: translateAppMessage(language, "ريلز", "Reels") },
+    { id: "reels", icon: Clapperboard, label: translateAppMessage(language, "ريلز", "Reels") },
     { id: "messages", icon: MessageCircle, label: t[2] },
     { id: "notifications", icon: Bell, label: t[3] },
     { id: "profile", icon: UserRound, label: t[4] },
