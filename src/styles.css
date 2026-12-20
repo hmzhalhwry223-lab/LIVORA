@@ -8176,3 +8176,14 @@ body:has(.reel-card.reel-fullscreen-active){
 .reel-manage-mark .reel-manage-mark-play{position:absolute;z-index:3;left:50%;top:53%;width:11px;height:11px;transform:translate(-50%,-42%);color:#42f4a0;stroke-width:2.8;pointer-events:none}
 .reel-manage-char-count{direction:ltr;unicode-bidi:isolate;text-align:left}
 @media(max-width:600px){.reel-manage-dialog::before{top:0;left:0;width:58%;height:180px}}
+
+/* Clean premium reel-management finish: remove decorative wave completely */
+.reel-manage-dialog{background:radial-gradient(ellipse at 88% 4%,rgba(0,220,112,.105),transparent 34%),linear-gradient(145deg,rgba(5,31,19,.99),rgba(2,15,10,.99) 68%);border-color:rgba(64,218,132,.3);box-shadow:0 30px 100px rgba(0,0,0,.72),0 0 42px rgba(0,190,90,.055),inset 0 1px 0 rgba(141,255,185,.08)}
+.reel-manage-dialog::before{content:none!important;display:none!important;background:none!important;filter:none!important}
+.reel-manage-dialog::after{content:"";position:absolute;z-index:0;pointer-events:none;top:0;right:0;width:48%;height:190px;background:radial-gradient(ellipse at 72% 18%,rgba(0,230,120,.095),transparent 68%);opacity:1}
+.reel-manage-dialog>*{position:relative;z-index:1}
+.reel-manage-mark{border-color:rgba(0,235,125,.72);background:linear-gradient(145deg,rgba(0,235,125,.16),rgba(0,80,45,.2));box-shadow:0 0 26px rgba(0,235,125,.12),inset 0 0 18px rgba(0,235,125,.06)}
+.reel-manage-heading h3{letter-spacing:-.7px}
+.reel-manage-section-divider{background:linear-gradient(90deg,transparent,rgba(105,240,158,.22),rgba(105,240,158,.06))}
+.reel-manage-caption{border-color:rgba(65,220,132,.32);background:rgba(0,12,7,.88)}
+.reel-manage-save{box-shadow:0 10px 28px rgba(0,205,101,.16),inset 0 1px 0 rgba(255,255,255,.16)}
