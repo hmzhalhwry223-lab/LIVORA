@@ -2807,7 +2807,7 @@ export default function App() {
   const [followProfiles, setFollowProfiles] = useState<ChatProfile[]>([]);
   const [followListLoading, setFollowListLoading] = useState(false);
   const [followActionBusyId, setFollowActionBusyId] = useState<string | null>(null);
-  const [profileTab, setProfileTab] = useState<"posts" | "media" | "likes" | "saved" | "reposts" | "about">("posts");
+  const [profileTab, setProfileTab] = useState<"posts" | "media" | "reels" | "likes" | "saved" | "reposts" | "about">("posts");
   const [viewedProfile, setViewedProfile] = useState<ChatProfile | null>(null);
   const [selectedCollaborativePost, setSelectedCollaborativePost] = useState<Post | null>(null);
   const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
@@ -3776,6 +3776,10 @@ export default function App() {
 
 
   const visiblePosts = useMemo(() => posts.filter(post => !post.ownerId || (!blockedUserIds.includes(post.ownerId) && !blockedByUserIds.includes(post.ownerId))), [posts, blockedUserIds, blockedByUserIds]);
+  const profileOwnerPosts = useMemo(() => visiblePosts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)), [visiblePosts, viewedProfile?.id, piUser?.id]);
+  const isVideoPost = (post: Post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl);
+  const profileReelPosts = useMemo(() => profileOwnerPosts.filter(isVideoPost), [profileOwnerPosts]);
+  const profileWrittenPosts = useMemo(() => profileOwnerPosts.filter((post) => !isVideoPost(post)), [profileOwnerPosts]);
   // The Home feed is text-only; media posts remain available in Reels and profiles.
   const textOnlyPosts = useMemo(() => visiblePosts.filter((post) => !post.mediaUrl && !!post.text.trim()), [visiblePosts]);
   const trendingTextPosts = useMemo(() => [...textOnlyPosts]
@@ -8466,12 +8470,13 @@ export default function App() {
                   </div>
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
                     <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{translateAppMessage(language, "المنشورات", "Posts")}</button>
-                    <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{translateAppMessage(language, "الوسائط", "Media")}</button>
+                    <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{translateAppMessage(language, "الصور", "Photos")}</button>
+                    <button className={profileTab === "reels" ? "active" : ""} onClick={() => setProfileTab("reels")} type="button"><Film size={15}/>{translateAppMessage(language, "ريلز", "Reels")}</button>
                     {!viewedProfile && !showSubAccountProfilePreview && <button className={profileTab === "reposts" ? "active" : ""} onClick={() => setProfileTab("reposts")} type="button"><Repeat2 size={15}/>{translateAppMessage(language, "إعادة النشر", "Reposts")}</button>}
                   </div>
                   {profileTab === "posts" || (!viewedProfile && (profileTab === "likes" || profileTab === "saved" || profileTab === "reposts")) ? (
                     <div className="profile-posts-list">
-                      {(showSubAccountProfilePreview ? [] : profileTab === "posts" ? posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).length === 0 ? (
+                      {(showSubAccountProfilePreview ? [] : profileTab === "posts" ? profileWrittenPosts : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).length === 0 ? (
                         <div className="profile-empty"><Heart size={30}/><strong>{profileTab === "posts" ? translateAppMessage(language, "لم تنشر أي محتوى حتى الآن", "No posts yet") : profileTab === "likes" ? translateAppMessage(language, "لا توجد إعجابات حتى الآن", "No liked posts yet") : profileTab === "saved" ? translateAppMessage(language, "لا توجد منشورات محفوظة", "No saved posts") : translateAppMessage(language, "لا توجد منشورات معاد نشرها حتى الآن", "No reposts yet")}</strong><span>{translateAppMessage(language, "ستظهر منشوراتك هنا عند التفاعل معها.", "Posts will appear here as you interact with them.")}</span></div>
                       ) : null}
                       {(showSubAccountProfilePreview ? [] : profileTab === "posts" ? posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)) : profileTab === "likes" ? posts.filter((post) => post.liked) : profileTab === "saved" ? posts.filter((post) => post.saved) : posts.filter((post) => profileRepostedIds.includes(String(post.id)))).map((post) => (
@@ -8485,9 +8490,9 @@ export default function App() {
                     </div>
                   ) : profileTab === "media" ? (
                     <div className="profile-media-grid">
-                      {(showSubAccountProfilePreview ? [] : posts.filter((post) => (post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)) && post.mediaUrl)).length === 0 ? (
+                      {(showSubAccountProfilePreview ? [] : profileOwnerPosts.filter((post) => post.mediaUrl && !isVideoPost(post))).length === 0 ? (
                         <div className="profile-empty"><ImagePlus size={30}/><strong>{language === "ar" ? "لا توجد صور أو مقاطع فيديو حتى الآن" : "No photos or videos yet"}</strong><span>{translateAppMessage(language, "ستظهر هنا تلقائياً أي صورة أو مقطع فيديو تنشره.", "Photos and videos you publish will appear here.")}</span></div>
-                      ) : (showSubAccountProfilePreview ? [] : posts.filter((post) => (post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)) && post.mediaUrl)).map((post) => {
+                      ) : (showSubAccountProfilePreview ? [] : profileOwnerPosts.filter((post) => post.mediaUrl && !isVideoPost(post))).map((post) => {
                         const mediaUrl = post.mediaUrl || "";
                         const isVideo = /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(mediaUrl);
                         return (
@@ -8497,6 +8502,18 @@ export default function App() {
                           </a>
                         );
                       })}
+                    </div>
+                  ) : profileTab === "reels" ? (
+                    <div className="profile-media-grid profile-reels-grid">
+                      {showSubAccountProfilePreview || profileReelPosts.length === 0 ? (
+                        <div className="profile-empty"><Film size={30}/><strong>{translateAppMessage(language, "لا توجد مقاطع ريلز حتى الآن", "No Reels yet")}</strong><span>{translateAppMessage(language, "ستظهر مقاطع الفيديو التي تنشرها هنا.", "Videos you publish will appear here.")}</span></div>
+                      ) : profileReelPosts.map((post) => (
+                        <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setActivePage("reels"); setReelSearchQuery(""); }}>
+                          <video src={post.mediaUrl || ""} muted playsInline preload="metadata"/>
+                          <span className="profile-media-video"><Film size={17}/></span>
+                          {post.text && <span className="profile-reel-caption">{post.text}</span>}
+                        </button>
+                      ))}
                     </div>
                   ) : null}
                 </section>              ) : (
