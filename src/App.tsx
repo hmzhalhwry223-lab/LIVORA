@@ -7,7 +7,7 @@ import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import ChatGroups from "./ChatGroups";
 import {
-  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, Clock3, Film, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video,
+  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, Clock3, Film, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
   CheckCheck, Trash2, Check, MoreHorizontal, Pin, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
@@ -65,6 +65,39 @@ type Post = {
   coauthorId?: string | null;
   coauthorAvatarUrl?: string | null;
 };
+
+function ProfileReelThumbnail({ src, views, pinned, durationLabel, caption }: { src: string; views: number; pinned: boolean; durationLabel: string; caption: string }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
+  const [duration, setDuration] = useState("");
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    let loaded = false;
+    const load = () => {
+      if (loaded || !video.isConnected) return;
+      loaded = true;
+      video.preload = "metadata";
+      video.src = src;
+      video.load();
+    };
+    if (typeof IntersectionObserver === "undefined") { load(); return; }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) { load(); observer.disconnect(); }
+    }, { rootMargin: "220px" });
+    observer.observe(video);
+    return () => observer.disconnect();
+  }, [src]);
+  return <><video ref={videoRef} muted playsInline preload="none" onLoadedMetadata={(event) => {
+    const video = event.currentTarget;
+    if (Number.isFinite(video.duration) && video.duration > 0) {
+      try { video.currentTime = Math.min(0.12, video.duration / 2); } catch { /* Browser will seek when ready. */ }
+      const seconds = Math.floor(video.duration);
+      setDuration(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`);
+      setReady(true);
+    }
+  }} onSeeked={() => setReady(true)} />{!ready && <span className="profile-reel-thumbnail-placeholder"><Film size={24}/></span>}<span className="profile-reel-duration">{duration || durationLabel || "••:••"}</span><span className="profile-reel-view-count"><Eye size={13}/>{views.toLocaleString()}</span>{pinned && <span className="profile-reel-pinned"><Pin size={13}/></span>}{caption && <span className="profile-reel-caption">{caption}</span>}</>;
+}
 
 type LivoraStory = { id: string; user_id: string; media_url: string; audio_url?: string | null; mute_original_audio?: boolean; media_type: "image" | "video"; caption: string | null; created_at: string; expires_at: string; username: string; display_name: string | null; avatar_url: string | null };
 
@@ -2846,6 +2879,8 @@ export default function App() {
   const [showProfileEditor, setShowProfileEditor] = useState(false);
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileRepostedIds, setProfileRepostedIds] = useState<string[]>([]);
+  const [profileReelViewCounts, setProfileReelViewCounts] = useState<Record<string, number>>({});
+  const [profilePinnedReelIds, setProfilePinnedReelIds] = useState<string[]>([]);
 
 
 
@@ -3348,6 +3383,51 @@ export default function App() {
     return () => { active = false; };
   }, [piUser?.id]);
 
+  async function togglePinnedReel(post: Post) {
+    if (!piUser || post.ownerId !== piUser.id || typeof post.id !== "string") return;
+    const id = String(post.id);
+    const current = profilePinnedReelIds;
+    const exists = current.includes(id);
+    if (exists) {
+      const { error } = await supabase.from("profile_pinned_reels").delete().eq("user_id", piUser.id).eq("post_id", id);
+      if (error) { showMessage(translateAppMessage(language, "تعذّر إلغاء تثبيت الريلز.", "Could not unpin this Reel.")); return; }
+      const remaining = current.filter((item) => item !== id);
+      for (let index = 0; index < remaining.length; index += 1) {
+        await supabase.from("profile_pinned_reels").update({ position: index + 1 }).eq("user_id", piUser.id).eq("post_id", remaining[index]);
+      }
+      setProfilePinnedReelIds(remaining);
+      showMessage(translateAppMessage(language, "تم إلغاء تثبيت الريلز.", "Reel unpinned."));
+      return;
+    }
+    if (current.length >= 3) {
+      showMessage(translateAppMessage(language, "يمكنك تثبيت 3 مقاطع فقط. ألغِ تثبيت أحدها أولاً.", "You can pin up to 3 Reels. Unpin one first."));
+      return;
+    }
+    const { error } = await supabase.from("profile_pinned_reels").insert({ user_id: piUser.id, post_id: id, position: current.length + 1 });
+    if (error) { console.error("Pin Reel failed:", error); showMessage(translateAppMessage(language, "تعذّر تثبيت الريلز.", "Could not pin this Reel.")); return; }
+    setProfilePinnedReelIds([...current, id]);
+    showMessage(translateAppMessage(language, "تم تثبيت الريلز في ملفك الشخصي.", "Reel pinned to your profile."));
+  }
+
+  async function recordReelView(post: Post) {
+    if (!piUser || typeof post.id !== "string" || post.ownerId === piUser.id) return;
+    const id = String(post.id);
+    const { data: existing, error: lookupError } = await supabase.from("reel_views").select("id").eq("post_id", id).eq("viewer_id", piUser.id).maybeSingle();
+    if (lookupError || existing) return;
+    const { error } = await supabase.from("reel_views").insert({ post_id: id, viewer_id: piUser.id });
+    if (!error) setProfileReelViewCounts((current) => ({ ...current, [id]: (current[id] || 0) + 1 }));
+  }
+
+  async function editOwnReelCaption(post: Post) {
+    if (!piUser || post.ownerId !== piUser.id || typeof post.id !== "string") return;
+    const nextText = window.prompt(language === "ar" ? "تعديل وصف الريلز" : "Edit Reel caption", post.text);
+    if (nextText === null || nextText.trim() === post.text.trim()) return;
+    const { error } = await supabase.from("posts").update({ content: nextText.trim() }).eq("id", post.id).eq("user_id", piUser.id);
+    if (error) { showMessage(translateAppMessage(language, "تعذّر تعديل وصف الريلز.", "Could not update Reel caption.")); return; }
+    setPosts((current) => current.map((item) => String(item.id) === post.id ? { ...item, text: nextText.trim() } : item));
+    showMessage(translateAppMessage(language, "تم تحديث وصف الريلز.", "Reel caption updated."));
+  }
+
   async function toggleProfileRepost(postId: string | number) {
     if (!piUser) return;
     const id = String(postId);
@@ -3780,6 +3860,34 @@ export default function App() {
   const isVideoPost = (post: Post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl);
   const profileReelPosts = useMemo(() => profileOwnerPosts.filter(isVideoPost), [profileOwnerPosts]);
   const profileWrittenPosts = useMemo(() => profileOwnerPosts.filter((post) => !isVideoPost(post)), [profileOwnerPosts]);
+  const sortedProfileReelPosts = useMemo(() => [...profileReelPosts].sort((a, b) => {
+    const ai = profilePinnedReelIds.indexOf(String(a.id));
+    const bi = profilePinnedReelIds.indexOf(String(b.id));
+    if (ai >= 0 && bi >= 0) return ai - bi;
+    if (ai >= 0) return -1;
+    if (bi >= 0) return 1;
+    return 0;
+  }), [profileReelPosts, profilePinnedReelIds]);
+  useEffect(() => {
+    let active = true;
+    const ownerId = viewedProfile?.id || piUser?.id;
+    if (!ownerId) { setProfilePinnedReelIds([]); setProfileReelViewCounts({}); return; }
+    const ids = profileReelPosts.map((post) => String(post.id)).filter((id) => /^[0-9a-f-]{36}$/i.test(id));
+    void (async () => {
+      const [pins, views] = await Promise.all([
+        supabase.from("profile_pinned_reels").select("post_id,position").eq("user_id", ownerId).order("position", { ascending: true }),
+        ids.length ? supabase.from("reel_views").select("post_id").in("post_id", ids) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (!active) return;
+      if (!pins.error) setProfilePinnedReelIds((pins.data || []).map((row: any) => String(row.post_id)));
+      if (!views.error) {
+        const counts: Record<string, number> = {};
+        for (const row of views.data || []) counts[String((row as any).post_id)] = (counts[String((row as any).post_id)] || 0) + 1;
+        setProfileReelViewCounts(counts);
+      }
+    })();
+    return () => { active = false; };
+  }, [viewedProfile?.id, piUser?.id, profileReelPosts.map((post) => String(post.id)).join("|"), activeClientRevision]);
   // The Home feed is text-only; media posts remain available in Reels and profiles.
   const textOnlyPosts = useMemo(() => visiblePosts.filter((post) => !post.mediaUrl && !!post.text.trim()), [visiblePosts]);
   const trendingTextPosts = useMemo(() => [...textOnlyPosts]
@@ -8038,7 +8146,7 @@ export default function App() {
                     {filteredReelPosts.map((post) => (
                       <article data-reel-post-id={String(post.id)} className={`reel-card ${fullscreenReelId === post.id ? "reel-fullscreen-active" : ""}`} key={post.id}>
                         <div className="reel-media-stage">
-                          <video className="reel-video" style={fullscreenReelId === post.id ? { transform: `translate3d(${reelZoom.x}px, ${reelZoom.y}px, 0) scale(${reelZoom.scale})`, transformOrigin: "center center" } : undefined} onTouchStart={(event) => { if (fullscreenReelId !== post.id) return; if (event.touches.length >= 2) { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; reelGestureRef.current = { mode: "pinch", startDistance: Math.hypot(dx, dy), startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: (a.clientX + b.clientX) / 2, startMidY: (a.clientY + b.clientY) / 2 }; } else if (reelZoom.scale > 1) { const t = event.touches[0]; reelGestureRef.current = { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t.clientX, startMidY: t.clientY }; } else { const t = event.touches[0]; reelGestureRef.current = { mode: "swipe", startDistance: 0, startScale: 1, startX: 0, startY: 0, startMidX: t.clientX, startMidY: t.clientY }; } }} onTouchMove={(event) => { if (fullscreenReelId !== post.id || !reelGestureRef.current) return; const g = reelGestureRef.current; if (event.touches.length >= 2 && g.mode === "pinch") { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; const distance = Math.hypot(dx, dy); const scale = Math.max(1, Math.min(4, g.startScale * distance / Math.max(1, g.startDistance))); const midX = (a.clientX + b.clientX) / 2, midY = (a.clientY + b.clientY) / 2; setReelZoom({ scale, x: g.startX + (midX - g.startMidX), y: g.startY + (midY - g.startMidY) }); } else if (event.touches.length === 1 && g.mode === "pan" && g.startScale > 1) { event.preventDefault(); const t = event.touches[0]; setReelZoom({ scale: g.startScale, x: g.startX + (t.clientX - g.startMidX), y: g.startY + (t.clientY - g.startMidY) }); } }} onTouchEnd={(event) => { if (event.touches.length < 2 && reelGestureRef.current?.mode === "pinch") { const t = event.changedTouches[0]; reelGestureRef.current = event.touches.length === 1 && reelZoom.scale > 1 ? { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t?.clientX ?? 0, startMidY: t?.clientY ?? 0 } : null; } else if (event.touches.length === 0) { const gesture = reelGestureRef.current; reelGestureRef.current = null; if (gesture?.mode === "swipe" && fullscreenReelId === post.id) { const touch = event.changedTouches[0]; const deltaY = touch ? touch.clientY - gesture.startMidY : 0; if (Math.abs(deltaY) > 65) { const card = event.currentTarget.closest(".reel-card"); const targetCard = deltaY < 0 ? card?.nextElementSibling : card?.previousElementSibling; if (targetCard instanceof HTMLElement && targetCard.classList.contains("reel-card")) { event.currentTarget.pause(); setFullscreenReelId(null); setReelZoom({ scale: 1, x: 0, y: 0 }); window.setTimeout(() => targetCard.scrollIntoView({ behavior: "smooth", block: "start" }), 40); } } } } if (reelZoom.scale <= 1.02) setReelZoom({ scale: 1, x: 0, y: 0 }); }} data-reel-src={post.mediaUrl || ""} muted={!reelSoundOn} playsInline loop preload="none" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) { void video.play(); } else { const list = video.closest(".reels-list"); const visibleVideos = Array.from(list?.querySelectorAll<HTMLVideoElement>(".reel-video") || []); const active = visibleVideos.find((item) => { const r = item.getBoundingClientRect(); const root = list?.getBoundingClientRect(); return !!root && Math.max(0, Math.min(r.bottom, root.bottom) - Math.max(r.top, root.top)) / Math.max(1, r.height) >= 0.55; }); if (active === video) { userPausedVideoRef.current = video; video.pause(); } } reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onTimeUpdate={(event) => { const video = event.currentTarget; const seekInput = video.parentElement?.querySelector<HTMLInputElement>(".reel-seek-input"); if (seekInput && !video.seeking && Number.isFinite(video.duration) && video.duration > 0) seekInput.value = String(Math.round((video.currentTime / video.duration) * 1000)); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
+                          <video className="reel-video" style={fullscreenReelId === post.id ? { transform: `translate3d(${reelZoom.x}px, ${reelZoom.y}px, 0) scale(${reelZoom.scale})`, transformOrigin: "center center" } : undefined} onTouchStart={(event) => { if (fullscreenReelId !== post.id) return; if (event.touches.length >= 2) { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; reelGestureRef.current = { mode: "pinch", startDistance: Math.hypot(dx, dy), startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: (a.clientX + b.clientX) / 2, startMidY: (a.clientY + b.clientY) / 2 }; } else if (reelZoom.scale > 1) { const t = event.touches[0]; reelGestureRef.current = { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t.clientX, startMidY: t.clientY }; } else { const t = event.touches[0]; reelGestureRef.current = { mode: "swipe", startDistance: 0, startScale: 1, startX: 0, startY: 0, startMidX: t.clientX, startMidY: t.clientY }; } }} onTouchMove={(event) => { if (fullscreenReelId !== post.id || !reelGestureRef.current) return; const g = reelGestureRef.current; if (event.touches.length >= 2 && g.mode === "pinch") { event.preventDefault(); const a = event.touches[0], b = event.touches[1]; const dx = b.clientX - a.clientX, dy = b.clientY - a.clientY; const distance = Math.hypot(dx, dy); const scale = Math.max(1, Math.min(4, g.startScale * distance / Math.max(1, g.startDistance))); const midX = (a.clientX + b.clientX) / 2, midY = (a.clientY + b.clientY) / 2; setReelZoom({ scale, x: g.startX + (midX - g.startMidX), y: g.startY + (midY - g.startMidY) }); } else if (event.touches.length === 1 && g.mode === "pan" && g.startScale > 1) { event.preventDefault(); const t = event.touches[0]; setReelZoom({ scale: g.startScale, x: g.startX + (t.clientX - g.startMidX), y: g.startY + (t.clientY - g.startMidY) }); } }} onTouchEnd={(event) => { if (event.touches.length < 2 && reelGestureRef.current?.mode === "pinch") { const t = event.changedTouches[0]; reelGestureRef.current = event.touches.length === 1 && reelZoom.scale > 1 ? { mode: "pan", startDistance: 0, startScale: reelZoom.scale, startX: reelZoom.x, startY: reelZoom.y, startMidX: t?.clientX ?? 0, startMidY: t?.clientY ?? 0 } : null; } else if (event.touches.length === 0) { const gesture = reelGestureRef.current; reelGestureRef.current = null; if (gesture?.mode === "swipe" && fullscreenReelId === post.id) { const touch = event.changedTouches[0]; const deltaY = touch ? touch.clientY - gesture.startMidY : 0; if (Math.abs(deltaY) > 65) { const card = event.currentTarget.closest(".reel-card"); const targetCard = deltaY < 0 ? card?.nextElementSibling : card?.previousElementSibling; if (targetCard instanceof HTMLElement && targetCard.classList.contains("reel-card")) { event.currentTarget.pause(); setFullscreenReelId(null); setReelZoom({ scale: 1, x: 0, y: 0 }); window.setTimeout(() => targetCard.scrollIntoView({ behavior: "smooth", block: "start" }), 40); } } } } if (reelZoom.scale <= 1.02) setReelZoom({ scale: 1, x: 0, y: 0 }); }} data-reel-src={post.mediaUrl || ""} muted={!reelSoundOn} playsInline loop preload="none" onClick={(event) => { const video = event.currentTarget; if (reelClickTimerRef.current !== null) window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = window.setTimeout(() => { if (video.paused) { void video.play(); } else { const list = video.closest(".reels-list"); const visibleVideos = Array.from(list?.querySelectorAll<HTMLVideoElement>(".reel-video") || []); const active = visibleVideos.find((item) => { const r = item.getBoundingClientRect(); const root = list?.getBoundingClientRect(); return !!root && Math.max(0, Math.min(r.bottom, root.bottom) - Math.max(r.top, root.top)) / Math.max(1, r.height) >= 0.55; }); if (active === video) { userPausedVideoRef.current = video; video.pause(); } } reelClickTimerRef.current = null; }, 320); }} onDoubleClick={(event) => { event.preventDefault(); event.stopPropagation(); if (reelClickTimerRef.current !== null) { window.clearTimeout(reelClickTimerRef.current); reelClickTimerRef.current = null; } if (!post.liked) void togglePost(post.id, "liked"); setDoubleTapHeartIds((current) => new Set(current).add(post.id)); window.setTimeout(() => setDoubleTapHeartIds((current) => { const next = new Set(current); next.delete(post.id); return next; }), 850); }} onPlay={(event) => { void recordReelView(post); setPausedReelIds((current) => { const next = new Set(current); next.delete(post.id); return next; }); const list = event.currentTarget.closest(".reels-list"); list?.querySelectorAll("video").forEach((video) => { if (video !== event.currentTarget) video.pause(); }); }} onTimeUpdate={(event) => { const video = event.currentTarget; const seekInput = video.parentElement?.querySelector<HTMLInputElement>(".reel-seek-input"); if (seekInput && !video.seeking && Number.isFinite(video.duration) && video.duration > 0) seekInput.value = String(Math.round((video.currentTime / video.duration) * 1000)); }} onPause={() => setPausedReelIds((current) => new Set(current).add(post.id))} />
                           {fullscreenReelId === post.id && <button type="button" className="reel-fullscreen-exit-button" aria-label={translateAppMessage(language, "الخروج من وضع ملء الشاشة", "Exit full screen")} title={language === "ar" ? "الخروج من ملء الشاشة" : "Exit full screen"} onClick={(event) => { event.preventDefault(); event.stopPropagation(); setReelZoom({ scale: 1, x: 0, y: 0 }); reelGestureRef.current = null; setFullscreenReelId(null); }} style={{ position: "absolute", top: "calc(env(safe-area-inset-top, 0px) + 16px)", right: "16px", zIndex: 100020, width: "46px", height: "46px", display: "grid", placeItems: "center", border: "1px solid rgba(255,255,255,.28)", borderRadius: "50%", background: "rgba(5,18,11,.82)", color: "#fff", boxShadow: "0 4px 18px rgba(0,0,0,.45)", backdropFilter: "blur(10px)", WebkitBackdropFilter: "blur(10px)", cursor: "pointer", touchAction: "manipulation" }}><X size={23}/></button>}
                           <div className="reel-seek-bar" onClick={(event) => event.stopPropagation()} onTouchStart={(event) => { event.stopPropagation(); const touch = event.touches[0]; const bar = event.currentTarget; const input = bar.querySelector<HTMLInputElement>(".reel-seek-input"); const video = bar.closest(".reel-media-stage")?.querySelector("video"); if (touch && input && video && Number.isFinite(video.duration) && video.duration > 0) { const rect = bar.getBoundingClientRect(); const value = Math.max(0, Math.min(1000, ((touch.clientX - rect.left) / Math.max(1, rect.width)) * 1000)); input.value = String(value); video.currentTime = (value / 1000) * video.duration; } }} onTouchMove={(event) => { event.preventDefault(); event.stopPropagation(); const touch = event.touches[0]; const bar = event.currentTarget; const input = bar.querySelector<HTMLInputElement>(".reel-seek-input"); const video = bar.closest(".reel-media-stage")?.querySelector("video"); if (touch && input && video && Number.isFinite(video.duration) && video.duration > 0) { const rect = bar.getBoundingClientRect(); const value = Math.max(0, Math.min(1000, ((touch.clientX - rect.left) / Math.max(1, rect.width)) * 1000)); input.value = String(value); video.currentTime = (value / 1000) * video.duration; } }}>
                             <input className="reel-seek-input" type="range" min="0" max="1000" step="1" defaultValue="0" aria-label={translateAppMessage(language, "شريط تمرير الفيديو", "Video seek bar")} onChange={(event) => { event.stopPropagation(); const input = event.currentTarget; const video = input.closest(".reel-media-stage")?.querySelector("video"); if (video && Number.isFinite(video.duration) && video.duration > 0) video.currentTime = (Number(input.value) / 1000) * video.duration; }} />
@@ -8071,6 +8179,8 @@ export default function App() {
                                 {piUser && post.ownerId && post.ownerId !== piUser.id && <button type="button" role="menuitem" onClick={() => { setReportTarget({ id: post.ownerId!, username: post.handle.replace(/^@/, ""), display_name: post.name, avatar_url: post.avatarUrl || null, postId: post.id, contentLabel: language === "ar" ? `ريلز @${post.handle.replace(/^@/, "")}` : `Reel by @${post.handle.replace(/^@/, "")}` }); setReportReason("spam"); setReportDetails(""); }}><Flag size={18}/><span>{translateAppMessage(language, "الإبلاغ عن الريلز", "Report reel")}</span></button>}
                                 <button type="button" role="menuitem" disabled={downloadingReelId === post.id} onClick={() => { void downloadReelVideo(post); }}><Download size={18}/><span>{downloadingReelId === post.id ? (translateAppMessage(language, "جارٍ التنزيل...", "Downloading...")) : (translateAppMessage(language, "تنزيل الفيديو", "Download video"))}</span></button>
                                 <button type="button" role="menuitem" className={post.saved ? "saved" : ""} onClick={() => { void togglePost(post.id, "saved"); }}><Bookmark size={18} fill={post.saved ? "currentColor" : "none"}/><span>{post.saved ? (translateAppMessage(language, "إزالة الفيديو من المحفوظات", "Unsave video")) : (translateAppMessage(language, "حفظ الفيديو", "Save video"))}</span></button>
+                                {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" onClick={() => { void togglePinnedReel(post); }}><Pin size={18}/><span>{profilePinnedReelIds.includes(String(post.id)) ? translateAppMessage(language, "إلغاء التثبيت من الملف الشخصي", "Unpin from profile") : translateAppMessage(language, "تثبيت في الملف الشخصي", "Pin to profile")}</span></button>}
+                                {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" onClick={() => { void editOwnReelCaption(post); }}><Pencil size={18}/><span>{translateAppMessage(language, "تعديل الوصف", "Edit caption")}</span></button>}
                                 {piUser && post.ownerId === piUser.id && <button type="button" role="menuitem" className="reel-delete-menu-item" onClick={() => { void deleteOwnPost(post); }}><Trash2 size={18}/><span>{translateAppMessage(language, "حذف الفيديو", "Delete video")}</span></button>}
                               </div>
                             </div>
@@ -8522,11 +8632,11 @@ export default function App() {
                     <div className="profile-media-grid profile-reels-grid">
                       {showSubAccountProfilePreview || profileReelPosts.length === 0 ? (
                         <div className="profile-empty"><Film size={30}/><strong>{translateAppMessage(language, "لا توجد مقاطع ريلز حتى الآن", "No Reels yet")}</strong><span>{translateAppMessage(language, "ستظهر مقاطع الفيديو التي تنشرها هنا.", "Videos you publish will appear here.")}</span></div>
-                      ) : profileReelPosts.map((post) => (
+                      ) : sortedProfileReelPosts.map((post) => (
                         <button className="profile-media-tile profile-reel-tile" type="button" key={post.id} onClick={() => { setReelSearchQuery(""); setReelSearchSettled(""); openSharedReelInFeed(post.id); }}>
-                          <video src={post.mediaUrl || ""} muted playsInline preload="metadata" onLoadedMetadata={(event) => { const video = event.currentTarget; if (Number.isFinite(video.duration) && video.duration > 0) { try { video.currentTime = Math.min(0.12, video.duration / 2); } catch { /* Wait for metadata before requesting the preview frame. */ } } }}/>
+                          <ProfileReelThumbnail src={post.mediaUrl || ""} views={profileReelViewCounts[String(post.id)] || 0} pinned={profilePinnedReelIds.includes(String(post.id))} durationLabel="" caption={post.text || ""}/>
                           <span className="profile-media-video"><Film size={17}/></span>
-                          {post.text && <span className="profile-reel-caption">{post.text}</span>}
+                          {piUser && post.ownerId === piUser.id && <span className="profile-reel-manage" onClick={(event) => { event.stopPropagation(); const action = window.prompt(language === "ar" ? "اكتب 1 للتثبيت أو إلغاء التثبيت، 2 لتعديل الوصف، 3 للحذف، 4 لنسخ الرابط" : "1 Pin/unpin · 2 Edit caption · 3 Delete · 4 Copy link"); if (action === "1") void togglePinnedReel(post); else if (action === "2") void editOwnReelCaption(post); else if (action === "3") void deleteOwnPost(post); else if (action === "4") void copyReelLink(post); }}><MoreHorizontal size={17}/></span>}
                         </button>
                       ))}
                     </div>
