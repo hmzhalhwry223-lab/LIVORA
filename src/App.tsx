@@ -2031,6 +2031,8 @@ export default function App() {
   const [reelFriendSearch, setReelFriendSearch] = useState("");
   const [downloadingReelId, setDownloadingReelId] = useState<string | number | null>(null);
   const [fullscreenReelId, setFullscreenReelId] = useState<string | number | null>(null);
+  // Holds an explicitly requested Reel until the user manually navigates away.
+  const pendingSelectedReelIdRef = useRef<string | null>(null);
   const [reelZoom, setReelZoom] = useState({ scale: 1, x: 0, y: 0 });
   const reelGestureRef = useRef<{ mode: "pinch" | "pan" | "swipe" | null; startDistance: number; startScale: number; startX: number; startY: number; startMidX: number; startMidY: number } | null>(null);
   useEffect(() => {
@@ -2105,13 +2107,15 @@ export default function App() {
     const reelList = document.querySelector<HTMLElement>(".reels-list");
     if (!reelList) return;
 
-    // A previous scroll position can be restored by the browser when re-entering Reels.
-    // Always open the feed at its first Reel; explicit shared-Reel navigation scrolls later.
+    // Preserve an explicitly selected profile/shared Reel. Only ordinary entry
+    // into the Reels tab should reset the list to its first item.
+    const hasExplicitSelection = pendingSelectedReelIdRef.current !== null;
     const resetInitialReelPosition = () => {
+      if (pendingSelectedReelIdRef.current !== null) return;
       reelList.scrollTop = 0;
       reelList.scrollTo({ top: 0, left: 0, behavior: "auto" });
     };
-    resetInitialReelPosition();
+    if (!hasExplicitSelection) resetInitialReelPosition();
     let initialPositionFrame = 0;
     let initialPositionFrame2 = 0;
     let initialPositionTimeout = 0;
@@ -2127,9 +2131,12 @@ export default function App() {
     let frame = 0;
     // Ignore browser scroll restoration and scroll-snap movement during initial entry.
     // The first Reel stays active until the user deliberately navigates the feed.
-    let userNavigatedReels = false;
+    let userNavigatedReels = hasExplicitSelection;
     let touchStartY: number | null = null;
-    const markReelNavigation = () => { userNavigatedReels = true; };
+    const markReelNavigation = () => {
+      userNavigatedReels = true;
+      pendingSelectedReelIdRef.current = null;
+    };
     const handleReelTouchStart = (event: TouchEvent) => {
       if (event.touches.length === 1) touchStartY = event.touches[0].clientY;
     };
@@ -2155,9 +2162,13 @@ export default function App() {
       });
       // When the feed is at its true start, always activate the first Reel.
       // This avoids a partially measured first card letting the second video autoplay.
-      const activeItem = !userNavigatedReels
+      const explicitlySelected = pendingSelectedReelIdRef.current;
+      const selectedItem = explicitlySelected
+        ? (visibility.find(({ video }) => video.closest("[data-reel-post-id]")?.getAttribute("data-reel-post-id") === explicitlySelected) || null)
+        : null;
+      const activeItem = selectedItem || (!userNavigatedReels
         ? (visibility[0] || null)
-        : (visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null);
+        : (visibility.filter((item) => item.ratio >= 0.55).sort((a, b) => b.ratio - a.ratio)[0] || null));
       const nextActive = activeItem?.video || null;
 
       const currentVideoReady = !!nextActive && nextActive.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
@@ -2276,6 +2287,8 @@ export default function App() {
     reelList.addEventListener("touchend", handleReelTouchEnd, { passive: true });
     reelList.addEventListener("keydown", handleReelKeyDown);
     window.addEventListener("resize", scheduleSync);
+    // If the selected Reel is requested while this tab is already mounted,
+    // the explicit target still wins until the user performs a manual gesture.
 
     const feedVideos = Array.from(document.querySelectorAll<HTMLVideoElement>(".post-media-image"));
     const feedObserver = new IntersectionObserver((entries) => {
@@ -6632,6 +6645,7 @@ export default function App() {
     setShowReelDiscovery(false);
     setFullscreenReelId(null);
     setReelZoom({ scale: 1, x: 0, y: 0 });
+    pendingSelectedReelIdRef.current = String(postId);
     setActivePage("reels");
     let attempts = 0;
     const revealSelectedReel = () => {
