@@ -2838,6 +2838,7 @@ export default function App() {
   const profileImagePressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [profileDisplayName, setProfileDisplayName] = useState("");
+  const [profileUsername, setProfileUsername] = useState("");
   const [profileBio, setProfileBio] = useState("");
   const [profileLocation, setProfileLocation] = useState("");
   const [profileWebsite, setProfileWebsite] = useState("");
@@ -2879,6 +2880,7 @@ export default function App() {
       if (!mounted) return;
       setProfileAvatarUrl(profile?.avatar_url || null);
       setProfileDisplayName(profile?.display_name || profile?.username || "");
+      setProfileUsername(profile?.username || String(user.user_metadata?.pi_username || user.email || ""));
       setProfileBio(profile?.bio || "");
       setProfileLocation(profile?.location || "");
       setProfileWebsite(profile?.website || "");
@@ -3367,9 +3369,15 @@ export default function App() {
 
   async function saveProfileDetails() {
     if (!piUser || profileSaving) return;
+    const normalizedUsername = profileUsername.trim().toLowerCase().replace(/^@/, "");
+    if (!/^[a-z0-9_]{3,24}$/.test(normalizedUsername)) {
+      showMessage(translateAppMessage(language, "اسم المستخدم يجب أن يكون من 3 إلى 24 حرفاً إنجليزياً أو رقماً أو _.", "Username must be 3–24 characters using letters, numbers, or _."));
+      return;
+    }
     setProfileSaving(true);
     const { error } = await supabase.from("profiles").update({
-      display_name: profileDisplayName.trim() || piUser.username,
+      username: normalizedUsername,
+      display_name: profileDisplayName.trim() || normalizedUsername,
       bio: profileBio.trim(),
       location: profileLocation.trim(),
       website: profileWebsite.trim(),
@@ -3377,8 +3385,11 @@ export default function App() {
     }).eq("id", piUser.id);
     if (error) {
       console.error("LIVORA profile update failed:", error);
-      showMessage(translateAppMessage(language, "تعذّر حفظ الملف الشخصي.", "Could not save profile."));
+      const duplicateUsername = /unique|duplicate|profiles_username/i.test([error.code, error.message, error.details].join(" "));
+      showMessage(duplicateUsername ? translateAppMessage(language, "اسم المستخدم مستخدم بالفعل. اختر اسماً آخر.", "That username is already taken. Choose another.") : translateAppMessage(language, "تعذّر حفظ الملف الشخصي.", "Could not save profile."));
     } else {
+      setProfileUsername(normalizedUsername);
+      setPiUser(current => current ? { ...current, username: normalizedUsername } : current);
       showMessage(translateAppMessage(language, "تم حفظ الملف الشخصي بنجاح.", "Profile saved successfully."));
       setShowProfileEditor(false);
     }
@@ -8429,7 +8440,7 @@ export default function App() {
                     </div>
                     <div className="profile-name-block profile-name-pro">
                       <h2>{showSubAccountProfilePreview ? (subAccountDisplayName.trim() || translateAppMessage(language, "اسمك الظاهر", "Your display name")) : viewedProfile?.display_name || viewedProfile?.username || profileDisplayName || piUser?.username || translateAppMessage(language, "عضو LIVORA", "LIVORA Member")} {!showSubAccountProfilePreview && <ShieldCheck size={18}/>}</h2>
-                      <span dir="ltr" style={showSubAccountProfilePreview ? {unicodeBidi:"isolate"} : undefined}>@{showSubAccountProfilePreview ? subAccountUsername : viewedProfile?.username || piUser?.username || "pioneer"}</span>
+                      <span dir="ltr" style={showSubAccountProfilePreview ? {unicodeBidi:"isolate"} : undefined}>@{showSubAccountProfilePreview ? subAccountUsername : viewedProfile?.username || profileUsername || piUser?.username || "pioneer"}</span>
                     </div>
                     <p className="profile-bio profile-bio-pro">{showSubAccountProfilePreview ? (subAccountBio || translateAppMessage(language, "أضف نبذة تعريفية عن نفسك 💚", "Add a bio about yourself 💚")) : viewedProfile ? (viewedProfile.bio || translateAppMessage(language, "لا توجد نبذة تعريفية.", "No bio yet.")) : (profileBio || translateAppMessage(language, "أضف نبذة تعريفية عن نفسك 💚", "Add a bio about yourself 💚"))}</p>
                     {!showSubAccountProfilePreview && ((viewedProfile?.location || profileLocation) || (viewedProfile?.website || profileWebsite)) && <div className="profile-extra-info profile-extra-pro">{(viewedProfile?.location || profileLocation) && <span><MapPin size={15}/>{viewedProfile?.location || profileLocation}</span>}{(viewedProfile?.website || profileWebsite) && <a href={String(viewedProfile?.website || profileWebsite).startsWith("http") ? String(viewedProfile?.website || profileWebsite) : "https://" + (viewedProfile?.website || profileWebsite)} target="_blank" rel="noreferrer"><Link2 size={15}/>{viewedProfile?.website || profileWebsite}</a>}</div>}
