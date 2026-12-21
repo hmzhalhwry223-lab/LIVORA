@@ -79,6 +79,11 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
   const [activeIndex, setActiveIndex] = useState(0);
   const [videoProgress, setVideoProgress] = useState(0);
   const pointerStart = useRef<{x:number;y:number}|null>(null);
+  const longPressTimer = useRef<number | null>(null);
+  const longPressTriggered = useRef(false);
+  const activeVideoRef = useRef<HTMLVideoElement | null>(null);
+  const activeAudioRef = useRef<HTMLAudioElement | null>(null);
+  const [isPaused, setIsPaused] = useState(false);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
@@ -208,12 +213,19 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
   const goPrevious = () => setActiveIndex(index => Math.max(0, index - 1));
 
   useEffect(() => {
-    if (!activeHighlight || !activeItem || activeItem.media_type === "video") return;
-    const timer = window.setTimeout(() => {
-      setActiveIndex(index => Math.min(index + 1, activeHighlight.items.length - 1));
-    }, 6000);
-    return () => window.clearTimeout(timer);
-  }, [activeHighlight, activeItem?.id, activeIndex]);
+    setIsPaused(false);
+    setVideoProgress(0);
+  }, [activeItem?.id]);
+
+  useEffect(() => {
+    if (isPaused) {
+      activeVideoRef.current?.pause();
+      activeAudioRef.current?.pause();
+    } else {
+      if (activeVideoRef.current) void activeVideoRef.current.play().catch(() => {});
+      if (activeAudioRef.current) void activeAudioRef.current.play().catch(() => {});
+    }
+  }, [isPaused, activeItem?.id]);
 
   useEffect(() => {
     if (!activeHighlight) return;
@@ -263,10 +275,26 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
 
     {activeHighlight && activeItem && <div className="livora-highlight-viewer" role="dialog" aria-modal="true" aria-label={activeHighlight.title}>
       <header><button type="button" onClick={closeViewer} aria-label={t("إغلاق", "Close")}><X size={23}/></button><div><strong>{activeHighlight.title}</strong><small>{activeIndex + 1} / {activeHighlight.items.length}</small></div>{isOwner && <button type="button" onClick={() => { setActiveHighlight(null); openEditor(activeHighlight); }} aria-label={t("إضافة قصص", "Add stories")}><Plus size={22}/></button>}</header>
-      <div className="livora-highlight-progress">{activeHighlight.items.map((item, index) => <span key={item.id}><i style={{width: index < activeIndex ? "100%" : index === activeIndex ? (activeItem.media_type === "video" ? `${videoProgress}%` : undefined) : "0%"}} className={index < activeIndex ? "complete" : index === activeIndex ? (activeItem.media_type === "video" ? "video-progress" : "image-progress") : ""}/></span>)}</div>
+      <div className="livora-highlight-progress">{activeHighlight.items.map((item, index) => <span key={item.id}><i onAnimationEnd={index === activeIndex && activeItem.media_type !== "video" ? goNext : undefined} style={{width: index < activeIndex ? "100%" : index === activeIndex ? (activeItem.media_type === "video" ? `${videoProgress}%` : undefined) : "0%",animationPlayState:isPaused ? "paused" : "running"}} className={index < activeIndex ? "complete" : index === activeIndex ? (activeItem.media_type === "video" ? "video-progress" : "image-progress") : ""}/></span>)}</div>
       <main
-        onPointerDown={event => { pointerStart.current = {x:event.clientX,y:event.clientY}; }}
+        onPointerDown={event => {
+          pointerStart.current = {x:event.clientX,y:event.clientY};
+          longPressTriggered.current = false;
+          if (longPressTimer.current !== null) window.clearTimeout(longPressTimer.current);
+          longPressTimer.current = window.setTimeout(() => {
+            longPressTriggered.current = true;
+            setIsPaused(true);
+          }, 350);
+        }}
         onPointerUp={event => {
+          if (longPressTimer.current !== null) window.clearTimeout(longPressTimer.current);
+          longPressTimer.current = null;
+          if (longPressTriggered.current) {
+            longPressTriggered.current = false;
+            pointerStart.current = null;
+            setIsPaused(false);
+            return;
+          }
           if (!pointerStart.current) return;
           const dx = event.clientX - pointerStart.current.x;
           const dy = event.clientY - pointerStart.current.y;
@@ -279,7 +307,6 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
             const isVideo = target.closest("video") !== null;
             const x = event.clientX - bounds.left;
             const y = event.clientY - bounds.top;
-            // Keep the native video controls and central play/pause area usable.
             if (isVideo) {
               if (y >= bounds.height - 96) return;
               if (x <= bounds.width * 0.32) goNext();
@@ -289,9 +316,16 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
             }
           }
         }}
+        onPointerCancel={() => {
+          if (longPressTimer.current !== null) window.clearTimeout(longPressTimer.current);
+          longPressTimer.current = null;
+          pointerStart.current = null;
+          if (longPressTriggered.current) setIsPaused(false);
+          longPressTriggered.current = false;
+        }}
       >
-        {activeItem.media_type === "video" ? <video key={activeItem.id} src={mediaUrls[activeItem.story_id]} autoPlay playsInline muted={activeItem.mute_original_audio} onTimeUpdate={event => { const video = event.currentTarget; setVideoProgress(video.duration ? Math.min(100, video.currentTime / video.duration * 100) : 0); }} onLoadedMetadata={() => setVideoProgress(0)} onEnded={() => { setVideoProgress(100); goNext(); }}/> : <img src={mediaUrls[activeItem.story_id]} alt={activeItem.caption || activeHighlight.title}/>}
-        {audioUrls[activeItem.story_id] && <audio className="livora-highlight-audio" key={`audio-${activeItem.id}`} src={audioUrls[activeItem.story_id]} autoPlay/>}
+        {activeItem.media_type === "video" ? <video ref={activeVideoRef} key={activeItem.id} src={mediaUrls[activeItem.story_id]} autoPlay playsInline muted={activeItem.mute_original_audio} onTimeUpdate={event => { const video = event.currentTarget; setVideoProgress(video.duration ? Math.min(100, video.currentTime / video.duration * 100) : 0); }} onLoadedMetadata={() => setVideoProgress(0)} onEnded={() => { setVideoProgress(100); goNext(); }}/> : <img src={mediaUrls[activeItem.story_id]} alt={activeItem.caption || activeHighlight.title}/>}
+        {audioUrls[activeItem.story_id] && <audio ref={activeAudioRef} className="livora-highlight-audio" key={`audio-${activeItem.id}`} src={audioUrls[activeItem.story_id]} autoPlay/>}
         {activeItem.caption && <p>{activeItem.caption}</p>}
       </main>
     </div>}
