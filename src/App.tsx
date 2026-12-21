@@ -514,6 +514,9 @@ const translations: Record<Language, string[]> = {
 };
 
 const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
+  "Notification preferences saved.": {es:"Preferencias de notificaciones guardadas.",fr:"Préférences de notification enregistrées.",zh:"通知偏好设置已保存。",ja:"通知設定を保存しました。",pt:"Preferências de notificação salvas.",ko:"알림 설정이 저장되었습니다.",tr:"Bildirim tercihleri kaydedildi."},
+  "Could not save notification preference.": {es:"No se pudo guardar la preferencia de notificación.",fr:"Impossible d’enregistrer la préférence de notification.",zh:"无法保存通知偏好设置。",ja:"通知設定を保存できませんでした。",pt:"Não foi possível salvar a preferência de notificação.",ko:"알림 설정을 저장하지 못했습니다.",tr:"Bildirim tercihi kaydedilemedi."},
+  "LIVORA update": {es:"Novedad de LIVORA",fr:"Actualité LIVORA",zh:"LIVORA 更新",ja:"LIVORA からのお知らせ",pt:"Novidade do LIVORA",ko:"LIVORA 소식",tr:"LIVORA güncellemesi"},
   "Notification settings": {es:"Ajustes de notificaciones",fr:"Paramètres des notifications",zh:"通知设置",ja:"通知設定",pt:"Configurações de notificações",ko:"알림 설정",tr:"Bildirim ayarları"},
   "Choose which activity appears in your notification center.": {es:"Elige qué actividad aparece en tu centro de notificaciones.",fr:"Choisissez les activités affichées dans votre centre de notifications.",zh:"选择要在通知中心显示的活动。",ja:"通知センターに表示するアクティビティを選択します。",pt:"Escolha quais atividades aparecem na central de notificações.",ko:"알림 센터에 표시할 활동을 선택하세요.",tr:"Bildirim merkezinde hangi etkinliklerin görüneceğini seçin."},
   "Activity notifications": {es:"Notificaciones de actividad",fr:"Notifications d’activité",zh:"活动通知",ja:"アクティビティ通知",pt:"Notificações de atividade",ko:"활동 알림",tr:"Etkinlik bildirimleri"},
