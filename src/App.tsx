@@ -2435,6 +2435,7 @@ export default function App() {
   const [storyUploading, setStoryUploading] = useState(false);
   const [storyUploadProgress, setStoryUploadProgress] = useState(0);
   const [activeStory, setActiveStory] = useState<LivoraStory | null>(null);
+  const [storyNavigationMode, setStoryNavigationMode] = useState<"community" | "profile">("community");
   const [storyReplyDraft, setStoryReplyDraft] = useState("");
   const [storyReplySending, setStoryReplySending] = useState(false);
   const [storyHeartSending, setStoryHeartSending] = useState(false);
@@ -2566,25 +2567,22 @@ export default function App() {
     const bSeen = !bOwn && b.stories.every((story) => seenStoryIds.has(story.id));
     return Number(aSeen) - Number(bSeen);
   });
+  const communityStorySequence = orderedStoryGroups.flatMap((group) => group.stories);
   const navigateAcrossStories = (direction: -1 | 1) => {
     if (!activeStory) return;
-    // Match profile playback: navigate only inside the active author's story sequence.
-    const currentIndex = activeUserStories.findIndex((story) => story.id === activeStory.id);
-    const target = currentIndex >= 0 ? activeUserStories[currentIndex + direction] : null;
+    const sequence = storyNavigationMode === "community" ? communityStorySequence : activeUserStories;
+    const currentIndex = sequence.findIndex((story) => story.id === activeStory.id);
+    const target = currentIndex >= 0 ? sequence[currentIndex + direction] : null;
+    if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+    storyHoldTimer.current = null;
+    storyHoldTriggered.current = false;
+    storyAudioRef.current?.pause();
+    storyAudioRef.current = null;
     if (target) {
-      if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
-      storyHoldTimer.current = null;
-      storyHoldTriggered.current = false;
       setStoryMediaReady(false);
       setStoryVideoProgress(0);
       setActiveStory(target);
-    } else if (direction === 1) {
-      if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
-      storyHoldTimer.current = null;
-      storyAudioRef.current?.pause();
-      storyAudioRef.current = null;
-      setActiveStory(null);
-    }
+    } else if (direction === 1) setActiveStory(null);
   };
   useEffect(() => {
     if (!activeStory || !piUser || activeStory.user_id === piUser.id) return;
@@ -2715,13 +2713,14 @@ export default function App() {
   useEffect(() => { setStoryVideoProgress(0); }, [activeStory?.id]);
   useEffect(() => {
     if (!activeStory || activeStory.media_type === "video" || storyPaused) return;
-    const currentIndex = activeUserStories.findIndex((story) => story.id === activeStory.id);
+    const sequence = storyNavigationMode === "community" ? communityStorySequence : activeUserStories;
+    const currentIndex = sequence.findIndex((story) => story.id === activeStory.id);
     storyStartedAt.current = Date.now();
     storyTimerCompleted.current = false;
     const timer = window.setTimeout(() => {
       storyTimerCompleted.current = true;
       storyRemainingMs.current = 6000;
-      setActiveStory(currentIndex >= 0 && currentIndex < activeUserStories.length - 1 ? activeUserStories[currentIndex + 1] : null);
+      setActiveStory(currentIndex >= 0 && currentIndex < sequence.length - 1 ? sequence[currentIndex + 1] : null);
     }, Math.max(0, storyRemainingMs.current));
     return () => {
       window.clearTimeout(timer);
@@ -2729,7 +2728,7 @@ export default function App() {
         storyRemainingMs.current = Math.max(0, storyRemainingMs.current - (Date.now() - storyStartedAt.current));
       }
     };
-  }, [activeStory?.id, activeStory?.user_id, stories, storyPaused]);
+  }, [activeStory?.id, activeStory?.user_id, stories, storyPaused, storyNavigationMode, groupedStories, orderedStoryGroups]);
   const [notice, setNotice] = useState("");
   const [piLoginLoading, setPiLoginLoading] = useState(false);
   const [accountDeleting, setAccountDeleting] = useState(false);
@@ -8207,7 +8206,7 @@ export default function App() {
                       const story = group.stories.find((item) => !seenStoryIds.has(item.id)) || group.stories[0];
                       const groupSeen = group.userId !== piUser?.id && group.stories.every((item) => seenStoryIds.has(item.id));
                       return (
-                        <button className={`story ${groupSeen ? "story-seen" : "story-unseen"}`} key={group.userId} type="button" onClick={() => { setStoryMediaReady(false); setStoryPaused(false); setActiveStory(story); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause()); } catch (error) { console.warn("Could not pause background videos:", error); } try { storyAudioRef.current?.pause(); } catch (error) { console.warn("Could not stop previous story audio:", error); } storyAudioRef.current = null; }}>
+                        <button className={`story ${groupSeen ? "story-seen" : "story-unseen"}`} key={group.userId} type="button" onClick={() => { setStoryNavigationMode("community"); setStoryMediaReady(false); setStoryPaused(false); setActiveStory(story); try { document.querySelectorAll<HTMLVideoElement>(".post-media-image, .reel-video").forEach((video) => video.pause()); } catch (error) { console.warn("Could not pause background videos:", error); } try { storyAudioRef.current?.pause(); } catch (error) { console.warn("Could not stop previous story audio:", error); } storyAudioRef.current = null; }}>
                           <span className="story-ring story-photo-ring"><span>{story.avatar_url ? <img src={story.avatar_url} alt=""/> : <b>{(story.username || "P").slice(0,1).toUpperCase()}</b>}</span></span>
                           <small>{group.userId === piUser?.id ? (translateAppMessage(language, "قصتك", "Your story")) : (story.display_name || story.username)}{group.stories.length > 1 ? <span className="story-count">{group.stories.length}</span> : null}</small>
                         </button>
@@ -8658,6 +8657,7 @@ export default function App() {
                           const profileStory = stories.filter(story => story.user_id === ownerId && new Date(story.expires_at).getTime() > Date.now()).sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())[0];
                           if (profileStory) {
                             cancelProfileImagePress();
+                            setStoryNavigationMode("profile");
                             setActiveStory(profileStory);
                           } else if (!viewedProfile && piUser) {
                             cancelProfileImagePress();
