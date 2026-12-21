@@ -526,7 +526,6 @@ const appMessageTranslations: Record<string, Partial<Record<Language, string>>> 
   "Clear selection": {es:"Borrar selección",fr:"Effacer la sélection",zh:"清除选择",ja:"選択を解除",pt:"Limpar seleção",ko:"선택 해제",tr:"Seçimi temizle"},
   "{count} notifications selected": {es:"{count} notificaciones seleccionadas",fr:"{count} notifications sélectionnées",zh:"已选择 {count} 条通知",ja:"{count} 件の通知を選択",pt:"{count} notificações selecionadas",ko:"알림 {count}개 선택됨",tr:"{count} bildirim seçildi"},
   "Mark read": {es:"Marcar como leído",fr:"Marquer comme lu",zh:"标记为已读",ja:"既読にする",pt:"Marcar como lido",ko:"읽음으로 표시",tr:"Okundu olarak işaretle"},
-  "Mark read": {es:"Marcar como leído",fr:"Marquer comme lu",zh:"标记为已读",ja:"既読にする",pt:"Marcar como lido",ko:"읽음으로 표시",tr:"Okundu olarak işaretle"},
   "Notification preferences saved.": {es:"Preferencias de notificaciones guardadas.",fr:"Préférences de notification enregistrées.",zh:"通知偏好设置已保存。",ja:"通知設定を保存しました。",pt:"Preferências de notificação salvas.",ko:"알림 설정이 저장되었습니다.",tr:"Bildirim tercihleri kaydedildi."},
   "Could not save notification preference.": {es:"No se pudo guardar la preferencia de notificación.",fr:"Impossible d’enregistrer la préférence de notification.",zh:"无法保存通知偏好设置。",ja:"通知設定を保存できませんでした。",pt:"Não foi possível salvar a preferência de notificação.",ko:"알림 설정을 저장하지 못했습니다.",tr:"Bildirim tercihi kaydedilemedi."},
   "LIVORA update": {es:"Novedad de LIVORA",fr:"Actualité LIVORA",zh:"LIVORA 更新",ja:"LIVORA からのお知らせ",pt:"Novidade do LIVORA",ko:"LIVORA 소식",tr:"LIVORA güncellemesi"},
