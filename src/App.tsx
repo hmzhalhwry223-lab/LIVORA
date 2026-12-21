@@ -3620,7 +3620,7 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    if (!piUser) { setShowActivity(true); return; }
+    if (!piUser) { setShowActivity(true); setNotificationPreferences({ likes: true, comments: true, follows: true, stories: true, system: true }); return; }
     supabase.from("user_privacy_settings").select("show_activity,notify_likes,notify_comments,notify_follows,notify_stories,notify_system").eq("user_id", piUser.id).maybeSingle().then(({ data, error }) => {
       if (!active) return;
       if (error) { console.error("LIVORA privacy settings load failed:", error); return; }
@@ -3746,7 +3746,17 @@ export default function App() {
     if (!piUser || notificationPreferenceSaving) return;
     const column: Record<NotificationPreferenceKey, string> = { likes: "notify_likes", comments: "notify_comments", follows: "notify_follows", stories: "notify_stories", system: "notify_system" };
     setNotificationPreferenceSaving(key);
-    const { error } = await supabase.from("user_privacy_settings").upsert({ user_id: piUser.id, [column[key]]: nextValue, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    const nextPreferences = { ...notificationPreferences, [key]: nextValue };
+    const { error } = await supabase.from("user_privacy_settings").upsert({
+      user_id: piUser.id,
+      show_activity: showActivity,
+      notify_likes: nextPreferences.likes,
+      notify_comments: nextPreferences.comments,
+      notify_follows: nextPreferences.follows,
+      notify_stories: nextPreferences.stories,
+      notify_system: nextPreferences.system,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
     if (error) {
       console.error("LIVORA notification preference update failed:", error);
       showMessage(translateAppMessage(language, "تعذّر حفظ إعداد الإشعارات.", "Could not save notification preference."));
@@ -3760,7 +3770,16 @@ export default function App() {
   async function updateShowActivity(nextValue: boolean) {
     if (!piUser || privacySaving) return;
     setPrivacySaving(true);
-    const { error } = await supabase.from("user_privacy_settings").upsert({ user_id: piUser.id, show_activity: nextValue, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    const { error } = await supabase.from("user_privacy_settings").upsert({
+      user_id: piUser.id,
+      show_activity: nextValue,
+      notify_likes: notificationPreferences.likes,
+      notify_comments: notificationPreferences.comments,
+      notify_follows: notificationPreferences.follows,
+      notify_stories: notificationPreferences.stories,
+      notify_system: notificationPreferences.system,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
     if (error) {
       console.error("LIVORA privacy setting update failed:", error);
       showMessage(translateAppMessage(language, "تعذّر حفظ إعداد الخصوصية.", "Could not save privacy setting."));
