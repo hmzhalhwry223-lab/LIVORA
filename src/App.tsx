@@ -8433,6 +8433,7 @@ export default function App() {
               {visibleNotifications.length===0 ? (
                 <div className="empty-state notifications-empty"><div className="empty-icon"><Bell size={28}/></div><h3>{translateAppMessage(language,"لا توجد إشعارات حتى الآن","No notifications yet")}</h3><p>{translateAppMessage(language,"ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.","Your LIVORA activity updates will appear here.")}</p></div>
               ) : (
+                <>
                 <div className="notifications-reference-list">
                   {notificationGroups.map((group) => (
                     <div className="notifications-reference-group" key={group.key}>
@@ -8480,6 +8481,7 @@ export default function App() {
                   <button type="button" onClick={() => void markSelectedNotificationsRead()}><CheckCheck size={16}/>{translateAppMessage(language,"كمقروءة","Mark read")}</button>
                   <button type="button" onClick={() => void deleteSelectedNotifications()}><Trash2 size={16}/>{translateAppMessage(language,"حذف","Delete")}</button>
                 </div>}
+                </>
               )}
             </section>
           ) : (
