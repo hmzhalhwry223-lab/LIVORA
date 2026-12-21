@@ -400,7 +400,7 @@ async function createLivoraMediaUrl(value: string | null | undefined): Promise<s
 
 type NotificationItem = {
   id: string | number;
-  type: "like" | "comment" | "commentLike" | "message" | "story_reaction";
+  type: "like" | "comment" | "commentLike" | "message" | "story_reaction" | "follow" | "system";
   title: string;
   message: string;
   postId: string | number;
@@ -416,6 +416,7 @@ type NotificationItem = {
   createdAtISO?: string;
   read: boolean;
 };
+type NotificationPreferenceKey = "likes" | "comments" | "follows" | "stories" | "system";
 
 const languages: { code: Language; name: string }[] = [
   { code: "ar", name: "العربية" },
@@ -2901,6 +2902,8 @@ export default function App() {
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
   const [showActivity, setShowActivity] = useState(true);
   const [privacySaving, setPrivacySaving] = useState(false);
+  const [notificationPreferences, setNotificationPreferences] = useState<Record<NotificationPreferenceKey, boolean>>({ likes: true, comments: true, follows: true, stories: true, system: true });
+  const [notificationPreferenceSaving, setNotificationPreferenceSaving] = useState<NotificationPreferenceKey | null>(null);
   const [isPrivateAccount, setIsPrivateAccount] = useState(false);
   const [privateAccountSaving, setPrivateAccountSaving] = useState(false);
   const [incomingFollowRequests, setIncomingFollowRequests] = useState<any[]>([]);
@@ -3618,10 +3621,11 @@ export default function App() {
   useEffect(() => {
     let active = true;
     if (!piUser) { setShowActivity(true); return; }
-    supabase.from("user_privacy_settings").select("show_activity").eq("user_id", piUser.id).maybeSingle().then(({ data, error }) => {
+    supabase.from("user_privacy_settings").select("show_activity,notify_likes,notify_comments,notify_follows,notify_stories,notify_system").eq("user_id", piUser.id).maybeSingle().then(({ data, error }) => {
       if (!active) return;
       if (error) { console.error("LIVORA privacy settings load failed:", error); return; }
       setShowActivity(data?.show_activity ?? true);
+      setNotificationPreferences({ likes: data?.notify_likes ?? true, comments: data?.notify_comments ?? true, follows: data?.notify_follows ?? true, stories: data?.notify_stories ?? true, system: data?.notify_system ?? true });
     });
     return () => { active = false; };
   }, [piUser?.id]);
@@ -3738,6 +3742,21 @@ export default function App() {
     } else showMessage(translateAppMessage(language, "تم رفض طلب المتابعة.", "Follow request declined."));
   }
 
+  async function updateNotificationPreference(key: NotificationPreferenceKey, nextValue: boolean) {
+    if (!piUser || notificationPreferenceSaving) return;
+    const column: Record<NotificationPreferenceKey, string> = { likes: "notify_likes", comments: "notify_comments", follows: "notify_follows", stories: "notify_stories", system: "notify_system" };
+    setNotificationPreferenceSaving(key);
+    const { error } = await supabase.from("user_privacy_settings").upsert({ user_id: piUser.id, [column[key]]: nextValue, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    if (error) {
+      console.error("LIVORA notification preference update failed:", error);
+      showMessage(translateAppMessage(language, "تعذّر حفظ إعداد الإشعارات.", "Could not save notification preference."));
+    } else {
+      setNotificationPreferences((current) => ({ ...current, [key]: nextValue }));
+      showMessage(translateAppMessage(language, "تم حفظ تفضيلات الإشعارات.", "Notification preferences saved."));
+    }
+    setNotificationPreferenceSaving(null);
+  }
+
   async function updateShowActivity(nextValue: boolean) {
     if (!piUser || privacySaving) return;
     setPrivacySaving(true);
@@ -3801,7 +3820,11 @@ export default function App() {
           ? (translateAppMessage(language, "إعجاب بتعليق", "Comment liked"))
           : type === "comment"
             ? (translateAppMessage(language, "تعليق جديد", "New comment"))
-            : (translateAppMessage(language, "إعجاب بالمنشور", "Post liked"));
+            : type === "follow"
+              ? (translateAppMessage(language, "متابع جديد", "New follower"))
+              : type === "system"
+                ? (translateAppMessage(language, "إشعار من LIVORA", "LIVORA update"))
+                : (translateAppMessage(language, "إعجاب بالمنشور", "Post liked"));
       return {
         id: row.id,
         type,
@@ -3810,7 +3833,11 @@ export default function App() {
           ? (translateAppMessage(language, "أعجب بقصتك ❤️", "liked your story ❤️"))
           : type === "comment"
           ? (translateAppMessage(language, "أضاف تعليقاً على أحد منشوراتك", "commented on one of your posts"))
-          : type === "commentLike"
+          : type === "follow"
+            ? (translateAppMessage(language, "بدأ بمتابعتك", "started following you"))
+            : type === "system"
+              ? String(row.message || translateAppMessage(language, "لديك تحديث جديد من LIVORA", "You have a new LIVORA update"))
+              : type === "commentLike"
             ? (translateAppMessage(language, "أعجب بتعليقك", "liked your comment"))
             : type === "like"
               ? (translateAppMessage(language, "أعجب بأحد منشوراتك", "liked one of your posts"))
@@ -3933,12 +3960,22 @@ export default function App() {
   const rtl = language === "ar";
   const activeCommentPostOwnerId = posts.find((post) => post.id === activeCommentPost)?.ownerId;
   const isActivePostOwner = !!piUser && !!activeCommentPostOwnerId && activeCommentPostOwnerId === piUser.id;
-  const unreadCount = notifications.filter((item) => !item.read).length;
-  const filteredNotifications = notifications.filter((item) =>
+  const isNotificationEnabled = (item: NotificationItem) => {
+    if (item.type === "like" || item.type === "commentLike") return notificationPreferences.likes;
+    if (item.type === "comment") return notificationPreferences.comments;
+    if (item.type === "follow") return notificationPreferences.follows;
+    if (item.type === "story_reaction") return notificationPreferences.stories;
+    if (item.type === "system") return notificationPreferences.system;
+    return true;
+  };
+  const visibleNotifications = notifications.filter(isNotificationEnabled);
+  const unreadCount = visibleNotifications.filter((item) => !item.read).length;
+  const filteredNotifications = visibleNotifications.filter((item) =>
     notificationFilter === "all" ||
     (notificationFilter === "unread" && !item.read) ||
     (notificationFilter === "likes" && (item.type === "like" || item.type === "commentLike" || item.type === "story_reaction")) ||
-    (notificationFilter === "comments" && item.type === "comment")
+    (notificationFilter === "comments" && item.type === "comment") ||
+    (notificationFilter === "followers" && item.type === "follow")
   );
   const notificationGroups = (() => {
     const now = new Date();
