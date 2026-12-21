@@ -9043,7 +9043,7 @@ export default function App() {
               if (target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
               const rect = event.currentTarget.getBoundingClientRect();
               const tapX = event.clientX - rect.left;
-              navigateAcrossStories(tapX < rect.width / 2 ? 1 : -1);
+              navigateAcrossStories(tapX < rect.width / 2 ? -1 : 1);
             }}
             onTouchStart={(event) => {
               if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
