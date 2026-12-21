@@ -514,6 +514,19 @@ const translations: Record<Language, string[]> = {
 };
 
 const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
+  "You were mentioned": {es:"Te mencionaron",fr:"Vous avez été mentionné",zh:"有人提到了你",ja:"あなたがメンションされました",pt:"Você foi mencionado",ko:"회원님이 언급되었습니다",tr:"Senden bahsedildi"},
+  "New gift": {es:"Nuevo regalo",fr:"Nouveau cadeau",zh:"新礼物",ja:"新しいギフト",pt:"Novo presente",ko:"새 선물",tr:"Yeni hediye"},
+  "Live notification": {es:"Notificación en directo",fr:"Notification en direct",zh:"直播通知",ja:"ライブ通知",pt:"Notificação ao vivo",ko:"라이브 알림",tr:"Canlı yayın bildirimi"},
+  "mentioned you in a post or comment": {es:"te mencionó en una publicación o comentario",fr:"vous a mentionné dans une publication ou un commentaire",zh:"在帖子或评论中提到了你",ja:"投稿またはコメントであなたをメンションしました",pt:"mencionou você em uma publicação ou comentário",ko:"게시물이나 댓글에서 회원님을 언급했습니다",tr:"bir gönderide veya yorumda senden bahsetti"},
+  "sent you a gift": {es:"te envió un regalo",fr:"vous a envoyé un cadeau",zh:"向你发送了礼物",ja:"あなたにギフトを送りました",pt:"enviou um presente para você",ko:"회원님에게 선물을 보냈습니다",tr:"sana bir hediye gönderdi"},
+  "There is new activity in a live stream": {es:"Hay nueva actividad en una transmisión en directo",fr:"Nouvelle activité dans un direct",zh:"直播中有新动态",ja:"ライブ配信に新しいアクティビティがあります",pt:"Há novas atividades em uma transmissão ao vivo",ko:"라이브 방송에 새로운 활동이 있습니다",tr:"Canlı yayında yeni etkinlik var"},
+  "{count} people liked your post": {es:"A {count} personas les gustó tu publicación",fr:"{count} personnes aiment votre publication",zh:"{count} 人赞了你的帖子",ja:"{count} 人があなたの投稿に「いいね」しました",pt:"{count} pessoas curtiram sua publicação",ko:"{count}명이 회원님의 게시물을 좋아합니다",tr:"{count} kişi gönderini beğendi"},
+  "Select notification": {es:"Seleccionar notificación",fr:"Sélectionner la notification",zh:"选择通知",ja:"通知を選択",pt:"Selecionar notificação",ko:"알림 선택",tr:"Bildirimi seç"},
+  "Select all": {es:"Seleccionar todo",fr:"Tout sélectionner",zh:"全选",ja:"すべて選択",pt:"Selecionar tudo",ko:"모두 선택",tr:"Tümünü seç"},
+  "Clear selection": {es:"Borrar selección",fr:"Effacer la sélection",zh:"清除选择",ja:"選択を解除",pt:"Limpar seleção",ko:"선택 해제",tr:"Seçimi temizle"},
+  "{count} notifications selected": {es:"{count} notificaciones seleccionadas",fr:"{count} notifications sélectionnées",zh:"已选择 {count} 条通知",ja:"{count} 件の通知を選択",pt:"{count} notificações selecionadas",ko:"알림 {count}개 선택됨",tr:"{count} bildirim seçildi"},
+  "Mark read": {es:"Marcar como leído",fr:"Marquer comme lu",zh:"标记为已读",ja:"既読にする",pt:"Marcar como lido",ko:"읽음으로 표시",tr:"Okundu olarak işaretle"},
+  "Mark read": {es:"Marcar como leído",fr:"Marquer comme lu",zh:"标记为已读",ja:"既読にする",pt:"Marcar como lido",ko:"읽음으로 표시",tr:"Okundu olarak işaretle"},
   "Notification preferences saved.": {es:"Preferencias de notificaciones guardadas.",fr:"Préférences de notification enregistrées.",zh:"通知偏好设置已保存。",ja:"通知設定を保存しました。",pt:"Preferências de notificação salvas.",ko:"알림 설정이 저장되었습니다.",tr:"Bildirim tercihleri kaydedildi."},
   "Could not save notification preference.": {es:"No se pudo guardar la preferencia de notificación.",fr:"Impossible d’enregistrer la préférence de notification.",zh:"无法保存通知偏好设置。",ja:"通知設定を保存できませんでした。",pt:"Não foi possível salvar a preferência de notificação.",ko:"알림 설정을 저장하지 못했습니다.",tr:"Bildirim tercihi kaydedilemedi."},
   "LIVORA update": {es:"Novedad de LIVORA",fr:"Actualité LIVORA",zh:"LIVORA 更新",ja:"LIVORA からのお知らせ",pt:"Novidade do LIVORA",ko:"LIVORA 소식",tr:"LIVORA güncellemesi"},
@@ -3833,11 +3846,11 @@ export default function App() {
 
     const toNotificationItem = (row: any): NotificationItem => {
       const rawType = String(row.type || "");
-      const type = rawType === "comment_like" ? "commentLike"
+      const type = (rawType === "comment_like" ? "commentLike"
         : ["mention", "post_mention", "comment_mention"].includes(rawType) ? "mention"
         : ["gift", "gift_received", "live_gift"].includes(rawType) ? "gift"
         : ["live", "live_started", "broadcast", "live_stream"].includes(rawType) ? "live"
-        : rawType;
+        : rawType) as NotificationItem["type"];
       const title = type === "story_reaction"
         ? (translateAppMessage(language, "إعجاب بالقصة", "Story like"))
         : type === "message"
@@ -8440,6 +8453,12 @@ export default function App() {
                   ))}
                   {filteredNotifications.length === 0 && <div className="notifications-reference-empty">{translateAppMessage(language,"لا توجد إشعارات في هذا التصنيف.","No notifications in this category.")}</div>}
                 </div>
+                {selectedNotificationIds.length > 0 && <div className="notifications-reference-selection-bar">
+                  <button type="button" className="notifications-selection-close" onClick={clearNotificationSelection} aria-label={translateAppMessage(language,"إلغاء التحديد","Clear selection")}>×</button>
+                  <strong>{translateAppMessage(language,"تم تحديد {count} إشعارات","{count} notifications selected").replace("{count}",String(selectedNotificationIds.length))}</strong>
+                  <button type="button" onClick={() => void markSelectedNotificationsRead()}><CheckCheck size={16}/>{translateAppMessage(language,"كمقروءة","Mark read")}</button>
+                  <button type="button" onClick={() => void deleteSelectedNotifications()}><Trash2 size={16}/>{translateAppMessage(language,"حذف","Delete")}</button>
+                </div>}
               )}
             </section>
           ) : (
