@@ -413,6 +413,7 @@ type NotificationItem = {
   conversationId?: string | null;
   storyId?: string | null;
   createdAt: string;
+  createdAtISO?: string;
   read: boolean;
 };
 
@@ -3803,6 +3804,7 @@ export default function App() {
         conversationId: row.conversation_id || null,
         storyId: type === "story_reaction" ? row.message || null : null,
         createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+        createdAtISO: row.created_at,
         read: row.is_read,
       };
     };
@@ -3915,6 +3917,32 @@ export default function App() {
   const activeCommentPostOwnerId = posts.find((post) => post.id === activeCommentPost)?.ownerId;
   const isActivePostOwner = !!piUser && !!activeCommentPostOwnerId && activeCommentPostOwnerId === piUser.id;
   const unreadCount = notifications.filter((item) => !item.read).length;
+  const filteredNotifications = notifications.filter((item) =>
+    notificationFilter === "all" ||
+    (notificationFilter === "unread" && !item.read) ||
+    (notificationFilter === "likes" && (item.type === "like" || item.type === "commentLike" || item.type === "story_reaction")) ||
+    (notificationFilter === "comments" && item.type === "comment")
+  );
+  const notificationGroups = (() => {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const yesterdayStart = todayStart - 86400000;
+    const weekStart = todayStart - 6 * 86400000;
+    const buckets = [
+      { key: "today", label: translateAppMessage(language, "اليوم", "Today"), test: (time: number) => time >= todayStart },
+      { key: "yesterday", label: translateAppMessage(language, "أمس", "Yesterday"), test: (time: number) => time >= yesterdayStart && time < todayStart },
+      { key: "week", label: translateAppMessage(language, "هذا الأسبوع", "This week"), test: (time: number) => time >= weekStart && time < yesterdayStart },
+      { key: "older", label: translateAppMessage(language, "سابقاً", "Earlier"), test: (time: number) => time < weekStart },
+    ];
+    return buckets.map((bucket) => ({
+      key: bucket.key,
+      label: bucket.label,
+      items: filteredNotifications.filter((item) => {
+        const parsed = new Date(item.createdAtISO || "").getTime();
+        return Number.isFinite(parsed) && bucket.test(parsed);
+      }),
+    })).filter((group) => group.items.length > 0);
+  })();
 
 
   const navigation = [
@@ -6823,41 +6851,42 @@ export default function App() {
         .notification-post-preview { display:block; max-width:100%; padding:7px 10px; border-inline-start:2px solid rgba(72,218,145,.55); border-radius:5px 9px 9px 5px; background:rgba(255,255,255,.035); color:#91a99a!important; font-size:11px!important; line-height:1.55!important; }
         @media(max-width:520px) { .notification-card-v2 { padding:13px 11px; gap:10px; } .notification-avatar-wrap,.notification-avatar { width:44px; height:44px; } .notification-avatar-wrap { flex-basis:44px; } .notification-avatar-badge { width:21px; height:21px; } .notification-filter-caption { display:none; } .notification-filter-tabs { width:100%; } .notification-filter-tabs button { flex:1; justify-content:center; } }
         
-        .notifications-reference{max-width:760px;padding:12px 0 28px;color:#effff5}
-        .notifications-reference-top{margin-bottom:15px}
-        .notifications-reference-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 7px 16px}
-        .notifications-reference-title h2{margin:0;font-size:25px;line-height:1.25;font-weight:900;letter-spacing:0}
-        .notifications-reference-title p{margin:5px 0 0;color:#8ca497;font-size:12px}
+        .notifications-reference{width:100%;max-width:760px;padding:10px 0 26px;color:#effff5;background:radial-gradient(ellipse at 50% 0%,rgba(0,116,61,.19),transparent 62%)}
+        .notifications-reference-top{margin-bottom:14px}
+        .notifications-reference-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 7px 14px}
+        .notifications-reference-title h2{margin:0;font-size:25px;line-height:1.25;font-weight:900;letter-spacing:0;color:#f1f6f2}
+        .notifications-reference-title p{margin:5px 0 0;color:#788b7f;font-size:12px}
         .notifications-reference-title p:before{display:none}
         .notifications-reference-actions{display:flex;align-items:center;gap:7px}
-        .notifications-reference-actions button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;border:1px solid rgba(102,205,150,.2);border-radius:12px;background:linear-gradient(145deg,rgba(14,38,25,.96),rgba(5,20,13,.96));color:#d6e9dd;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+        .notifications-reference-actions button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;border:1px solid rgba(92,213,147,.25);border-radius:12px;background:linear-gradient(145deg,rgba(12,48,29,.98),rgba(4,20,12,.98));color:#e1f7e9;font:inherit;font-size:11px;font-weight:750;cursor:pointer;box-shadow:0 0 15px rgba(24,160,91,.08),inset 0 1px rgba(255,255,255,.06)}
         .notifications-reference-actions button:first-child,.notifications-reference-actions button:last-child{width:38px;padding:0}
-        .notifications-reference-filters{display:flex;align-items:center;justify-content:space-between;gap:4px;overflow-x:auto;scrollbar-width:none;padding:5px;border:1px solid rgba(81,173,120,.13);border-radius:16px;background:rgba(4,22,13,.9)}
+        .notifications-reference-filters{display:flex;align-items:center;justify-content:space-between;gap:4px;overflow-x:auto;scrollbar-width:none;padding:5px;border:1px solid rgba(65,185,117,.23);border-radius:16px;background:linear-gradient(110deg,rgba(3,25,14,.97),rgba(2,15,9,.98));box-shadow:0 0 22px rgba(0,125,63,.08),inset 0 1px rgba(255,255,255,.025)}
         .notifications-reference-filters::-webkit-scrollbar{display:none}
-        .notifications-reference-filters button{flex:0 0 auto;min-height:35px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:#a9bdb0;font:inherit;font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}
-        .notifications-reference-filters button.active{border-color:rgba(66,225,151,.42);background:linear-gradient(135deg,#087a43,#07552f);color:#f2fff7;box-shadow:0 0 18px rgba(30,210,119,.22),inset 0 1px rgba(255,255,255,.1)}
-        .notifications-reference-filters b{min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 4px;border-radius:20px;background:rgba(255,255,255,.11);font-size:10px}
-        .notifications-reference-bulk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
-        .notifications-reference-bulk button{min-height:39px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(83,183,125,.17);border-radius:13px;background:linear-gradient(145deg,rgba(8,34,21,.95),rgba(5,23,14,.95));color:#d8e9de;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
-        .notifications-reference-bulk button:first-child{color:#ff8b91}
-        .notifications-reference-bulk button:disabled{opacity:.4;cursor:not-allowed}
+        .notifications-reference-filters button{flex:0 0 auto;min-height:35px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:#a3b1a8;font:inherit;font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}
+        .notifications-reference-filters button.active{border-color:rgba(72,255,165,.58);background:linear-gradient(135deg,#0ba85d 0%,#087a43 54%,#075b35 100%);color:#f5fff8;box-shadow:0 0 24px rgba(25,225,126,.34),0 0 8px rgba(36,211,128,.28),inset 0 1px rgba(255,255,255,.18)}
+        .notifications-reference-filters b{min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 4px;border-radius:20px;background:rgba(255,255,255,.09);font-size:10px}
+        .notifications-reference-bulk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+        .notifications-reference-bulk button{min-height:39px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(79,174,117,.25);border-radius:13px;background:linear-gradient(145deg,#092719,#04170d);color:#e0f4e7;font:inherit;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 0 13px rgba(0,130,66,.07),inset 0 1px rgba(255,255,255,.045)}
+        .notifications-reference-bulk button:first-child{color:#e78a91}
+        .notifications-reference-bulk button:disabled{opacity:.38;cursor:not-allowed}
         .notifications-reference-list{display:flex;flex-direction:column;gap:7px}
-        .notifications-reference-day{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin:8px 7px 2px;color:#dcece2;font-size:13px;font-weight:850}
-        .notifications-reference-day svg{color:#5be2a0}
-        .notification-reference-row{min-height:65px;display:flex;align-items:center;gap:9px;padding:6px 9px;border:1px solid rgba(100,180,130,.13);border-radius:15px;background:linear-gradient(110deg,rgba(7,31,19,.98),rgba(3,18,11,.98));box-shadow:inset 0 1px rgba(255,255,255,.018)}
-        .notification-reference-row.is-unread{border-color:rgba(64,220,145,.28)}
+        .notifications-reference-group{display:flex;flex-direction:column;gap:7px}
+        .notifications-reference-day{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin:8px 7px 2px;color:#dce8df;font-size:13px;font-weight:850}
+        .notifications-reference-day svg{color:#50d894}
+        .notification-reference-row{min-height:65px;display:flex;flex-direction:row;direction:ltr;align-items:center;gap:9px;padding:6px 9px;border:1px solid rgba(76,178,119,.22);border-radius:15px;background:linear-gradient(110deg,#082817 0%,#04190e 52%,#031109 100%);box-shadow:0 0 18px rgba(0,125,62,.09),inset 0 1px rgba(255,255,255,.045)}
+        .notification-reference-row.is-unread{border-color:rgba(66,225,145,.4);background:linear-gradient(110deg,#0a2c19,#04190e);box-shadow:0 0 18px rgba(18,185,98,.13),inset 0 1px rgba(255,255,255,.055)}
         .notification-reference-status{width:37px;flex:0 0 37px;display:flex;align-items:center;justify-content:space-between;gap:5px}
-        .notification-reference-status i{width:7px;height:7px;border-radius:50%;background:#4be59e;box-shadow:0 0 10px rgba(75,229,158,.8)}
-        .notification-reference-status button{width:25px;height:32px;display:grid;place-items:center;border:0;background:transparent;color:#91a99a;cursor:pointer}
-        .notification-reference-preview{width:74px;height:48px;flex:0 0 74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;border:1px solid rgba(110,205,150,.23);border-radius:10px;background:linear-gradient(135deg,#153c29,#071a11);color:#8ce8b4;cursor:pointer}
-        .notification-reference-preview small{max-width:64px;overflow:hidden;color:#c0d7c9;font-size:8px;white-space:nowrap;text-overflow:ellipsis}
-        .notification-reference-copy{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding:4px 0;border:0;background:transparent;color:#d8e7de;text-align:right;font:inherit;font-size:12px;line-height:1.55;cursor:pointer}
-        .notification-reference-copy strong{color:#f2fff6;font-weight:850}
-        .notification-reference-copy small{color:#849c8e;font-size:10px}
-        .notification-reference-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;overflow:hidden;border:2px solid #51d99a;border-radius:50%;background:#0d3522;color:#b8ffd4;font-size:18px;font-weight:900;cursor:pointer}
+        .notification-reference-status i{width:7px;height:7px;border-radius:50%;background:#4be59e;box-shadow:0 0 11px rgba(75,229,158,.9)}
+        .notification-reference-status button{width:25px;height:32px;display:grid;place-items:center;border:0;background:transparent;color:#81968a;cursor:pointer}
+        .notification-reference-preview{width:74px;height:48px;flex:0 0 74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;border:1px solid rgba(91,207,143,.34);border-radius:10px;background:linear-gradient(135deg,#174b2d,#082416);color:#a0f4c1;cursor:pointer;box-shadow:0 0 12px rgba(35,190,112,.12),inset 0 1px rgba(255,255,255,.07)}
+        .notification-reference-preview small{max-width:64px;overflow:hidden;color:#afc7b7;font-size:8px;white-space:nowrap;text-overflow:ellipsis}
+        .notification-reference-copy{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding:4px 0;border:0;background:transparent;color:#cbd8cf;text-align:right;direction:rtl;font:inherit;font-size:12px;line-height:1.55;cursor:pointer}
+        .notification-reference-copy strong{color:#edf5ef;font-weight:850}
+        .notification-reference-copy small{color:#7f9386;font-size:10px}
+        .notification-reference-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;overflow:hidden;border:2px solid #55e5a0;border-radius:50%;background:#0d3522;color:#c4ffdc;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 0 13px rgba(57,224,143,.28)}
         .notification-reference-avatar img{width:100%;height:100%;object-fit:cover}
-        .notifications-reference-empty{padding:25px 12px;color:#82998b;text-align:center;font-size:12px}
-        @media(max-width:600px){.notifications-reference{padding:10px 0 24px}.notifications-reference-heading{align-items:flex-start;margin:0 5px 13px}.notifications-reference-title h2{font-size:23px}.notifications-reference-actions button:nth-child(2){padding:0 8px;font-size:10px}.notifications-reference-filters{justify-content:flex-start}.notification-reference-row{min-height:62px;gap:7px;padding:6px;border-radius:14px}.notification-reference-status{width:30px;flex-basis:30px}.notification-reference-preview{width:64px;flex-basis:64px;height:45px}.notification-reference-avatar{width:43px;height:43px;flex-basis:43px}.notification-reference-copy{font-size:11px}.notifications-reference-bulk button{min-height:38px;font-size:10px}}
+        .notifications-reference-empty{padding:25px 12px;color:#7d9184;text-align:center;font-size:12px}
+        @media(max-width:600px){.notifications-reference{padding:9px 0 22px}.notifications-reference-heading{align-items:flex-start;margin:0 5px 12px}.notifications-reference-title h2{font-size:23px}.notifications-reference-actions button:nth-child(2){padding:0 8px;font-size:10px}.notifications-reference-filters{justify-content:flex-start}.notification-reference-row{min-height:62px;gap:7px;padding:6px;border-radius:14px}.notification-reference-status{width:30px;flex-basis:30px}.notification-reference-preview{width:64px;flex-basis:64px;height:45px}.notification-reference-avatar{width:43px;height:43px;flex-basis:43px}.notification-reference-copy{font-size:11px}.notifications-reference-bulk button{min-height:38px;font-size:10px}}
 .story-modal-backdrop { padding:18px; background:rgba(1,8,5,.82); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
         .story-create-pro { width:min(100%,560px); max-height:min(90dvh,820px); overflow-y:auto; padding:25px; border:1px solid rgba(116,230,169,.2); border-radius:27px; background:radial-gradient(ellipse at 90% 0%,rgba(54,178,113,.13),transparent 38%),linear-gradient(155deg,#10271b 0%,#07130d 76%); box-shadow:0 35px 100px rgba(0,0,0,.7),inset 0 1px rgba(255,255,255,.05); color:#effff5; }
         .story-modal-top { display:flex; align-items:flex-start; justify-content:space-between; gap:15px; padding-bottom:20px; border-bottom:1px solid rgba(173,220,190,.1); }
@@ -8174,17 +8203,21 @@ export default function App() {
                 <div className="empty-state notifications-empty"><div className="empty-icon"><Bell size={28}/></div><h3>{translateAppMessage(language,"لا توجد إشعارات حتى الآن","No notifications yet")}</h3><p>{translateAppMessage(language,"ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.","Your LIVORA activity updates will appear here.")}</p></div>
               ) : (
                 <div className="notifications-reference-list">
-                  <div className="notifications-reference-day"><span>{translateAppMessage(language,"اليوم","Today")}</span><Clock3 size={17}/></div>
-                  {notifications.filter(item=>notificationFilter==="all"||(notificationFilter==="unread"&&!item.read)||(notificationFilter==="likes"&&(item.type==="like"||item.type==="commentLike"||item.type==="story_reaction"))||(notificationFilter==="comments"&&item.type==="comment")).map(item=>{
-                    const Icon=item.type==="comment"?MessageCircle:Heart;
-                    return <div className={`notification-reference-row ${item.read?"is-read":"is-unread"}`} key={item.id}>
-                      <span className="notification-reference-status">{!item.read&&<i/>}<button type="button" aria-label={translateAppMessage(language,"حذف الإشعار","Delete notification")} onClick={()=>void deleteOneNotification(item)}><MoreHorizontal size={18}/></button></span>
-                      <button className="notification-reference-preview" type="button" onClick={()=>openNotification(item)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview&&<small>{item.postPreview.slice(0,34)}</small>}</button>
-                      <button className="notification-reference-copy" type="button" onClick={()=>openNotification(item)}><span><strong>{item.actorName||translateAppMessage(language,"عضو في LIVORA","LIVORA member")}</strong> {item.message} {item.type==="like"?"❤️":item.type==="comment"?"💬":""}</span><small>{item.createdAt}</small></button>
-                      <button className="notification-reference-avatar" type="button" onClick={()=>openNotification(item)} aria-label={item.actorName||"LIVORA"}>{item.actorAvatar?<img src={item.actorAvatar} alt=""/>:<span>{(item.actorName||"L").slice(0,1).toUpperCase()}</span>}</button>
-                    </div>;
-                  })}
-                  {notifications.filter(item=>notificationFilter==="all"||(notificationFilter==="unread"&&!item.read)||(notificationFilter==="likes"&&(item.type==="like"||item.type==="commentLike"||item.type==="story_reaction"))||(notificationFilter==="comments"&&item.type==="comment")).length===0&&<div className="notifications-reference-empty">{translateAppMessage(language,"لا توجد إشعارات في هذا التصنيف.","No notifications in this category.")}</div>}
+                  {notificationGroups.map((group) => (
+                    <div className="notifications-reference-group" key={group.key}>
+                      <div className="notifications-reference-day"><span>{group.label}</span><Clock3 size={17}/></div>
+                      {group.items.map((item) => {
+                        const Icon = item.type === "comment" ? MessageCircle : Heart;
+                        return <div className={`notification-reference-row ${item.read ? "is-read" : "is-unread"}`} key={item.id}>
+                          <span className="notification-reference-status">{!item.read && <i/>}<button type="button" aria-label={translateAppMessage(language,"حذف الإشعار","Delete notification")} onClick={() => void deleteOneNotification(item)}><MoreHorizontal size={18}/></button></span>
+                          <button className="notification-reference-preview" type="button" onClick={() => openNotification(item)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview && <small>{item.postPreview.slice(0,34)}</small>}</button>
+                          <button className="notification-reference-copy" type="button" onClick={() => openNotification(item)}><span><strong>{item.actorName || translateAppMessage(language,"عضو في LIVORA","LIVORA member")}</strong> {item.message} {item.type === "like" ? "❤️" : item.type === "comment" ? "💬" : ""}</span><small>{item.createdAt}</small></button>
+                          <button className="notification-reference-avatar" type="button" onClick={() => openNotification(item)} aria-label={item.actorName || "LIVORA"}>{item.actorAvatar ? <img src={item.actorAvatar} alt=""/> : <span>{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}</button>
+                        </div>;
+                      })}
+                    </div>
+                  ))}
+                  {filteredNotifications.length === 0 && <div className="notifications-reference-empty">{translateAppMessage(language,"لا توجد إشعارات في هذا التصنيف.","No notifications in this category.")}</div>}
                 </div>
               )}
             </section>
