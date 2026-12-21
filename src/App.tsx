@@ -9042,8 +9042,12 @@ export default function App() {
               const target = event.target as HTMLElement;
               if (target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
               const rect = event.currentTarget.getBoundingClientRect();
-              const tapX = event.clientX - rect.left;
-              navigateAcrossStories(tapX < rect.width / 2 ? 1 : -1);
+              const isRightHalf = event.clientX >= rect.left + rect.width / 2;
+              if (isRightHalf) {
+                navigateAcrossStories(-1);
+              } else {
+                navigateAcrossStories(1);
+              }
             }}
             onTouchStart={(event) => {
               if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
