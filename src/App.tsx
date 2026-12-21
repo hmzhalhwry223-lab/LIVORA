@@ -2051,6 +2051,7 @@ const privacyPolicyContent: Record<Language, string[]> = {
 export default function App() {
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
   const [profileBioExpanded, setProfileBioExpanded] = useState(false);
+  const [profileAuthoredPostCount, setProfileAuthoredPostCount] = useState(0);
   const [language, setLanguage] = useState<Language>(() => {
     try {
       const saved = localStorage.getItem("livora-language") as Language | null;
@@ -4107,6 +4108,18 @@ export default function App() {
   const isVideoPost = (post: Post) => !!post.mediaUrl && /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(post.mediaUrl);
   const profileReelPosts = useMemo(() => profileOwnerPosts.filter(isVideoPost), [profileOwnerPosts]);
   const profileWrittenPosts = useMemo(() => profileOwnerPosts.filter((post) => !isVideoPost(post)), [profileOwnerPosts]);
+  useEffect(() => {
+    let active = true;
+    const ownerId = viewedProfile?.id || piUser?.id;
+    if (!ownerId) { setProfileAuthoredPostCount(0); return () => { active = false; }; }
+    void supabase.from("posts").select("id", { count: "exact", head: true }).eq("user_id", ownerId)
+      .then(({ count, error }) => {
+        if (!active) return;
+        if (error) { console.error("Could not load profile post count:", error.message); return; }
+        setProfileAuthoredPostCount(count || 0);
+      });
+    return () => { active = false; };
+  }, [viewedProfile?.id, piUser?.id]);
   const sortedProfileReelPosts = useMemo(() => [...profileReelPosts].sort((a, b) => {
     const ai = profilePinnedReelIds.indexOf(String(a.id));
     const bi = profilePinnedReelIds.indexOf(String(b.id));
@@ -9000,7 +9013,7 @@ export default function App() {
                       </div>, document.body)}
                       {profileQrOpen && createPortal(<div className="profile-qr-overlay" role="dialog" aria-modal="true" onClick={() => setProfileQrOpen(false)}><div className="profile-qr-card" onClick={(event) => event.stopPropagation()}><button type="button" className="profile-image-preview-close" onClick={() => setProfileQrOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"}><X size={22}/></button><h3>{translateAppMessage(language, "رمز QR للملف الشخصي", "Profile QR code")}</h3><img src={`https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(getProfileShareUrl(viewedProfile?.username || piUser?.username))}`} alt="Profile QR code"/><p>{translateAppMessage(language, "امسح الرمز لفتح الملف الشخصي", "Scan to open this profile")}</p></div></div>, document.body)}
                       <div className="profile-stats-row profile-stats-pro">
-                        <button type="button" onClick={() => setProfileTab("posts")}><strong>{showSubAccountProfilePreview ? 0 : posts.filter((post) => post.ownerId === (viewedProfile?.id || piUser?.id) || post.coauthorId === (viewedProfile?.id || piUser?.id)).length}</strong><span>{translateAppMessage(language, "منشور", "Posts")}</span></button>
+                        <button type="button" onClick={() => setProfileTab("posts")}><strong>{showSubAccountProfilePreview ? 0 : profileAuthoredPostCount}</strong><span>{translateAppMessage(language, "منشور", "Posts")}</span></button>
                         <button type="button" onClick={() => void openFollowList("followers", viewedProfile?.id)}><strong>{showSubAccountProfilePreview ? "0" : new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.max(0, Number.isFinite(Number(viewedProfile ? viewedFollowerCount : followerCount)) ? Number(viewedProfile ? viewedFollowerCount : followerCount) : 0))}</strong><span>{translateAppMessage(language, "متابع", "Followers")}</span></button>
                         <button type="button" onClick={() => void openFollowList("following", viewedProfile?.id)}><strong>{showSubAccountProfilePreview ? "0" : new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 }).format(Math.max(0, Number.isFinite(Number(viewedProfile ? viewedFollowingCount : followingCount)) ? Number(viewedProfile ? viewedFollowingCount : followingCount) : 0))}</strong><span>{translateAppMessage(language, "يتابع", "Following count")}</span></button>
                       </div>
