@@ -36,7 +36,7 @@ export default function MentionComposer({
     if (!element) return;
     const caret = element.selectionStart ?? value.length;
     const before = value.slice(0, caret);
-    const match = before.match(/(^|[\\s([{])@([a-zA-Z0-9_]{0,24})$/);
+    const match = before.match(/(^|[\s([{])@([a-zA-Z0-9_]{0,24})$/);
     if (!match) {
       setActive(false); setMatches([]); setQuery(""); setTokenStart(-1);
       return;
@@ -78,7 +78,7 @@ export default function MentionComposer({
     if (!element || tokenStart < 0) return;
     const caret = element.selectionStart ?? value.length;
     const after = value.slice(caret);
-    const next = value.slice(0, tokenStart) + "@" + profile.username + " " + after.replace(/^\\s/, "");
+    const next = value.slice(0, tokenStart) + "@" + profile.username + " " + after.replace(/^\s/, "");
     onChange(next);
     setActive(false);
     setMatches([]);
