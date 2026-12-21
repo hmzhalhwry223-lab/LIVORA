@@ -9036,19 +9036,6 @@ export default function App() {
           <section
             className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
             dir={rtl ? "rtl" : "ltr"}
-            onClick={(event) => {
-              event.stopPropagation();
-              if (storyHoldTriggered.current) { storyHoldTriggered.current = false; return; }
-              const target = event.target as HTMLElement;
-              if (target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
-              const rect = event.currentTarget.getBoundingClientRect();
-              const isRightHalf = event.clientX >= rect.left + rect.width / 2;
-              if (isRightHalf) {
-                navigateAcrossStories(-1);
-              } else {
-                navigateAcrossStories(1);
-              }
-            }}
             onTouchStart={(event) => {
               if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
               storyHoldTriggered.current = false;
@@ -9227,8 +9214,8 @@ export default function App() {
     <button className="story-reply-send" type="submit" disabled={!storyReplyDraft.trim() || storyReplySending} aria-label={translateAppMessage(language, "إرسال الرد", "Send reply")} onClick={(event) => { event.stopPropagation(); }}>{storyReplySending ? <span className="story-reply-spinner"/> : <Send size={18}/>}</button>
   </form>
 )}
-<button className="story-viewer-nav prev" type="button" aria-label={translateAppMessage(language, "القصة السابقة", "Previous story")} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(1); }}/>
-            <button className="story-viewer-nav next" type="button" aria-label={translateAppMessage(language, "القصة التالية", "Next story")} onClick={(event) => { event.stopPropagation(); navigateAcrossStories(-1); }}/>
+<button className="story-viewer-nav story-viewer-nav-previous" type="button" aria-label={translateAppMessage(language, "القصة السابقة", "Previous story")} onClick={(event) => { event.stopPropagation(); if (!storyHoldTriggered.current) navigateAcrossStories(-1); }} style={{position:"absolute",top:64,bottom:76,right:0,width:"35%",zIndex:5,padding:0,border:0,background:"transparent",cursor:"pointer"}}/>
+            <button className="story-viewer-nav story-viewer-nav-next" type="button" aria-label={translateAppMessage(language, "القصة التالية", "Next story")} onClick={(event) => { event.stopPropagation(); if (!storyHoldTriggered.current) navigateAcrossStories(1); }} style={{position:"absolute",top:64,bottom:76,left:0,width:"35%",zIndex:5,padding:0,border:0,background:"transparent",cursor:"pointer"}}/>
           </section>
         </div>
       )}
