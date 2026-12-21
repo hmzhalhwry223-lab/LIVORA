@@ -155,7 +155,6 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
     <div className="livora-highlights-row">
       {isOwner && <button type="button" className="livora-highlight-create" onClick={() => openEditor()}><span className="livora-highlight-create-circle"><Plus size={25}/></span><small>{t("جديد", "New")}</small></button>}
       {highlights.map(highlight => {
-        const cover = highlight.items.find(item => item.story_id === highlight.cover_story_id) || highlight.items[0];
         return <div className="livora-highlight-entry" key={highlight.id}>
           <button type="button" className="livora-highlight-open" onClick={() => void openHighlight(highlight)}>
             <span className="livora-highlight-ring"><span>{coverUrls[highlight.id] ? <img src={coverUrls[highlight.id]} alt="" loading="lazy"/> : <ImagePlus size={23}/>}</span></span>
