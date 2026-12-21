@@ -6934,7 +6934,7 @@ export default function App() {
         .notifications-reference-title p:before{display:none}
         .notifications-reference-actions{display:flex;align-items:center;gap:7px}
         .notifications-reference-actions button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;border:1px solid rgba(92,213,147,.25);border-radius:12px;background:linear-gradient(145deg,rgba(12,48,29,.98),rgba(4,20,12,.98));color:#e1f7e9;font:inherit;font-size:11px;font-weight:750;cursor:pointer;box-shadow:0 0 15px rgba(24,160,91,.08),inset 0 1px rgba(255,255,255,.06)}
-        .notifications-reference-actions button:first-child,.notifications-reference-actions button:last-child{width:38px;padding:0}
+        .notifications-reference-actions button{width:auto;padding:0 11px}
         .notifications-reference-filters{display:flex;align-items:center;justify-content:space-between;gap:4px;overflow-x:auto;scrollbar-width:none;padding:5px;border:1px solid rgba(65,185,117,.23);border-radius:16px;background:linear-gradient(110deg,rgba(3,25,14,.97),rgba(2,15,9,.98));box-shadow:0 0 22px rgba(0,125,63,.08),inset 0 1px rgba(255,255,255,.025)}
         .notifications-reference-filters::-webkit-scrollbar{display:none}
         .notifications-reference-filters button{flex:0 0 auto;min-height:35px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:#a3b1a8;font:inherit;font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}
@@ -8285,9 +8285,7 @@ export default function App() {
                 <div className="notifications-reference-heading">
                   <div className="notifications-reference-title"><h2>{t[3]}</h2><p>{translateAppMessage(language, "مركز إشعاراتك في LIVORA", "Your LIVORA notification center")}</p></div>
                   <div className="notifications-reference-actions">
-                    <button type="button" aria-label={translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")} onClick={() => void changePage("notificationSettings")}><Settings size={19}/></button>
                     <button type="button" onClick={() => void changePage("notificationSettings")}>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</button>
-                    <button type="button" aria-label={translateAppMessage(language, "إعادة ضبط التصنيف", "Reset filter")} onClick={() => setNotificationFilter("all")}><MoreHorizontal size={20}/></button>
                   </div>
                 </div>
                 <div className="notifications-reference-filters" role="tablist">
