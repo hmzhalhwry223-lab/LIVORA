@@ -56,7 +56,8 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
         items: [...(row.story_highlight_items || [])].sort((a: any,b: any) => a.position-b.position)
       }));
       setHighlights(normalized);
-      const coverPaths = normalized.map(h => h.items.find(item => item.story_id === h.cover_story_id) || h.items[0]).filter(Boolean).map(item => item.media_path);
+      const coverItems = normalized.map(h => h.items.find(item => item.story_id === h.cover_story_id) || h.items[0]).filter((item): item is HighlightItem => !!item);
+      const coverPaths = coverItems.map(item => item.media_path);
       if (coverPaths.length) {
         const { data: signedCovers } = await supabase.storage.from("livora-post-media").createSignedUrls([...new Set(coverPaths)], 3600);
         const coverMap = Object.fromEntries((signedCovers || []).filter(x => x.path && x.signedUrl).map(x => [x.path!, x.signedUrl!]));
