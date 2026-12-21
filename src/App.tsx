@@ -3906,7 +3906,7 @@ export default function App() {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyingToCommentId, setReplyingToCommentId] = useState<string | number | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread">("all");
+  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "likes" | "comments" | "followers" | "mentions" | "gifts">("all");
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ title: string; description: string; action: () => Promise<void> } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -6822,7 +6822,43 @@ export default function App() {
         .notification-dot-separator { color:#4e7760; }
         .notification-post-preview { display:block; max-width:100%; padding:7px 10px; border-inline-start:2px solid rgba(72,218,145,.55); border-radius:5px 9px 9px 5px; background:rgba(255,255,255,.035); color:#91a99a!important; font-size:11px!important; line-height:1.55!important; }
         @media(max-width:520px) { .notification-card-v2 { padding:13px 11px; gap:10px; } .notification-avatar-wrap,.notification-avatar { width:44px; height:44px; } .notification-avatar-wrap { flex-basis:44px; } .notification-avatar-badge { width:21px; height:21px; } .notification-filter-caption { display:none; } .notification-filter-tabs { width:100%; } .notification-filter-tabs button { flex:1; justify-content:center; } }
-        .story-modal-backdrop { padding:18px; background:rgba(1,8,5,.82); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
+        
+        .notifications-reference{max-width:760px;padding:12px 0 28px;color:#effff5}
+        .notifications-reference-top{margin-bottom:15px}
+        .notifications-reference-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 7px 16px}
+        .notifications-reference-title h2{margin:0;font-size:25px;line-height:1.25;font-weight:900;letter-spacing:0}
+        .notifications-reference-title p{margin:5px 0 0;color:#8ca497;font-size:12px}
+        .notifications-reference-title p:before{display:none}
+        .notifications-reference-actions{display:flex;align-items:center;gap:7px}
+        .notifications-reference-actions button{min-height:38px;display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 11px;border:1px solid rgba(102,205,150,.2);border-radius:12px;background:linear-gradient(145deg,rgba(14,38,25,.96),rgba(5,20,13,.96));color:#d6e9dd;font:inherit;font-size:11px;font-weight:750;cursor:pointer}
+        .notifications-reference-actions button:first-child,.notifications-reference-actions button:last-child{width:38px;padding:0}
+        .notifications-reference-filters{display:flex;align-items:center;justify-content:space-between;gap:4px;overflow-x:auto;scrollbar-width:none;padding:5px;border:1px solid rgba(81,173,120,.13);border-radius:16px;background:rgba(4,22,13,.9)}
+        .notifications-reference-filters::-webkit-scrollbar{display:none}
+        .notifications-reference-filters button{flex:0 0 auto;min-height:35px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:#a9bdb0;font:inherit;font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}
+        .notifications-reference-filters button.active{border-color:rgba(66,225,151,.42);background:linear-gradient(135deg,#087a43,#07552f);color:#f2fff7;box-shadow:0 0 18px rgba(30,210,119,.22),inset 0 1px rgba(255,255,255,.1)}
+        .notifications-reference-filters b{min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 4px;border-radius:20px;background:rgba(255,255,255,.11);font-size:10px}
+        .notifications-reference-bulk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px}
+        .notifications-reference-bulk button{min-height:39px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(83,183,125,.17);border-radius:13px;background:linear-gradient(145deg,rgba(8,34,21,.95),rgba(5,23,14,.95));color:#d8e9de;font:inherit;font-size:11px;font-weight:800;cursor:pointer}
+        .notifications-reference-bulk button:first-child{color:#ff8b91}
+        .notifications-reference-bulk button:disabled{opacity:.4;cursor:not-allowed}
+        .notifications-reference-list{display:flex;flex-direction:column;gap:7px}
+        .notifications-reference-day{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin:8px 7px 2px;color:#dcece2;font-size:13px;font-weight:850}
+        .notifications-reference-day svg{color:#5be2a0}
+        .notification-reference-row{min-height:65px;display:flex;align-items:center;gap:9px;padding:6px 9px;border:1px solid rgba(100,180,130,.13);border-radius:15px;background:linear-gradient(110deg,rgba(7,31,19,.98),rgba(3,18,11,.98));box-shadow:inset 0 1px rgba(255,255,255,.018)}
+        .notification-reference-row.is-unread{border-color:rgba(64,220,145,.28)}
+        .notification-reference-status{width:37px;flex:0 0 37px;display:flex;align-items:center;justify-content:space-between;gap:5px}
+        .notification-reference-status i{width:7px;height:7px;border-radius:50%;background:#4be59e;box-shadow:0 0 10px rgba(75,229,158,.8)}
+        .notification-reference-status button{width:25px;height:32px;display:grid;place-items:center;border:0;background:transparent;color:#91a99a;cursor:pointer}
+        .notification-reference-preview{width:74px;height:48px;flex:0 0 74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;border:1px solid rgba(110,205,150,.23);border-radius:10px;background:linear-gradient(135deg,#153c29,#071a11);color:#8ce8b4;cursor:pointer}
+        .notification-reference-preview small{max-width:64px;overflow:hidden;color:#c0d7c9;font-size:8px;white-space:nowrap;text-overflow:ellipsis}
+        .notification-reference-copy{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding:4px 0;border:0;background:transparent;color:#d8e7de;text-align:right;font:inherit;font-size:12px;line-height:1.55;cursor:pointer}
+        .notification-reference-copy strong{color:#f2fff6;font-weight:850}
+        .notification-reference-copy small{color:#849c8e;font-size:10px}
+        .notification-reference-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;overflow:hidden;border:2px solid #51d99a;border-radius:50%;background:#0d3522;color:#b8ffd4;font-size:18px;font-weight:900;cursor:pointer}
+        .notification-reference-avatar img{width:100%;height:100%;object-fit:cover}
+        .notifications-reference-empty{padding:25px 12px;color:#82998b;text-align:center;font-size:12px}
+        @media(max-width:600px){.notifications-reference{padding:10px 0 24px}.notifications-reference-heading{align-items:flex-start;margin:0 5px 13px}.notifications-reference-title h2{font-size:23px}.notifications-reference-actions button:nth-child(2){padding:0 8px;font-size:10px}.notifications-reference-filters{justify-content:flex-start}.notification-reference-row{min-height:62px;gap:7px;padding:6px;border-radius:14px}.notification-reference-status{width:30px;flex-basis:30px}.notification-reference-preview{width:64px;flex-basis:64px;height:45px}.notification-reference-avatar{width:43px;height:43px;flex-basis:43px}.notification-reference-copy{font-size:11px}.notifications-reference-bulk button{min-height:38px;font-size:10px}}
+.story-modal-backdrop { padding:18px; background:rgba(1,8,5,.82); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
         .story-create-pro { width:min(100%,560px); max-height:min(90dvh,820px); overflow-y:auto; padding:25px; border:1px solid rgba(116,230,169,.2); border-radius:27px; background:radial-gradient(ellipse at 90% 0%,rgba(54,178,113,.13),transparent 38%),linear-gradient(155deg,#10271b 0%,#07130d 76%); box-shadow:0 35px 100px rgba(0,0,0,.7),inset 0 1px rgba(255,255,255,.05); color:#effff5; }
         .story-modal-top { display:flex; align-items:flex-start; justify-content:space-between; gap:15px; padding-bottom:20px; border-bottom:1px solid rgba(173,220,190,.1); }
         .story-modal-heading { display:flex; align-items:center; gap:13px; }
@@ -8110,76 +8146,46 @@ export default function App() {
               </div>
             </section>
           ) : activePage === "notifications" ? (
-            <section className="notifications-page">
-              <div className="notifications-heading">
-                <div>
-                  <span className="section-kicker">LIVORA ACTIVITY</span>
-                  <h2>{t[3]}</h2>
-                  <p>
-                    {`${unreadCount} ${translateAppMessage(language, "إشعار غير مقروء", "unread notifications")}`}
-                  </p>
-                </div>
-
-                <div className="notification-tools">
-                  <button type="button" onClick={markAllNotificationsRead} disabled={notifications.length === 0 || unreadCount === 0}>
-                    <CheckCheck size={17} />
-                    <span>{translateAppMessage(language, "تحديد الكل كمقروء", "Read all")}</span>
-                  </button>
-                  <button type="button" onClick={clearNotifications} disabled={notifications.length === 0}>
-                    <Trash2 size={17} />
-                    <span>{translateAppMessage(language, "مسح الكل", "Clear all")}</span>
-                  </button>
-                </div>
-              </div>
-
-              {notifications.length === 0 ? (
-                <div className="empty-state notifications-empty">
-                  <div className="empty-icon"><Bell size={28} /></div>
-                  <h3>{translateAppMessage(language, "لا توجد إشعارات حتى الآن", "No notifications yet")}</h3>
-                  <p>
-                    {translateAppMessage(language, "ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.", "Your LIVORA activity updates will appear here.")}
-                  </p>
-                </div>
-              ) : (
-                <>
-                <div className="notification-filters">
-                  <span className="notification-filter-caption">{translateAppMessage(language, "تصفية النشاط", "ACTIVITY FILTER")}</span>
-                  <div className="notification-filter-tabs">
-                    <button type="button" className={notificationFilter === "all" ? "active" : ""} onClick={() => setNotificationFilter("all")}>{translateAppMessage(language, "الكل", "All")} <b>{notifications.length}</b></button>
-                    <button type="button" className={notificationFilter === "unread" ? "active" : ""} onClick={() => setNotificationFilter("unread")}>{translateAppMessage(language, "غير المقروء", "Unread")} <b>{unreadCount}</b></button>
+            <section className="notifications-page notifications-reference">
+              <div className="notifications-reference-top">
+                <div className="notifications-reference-heading">
+                  <div className="notifications-reference-title"><h2>{t[3]}</h2><p>{translateAppMessage(language, "مركز إشعاراتك في LIVORA", "Your LIVORA notification center")}</p></div>
+                  <div className="notifications-reference-actions">
+                    <button type="button" aria-label={translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")} onClick={() => changePage("settings")}><Settings size={19}/></button>
+                    <button type="button" onClick={() => changePage("settings")}>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</button>
+                    <button type="button" aria-label={translateAppMessage(language, "إعادة ضبط التصنيف", "Reset filter")} onClick={() => setNotificationFilter("all")}><MoreHorizontal size={20}/></button>
                   </div>
                 </div>
-                <div className="notifications-list">
-                  {notifications.filter((item) => notificationFilter === "all" || !item.read).map((item) => {
-                    const Icon = item.type === "comment" ? MessageCircle : Heart;
-                    return (
-                      <div className="notification-row" key={item.id}>
-                        <button className={`notification-item notification-card-v2 ${item.read ? "notification-read" : "notification-unread"}`} type="button" onClick={() => openNotification(item)}>
-                          <span className="notification-avatar-wrap">
-                            {item.actorAvatar ? <img className="notification-avatar" src={item.actorAvatar} alt="" /> : <span className="notification-avatar notification-avatar-fallback">{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}
-                            <span className={`notification-avatar-badge notification-${item.type}`}><Icon size={13}/></span>
-                          </span>
-                          <span className="notification-content notification-content-v2">
-                            <span className="notification-copy"><strong>{item.actorName || (translateAppMessage(language, "عضو في LIVORA", "LIVORA member"))}</strong> {item.message}</span>
-                            <small><span>{item.createdAt}</span><span className="notification-dot-separator">·</span><span>{item.title}</span></small>
-                            {item.postPreview && <span className="notification-post-preview">“{item.postPreview}”</span>}
-                          </span>
-                          {!item.read ? <span className="unread-indicator" /> : <Check size={16} className="read-check" />}
-                        </button>
-                        <button
-                          className="notification-delete-button"
-                          type="button"
-                          aria-label={translateAppMessage(language, "حذف الإشعار", "Delete notification")}
-                          title={translateAppMessage(language, "حذف الإشعار", "Delete notification")}
-                          onClick={() => void deleteOneNotification(item)}
-                        >
-                          <Trash2 size={17} />
-                        </button>
-                      </div>
-                    );
-                  })}
+                <div className="notifications-reference-filters" role="tablist">
+                  <button type="button" className={notificationFilter==="all"?"active":""} onClick={()=>setNotificationFilter("all")}>{translateAppMessage(language,"الكل","All")} <b>{notifications.length}</b></button>
+                  <button type="button" className={notificationFilter==="unread"?"active":""} onClick={()=>setNotificationFilter("unread")}>{translateAppMessage(language,"غير المقروء","Unread")} <b>{unreadCount}</b></button>
+                  <button type="button" className={notificationFilter==="likes"?"active":""} onClick={()=>setNotificationFilter("likes")}>{translateAppMessage(language,"الإعجابات","Likes")} ♥</button>
+                  <button type="button" className={notificationFilter==="comments"?"active":""} onClick={()=>setNotificationFilter("comments")}>{translateAppMessage(language,"التعليقات","Comments")} <MessageCircle size={14}/></button>
+                  <button type="button" className={notificationFilter==="followers"?"active":""} onClick={()=>setNotificationFilter("followers")}>{translateAppMessage(language,"المتابعون","Followers")} <UserRound size={14}/></button>
+                  <button type="button" className={notificationFilter==="mentions"?"active":""} onClick={()=>setNotificationFilter("mentions")}>{translateAppMessage(language,"الإشارات","Mentions")} @</button>
+                  <button type="button" className={notificationFilter==="gifts"?"active":""} onClick={()=>setNotificationFilter("gifts")}>{translateAppMessage(language,"الهدايا","Gifts")} 🎁</button>
                 </div>
-                </>
+                <div className="notifications-reference-bulk">
+                  <button type="button" onClick={clearNotifications} disabled={notifications.length===0}><Trash2 size={16}/>{translateAppMessage(language,"حذف الكل","Delete all")}</button>
+                  <button type="button" onClick={markAllNotificationsRead} disabled={notifications.length===0||unreadCount===0}><CheckCheck size={17}/>{translateAppMessage(language,"تحديد الكل كمقروء","Mark all as read")}</button>
+                </div>
+              </div>
+              {notifications.length===0 ? (
+                <div className="empty-state notifications-empty"><div className="empty-icon"><Bell size={28}/></div><h3>{translateAppMessage(language,"لا توجد إشعارات حتى الآن","No notifications yet")}</h3><p>{translateAppMessage(language,"ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.","Your LIVORA activity updates will appear here.")}</p></div>
+              ) : (
+                <div className="notifications-reference-list">
+                  <div className="notifications-reference-day"><span>{translateAppMessage(language,"اليوم","Today")}</span><Clock3 size={17}/></div>
+                  {notifications.filter(item=>notificationFilter==="all"||(notificationFilter==="unread"&&!item.read)||(notificationFilter==="likes"&&(item.type==="like"||item.type==="commentLike"||item.type==="story_reaction"))||(notificationFilter==="comments"&&item.type==="comment")).map(item=>{
+                    const Icon=item.type==="comment"?MessageCircle:Heart;
+                    return <div className={`notification-reference-row ${item.read?"is-read":"is-unread"}`} key={item.id}>
+                      <span className="notification-reference-status">{!item.read&&<i/>}<button type="button" aria-label={translateAppMessage(language,"حذف الإشعار","Delete notification")} onClick={()=>void deleteOneNotification(item)}><MoreHorizontal size={18}/></button></span>
+                      <button className="notification-reference-preview" type="button" onClick={()=>openNotification(item)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview&&<small>{item.postPreview.slice(0,34)}</small>}</button>
+                      <button className="notification-reference-copy" type="button" onClick={()=>openNotification(item)}><span><strong>{item.actorName||translateAppMessage(language,"عضو في LIVORA","LIVORA member")}</strong> {item.message} {item.type==="like"?"❤️":item.type==="comment"?"💬":""}</span><small>{item.createdAt}</small></button>
+                      <button className="notification-reference-avatar" type="button" onClick={()=>openNotification(item)} aria-label={item.actorName||"LIVORA"}>{item.actorAvatar?<img src={item.actorAvatar} alt=""/>:<span>{(item.actorName||"L").slice(0,1).toUpperCase()}</span>}</button>
+                    </div>;
+                  })}
+                  {notifications.filter(item=>notificationFilter==="all"||(notificationFilter==="unread"&&!item.read)||(notificationFilter==="likes"&&(item.type==="like"||item.type==="commentLike"||item.type==="story_reaction"))||(notificationFilter==="comments"&&item.type==="comment")).length===0&&<div className="notifications-reference-empty">{translateAppMessage(language,"لا توجد إشعارات في هذا التصنيف.","No notifications in this category.")}</div>}
+                </div>
               )}
             </section>
           ) : (
