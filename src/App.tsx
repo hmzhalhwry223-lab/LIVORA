@@ -3747,7 +3747,6 @@ export default function App() {
 
   async function updateNotificationPreference(key: NotificationPreferenceKey, nextValue: boolean) {
     if (!piUser || notificationPreferenceSaving) return;
-    const column: Record<NotificationPreferenceKey, string> = { likes: "notify_likes", comments: "notify_comments", follows: "notify_follows", stories: "notify_stories", system: "notify_system" };
     setNotificationPreferenceSaving(key);
     const nextPreferences = { ...notificationPreferences, [key]: nextValue };
     const { error } = await supabase.from("user_privacy_settings").upsert({
