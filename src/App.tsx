@@ -6677,6 +6677,7 @@ export default function App() {
       return;
     }
     setNotifications((current) => current.filter((notification) => notification.id !== item.id));
+    setSelectedNotificationIds((current) => current.filter((id) => id !== String(item.id)));
     showMessage(translateAppMessage(language, "تم حذف الإشعار.", "Notification deleted."));
   }
 
@@ -6723,14 +6724,23 @@ export default function App() {
     showMessage(translateAppMessage(language, "تم حذف الإشعارات المحددة.", "Selected notifications deleted."));
   }
 
-  async function openNotificationGroup(items: NotificationItem[]) {
+  async function markNotificationItemsRead(items: NotificationItem[]) {
     if (!items.length) return;
     const ids = items.map((item) => String(item.id));
     if (piUser) {
       const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).in("id", ids);
-      if (error) console.error("Could not mark grouped notifications read:", error);
+      if (error) {
+        console.error("Could not mark notification group read:", error);
+        showMessage(translateAppMessage(language, "تعذّر تحديد الإشعار كمقروء.", "Could not mark notification as read."));
+        return;
+      }
     }
     setNotifications((current) => current.map((item) => ids.includes(String(item.id)) ? { ...item, read: true } : item));
+  }
+
+  async function openNotificationGroup(items: NotificationItem[]) {
+    if (!items.length) return;
+    await markNotificationItemsRead(items);
     await openNotification(items[0]);
   }
 
@@ -6745,6 +6755,7 @@ export default function App() {
   }
 
   async function clearNotifications() {
+    setSelectedNotificationIds([]);
     setNotifications([]);
     if (piUser) {
       const { error } = await supabase.from("notifications").delete().eq("user_id", piUser.id);
@@ -6782,6 +6793,15 @@ export default function App() {
       setActivePage("home");
       const targetStory = stories.find((story) => story.id === item.storyId && new Date(story.expires_at).getTime() > Date.now());
       if (targetStory) setActiveStory(targetStory);
+    } else if (item.type === "follow" && item.actorId) {
+      const { data: profile, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").eq("id", item.actorId).maybeSingle();
+      if (!error && profile) await openMemberProfile(profile as ChatProfile);
+      else setActivePage("profile");
+    } else if (item.type === "comment" || item.type === "commentLike" || item.type === "mention") {
+      if (item.postId) void openComments(item.postId);
+      else setActivePage("home");
+    } else if (item.type === "live") {
+      setActivePage("live");
     } else {
       setActivePage("home");
     }
@@ -8443,7 +8463,7 @@ export default function App() {
                             <button className="notification-reference-avatar" type="button" onClick={() => void openNotificationGroup(cluster.items)} aria-label={item.actorName || "LIVORA"}>{item.actorAvatar ? <img src={item.actorAvatar} alt=""/> : <span>{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}</button>
                           </div>
                           {swipedNotificationId === String(item.id) && <div className="notification-reference-swipe-actions">
-                            <button type="button" onClick={() => { void openNotificationGroup(cluster.items); setSwipedNotificationId(null); }}><CheckCheck size={15}/>{translateAppMessage(language,"كمقروء","Mark read")}</button>
+                            <button type="button" onClick={() => { void markNotificationItemsRead(cluster.items); setSwipedNotificationId(null); }}><CheckCheck size={15}/>{translateAppMessage(language,"كمقروء","Mark read")}</button>
                             <button type="button" onClick={() => { void deleteOneNotification(item); setSwipedNotificationId(null); }}><Trash2 size={15}/>{translateAppMessage(language,"حذف","Delete")}</button>
                           </div>}
                         </div>;
