@@ -33,18 +33,7 @@ drop policy if exists "Users can read visible story highlights" on public.story_
 create policy "Users can read visible story highlights"
 on public.story_highlights for select to anon, authenticated
 using (
-  user_id = auth.uid()
-  or exists (
-    select 1 from public.profiles p
-    where p.id = story_highlights.user_id
-      and (
-        coalesce(p.is_private, false) = false
-        or exists (
-          select 1 from public.user_follows f
-          where f.follower_id = auth.uid() and f.following_id = story_highlights.user_id
-        )
-      )
-  )
+private.can_view_user_content(user_id)
 );
 
 drop policy if exists "Owners manage their story highlights" on public.story_highlights;
@@ -59,16 +48,8 @@ on public.story_highlight_items for select to anon, authenticated
 using (
   exists (
     select 1 from public.story_highlights h
-    join public.profiles p on p.id = h.user_id
     where h.id = story_highlight_items.highlight_id
-      and (
-        h.user_id = auth.uid()
-        or coalesce(p.is_private, false) = false
-        or exists (
-          select 1 from public.user_follows f
-          where f.follower_id = auth.uid() and f.following_id = h.user_id
-        )
-      )
+      and private.can_view_user_content(h.user_id)
   )
 );
 
@@ -85,3 +66,15 @@ with check (
 grant select, insert, update, delete on public.story_highlights to authenticated;
 grant select, insert, update, delete on public.story_highlight_items to authenticated;
 grant select on public.story_highlights, public.story_highlight_items to anon;
+
+drop policy if exists "Block pending deletion accounts" on public.story_highlights;
+create policy "Block pending deletion accounts"
+on public.story_highlights as restrictive for all to authenticated
+using (private.is_livora_account_active())
+with check (private.is_livora_account_active());
+
+drop policy if exists "Block pending deletion accounts" on public.story_highlight_items;
+create policy "Block pending deletion accounts"
+on public.story_highlight_items as restrictive for all to authenticated
+using (private.is_livora_account_active())
+with check (private.is_livora_account_active());
