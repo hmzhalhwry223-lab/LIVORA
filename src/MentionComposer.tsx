@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AtSign, Search, UserRound, X } from "lucide-react";
+import { AtSign, Search, UserRound } from "lucide-react";
 import { supabase } from "./lib/supabase";
 
 type MentionProfile = { id: string; username: string; display_name: string | null; avatar_url: string | null };
