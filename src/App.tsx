@@ -3410,15 +3410,26 @@ export default function App() {
       ? await supabase.from("user_follows").delete().eq("follower_id", piUser.id).eq("following_id", target.id)
       : target.is_private
         ? alreadyRequested
-          ? await supabase.from("follow_requests").delete().eq("requester_id", piUser.id).eq("target_id", target.id).eq("status", "pending")
+          ? await supabase.from("follow_requests").delete().eq("requester_id", piUser.id).eq("target_id", target.id).eq("status", "pending").select("id")
           : await supabase.from("follow_requests").insert({ requester_id: piUser.id, target_id: target.id })
         : await supabase.from("user_follows").insert({ follower_id: piUser.id, following_id: target.id });
     if (result.error) {
       console.error("LIVORA follow action failed:", result.error);
       showMessage(translateAppMessage(language, "تعذر تحديث المتابعة.", "Could not update follow."));
     } else if (target.is_private && !isFollowing) {
-      setOutgoingFollowRequestIds((current) => alreadyRequested ? current.filter((id) => id !== target.id) : [...current, target.id]);
-      showMessage(alreadyRequested ? (translateAppMessage(language, "تم إلغاء طلب المتابعة.", "Follow request canceled.")) : (translateAppMessage(language, "تم إرسال طلب المتابعة.", "Follow request sent.")));
+      const canceledRequest = alreadyRequested;
+      const deletedRequest = canceledRequest ? (result.data || []) : [];
+      if (canceledRequest && deletedRequest.length === 0) {
+        const { data: pendingRequest, error: lookupError } = await supabase.from("follow_requests").select("id").eq("requester_id", piUser.id).eq("target_id", target.id).eq("status", "pending").maybeSingle();
+        if (lookupError || pendingRequest) {
+          console.error("LIVORA follow request cancellation could not be confirmed:", lookupError);
+          showMessage(translateAppMessage(language, "تعذر إلغاء طلب المتابعة. حدّث الصفحة وحاول مرة أخرى.", "Could not confirm follow request cancellation. Refresh and try again."));
+          setFollowActionBusyId(null);
+          return;
+        }
+      }
+      setOutgoingFollowRequestIds((current) => canceledRequest ? current.filter((id) => id !== target.id) : [...current, target.id]);
+      showMessage(canceledRequest ? translateAppMessage(language, "تم إلغاء طلب المتابعة.", "Follow request canceled.") : translateAppMessage(language, "تم إرسال طلب المتابعة.", "Follow request sent."));
     } else {
       setFollowingIds((current) => isFollowing ? current.filter((id) => id !== target.id) : [...current, target.id]);
       setFollowingCount((count) => Math.max(0, count + (isFollowing ? -1 : 1)));
