@@ -8617,7 +8617,7 @@ export default function App() {
                   )}
                 </section>
               ) : activePage === "profile" ? (
-                <section className="profile-page">
+                <section className={`profile-page ${viewedProfile?.is_private && !followingIds.includes(viewedProfile.id) ? "is-private-locked" : ""}`}>
                   {viewedProfile && <div className="viewed-profile-nav"><button type="button" onClick={() => { setViewedProfile(null); setProfileTab("posts"); setActivePage(profileReturnPage === "profile" ? "profile" : profileReturnPage); }} aria-label={translateAppMessage(language, "الرجوع", "Back")}><ArrowRight size={20}/><span>{translateAppMessage(language, "رجوع", "Back")}</span></button></div>}
                   {showSubAccountProfilePreview && <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 15px",marginBottom:12,borderRadius:15,border:"1px solid rgba(132,235,172,.2)",background:"rgba(22,63,40,.72)"}}><div><strong style={{display:"block",fontSize:13,color:"#a3f2c1"}}>{translateAppMessage(language, "معاينة حساب تجريبي", "Draft account preview")}</strong><small style={{display:"block",marginTop:4,color:"#9bb9a6",fontSize:11}}>{translateAppMessage(language, "لن يتم حفظ أي تغييرات حتى إنشاء الحساب.", "Nothing is saved until you create the account.")}</small></div><button type="button" onClick={() => { setShowSubAccountProfilePreview(false); setShowSubAccountSetupPage(true); }} style={{border:0,borderRadius:12,padding:"10px 13px",background:"linear-gradient(100deg,#9af7bd,#35d995)",color:"#052315",fontSize:12,fontWeight:950,whiteSpace:"nowrap"}}>{translateAppMessage(language, "رجوع للتعديل", "Back to edit")}</button></div>}
                   <div className="profile-header-card profile-header-pro">
@@ -8671,7 +8671,14 @@ export default function App() {
                       </div>}
                     </div>
                   </div>
-                  {!showSubAccountProfilePreview && <StoryHighlights ownerId={viewedProfile?.id || piUser?.id || ""} viewerId={piUser?.id || ""} stories={stories} isOwner={!viewedProfile && !!piUser} language={language} translate={(arabic, english) => translateAppMessage(language, arabic, english)} />}
+                  {viewedProfile?.is_private && !followingIds.includes(viewedProfile.id) && <div className="private-profile-notice" role="status">
+                    <div className="private-profile-lock-icon"><ShieldCheck size={30}/></div>
+                    <strong>{translateAppMessage(language, "هذا الحساب خاص", "This account is private")}</strong>
+                    <p>{translateAppMessage(language, "المنشورات والقصص والريلز متاحة للمتابعين الذين يوافق عليهم صاحب الحساب فقط.", "Posts, stories and Reels are visible only to followers approved by this account.")}</p>
+                    <small>{outgoingFollowRequestIds.includes(viewedProfile.id) ? translateAppMessage(language, "تم إرسال طلب المتابعة. ستتمكن من مشاهدة المحتوى بعد الموافقة عليه.", "Your follow request is pending. You can view content after it is approved.") : translateAppMessage(language, "أرسل طلب متابعة للوصول إلى محتوى هذا الحساب.", "Send a follow request to access this account content.")}</small>
+                  </div>}
+                  {!viewedProfile?.is_private || followingIds.includes(viewedProfile.id) ? <>
+                    {!showSubAccountProfilePreview && <StoryHighlights ownerId={viewedProfile?.id || piUser?.id || ""} viewerId={piUser?.id || ""} stories={stories} isOwner={!viewedProfile && !!piUser} language={language} translate={(arabic, english) => translateAppMessage(language, arabic, english)} />}
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
                     <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{translateAppMessage(language, "المنشورات", "Posts")}</button>
                     <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{translateAppMessage(language, "الصور", "Photos")}</button>
@@ -8793,6 +8800,7 @@ export default function App() {
                       )}
                     </div>
                   ) : null}
+                  </> : null}
                 </section>              ) : (
                 <section className="empty-state page-empty">
                   <div className="empty-icon"><Sparkles size={27} /></div>
