@@ -8628,9 +8628,37 @@ export default function App() {
                   {showSubAccountProfilePreview && <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"12px 15px",marginBottom:12,borderRadius:15,border:"1px solid rgba(132,235,172,.2)",background:"rgba(22,63,40,.72)"}}><div><strong style={{display:"block",fontSize:13,color:"#a3f2c1"}}>{translateAppMessage(language, "معاينة حساب تجريبي", "Draft account preview")}</strong><small style={{display:"block",marginTop:4,color:"#9bb9a6",fontSize:11}}>{translateAppMessage(language, "لن يتم حفظ أي تغييرات حتى إنشاء الحساب.", "Nothing is saved until you create the account.")}</small></div><button type="button" onClick={() => { setShowSubAccountProfilePreview(false); setShowSubAccountSetupPage(true); }} style={{border:0,borderRadius:12,padding:"10px 13px",background:"linear-gradient(100deg,#9af7bd,#35d995)",color:"#052315",fontSize:12,fontWeight:950,whiteSpace:"nowrap"}}>{translateAppMessage(language, "رجوع للتعديل", "Back to edit")}</button></div>}
                   <div className="profile-header-card profile-header-pro">
                     <div className="profile-identity profile-identity-pro">
-                      <div className="profile-avatar-wrap profile-avatar-pro" onPointerDown={() => startProfileImagePress(showSubAccountProfilePreview ? subAccountAvatarPreview : viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl)} onPointerUp={cancelProfileImagePress} onPointerLeave={cancelProfileImagePress} onPointerCancel={cancelProfileImagePress} onContextMenu={(event) => event.preventDefault()}>
+                      <div
+                        className={`profile-avatar-wrap profile-avatar-pro ${!showSubAccountProfilePreview && stories.some(story => story.user_id === (viewedProfile?.id || piUser?.id) && new Date(story.expires_at).getTime() > Date.now()) ? "has-active-story" : ""}`}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={translateAppMessage(language, "فتح القصة", "Open story")}
+                        onPointerDown={() => {
+                          const ownerId = viewedProfile?.id || piUser?.id;
+                          const hasStory = !showSubAccountProfilePreview && stories.some(story => story.user_id === ownerId && new Date(story.expires_at).getTime() > Date.now());
+                          if (!hasStory) startProfileImagePress(showSubAccountProfilePreview ? subAccountAvatarPreview : viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl);
+                        }}
+                        onPointerUp={cancelProfileImagePress}
+                        onPointerLeave={cancelProfileImagePress}
+                        onPointerCancel={cancelProfileImagePress}
+                        onClick={() => {
+                          if (showSubAccountProfilePreview) return;
+                          const ownerId = viewedProfile?.id || piUser?.id;
+                          const profileStory = stories.filter(story => story.user_id === ownerId && new Date(story.expires_at).getTime() > Date.now()).sort((a,b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())[0];
+                          if (profileStory) {
+                            cancelProfileImagePress();
+                            setActiveStory(profileStory);
+                          } else if (!viewedProfile && piUser) {
+                            cancelProfileImagePress();
+                            setShowStoryCreate(true);
+                          }
+                        }}
+                        onKeyDown={event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); (event.currentTarget as HTMLDivElement).click(); } }}
+                        onContextMenu={(event) => event.preventDefault()}
+                      >
                         {(showSubAccountProfilePreview ? subAccountAvatarPreview : viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) ? <img src={(showSubAccountProfilePreview ? subAccountAvatarPreview : viewedProfile ? viewedProfile.avatar_url : profileAvatarUrl) as string} alt="Profile" className="profile-avatar-image" draggable={false} /> : <span className="profile-avatar-letter">{(showSubAccountProfilePreview ? (subAccountDisplayName.trim() || subAccountUsername) : viewedProfile?.username || piUser?.username || "L").slice(0,1).toUpperCase()}</span>}
                         {!viewedProfile && !showSubAccountProfilePreview && showActivity && <i className="profile-online-dot" />}
+                        {!viewedProfile && !showSubAccountProfilePreview && !stories.some(story => story.user_id === piUser?.id && new Date(story.expires_at).getTime() > Date.now()) && <i className="profile-story-add-badge"><Plus size={15}/></i>}
                       </div>
                       {profileImagePreview && createPortal(<div className="profile-image-preview-overlay" role="dialog" aria-modal="true" aria-label={translateAppMessage(language, "صورة الملف الشخصي", "Profile picture")} onClick={() => setProfileImagePreview(null)}>
                         <div className="profile-image-preview-content" onClick={(event) => event.stopPropagation()}>
