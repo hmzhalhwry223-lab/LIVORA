@@ -8287,7 +8287,6 @@ export default function App() {
                   <div className="notifications-reference-actions">
                     <button type="button" aria-label={translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")} onClick={() => void changePage("notificationSettings")}><Settings size={19}/></button>
                     <button type="button" onClick={() => void changePage("notificationSettings")}>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</button>
-                    <button type="button" aria-label={translateAppMessage(language, "إعادة ضبط التصنيف", "Reset filter")} onClick={() => setNotificationFilter("all")}><MoreHorizontal size={20}/></button>
                   </div>
                 </div>
                 <div className="notifications-reference-filters" role="tablist">
