@@ -9121,15 +9121,18 @@ export default function App() {
               }
             }}
           >            <div className="story-viewer-progress" aria-label={translateAppMessage(language, "تقدم القصص", "Story progress")}>
-              {activeUserStories.map((story, index) => (
-                <span className="story-viewer-progress-segment" key={story.id}>
-                  <i
-                    key={activeStory.id === story.id ? story.id : "idle"}
-                    className={index < activeStoryIndex ? "is-complete" : index === activeStoryIndex ? (activeStory.media_type === "video" ? "is-video" : "is-current") : "is-upcoming"}
-                    style={index === activeStoryIndex && activeStory.media_type === "video" ? { width: `${storyVideoProgress}%` } : undefined}
-                  />
-                </span>
-              ))}
+              {[...activeUserStories].reverse().map((story, index) => {
+                const reversedActiveIndex = activeUserStories.length - 1 - activeStoryIndex;
+                return (
+                  <span className="story-viewer-progress-segment" key={story.id}>
+                    <i
+                      key={activeStory.id === story.id ? story.id : "idle"}
+                      className={index < reversedActiveIndex ? "is-complete" : index === reversedActiveIndex ? (activeStory.media_type === "video" ? "is-video" : "is-current") : "is-upcoming"}
+                      style={index === reversedActiveIndex && activeStory.media_type === "video" ? { width: `${storyVideoProgress}%` } : undefined}
+                    />
+                  </span>
+                );
+              })}
             </div>
             <header>
               <div className="story-viewer-avatar">{activeStory.avatar_url ? <img src={activeStory.avatar_url} alt=""/> : (activeStory.username || "P").slice(0,1).toUpperCase()}</div>
