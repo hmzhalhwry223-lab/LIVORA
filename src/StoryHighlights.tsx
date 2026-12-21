@@ -272,9 +272,20 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
           pointerStart.current = null;
           if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
             if (dx < 0) goNext(); else goPrevious();
-          } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && !(event.target as HTMLElement).closest("video,audio,button")) {
+          } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && !(event.target as HTMLElement).closest("audio,button")) {
             const bounds = event.currentTarget.getBoundingClientRect();
-            if (event.clientX > bounds.left + bounds.width / 2) goPrevious(); else goNext();
+            const target = event.target as HTMLElement;
+            const isVideo = target.closest("video") !== null;
+            const x = event.clientX - bounds.left;
+            const y = event.clientY - bounds.top;
+            // Keep the native video controls and central play/pause area usable.
+            if (isVideo) {
+              if (y >= bounds.height - 96) return;
+              if (x <= bounds.width * 0.32) goNext();
+              else if (x >= bounds.width * 0.68) goPrevious();
+            } else {
+              if (x > bounds.width / 2) goPrevious(); else goNext();
+            }
           }
         }}
       >
