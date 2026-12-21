@@ -400,7 +400,7 @@ async function createLivoraMediaUrl(value: string | null | undefined): Promise<s
 
 type NotificationItem = {
   id: string | number;
-  type: "like" | "comment" | "commentLike" | "message" | "story_reaction";
+  type: "like" | "comment" | "commentLike" | "message" | "story_reaction" | "follow" | "system";
   title: string;
   message: string;
   postId: string | number;
@@ -416,6 +416,7 @@ type NotificationItem = {
   createdAtISO?: string;
   read: boolean;
 };
+type NotificationPreferenceKey = "likes" | "comments" | "follows" | "stories" | "system";
 
 const languages: { code: Language; name: string }[] = [
   { code: "ar", name: "العربية" },
@@ -513,6 +514,26 @@ const translations: Record<Language, string[]> = {
 };
 
 const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
+  "Notification preferences saved.": {es:"Preferencias de notificaciones guardadas.",fr:"Préférences de notification enregistrées.",zh:"通知偏好设置已保存。",ja:"通知設定を保存しました。",pt:"Preferências de notificação salvas.",ko:"알림 설정이 저장되었습니다.",tr:"Bildirim tercihleri kaydedildi."},
+  "Could not save notification preference.": {es:"No se pudo guardar la preferencia de notificación.",fr:"Impossible d’enregistrer la préférence de notification.",zh:"无法保存通知偏好设置。",ja:"通知設定を保存できませんでした。",pt:"Não foi possível salvar a preferência de notificação.",ko:"알림 설정을 저장하지 못했습니다.",tr:"Bildirim tercihi kaydedilemedi."},
+  "LIVORA update": {es:"Novedad de LIVORA",fr:"Actualité LIVORA",zh:"LIVORA 更新",ja:"LIVORA からのお知らせ",pt:"Novidade do LIVORA",ko:"LIVORA 소식",tr:"LIVORA güncellemesi"},
+  "Notification settings": {es:"Ajustes de notificaciones",fr:"Paramètres des notifications",zh:"通知设置",ja:"通知設定",pt:"Configurações de notificações",ko:"알림 설정",tr:"Bildirim ayarları"},
+  "Choose which activity appears in your notification center.": {es:"Elige qué actividad aparece en tu centro de notificaciones.",fr:"Choisissez les activités affichées dans votre centre de notifications.",zh:"选择要在通知中心显示的活动。",ja:"通知センターに表示するアクティビティを選択します。",pt:"Escolha quais atividades aparecem na central de notificações.",ko:"알림 센터에 표시할 활동을 선택하세요.",tr:"Bildirim merkezinde hangi etkinliklerin görüneceğini seçin."},
+  "Activity notifications": {es:"Notificaciones de actividad",fr:"Notifications d’activité",zh:"活动通知",ja:"アクティビティ通知",pt:"Notificações de atividade",ko:"활동 알림",tr:"Etkinlik bildirimleri"},
+  "When someone likes your posts or comments.": {es:"Cuando alguien indique que le gustan tus publicaciones o comentarios.",fr:"Lorsqu’une personne aime vos publications ou commentaires.",zh:"有人点赞你的帖子或评论时。",ja:"投稿やコメントに「いいね」が付いたとき。",pt:"Quando alguém curtir suas publicações ou comentários.",ko:"누군가 게시물이나 댓글에 좋아요를 누르면 알림을 받습니다.",tr:"Birisi gönderilerini veya yorumlarını beğendiğinde."},
+  "When someone comments on your posts.": {es:"Cuando alguien comenta tus publicaciones.",fr:"Lorsqu’une personne commente vos publications.",zh:"有人评论你的帖子时。",ja:"投稿にコメントが付いたとき。",pt:"Quando alguém comentar suas publicações.",ko:"누군가 게시물에 댓글을 남기면 알림을 받습니다.",tr:"Birisi gönderilerine yorum yaptığında."},
+  "New followers": {es:"Nuevos seguidores",fr:"Nouveaux abonnés",zh:"新关注者",ja:"新しいフォロワー",pt:"Novos seguidores",ko:"새 팔로워",tr:"Yeni takipçiler"},
+  "When someone starts following you.": {es:"Cuando alguien empieza a seguirte.",fr:"Lorsqu’une personne commence à vous suivre.",zh:"有人开始关注你时。",ja:"誰かがあなたをフォローしたとき。",pt:"Quando alguém começar a seguir você.",ko:"누군가 나를 팔로우하기 시작하면 알림을 받습니다.",tr:"Birisi seni takip etmeye başladığında."},
+  "Story reactions": {es:"Reacciones a historias",fr:"Réactions aux stories",zh:"快拍互动",ja:"ストーリーへのリアクション",pt:"Reações aos stories",ko:"스토리 반응",tr:"Hikâye tepkileri"},
+  "When someone reacts to your stories.": {es:"Cuando alguien reacciona a tus historias.",fr:"Lorsqu’une personne réagit à vos stories.",zh:"有人回应你的快拍时。",ja:"ストーリーにリアクションがあったとき。",pt:"Quando alguém reagir aos seus stories.",ko:"누군가 스토리에 반응하면 알림을 받습니다.",tr:"Birisi hikâyelerine tepki verdiğinde."},
+  "LIVORA updates": {es:"Novedades de LIVORA",fr:"Actualités de LIVORA",zh:"LIVORA 更新",ja:"LIVORA からのお知らせ",pt:"Atualizações do LIVORA",ko:"LIVORA 업데이트",tr:"LIVORA güncellemeleri"},
+  "General notices and updates from the app.": {es:"Avisos y novedades generales de la aplicación.",fr:"Annonces et mises à jour générales de l’application.",zh:"应用发出的常规通知和更新。",ja:"アプリからの一般的なお知らせや更新。",pt:"Avisos e atualizações gerais do aplicativo.",ko:"앱의 일반 공지 및 업데이트입니다.",tr:"Uygulamadan genel duyurular ve güncellemeler."},
+  "Turning off a category hides it from the notification center without deleting its saved records.": {es:"Al desactivar una categoría, se oculta del centro de notificaciones sin eliminar sus registros guardados.",fr:"Désactiver une catégorie la masque du centre de notifications sans supprimer les éléments enregistrés.",zh:"关闭某个类别会将其从通知中心隐藏，但不会删除已保存的记录。",ja:"カテゴリをオフにすると通知センターから非表示になりますが、保存済みの記録は削除されません。",pt:"Desativar uma categoria a oculta da central de notificações sem excluir os registros salvos.",ko:"카테고리를 끄면 저장된 기록은 삭제되지 않고 알림 센터에서만 숨겨집니다.",tr:"Bir kategoriyi kapatmak, kayıtlarını silmeden bildirim merkezinde gizler."},
+  "Control which alerts appear for you": {es:"Controla qué alertas aparecen para ti",fr:"Contrôlez les alertes qui s’affichent",zh:"控制向你显示哪些提醒",ja:"表示する通知を管理",pt:"Controle quais alertas aparecem para você",ko:"표시할 알림을 관리하세요",tr:"Görüntülenecek uyarıları kontrol et"},
+  "Manage linked accounts": {es:"Administrar cuentas vinculadas",fr:"Gérer les comptes associés",zh:"管理关联账户",ja:"連携アカウントを管理",pt:"Gerenciar contas vinculadas",ko:"연결된 계정 관리",tr:"Bağlı hesapları yönet"},
+  "Switch between and manage your LIVORA accounts": {es:"Cambia y administra tus cuentas de LIVORA",fr:"Basculez entre vos comptes LIVORA et gérez-les",zh:"切换和管理你的 LIVORA 账户",ja:"LIVORA アカウントを切り替えて管理",pt:"Alterne e gerencie suas contas LIVORA",ko:"LIVORA 계정을 전환하고 관리하세요",tr:"LIVORA hesapların arasında geçiş yap ve onları yönet"},
+  "New follower": {es:"Nuevo seguidor",fr:"Nouvel abonné",zh:"新关注者",ja:"新しいフォロワー",pt:"Novo seguidor",ko:"새 팔로워",tr:"Yeni takipçi"},
+  "started following you": {es:"comenzó a seguirte",fr:"a commencé à vous suivre",zh:"开始关注你",ja:"あなたをフォローし始めました",pt:"começou a seguir você",ko:"님이 회원님을 팔로우하기 시작했습니다",tr:"seni takip etmeye başladı"},
   "Story highlights": {"es":"Historias destacadas","fr":"Stories à la une","zh":"精选快拍","ja":"ハイライト","pt":"Destaques","ko":"하이라이트","tr":"Öne çıkan hikâyeler"},
   "Highlights": {"es":"Destacadas","fr":"À la une","zh":"精选","ja":"ハイライト","pt":"Destaques","ko":"하이라이트","tr":"Öne çıkanlar"},
   "Your favorite moments stay on your profile": {"es":"Tus momentos favoritos permanecen en tu perfil","fr":"Vos moments préférés restent sur votre profil","zh":"你最喜欢的时刻会保留在个人主页","ja":"お気に入りの瞬間をプロフィールに残せます","pt":"Seus momentos favoritos ficam no perfil","ko":"좋아하는 순간을 프로필에 남겨 보세요","tr":"Favori anların profilinde kalır"},
@@ -2884,6 +2905,8 @@ export default function App() {
   const [onlineUserIds, setOnlineUserIds] = useState<string[]>([]);
   const [showActivity, setShowActivity] = useState(true);
   const [privacySaving, setPrivacySaving] = useState(false);
+  const [notificationPreferences, setNotificationPreferences] = useState<Record<NotificationPreferenceKey, boolean>>({ likes: true, comments: true, follows: true, stories: true, system: true });
+  const [notificationPreferenceSaving, setNotificationPreferenceSaving] = useState<NotificationPreferenceKey | null>(null);
   const [isPrivateAccount, setIsPrivateAccount] = useState(false);
   const [privateAccountSaving, setPrivateAccountSaving] = useState(false);
   const [incomingFollowRequests, setIncomingFollowRequests] = useState<any[]>([]);
@@ -3600,11 +3623,12 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    if (!piUser) { setShowActivity(true); return; }
-    supabase.from("user_privacy_settings").select("show_activity").eq("user_id", piUser.id).maybeSingle().then(({ data, error }) => {
+    if (!piUser) { setShowActivity(true); setNotificationPreferences({ likes: true, comments: true, follows: true, stories: true, system: true }); return; }
+    supabase.from("user_privacy_settings").select("show_activity,notify_likes,notify_comments,notify_follows,notify_stories,notify_system").eq("user_id", piUser.id).maybeSingle().then(({ data, error }) => {
       if (!active) return;
       if (error) { console.error("LIVORA privacy settings load failed:", error); return; }
       setShowActivity(data?.show_activity ?? true);
+      setNotificationPreferences({ likes: data?.notify_likes ?? true, comments: data?.notify_comments ?? true, follows: data?.notify_follows ?? true, stories: data?.notify_stories ?? true, system: data?.notify_system ?? true });
     });
     return () => { active = false; };
   }, [piUser?.id]);
@@ -3721,10 +3745,43 @@ export default function App() {
     } else showMessage(translateAppMessage(language, "تم رفض طلب المتابعة.", "Follow request declined."));
   }
 
+  async function updateNotificationPreference(key: NotificationPreferenceKey, nextValue: boolean) {
+    if (!piUser || notificationPreferenceSaving) return;
+    setNotificationPreferenceSaving(key);
+    const nextPreferences = { ...notificationPreferences, [key]: nextValue };
+    const { error } = await supabase.from("user_privacy_settings").upsert({
+      user_id: piUser.id,
+      show_activity: showActivity,
+      notify_likes: nextPreferences.likes,
+      notify_comments: nextPreferences.comments,
+      notify_follows: nextPreferences.follows,
+      notify_stories: nextPreferences.stories,
+      notify_system: nextPreferences.system,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
+    if (error) {
+      console.error("LIVORA notification preference update failed:", error);
+      showMessage(translateAppMessage(language, "تعذّر حفظ إعداد الإشعارات.", "Could not save notification preference."));
+    } else {
+      setNotificationPreferences((current) => ({ ...current, [key]: nextValue }));
+      showMessage(translateAppMessage(language, "تم حفظ تفضيلات الإشعارات.", "Notification preferences saved."));
+    }
+    setNotificationPreferenceSaving(null);
+  }
+
   async function updateShowActivity(nextValue: boolean) {
     if (!piUser || privacySaving) return;
     setPrivacySaving(true);
-    const { error } = await supabase.from("user_privacy_settings").upsert({ user_id: piUser.id, show_activity: nextValue, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+    const { error } = await supabase.from("user_privacy_settings").upsert({
+      user_id: piUser.id,
+      show_activity: nextValue,
+      notify_likes: notificationPreferences.likes,
+      notify_comments: notificationPreferences.comments,
+      notify_follows: notificationPreferences.follows,
+      notify_stories: notificationPreferences.stories,
+      notify_system: notificationPreferences.system,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: "user_id" });
     if (error) {
       console.error("LIVORA privacy setting update failed:", error);
       showMessage(translateAppMessage(language, "تعذّر حفظ إعداد الخصوصية.", "Could not save privacy setting."));
@@ -3784,7 +3841,11 @@ export default function App() {
           ? (translateAppMessage(language, "إعجاب بتعليق", "Comment liked"))
           : type === "comment"
             ? (translateAppMessage(language, "تعليق جديد", "New comment"))
-            : (translateAppMessage(language, "إعجاب بالمنشور", "Post liked"));
+            : type === "follow"
+              ? (translateAppMessage(language, "متابع جديد", "New follower"))
+              : type === "system"
+                ? (translateAppMessage(language, "إشعار من LIVORA", "LIVORA update"))
+                : (translateAppMessage(language, "إعجاب بالمنشور", "Post liked"));
       return {
         id: row.id,
         type,
@@ -3793,7 +3854,11 @@ export default function App() {
           ? (translateAppMessage(language, "أعجب بقصتك ❤️", "liked your story ❤️"))
           : type === "comment"
           ? (translateAppMessage(language, "أضاف تعليقاً على أحد منشوراتك", "commented on one of your posts"))
-          : type === "commentLike"
+          : type === "follow"
+            ? (translateAppMessage(language, "بدأ بمتابعتك", "started following you"))
+            : type === "system"
+              ? String(row.message || translateAppMessage(language, "لديك تحديث جديد من LIVORA", "You have a new LIVORA update"))
+              : type === "commentLike"
             ? (translateAppMessage(language, "أعجب بتعليقك", "liked your comment"))
             : type === "like"
               ? (translateAppMessage(language, "أعجب بأحد منشوراتك", "liked one of your posts"))
@@ -3916,12 +3981,22 @@ export default function App() {
   const rtl = language === "ar";
   const activeCommentPostOwnerId = posts.find((post) => post.id === activeCommentPost)?.ownerId;
   const isActivePostOwner = !!piUser && !!activeCommentPostOwnerId && activeCommentPostOwnerId === piUser.id;
-  const unreadCount = notifications.filter((item) => !item.read).length;
-  const filteredNotifications = notifications.filter((item) =>
+  const isNotificationEnabled = (item: NotificationItem) => {
+    if (item.type === "like" || item.type === "commentLike") return notificationPreferences.likes;
+    if (item.type === "comment") return notificationPreferences.comments;
+    if (item.type === "follow") return notificationPreferences.follows;
+    if (item.type === "story_reaction") return notificationPreferences.stories;
+    if (item.type === "system") return notificationPreferences.system;
+    return true;
+  };
+  const visibleNotifications = notifications.filter(isNotificationEnabled);
+  const unreadCount = visibleNotifications.filter((item) => !item.read).length;
+  const filteredNotifications = visibleNotifications.filter((item) =>
     notificationFilter === "all" ||
     (notificationFilter === "unread" && !item.read) ||
     (notificationFilter === "likes" && (item.type === "like" || item.type === "commentLike" || item.type === "story_reaction")) ||
-    (notificationFilter === "comments" && item.type === "comment")
+    (notificationFilter === "comments" && item.type === "comment") ||
+    (notificationFilter === "followers" && item.type === "follow")
   );
   const notificationGroups = (() => {
     const now = new Date();
@@ -8142,6 +8217,12 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => void changePage("accountPrivacy")}>
                   <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحساب والخصوصية", "Account & privacy")}</strong><small>{translateAppMessage(language, "معلومات الحساب وعناصر التحكم في الخصوصية", "Account information and privacy controls")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
+                <button type="button" className="settings-page-item" onClick={() => void changePage("notificationSettings")}>
+                  <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</strong><small>{translateAppMessage(language, "التحكم في أنواع التنبيهات التي تظهر لك", "Control which alerts appear for you")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => setShowAccountMenu(true)}>
+                  <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "إدارة الحسابات المرتبطة", "Manage linked accounts")}</strong><small>{translateAppMessage(language, "التبديل بين حسابات LIVORA وإدارتها", "Switch between and manage your LIVORA accounts")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
                 <button type="button" className="settings-page-item" onClick={() => setShowLanguageMenu(true)}>
                   <span className="settings-page-icon"><Globe size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "لغة التطبيق", "App language")}</strong><small>{translateAppMessage(language, "تغيير لغة واجهة LIVORA", "Change the LIVORA interface language")}</small></span><span className="settings-page-value">{languages.find((item) => item.code === language)?.name}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
@@ -8174,19 +8255,43 @@ export default function App() {
 
               </div>
             </section>
+          ) : activePage === "notificationSettings" ? (
+            <section className="settings-page notification-settings-page">
+              <div className="settings-page-heading">
+                <div><span className="section-kicker">LIVORA PREFERENCES</span><h2>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</h2><p>{translateAppMessage(language, "اختر أنواع النشاط التي تريد إظهارها في مركز الإشعارات.", "Choose which activity appears in your notification center.")}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
+              </div>
+              <div className="settings-preference-group">
+                <div className="settings-preference-group-title"><Bell size={17}/>{translateAppMessage(language, "إشعارات النشاط", "Activity notifications")}</div>
+                {([
+                  { key: "likes", title: translateAppMessage(language, "الإعجابات", "Likes"), description: translateAppMessage(language, "عندما يُعجب أحدهم بمنشوراتك أو تعليقاتك.", "When someone likes your posts or comments.") },
+                  { key: "comments", title: translateAppMessage(language, "التعليقات", "Comments"), description: translateAppMessage(language, "عندما يعلّق أحدهم على منشوراتك.", "When someone comments on your posts.") },
+                  { key: "follows", title: translateAppMessage(language, "المتابعون الجدد", "New followers"), description: translateAppMessage(language, "عندما يبدأ شخص بمتابعتك.", "When someone starts following you.") },
+                  { key: "stories", title: translateAppMessage(language, "تفاعلات القصص", "Story reactions"), description: translateAppMessage(language, "عندما يتفاعل أحدهم مع قصصك.", "When someone reacts to your stories.") },
+                  { key: "system", title: translateAppMessage(language, "تحديثات LIVORA", "LIVORA updates"), description: translateAppMessage(language, "التنبيهات والتحديثات العامة من التطبيق.", "General notices and updates from the app.") },
+                ] as { key: NotificationPreferenceKey; title: string; description: string }[]).map((item) => (
+                  <button key={item.key} type="button" className="settings-page-item settings-page-toggle-item" role="switch" aria-checked={notificationPreferences[item.key]} aria-label={item.title} disabled={!piUser || notificationPreferenceSaving !== null} onClick={() => void updateNotificationPreference(item.key, !notificationPreferences[item.key])}>
+                    <span className="settings-page-icon">{item.key === "likes" ? <Heart size={21}/> : item.key === "comments" ? <MessageCircle size={21}/> : item.key === "follows" ? <UserRound size={21}/> : item.key === "stories" ? <ImagePlus size={21}/> : <Bell size={21}/>}</span>
+                    <span className="settings-page-copy"><strong>{item.title}</strong><small>{item.description}</small></span>
+                    <span className={"settings-toggle-switch " + (notificationPreferences[item.key] ? "is-on" : "")} aria-hidden="true"><i/></span>
+                  </button>
+                ))}
+              </div>
+              <p className="settings-preference-note">{translateAppMessage(language, "إيقاف نوع من الإشعارات يخفيه من مركز الإشعارات، ولا يحذف سجلاته المحفوظة.", "Turning off a category hides it from the notification center without deleting its saved records.")}</p>
+            </section>
           ) : activePage === "notifications" ? (
             <section className="notifications-page notifications-reference">
               <div className="notifications-reference-top">
                 <div className="notifications-reference-heading">
                   <div className="notifications-reference-title"><h2>{t[3]}</h2><p>{translateAppMessage(language, "مركز إشعاراتك في LIVORA", "Your LIVORA notification center")}</p></div>
                   <div className="notifications-reference-actions">
-                    <button type="button" aria-label={translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")} onClick={() => changePage("settings")}><Settings size={19}/></button>
-                    <button type="button" onClick={() => changePage("settings")}>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</button>
+                    <button type="button" aria-label={translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")} onClick={() => void changePage("notificationSettings")}><Settings size={19}/></button>
+                    <button type="button" onClick={() => void changePage("notificationSettings")}>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</button>
                     <button type="button" aria-label={translateAppMessage(language, "إعادة ضبط التصنيف", "Reset filter")} onClick={() => setNotificationFilter("all")}><MoreHorizontal size={20}/></button>
                   </div>
                 </div>
                 <div className="notifications-reference-filters" role="tablist">
-                  <button type="button" className={notificationFilter==="all"?"active":""} onClick={()=>setNotificationFilter("all")}>{translateAppMessage(language,"الكل","All")} <b>{notifications.length}</b></button>
+                  <button type="button" className={notificationFilter==="all"?"active":""} onClick={()=>setNotificationFilter("all")}>{translateAppMessage(language,"الكل","All")} <b>{visibleNotifications.length}</b></button>
                   <button type="button" className={notificationFilter==="unread"?"active":""} onClick={()=>setNotificationFilter("unread")}>{translateAppMessage(language,"غير المقروء","Unread")} <b>{unreadCount}</b></button>
                   <button type="button" className={notificationFilter==="likes"?"active":""} onClick={()=>setNotificationFilter("likes")}>{translateAppMessage(language,"الإعجابات","Likes")} ♥</button>
                   <button type="button" className={notificationFilter==="comments"?"active":""} onClick={()=>setNotificationFilter("comments")}>{translateAppMessage(language,"التعليقات","Comments")} <MessageCircle size={14}/></button>
@@ -8195,11 +8300,11 @@ export default function App() {
                   <button type="button" className={notificationFilter==="gifts"?"active":""} onClick={()=>setNotificationFilter("gifts")}>{translateAppMessage(language,"الهدايا","Gifts")} 🎁</button>
                 </div>
                 <div className="notifications-reference-bulk">
-                  <button type="button" onClick={clearNotifications} disabled={notifications.length===0}><Trash2 size={16}/>{translateAppMessage(language,"حذف الكل","Delete all")}</button>
-                  <button type="button" onClick={markAllNotificationsRead} disabled={notifications.length===0||unreadCount===0}><CheckCheck size={17}/>{translateAppMessage(language,"تحديد الكل كمقروء","Mark all as read")}</button>
+                  <button type="button" onClick={clearNotifications} disabled={visibleNotifications.length===0}><Trash2 size={16}/>{translateAppMessage(language,"حذف الكل","Delete all")}</button>
+                  <button type="button" onClick={markAllNotificationsRead} disabled={visibleNotifications.length===0||unreadCount===0}><CheckCheck size={17}/>{translateAppMessage(language,"تحديد الكل كمقروء","Mark all as read")}</button>
                 </div>
               </div>
-              {notifications.length===0 ? (
+              {visibleNotifications.length===0 ? (
                 <div className="empty-state notifications-empty"><div className="empty-icon"><Bell size={28}/></div><h3>{translateAppMessage(language,"لا توجد إشعارات حتى الآن","No notifications yet")}</h3><p>{translateAppMessage(language,"ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.","Your LIVORA activity updates will appear here.")}</p></div>
               ) : (
                 <div className="notifications-reference-list">
