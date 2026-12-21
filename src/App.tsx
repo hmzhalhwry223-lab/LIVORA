@@ -2416,7 +2416,12 @@ export default function App() {
       groups.set(story.user_id, group);
       return groups;
     }, new Map<string, LivoraStory[]>()).entries()
-  ).map(([userId, userStories]) => ({ userId, stories: userStories }));
+  ).map(([userId, userStories]) => ({
+    userId,
+    // Keep every author's stories in the same oldest-to-newest order,
+    // regardless of whether the viewer was opened from the profile or community row.
+    stories: [...userStories].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
+  }));
   useEffect(() => {
     if (!storyFile) { setStoryPreviewUrl(null); return; }
     const previewUrl = URL.createObjectURL(storyFile);
@@ -2462,7 +2467,7 @@ export default function App() {
     storyTimerCompleted.current = false;
     setStoryPaused(false);
   }, [activeStory?.id]);
-  const activeUserStories = activeStory ? stories.filter((story) => story.user_id === activeStory.user_id) : [];
+  const activeUserStories = activeStory ? (groupedStories.find((group) => group.userId === activeStory.user_id)?.stories || []) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [activeClientRevision, setActiveClientRevision] = useState(0);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
