@@ -57,7 +57,7 @@ begin
   if coalesce(v_content, '') = '' then return new; end if;
 
   for v_username in
-    select distinct lower((m)[1])
+    select distinct lower((m)[2])
     from regexp_matches(v_content, '(^|[^[:alnum:]_])@([a-zA-Z0-9_]{3,24})', 'g') as m
   loop
     select p.id into v_recipient
@@ -92,27 +92,47 @@ $$;
 
 revoke all on function public.notify_livora_mentions() from public, anon, authenticated;
 
-drop trigger if exists trg_livora_mentions_posts on public.posts;
-create trigger trg_livora_mentions_posts after insert or update of content on public.posts
-for each row when (tg_op = 'INSERT' or old.content is distinct from new.content)
+drop trigger if exists trg_livora_mentions_posts_insert on public.posts;
+create trigger trg_livora_mentions_posts_insert after insert on public.posts
+for each row execute function public.notify_livora_mentions();
+
+drop trigger if exists trg_livora_mentions_posts_update on public.posts;
+create trigger trg_livora_mentions_posts_update after update of content on public.posts
+for each row when (old.content is distinct from new.content)
 execute function public.notify_livora_mentions();
 
-drop trigger if exists trg_livora_mentions_comments on public.comments;
-create trigger trg_livora_mentions_comments after insert or update of content on public.comments
-for each row when (tg_op = 'INSERT' or old.content is distinct from new.content)
+drop trigger if exists trg_livora_mentions_comments_insert on public.comments;
+create trigger trg_livora_mentions_comments_insert after insert on public.comments
+for each row execute function public.notify_livora_mentions();
+
+drop trigger if exists trg_livora_mentions_comments_update on public.comments;
+create trigger trg_livora_mentions_comments_update after update of content on public.comments
+for each row when (old.content is distinct from new.content)
 execute function public.notify_livora_mentions();
 
-drop trigger if exists trg_livora_mentions_stories on public.stories;
-create trigger trg_livora_mentions_stories after insert or update of caption on public.stories
-for each row when (tg_op = 'INSERT' or old.caption is distinct from new.caption)
+drop trigger if exists trg_livora_mentions_stories_insert on public.stories;
+create trigger trg_livora_mentions_stories_insert after insert on public.stories
+for each row execute function public.notify_livora_mentions();
+
+drop trigger if exists trg_livora_mentions_stories_update on public.stories;
+create trigger trg_livora_mentions_stories_update after update of caption on public.stories
+for each row when (old.caption is distinct from new.caption)
 execute function public.notify_livora_mentions();
 
-drop trigger if exists trg_livora_mentions_messages on public.messages;
-create trigger trg_livora_mentions_messages after insert or update of content on public.messages
-for each row when (tg_op = 'INSERT' or old.content is distinct from new.content)
+drop trigger if exists trg_livora_mentions_messages_insert on public.messages;
+create trigger trg_livora_mentions_messages_insert after insert on public.messages
+for each row execute function public.notify_livora_mentions();
+
+drop trigger if exists trg_livora_mentions_messages_update on public.messages;
+create trigger trg_livora_mentions_messages_update after update of content on public.messages
+for each row when (old.content is distinct from new.content)
 execute function public.notify_livora_mentions();
 
-drop trigger if exists trg_livora_mentions_group_messages on public.chat_group_messages;
-create trigger trg_livora_mentions_group_messages after insert or update of content on public.chat_group_messages
-for each row when (tg_op = 'INSERT' or old.content is distinct from new.content)
+drop trigger if exists trg_livora_mentions_group_messages_insert on public.chat_group_messages;
+create trigger trg_livora_mentions_group_messages_insert after insert on public.chat_group_messages
+for each row execute function public.notify_livora_mentions();
+
+drop trigger if exists trg_livora_mentions_group_messages_update on public.chat_group_messages;
+create trigger trg_livora_mentions_group_messages_update after update of content on public.chat_group_messages
+for each row when (old.content is distinct from new.content)
 execute function public.notify_livora_mentions();
