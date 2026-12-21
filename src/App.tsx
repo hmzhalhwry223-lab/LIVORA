@@ -8187,7 +8187,7 @@ export default function App() {
                   {notifications.filter(item=>notificationFilter==="all"||(notificationFilter==="unread"&&!item.read)||(notificationFilter==="likes"&&(item.type==="like"||item.type==="commentLike"||item.type==="story_reaction"))||(notificationFilter==="comments"&&item.type==="comment")).length===0&&<div className="notifications-reference-empty">{translateAppMessage(language,"لا توجد إشعارات في هذا التصنيف.","No notifications in this category.")}</div>}
                 </div>
               )}
-            </section>  </section>
+            </section>
           ) : (
             <>
               {activePage === "home" && collaborationInvites.length > 0 && (
