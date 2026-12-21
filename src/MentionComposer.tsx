@@ -14,11 +14,12 @@ type MentionComposerProps = {
   ariaLabel?: string;
   as?: "input" | "textarea";
   onBlur?: () => void;
+  autoFocus?: boolean;
 };
 
 export default function MentionComposer({
   value, onChange, placeholder, maxLength, rows = 3, className = "", disabled = false,
-  ariaLabel, as = "textarea", onBlur,
+  ariaLabel, as = "textarea", onBlur, autoFocus = false,
 }: MentionComposerProps) {
   const [matches, setMatches] = useState<MentionProfile[]>([]);
   const [active, setActive] = useState(false);
@@ -107,6 +108,7 @@ export default function MentionComposer({
     placeholder, maxLength, disabled, className,
     "aria-label": ariaLabel || placeholder || "Write text",
     "aria-autocomplete": "list" as const,
+    autoFocus,
     dir: "auto" as const,
   };
 
