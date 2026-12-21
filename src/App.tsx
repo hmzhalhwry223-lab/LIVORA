@@ -2050,6 +2050,7 @@ const privacyPolicyContent: Record<Language, string[]> = {
 
 export default function App() {
   const [showLanguageMenu, setShowLanguageMenu] = useState(false);
+  const [profileBioExpanded, setProfileBioExpanded] = useState(false);
   const [language, setLanguage] = useState<Language>(() => {
     try {
       const saved = localStorage.getItem("livora-language") as Language | null;
