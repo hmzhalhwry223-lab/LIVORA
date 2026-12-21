@@ -4004,7 +4004,7 @@ export default function App() {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyingToCommentId, setReplyingToCommentId] = useState<string | number | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "likes" | "comments" | "followers" | "mentions" | "gifts" | "live">("all");
+  const [notificationFilter, setNotificationFilter] = useState<"none" | "all" | "unread" | "likes" | "comments" | "followers" | "mentions" | "gifts" | "live">("none");
   const [selectedNotificationIds, setSelectedNotificationIds] = useState<string[]>([]);
   const [swipedNotificationId, setSwipedNotificationId] = useState<string | null>(null);
   const notificationTouchStartRef = useRef<{ id: string; x: number; y: number } | null>(null);
@@ -4026,6 +4026,7 @@ export default function App() {
   const visibleNotifications = notifications.filter(isNotificationEnabled);
   const unreadCount = visibleNotifications.filter((item) => !item.read).length;
   const filteredNotifications = visibleNotifications.filter((item) =>
+    notificationFilter === "none" ||
     notificationFilter === "all" ||
     (notificationFilter === "unread" && !item.read) ||
     (notificationFilter === "likes" && (item.type === "like" || item.type === "commentLike" || item.type === "story_reaction")) ||
@@ -4806,11 +4807,6 @@ export default function App() {
 
   async function changePage(page: string) {
     setActivePage(page);
-    if (page === "notifications" && piUser) {
-      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
-      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
-      if (error) console.error("Could not mark notifications as read:", error);
-    }
   }
 
   function playIncomingMessageSound() {
