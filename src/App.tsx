@@ -9890,19 +9890,7 @@ export default function App() {
                 className="comment-mention-input"
                 maxLength={2000}
               />
-              <span style={{
-                  flex: 1,
-                  minWidth: 0,
-                  height: "44px",
-                  borderRadius: "24px",
-                  border: "1px solid rgba(115,226,165,0.22)",
-                  outline: "none",
-                  padding: "0 16px",
-                  background: "#102219",
-                  color: "#f4fff7",
-                  fontSize: "14px",
-                }}
-              />
+
               <button
                 type="submit"
                 disabled={!(commentDrafts[activeCommentPost] || "").trim()}
