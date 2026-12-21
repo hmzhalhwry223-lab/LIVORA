@@ -2563,7 +2563,6 @@ export default function App() {
     const bSeen = !bOwn && b.stories.every((story) => seenStoryIds.has(story.id));
     return Number(aSeen) - Number(bSeen);
   });
-  const orderedStories = orderedStoryGroups.flatMap((group) => group.stories);
   const navigateAcrossStories = (direction: -1 | 1) => {
     if (!activeStory) return;
     // Match profile playback: navigate only inside the active author's story sequence.
