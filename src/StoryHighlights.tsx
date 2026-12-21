@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import "./story-highlights.css";
 import { Plus, X, Play, ChevronLeft, ChevronRight, Trash2, ImagePlus } from "lucide-react";
@@ -77,6 +77,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
   const [saving, setSaving] = useState(false);
   const [activeHighlight, setActiveHighlight] = useState<Highlight | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const pointerStart = useRef<{x:number;y:number}|null>(null);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
@@ -202,6 +203,27 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
 
   const activeItem = activeHighlight?.items[activeIndex] || null;
   const closeViewer = () => setActiveHighlight(null);
+  const goNext = () => setActiveIndex(index => Math.min(index + 1, (activeHighlight?.items.length || 1) - 1));
+  const goPrevious = () => setActiveIndex(index => Math.max(0, index - 1));
+
+  useEffect(() => {
+    if (!activeHighlight || !activeItem || activeItem.media_type === "video") return;
+    const timer = window.setTimeout(() => {
+      setActiveIndex(index => Math.min(index + 1, activeHighlight.items.length - 1));
+    }, 6000);
+    return () => window.clearTimeout(timer);
+  }, [activeHighlight, activeItem?.id, activeIndex]);
+
+  useEffect(() => {
+    if (!activeHighlight) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowRight") { event.preventDefault(); goNext(); }
+      if (event.key === "ArrowLeft") { event.preventDefault(); goPrevious(); }
+      if (event.key === "Escape") closeViewer();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [activeHighlight, activeIndex]);
 
   if (!ownerId) return null;
   return <section className="livora-highlights" aria-label={t("أبرز القصص", "Story highlights")}>
@@ -242,12 +264,26 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
     {activeHighlight && activeItem && <div className="livora-highlight-viewer" role="dialog" aria-modal="true" aria-label={activeHighlight.title}>
       <header><button type="button" onClick={closeViewer} aria-label={t("إغلاق", "Close")}><X size={23}/></button><div><strong>{activeHighlight.title}</strong><small>{activeIndex + 1} / {activeHighlight.items.length}</small></div>{isOwner && <button type="button" onClick={() => { setActiveHighlight(null); openEditor(activeHighlight); }} aria-label={t("إضافة قصص", "Add stories")}><Plus size={22}/></button>}</header>
       <div className="livora-highlight-progress">{activeHighlight.items.map((item, index) => <span key={item.id} className={index <= activeIndex ? "done" : ""}/>)}</div>
-      <main>
-        {activeItem.media_type === "video" ? <video key={activeItem.id} src={mediaUrls[activeItem.story_id]} controls autoPlay playsInline muted={activeItem.mute_original_audio} onEnded={() => setActiveIndex(i => Math.min(i + 1, activeHighlight.items.length - 1))}/> : <img src={mediaUrls[activeItem.story_id]} alt={activeItem.caption || activeHighlight.title}/>}
+      <main
+        onPointerDown={event => { pointerStart.current = {x:event.clientX,y:event.clientY}; }}
+        onPointerUp={event => {
+          if (!pointerStart.current) return;
+          const dx = event.clientX - pointerStart.current.x;
+          const dy = event.clientY - pointerStart.current.y;
+          pointerStart.current = null;
+          if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+            if (dx < 0) goNext(); else goPrevious();
+          } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && !(event.target as HTMLElement).closest("video,audio,button")) {
+            const bounds = event.currentTarget.getBoundingClientRect();
+            if (event.clientX > bounds.left + bounds.width / 2) goNext(); else goPrevious();
+          }
+        }}
+      >
+        {activeItem.media_type === "video" ? <video key={activeItem.id} src={mediaUrls[activeItem.story_id]} controls autoPlay playsInline muted={activeItem.mute_original_audio} onEnded={goNext}/> : <img src={mediaUrls[activeItem.story_id]} alt={activeItem.caption || activeHighlight.title}/>}
         {audioUrls[activeItem.story_id] && <audio className="livora-highlight-audio" key={`audio-${activeItem.id}`} src={audioUrls[activeItem.story_id]} controls autoPlay/>}
         {activeItem.caption && <p>{activeItem.caption}</p>}
       </main>
-      <nav><button type="button" disabled={activeIndex === 0} onClick={() => setActiveIndex(i => Math.max(0, i - 1))}><ChevronLeft size={24}/></button><button type="button" disabled={activeIndex >= activeHighlight.items.length - 1} onClick={() => setActiveIndex(i => Math.min(activeHighlight.items.length - 1, i + 1))}><ChevronRight size={24}/></button></nav>
+      <nav><button type="button" disabled={activeIndex === 0} onClick={goPrevious} aria-label={t("القصة السابقة", "Previous story")}><ChevronLeft size={24}/></button><button type="button" disabled={activeIndex >= activeHighlight.items.length - 1} onClick={goNext} aria-label={t("القصة التالية", "Next story")}><ChevronRight size={24}/></button></nav>
     </div>}
   </section>;
 }
