@@ -6746,16 +6746,6 @@ export default function App() {
     await openNotification(items[0]);
   }
 
-  async function markAllNotificationsRead() {
-    setSelectedNotificationIds([]);
-    setNotifications((current) => current.map((item) => ({ ...item, read: true })));
-    if (piUser) {
-      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
-      if (error) console.error("Could not mark all notifications read:", error);
-    }
-    showMessage(language === "ar" ? "تم تحديد الكل كمقروء" : "All marked as read");
-  }
-
   async function clearNotifications() {
     setSelectedNotificationIds([]);
     setNotifications([]);
@@ -6799,7 +6789,7 @@ export default function App() {
       const { data: profile, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").eq("id", item.actorId).maybeSingle();
       if (!error && profile) await openMemberProfile(profile as ChatProfile);
       else setActivePage("profile");
-    } else if (item.type === "comment" || item.type === "commentLike" || item.type === "mention") {
+    } else if (item.type === "mention") {
       if (item.postId) void openComments(item.postId);
       else setActivePage("home");
     } else if (item.type === "live") {
