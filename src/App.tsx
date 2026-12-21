@@ -8142,6 +8142,12 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => void changePage("accountPrivacy")}>
                   <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحساب والخصوصية", "Account & privacy")}</strong><small>{translateAppMessage(language, "معلومات الحساب وعناصر التحكم في الخصوصية", "Account information and privacy controls")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
+                <button type="button" className="settings-page-item" onClick={() => void changePage("notificationSettings")}>
+                  <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</strong><small>{translateAppMessage(language, "التحكم في أنواع التنبيهات التي تظهر لك", "Control which alerts appear for you")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => setShowAccountMenu(true)}>
+                  <span className="settings-page-icon"><Users size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "إدارة الحسابات المرتبطة", "Manage linked accounts")}</strong><small>{translateAppMessage(language, "التبديل بين حسابات LIVORA وإدارتها", "Switch between and manage your LIVORA accounts")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
                 <button type="button" className="settings-page-item" onClick={() => setShowLanguageMenu(true)}>
                   <span className="settings-page-icon"><Globe size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "لغة التطبيق", "App language")}</strong><small>{translateAppMessage(language, "تغيير لغة واجهة LIVORA", "Change the LIVORA interface language")}</small></span><span className="settings-page-value">{languages.find((item) => item.code === language)?.name}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
@@ -8174,19 +8180,43 @@ export default function App() {
 
               </div>
             </section>
+          ) : activePage === "notificationSettings" ? (
+            <section className="settings-page notification-settings-page">
+              <div className="settings-page-heading">
+                <div><span className="section-kicker">LIVORA PREFERENCES</span><h2>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</h2><p>{translateAppMessage(language, "اختر أنواع النشاط التي تريد إظهارها في مركز الإشعارات.", "Choose which activity appears in your notification center.")}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
+              </div>
+              <div className="settings-preference-group">
+                <div className="settings-preference-group-title"><Bell size={17}/>{translateAppMessage(language, "إشعارات النشاط", "Activity notifications")}</div>
+                {([
+                  { key: "likes", title: translateAppMessage(language, "الإعجابات", "Likes"), description: translateAppMessage(language, "عندما يُعجب أحدهم بمنشوراتك أو تعليقاتك.", "When someone likes your posts or comments.") },
+                  { key: "comments", title: translateAppMessage(language, "التعليقات", "Comments"), description: translateAppMessage(language, "عندما يعلّق أحدهم على منشوراتك.", "When someone comments on your posts.") },
+                  { key: "follows", title: translateAppMessage(language, "المتابعون الجدد", "New followers"), description: translateAppMessage(language, "عندما يبدأ شخص بمتابعتك.", "When someone starts following you.") },
+                  { key: "stories", title: translateAppMessage(language, "تفاعلات القصص", "Story reactions"), description: translateAppMessage(language, "عندما يتفاعل أحدهم مع قصصك.", "When someone reacts to your stories.") },
+                  { key: "system", title: translateAppMessage(language, "تحديثات LIVORA", "LIVORA updates"), description: translateAppMessage(language, "التنبيهات والتحديثات العامة من التطبيق.", "General notices and updates from the app.") },
+                ] as { key: NotificationPreferenceKey; title: string; description: string }[]).map((item) => (
+                  <button key={item.key} type="button" className="settings-page-item settings-page-toggle-item" role="switch" aria-checked={notificationPreferences[item.key]} aria-label={item.title} disabled={!piUser || notificationPreferenceSaving !== null} onClick={() => void updateNotificationPreference(item.key, !notificationPreferences[item.key])}>
+                    <span className="settings-page-icon">{item.key === "likes" ? <Heart size={21}/> : item.key === "comments" ? <MessageCircle size={21}/> : item.key === "follows" ? <UserRound size={21}/> : item.key === "stories" ? <Camera size={21}/> : <Bell size={21}/>}</span>
+                    <span className="settings-page-copy"><strong>{item.title}</strong><small>{item.description}</small></span>
+                    <span className={"settings-toggle-switch " + (notificationPreferences[item.key] ? "is-on" : "")} aria-hidden="true"><i/></span>
+                  </button>
+                ))}
+              </div>
+              <p className="settings-preference-note">{translateAppMessage(language, "إيقاف نوع من الإشعارات يخفيه من مركز الإشعارات، ولا يحذف سجلاته المحفوظة.", "Turning off a category hides it from the notification center without deleting its saved records.")}</p>
+            </section>
           ) : activePage === "notifications" ? (
             <section className="notifications-page notifications-reference">
               <div className="notifications-reference-top">
                 <div className="notifications-reference-heading">
                   <div className="notifications-reference-title"><h2>{t[3]}</h2><p>{translateAppMessage(language, "مركز إشعاراتك في LIVORA", "Your LIVORA notification center")}</p></div>
                   <div className="notifications-reference-actions">
-                    <button type="button" aria-label={translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")} onClick={() => changePage("settings")}><Settings size={19}/></button>
-                    <button type="button" onClick={() => changePage("settings")}>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</button>
+                    <button type="button" aria-label={translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")} onClick={() => void changePage("notificationSettings")}><Settings size={19}/></button>
+                    <button type="button" onClick={() => void changePage("notificationSettings")}>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</button>
                     <button type="button" aria-label={translateAppMessage(language, "إعادة ضبط التصنيف", "Reset filter")} onClick={() => setNotificationFilter("all")}><MoreHorizontal size={20}/></button>
                   </div>
                 </div>
                 <div className="notifications-reference-filters" role="tablist">
-                  <button type="button" className={notificationFilter==="all"?"active":""} onClick={()=>setNotificationFilter("all")}>{translateAppMessage(language,"الكل","All")} <b>{notifications.length}</b></button>
+                  <button type="button" className={notificationFilter==="all"?"active":""} onClick={()=>setNotificationFilter("all")}>{translateAppMessage(language,"الكل","All")} <b>{visibleNotifications.length}</b></button>
                   <button type="button" className={notificationFilter==="unread"?"active":""} onClick={()=>setNotificationFilter("unread")}>{translateAppMessage(language,"غير المقروء","Unread")} <b>{unreadCount}</b></button>
                   <button type="button" className={notificationFilter==="likes"?"active":""} onClick={()=>setNotificationFilter("likes")}>{translateAppMessage(language,"الإعجابات","Likes")} ♥</button>
                   <button type="button" className={notificationFilter==="comments"?"active":""} onClick={()=>setNotificationFilter("comments")}>{translateAppMessage(language,"التعليقات","Comments")} <MessageCircle size={14}/></button>
@@ -8195,11 +8225,11 @@ export default function App() {
                   <button type="button" className={notificationFilter==="gifts"?"active":""} onClick={()=>setNotificationFilter("gifts")}>{translateAppMessage(language,"الهدايا","Gifts")} 🎁</button>
                 </div>
                 <div className="notifications-reference-bulk">
-                  <button type="button" onClick={clearNotifications} disabled={notifications.length===0}><Trash2 size={16}/>{translateAppMessage(language,"حذف الكل","Delete all")}</button>
-                  <button type="button" onClick={markAllNotificationsRead} disabled={notifications.length===0||unreadCount===0}><CheckCheck size={17}/>{translateAppMessage(language,"تحديد الكل كمقروء","Mark all as read")}</button>
+                  <button type="button" onClick={clearNotifications} disabled={visibleNotifications.length===0}><Trash2 size={16}/>{translateAppMessage(language,"حذف الكل","Delete all")}</button>
+                  <button type="button" onClick={markAllNotificationsRead} disabled={visibleNotifications.length===0||unreadCount===0}><CheckCheck size={17}/>{translateAppMessage(language,"تحديد الكل كمقروء","Mark all as read")}</button>
                 </div>
               </div>
-              {notifications.length===0 ? (
+              {visibleNotifications.length===0 ? (
                 <div className="empty-state notifications-empty"><div className="empty-icon"><Bell size={28}/></div><h3>{translateAppMessage(language,"لا توجد إشعارات حتى الآن","No notifications yet")}</h3><p>{translateAppMessage(language,"ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.","Your LIVORA activity updates will appear here.")}</p></div>
               ) : (
                 <div className="notifications-reference-list">
