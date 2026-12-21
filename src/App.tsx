@@ -409,6 +409,7 @@ type NotificationItem = {
   actorName?: string;
   actorUsername?: string;
   actorAvatar?: string | null;
+  actorIsPrivate?: boolean;
   postPreview?: string;
   conversationId?: string | null;
   storyId?: string | null;
@@ -3923,7 +3924,7 @@ export default function App() {
       const postIds = [...new Set(rows.map((row: any) => row.post_id).filter(Boolean))];
       const [actorResult, postResult] = await Promise.all([
         actorIds.length
-          ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", actorIds)
+          ? supabase.from("profiles").select("id, username, display_name, avatar_url, is_private").in("id", actorIds)
           : Promise.resolve({ data: [] as any[] }),
         postIds.length
           ? supabase.from("posts").select("id, content").in("id", postIds)
@@ -3940,6 +3941,7 @@ export default function App() {
           actorName: actor?.display_name || actor?.username || translateAppMessage(language, "أحد أعضاء LIVORA", "A LIVORA member"),
           actorUsername: actor?.username || "",
           actorAvatar: actor?.avatar_url || null,
+          actorIsPrivate: Boolean(actor?.is_private),
           postPreview: String(post?.content || "").trim().slice(0, 110),
         };
       }));
@@ -3963,7 +3965,7 @@ export default function App() {
             const actorId = (payload.new as any).actor_id;
             const postId = (payload.new as any).post_id;
             const [actorResult, postResult] = await Promise.all([
-              actorId ? supabase.from("profiles").select("username, display_name, avatar_url").eq("id", actorId).maybeSingle() : Promise.resolve({ data: null }),
+              actorId ? supabase.from("profiles").select("username, display_name, avatar_url, is_private").eq("id", actorId).maybeSingle() : Promise.resolve({ data: null }),
               postId ? supabase.from("posts").select("content").eq("id", postId).maybeSingle() : Promise.resolve({ data: null }),
             ]);
             const enriched = {
@@ -3971,6 +3973,7 @@ export default function App() {
               actorName: actorResult.data?.display_name || actorResult.data?.username || (language === "ar" ? "أحد أعضاء LIVORA" : "A LIVORA member"),
               actorUsername: actorResult.data?.username || "",
               actorAvatar: actorResult.data?.avatar_url || null,
+              actorIsPrivate: Boolean(actorResult.data?.is_private),
               postPreview: String(postResult.data?.content || "").trim().slice(0, 110),
             };
             if (active) setNotifications((current) => [enriched, ...current.filter((notification) => notification.id !== enriched.id)]);
@@ -7086,6 +7089,8 @@ export default function App() {
         .notification-reference-copy small{color:#7f9386;font-size:10px}
         .notification-reference-avatar{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;overflow:hidden;border:2px solid #55e5a0;border-radius:50%;background:#0d3522;color:#c4ffdc;font-size:18px;font-weight:900;cursor:pointer;box-shadow:0 0 13px rgba(57,224,143,.28)}
         .notification-reference-avatar img{width:100%;height:100%;object-fit:cover}
+        .notification-follow-back{flex:0 0 auto;min-height:31px;padding:0 10px;border:1px solid rgba(75,225,151,.48);border-radius:10px;background:linear-gradient(135deg,rgba(35,181,105,.28),rgba(8,65,37,.58));color:#8df3b8;font:inherit;font-size:10px;font-weight:850;white-space:nowrap;cursor:pointer;box-shadow:0 0 12px rgba(39,210,126,.12)}
+        .notification-follow-back:disabled{opacity:.55;cursor:wait}
         .notifications-reference-empty{padding:25px 12px;color:#7d9184;text-align:center;font-size:12px}
         @media(max-width:600px){.notifications-reference{padding:9px 0 22px}.notifications-reference-heading{align-items:flex-start;margin:0 5px 12px}.notifications-reference-title h2{font-size:23px}.notifications-reference-actions button:nth-child(2){padding:0 8px;font-size:10px}.notifications-reference-filters{justify-content:flex-start}.notification-reference-row{min-height:62px;gap:7px;padding:6px;border-radius:14px}.notification-reference-status{width:30px;flex-basis:30px}.notification-reference-preview{width:64px;flex-basis:64px;height:45px}.notification-reference-avatar{width:43px;height:43px;flex-basis:43px}.notification-reference-copy{font-size:11px}.notifications-reference-bulk button{min-height:38px;font-size:10px}}
 .story-modal-backdrop { padding:18px; background:rgba(1,8,5,.82); backdrop-filter:blur(16px); -webkit-backdrop-filter:blur(16px); }
@@ -8461,6 +8466,7 @@ export default function App() {
                             </span>
                             <button className={`notification-reference-preview ${clusterUnread ? "is-unread" : ""}`} type="button" onClick={() => void openNotificationGroup(cluster.items)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview && <small>{item.postPreview.slice(0,34)}</small>}</button>
                             <button className="notification-reference-copy" type="button" onClick={() => void openNotificationGroup(cluster.items)}><span><strong>{cluster.items.length > 1 ? cluster.items.slice(0,2).map((entry) => entry.actorName || translateAppMessage(language,"عضو في LIVORA","LIVORA member")).join("، ") : (item.actorName || translateAppMessage(language,"عضو في LIVORA","LIVORA member"))}</strong> {groupedLikeMessage}{cluster.items.length > 2 ? ` +${cluster.items.length - 2}` : ""} {item.type === "like" ? "❤️" : item.type === "comment" ? "💬" : ""}</span><small>{item.createdAt}</small></button>
+                            {item.type === "follow" && item.actorId && item.actorId !== piUser?.id && !followingIds.includes(item.actorId) && <button className="notification-follow-back" type="button" disabled={followActionBusyId === item.actorId} onClick={() => void toggleFollowProfile({ id: item.actorId!, username: item.actorUsername || "", display_name: item.actorName || null, avatar_url: item.actorAvatar || null, is_private: item.actorIsPrivate })}>{followActionBusyId === item.actorId ? translateAppMessage(language,"جارٍ...","Working...") : outgoingFollowRequestIds.includes(item.actorId) ? translateAppMessage(language,"تم إرسال الطلب","Requested") : item.actorIsPrivate ? translateAppMessage(language,"رد المتابعة","Follow back") : translateAppMessage(language,"متابعة","Follow back")}</button>}
                             <button className="notification-reference-avatar" type="button" onClick={() => void openNotificationGroup(cluster.items)} aria-label={item.actorName || "LIVORA"}>{item.actorAvatar ? <img src={item.actorAvatar} alt=""/> : <span>{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}</button>
                           </div>
                           {swipedNotificationId === String(item.id) && <div className="notification-reference-swipe-actions">
