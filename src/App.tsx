@@ -3838,6 +3838,8 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    setSelectedNotificationIds([]);
+    setSwipedNotificationId(null);
     if (!piUser) {
       setNotifications([]);
       return () => { active = false; };
@@ -3846,9 +3848,9 @@ export default function App() {
     const toNotificationItem = (row: any): NotificationItem => {
       const rawType = String(row.type || "");
       const type = (rawType === "comment_like" ? "commentLike"
-        : ["mention", "post_mention", "comment_mention"].includes(rawType) ? "mention"
-        : ["gift", "gift_received", "live_gift"].includes(rawType) ? "gift"
-        : ["live", "live_started", "broadcast", "live_stream"].includes(rawType) ? "live"
+        : ["mention", "post_mention", "comment_mention", "mention_post", "mention_comment", "tag"].includes(rawType) ? "mention"
+        : ["gift", "gift_received", "gift_sent", "live_gift"].includes(rawType) ? "gift"
+        : ["live", "live_started", "broadcast", "live_stream", "live_invite"].includes(rawType) ? "live"
         : rawType) as NotificationItem["type"];
       const title = type === "story_reaction"
         ? (translateAppMessage(language, "إعجاب بالقصة", "Story like"))
@@ -8447,7 +8449,7 @@ export default function App() {
                           : item.type === "live" ? Radio
                           : item.type === "system" ? Bell : Heart;
                         const groupedLikeMessage = cluster.items.length > 1
-                          ? translateAppMessage(language, "أعجب {count} أشخاص بمنشورك", "{count} people liked your post").replace("{count}", String(cluster.items.length))
+                          ? translateAppMessage(language, "{count} أشخاص أعجبوا بمنشورك", "{count} people liked your post").replace("{count}", String(cluster.items.length))
                           : item.message;
                         return <div className={`notification-reference-swipe-shell ${swipedNotificationId === String(item.id) ? "is-swiped" : ""}`} key={cluster.key}
                           onTouchStart={(event) => { const touch = event.changedTouches[0]; notificationTouchStartRef.current = { id: String(item.id), x: touch.clientX, y: touch.clientY }; }}
