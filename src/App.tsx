@@ -2416,12 +2416,7 @@ export default function App() {
       groups.set(story.user_id, group);
       return groups;
     }, new Map<string, LivoraStory[]>()).entries()
-  ).map(([userId, userStories]) => ({
-    userId,
-    // Keep every author's stories in the same oldest-to-newest order,
-    // regardless of whether the viewer was opened from the profile or community row.
-    stories: [...userStories].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
-  }));
+  ).map(([userId, userStories]) => ({ userId, stories: userStories }));
   useEffect(() => {
     if (!storyFile) { setStoryPreviewUrl(null); return; }
     const previewUrl = URL.createObjectURL(storyFile);
@@ -2571,8 +2566,9 @@ export default function App() {
   const orderedStories = orderedStoryGroups.flatMap((group) => group.stories);
   const navigateAcrossStories = (direction: -1 | 1) => {
     if (!activeStory) return;
-    const currentIndex = orderedStories.findIndex((story) => story.id === activeStory.id);
-    const target = currentIndex >= 0 ? orderedStories[currentIndex + direction] : null;
+    // Match profile playback: navigate only inside the active author's story sequence.
+    const currentIndex = activeUserStories.findIndex((story) => story.id === activeStory.id);
+    const target = currentIndex >= 0 ? activeUserStories[currentIndex + direction] : null;
     if (target) {
       if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
       storyHoldTimer.current = null;
@@ -2717,13 +2713,13 @@ export default function App() {
   useEffect(() => { setStoryVideoProgress(0); }, [activeStory?.id]);
   useEffect(() => {
     if (!activeStory || activeStory.media_type === "video" || storyPaused) return;
-    const currentIndex = orderedStories.findIndex((story) => story.id === activeStory.id);
+    const currentIndex = activeUserStories.findIndex((story) => story.id === activeStory.id);
     storyStartedAt.current = Date.now();
     storyTimerCompleted.current = false;
     const timer = window.setTimeout(() => {
       storyTimerCompleted.current = true;
       storyRemainingMs.current = 6000;
-      setActiveStory(currentIndex >= 0 && currentIndex < orderedStories.length - 1 ? orderedStories[currentIndex + 1] : null);
+      setActiveStory(currentIndex >= 0 && currentIndex < activeUserStories.length - 1 ? activeUserStories[currentIndex + 1] : null);
     }, Math.max(0, storyRemainingMs.current));
     return () => {
       window.clearTimeout(timer);
