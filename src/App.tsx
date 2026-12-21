@@ -6,6 +6,7 @@ import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
 import MentionComposer from "./MentionComposer";
+import MentionText from "./MentionText";
 import ChatGroups from "./ChatGroups";
 import StoryHighlights from "./StoryHighlights";
 import LiveHub from "./LiveHub";
@@ -3398,6 +3399,12 @@ export default function App() {
       setReportTarget(null); setReportDetails(""); setReportReason("harassment");
     }
     setReportSubmitting(false);
+  }
+
+  async function openMentionedProfile(username: string) {
+    const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").ilike("username", username).maybeSingle();
+    if (error || !data) { showMessage(translateAppMessage(language, "تعذر العثور على هذا الحساب.", "Could not find this account.")); return; }
+    await openMemberProfile(data as ChatProfile);
   }
 
   async function openMemberProfile(target: ChatProfile) {
@@ -9001,7 +9008,7 @@ export default function App() {
                       <h2>{showSubAccountProfilePreview ? (subAccountDisplayName.trim() || translateAppMessage(language, "اسمك الظاهر", "Your display name")) : viewedProfile?.display_name || viewedProfile?.username || profileDisplayName || piUser?.username || translateAppMessage(language, "عضو LIVORA", "LIVORA Member")} {!showSubAccountProfilePreview && <ShieldCheck size={18}/>}</h2>
                       <span dir="ltr" style={showSubAccountProfilePreview ? {unicodeBidi:"isolate"} : undefined}>@{showSubAccountProfilePreview ? subAccountUsername : viewedProfile?.username || profileUsername || piUser?.username || "pioneer"}</span>
                     </div>
-                    <p className="profile-bio profile-bio-pro">{showSubAccountProfilePreview ? (subAccountBio || translateAppMessage(language, "أضف نبذة تعريفية عن نفسك 💚", "Add a bio about yourself 💚")) : viewedProfile ? (viewedProfile.bio || translateAppMessage(language, "لا توجد نبذة تعريفية.", "No bio yet.")) : (profileBio || translateAppMessage(language, "أضف نبذة تعريفية عن نفسك 💚", "Add a bio about yourself 💚"))}</p>
+                    <p className="profile-bio profile-bio-pro"><MentionText text={showSubAccountProfilePreview ? (subAccountBio || translateAppMessage(language, "أضف نبذة تعريفية عن نفسك 💚", "Add a bio about yourself 💚")) : viewedProfile ? (viewedProfile.bio || translateAppMessage(language, "لا توجد نبذة تعريفية.", "No bio yet.")) : (profileBio || translateAppMessage(language, "أضف نبذة تعريفية عن نفسك 💚", "Add a bio about yourself 💚"))} onMentionClick={(username) => { void openMentionedProfile(username); }}/></p>
                     {!showSubAccountProfilePreview && ((viewedProfile?.location || profileLocation) || (viewedProfile?.website || profileWebsite)) && <div className="profile-extra-info profile-extra-pro">{(viewedProfile?.location || profileLocation) && <span><MapPin size={15}/>{viewedProfile?.location || profileLocation}</span>}{(viewedProfile?.website || profileWebsite) && <a href={String(viewedProfile?.website || profileWebsite).startsWith("http") ? String(viewedProfile?.website || profileWebsite) : "https://" + (viewedProfile?.website || profileWebsite)} target="_blank" rel="noreferrer"><Link2 size={15}/>{viewedProfile?.website || profileWebsite}</a>}</div>}
                     <div className="profile-action-buttons profile-actions-pro">
                       {viewedProfile ? <>
@@ -9749,7 +9756,7 @@ export default function App() {
                           color: "#e0ebe4",
                           overflowWrap: "anywhere",
                           fontSize: "14px",
-                        }}>{comment.text}</p>}
+                        }}><MentionText text={comment.text} onMentionClick={(username) => { void openMentionedProfile(username); }}/></p>}
                         <button
                           type="button"
                           className="comment-reply-trigger"
