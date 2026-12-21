@@ -8629,7 +8629,7 @@ export default function App() {
                   <div className="profile-header-card profile-header-pro">
                     <div className="profile-identity profile-identity-pro">
                       <div
-                        className={`profile-avatar-wrap profile-avatar-pro ${!showSubAccountProfilePreview && stories.some(story => story.user_id === (viewedProfile?.id || piUser?.id) && new Date(story.expires_at).getTime() > Date.now()) ? "has-active-story" : ""}`}
+                        className={`profile-avatar-wrap profile-avatar-pro ${!showSubAccountProfilePreview && stories.some(story => story.user_id === (viewedProfile?.id || piUser?.id) && new Date(story.expires_at).getTime() > Date.now()) ? "has-active-story" : ""} ${viewedProfile && viewedProfile.id !== piUser?.id && stories.filter(story => story.user_id === viewedProfile.id && new Date(story.expires_at).getTime() > Date.now()).length > 0 && stories.filter(story => story.user_id === viewedProfile.id && new Date(story.expires_at).getTime() > Date.now()).every(story => seenStoryIds.has(story.id)) ? "story-seen" : ""}`}
                         role="button"
                         tabIndex={0}
                         aria-label={translateAppMessage(language, "فتح القصة", "Open story")}
