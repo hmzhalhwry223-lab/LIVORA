@@ -2568,8 +2568,16 @@ export default function App() {
     if (!activeStory) return;
     const currentIndex = orderedStories.findIndex((story) => story.id === activeStory.id);
     const target = currentIndex >= 0 ? orderedStories[currentIndex + direction] : null;
-    if (target) setActiveStory(target);
-    else if (direction === 1) {
+    if (target) {
+      if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+      storyHoldTimer.current = null;
+      storyHoldTriggered.current = false;
+      setStoryMediaReady(false);
+      setStoryVideoProgress(0);
+      setActiveStory(target);
+    } else if (direction === 1) {
+      if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+      storyHoldTimer.current = null;
       storyAudioRef.current?.pause();
       storyAudioRef.current = null;
       setActiveStory(null);
@@ -9161,8 +9169,8 @@ export default function App() {
               <button type="button" onClick={() => { storyAudioRef.current?.pause(); storyAudioRef.current = null; setActiveStory(null); }} aria-label={translateAppMessage(language, "إغلاق القصة", "Close story")}><X size={21}/></button>
             </header>
             {activeStory.media_type === "video"
-              ? <video className="story-viewer-image" src={activeStory.media_url} muted={activeStory.mute_original_audio === true} autoPlay playsInline webkit-playsinline="true" preload="metadata" onLoadedData={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }} onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = activeStory.mute_original_audio === true; void video.play().catch((error) => console.warn("Story video autoplay was blocked by the browser:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { navigateAcrossStories(1); }}/>
-              : <img className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"} onLoad={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }}/>}
+              ? <video key={activeStory.id} className="story-viewer-image" src={activeStory.media_url} muted={activeStory.mute_original_audio === true} autoPlay playsInline webkit-playsinline="true" preload="auto" onLoadStart={() => setStoryMediaReady(false)} onLoadedData={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }} onClick={(event) => { const video = event.currentTarget; if (video.paused) void video.play().catch((error) => console.warn("Story video playback failed:", error)); }} onLoadedMetadata={(event) => { const video = event.currentTarget; video.muted = activeStory.mute_original_audio === true; void video.play().catch((error) => console.warn("Story video autoplay was blocked by the browser:", error)); }} onError={(event) => { const video = event.currentTarget; console.error("LIVORA story video failed to load:", { src: video.currentSrc, error: video.error?.code, message: video.error?.message }); }} onTimeUpdate={(event) => { const video = event.currentTarget; if (video.duration > 0) { const progress = Math.min(100, Math.floor((video.currentTime / video.duration) * 100)); setStoryVideoProgress((previous) => previous === progress ? previous : progress); } }} onEnded={() => { navigateAcrossStories(1); }}/>
+              : <img key={activeStory.id} className="story-viewer-image" src={activeStory.media_url} alt={activeStory.caption || "LIVORA story"} onLoad={() => { setStoryMediaReady(true); void recordStoryView(activeStory); }} onError={() => setStoryMediaReady(false)}/>}
             {!storyMediaReady && <div className="story-media-loading" role="status"><span className="story-media-spinner"/><small>{translateAppMessage(language, "جاري تحميل القصة...", "Loading story...")}</small></div>}
             
             {activeStory.caption && <p className="story-viewer-caption">{activeStory.caption}</p>}
