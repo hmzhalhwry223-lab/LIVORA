@@ -512,6 +512,27 @@ const translations: Record<Language, string[]> = {
 };
 
 const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
+  "Story highlights": {"es":"Historias destacadas","fr":"Stories à la une","zh":"精选快拍","ja":"ハイライト","pt":"Destaques","ko":"하이라이트","tr":"Öne çıkan hikâyeler"},
+  "Highlights": {"es":"Destacadas","fr":"À la une","zh":"精选","ja":"ハイライト","pt":"Destaques","ko":"하이라이트","tr":"Öne çıkanlar"},
+  "Your favorite moments stay on your profile": {"es":"Tus momentos favoritos permanecen en tu perfil","fr":"Vos moments préférés restent sur votre profil","zh":"你最喜欢的时刻会保留在个人主页","ja":"お気に入りの瞬間をプロフィールに残せます","pt":"Seus momentos favoritos ficam no perfil","ko":"좋아하는 순간을 프로필에 남겨 보세요","tr":"Favori anların profilinde kalır"},
+  "Create highlight": {"es":"Crear destacada","fr":"Créer une story à la une","zh":"创建精选","ja":"ハイライトを作成","pt":"Criar destaque","ko":"하이라이트 만들기","tr":"Öne çıkan oluştur"},
+  "New": {"es":"Nuevo","fr":"Nouveau","zh":"新建","ja":"新規","pt":"Novo","ko":"새로 만들기","tr":"Yeni"},
+  "Edit highlight": {"es":"Editar destacada","fr":"Modifier la story à la une","zh":"编辑精选","ja":"ハイライトを編集","pt":"Editar destaque","ko":"하이라이트 수정","tr":"Öne çıkanı düzenle"},
+  "Delete highlight": {"es":"Eliminar destacada","fr":"Supprimer la story à la une","zh":"删除精选","ja":"ハイライトを削除","pt":"Excluir destaque","ko":"하이라이트 삭제","tr":"Öne çıkanı sil"},
+  "Delete": {"es":"Eliminar","fr":"Supprimer","zh":"删除","ja":"削除","pt":"Excluir","ko":"삭제","tr":"Sil"},
+  "Title": {"es":"Título","fr":"Titre","zh":"标题","ja":"タイトル","pt":"Título","ko":"제목","tr":"Başlık"},
+  "Available stories": {"es":"Historias disponibles","fr":"Stories disponibles","zh":"可用快拍","ja":"利用可能なストーリー","pt":"Stories disponíveis","ko":"사용 가능한 스토리","tr":"Mevcut hikâyeler"},
+  "Choose stories to keep on your profile": {"es":"Elige las historias que quieres conservar en tu perfil","fr":"Choisissez les stories à conserver sur votre profil","zh":"选择要保留在个人主页的快拍","ja":"プロフィールに残すストーリーを選択","pt":"Escolha os stories que deseja manter no perfil","ko":"프로필에 보관할 스토리를 선택하세요","tr":"Profilinde tutmak istediğin hikâyeleri seç"},
+  "No active stories to add. Publish a story first, then save it here.": {"es":"No hay historias activas. Publica una primero y guárdala aquí.","fr":"Aucune story active. Publiez-en une puis enregistrez-la ici.","zh":"目前没有可添加的快拍。请先发布快拍，再保存到这里。","ja":"追加できるストーリーがありません。先に投稿して保存してください。","pt":"Não há stories ativos. Publique um primeiro e salve aqui.","ko":"추가할 활성 스토리가 없습니다. 먼저 스토리를 게시한 뒤 저장하세요.","tr":"Eklenecek aktif hikâye yok. Önce bir hikâye paylaş, sonra buraya kaydet."},
+  "Could not save this highlight. Please try again.": {"es":"No se pudo guardar. Inténtalo de nuevo.","fr":"Impossible d’enregistrer. Réessayez.","zh":"无法保存精选，请重试。","ja":"ハイライトを保存できませんでした。もう一度お試しください。","pt":"Não foi possível salvar. Tente novamente.","ko":"하이라이트를 저장할 수 없습니다. 다시 시도하세요.","tr":"Öne çıkan kaydedilemedi. Tekrar deneyin."},
+  "Could not delete highlight.": {"es":"No se pudo eliminar.","fr":"Impossible de supprimer.","zh":"无法删除精选。","ja":"ハイライトを削除できませんでした。","pt":"Não foi possível excluir.","ko":"하이라이트를 삭제할 수 없습니다.","tr":"Öne çıkan silinemedi."},
+  "Could not load saved stories.": {"es":"No se pudieron cargar las historias guardadas.","fr":"Impossible de charger les stories enregistrées.","zh":"无法加载已保存的快拍。","ja":"保存したストーリーを読み込めませんでした。","pt":"Não foi possível carregar os stories salvos.","ko":"저장된 스토리를 불러올 수 없습니다.","tr":"Kaydedilen hikâyeler yüklenemedi."},
+  "Delete this highlight?": {"es":"¿Eliminar esta destacada?","fr":"Supprimer cette story à la une ?","zh":"删除此精选？","ja":"このハイライトを削除しますか？","pt":"Excluir este destaque?","ko":"이 하이라이트를 삭제할까요?","tr":"Bu öne çıkan silinsin mi?"},
+  "Close": {"es":"Cerrar","fr":"Fermer","zh":"关闭","ja":"閉じる","pt":"Fechar","ko":"닫기","tr":"Kapat"},
+  "Add stories": {"es":"Añadir historias","fr":"Ajouter des stories","zh":"添加快拍","ja":"ストーリーを追加","pt":"Adicionar stories","ko":"스토리 추가","tr":"Hikâye ekle"},
+  "No highlights yet.": {"es":"Aún no hay destacadas.","fr":"Aucune story à la une pour le moment.","zh":"暂无精选快拍。","ja":"ハイライトはまだありません。","pt":"Ainda não há destaques.","ko":"아직 하이라이트가 없습니다.","tr":"Henüz öne çıkan hikâye yok."},
+  "Save": {"es":"Guardar","fr":"Enregistrer","zh":"保存","ja":"保存","pt":"Salvar","ko":"저장","tr":"Kaydet"},
+  "Saving…": {"es":"Guardando…","fr":"Enregistrement…","zh":"正在保存…","ja":"保存中…","pt":"Salvando…","ko":"저장 중…","tr":"Kaydediliyor…"},
   "Report content": {"ar":"الإبلاغ عن المحتوى","es":"Denunciar contenido","fr":"Signaler un contenu","zh":"举报内容","ja":"コンテンツを報告","pt":"Denunciar conteúdo","ko":"콘텐츠 신고","tr":"İçeriği bildir"},
   "Report user": {"ar":"الإبلاغ عن المستخدم","es":"Denunciar usuario","fr":"Signaler un utilisateur","zh":"举报用户","ja":"ユーザーを報告","pt":"Denunciar usuário","ko":"사용자 신고","tr":"Kullanıcıyı bildir"},
   "Your report will be sent privately to the moderation team.": {"ar":"سيتم إرسال بلاغك بسرية إلى فريق المراجعة.","es":"Tu denuncia se enviará de forma privada al equipo de moderación.","fr":"Votre signalement sera envoyé en privé à l’équipe de modération.","zh":"你的举报将私下发送给审核团队。","ja":"報告はモデレーションチームに非公開で送信されます。","pt":"Sua denúncia será enviada em particular à equipe de moderação.","ko":"신고 내용은 검토팀에 비공개로 전달됩니다.","tr":"Bildiriminiz moderasyon ekibine gizlice gönderilecektir."},
@@ -8652,7 +8673,7 @@ export default function App() {
                       </div>}
                     </div>
                   </div>
-                  {!showSubAccountProfilePreview && <StoryHighlights ownerId={viewedProfile?.id || piUser?.id || ""} viewerId={piUser?.id || ""} stories={stories} isOwner={!viewedProfile && !!piUser} language={language} />}
+                  {!showSubAccountProfilePreview && <StoryHighlights ownerId={viewedProfile?.id || piUser?.id || ""} viewerId={piUser?.id || ""} stories={stories} isOwner={!viewedProfile && !!piUser} language={language} translate={(arabic, english) => translateAppMessage(language, arabic, english)} />}
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
                     <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{translateAppMessage(language, "المنشورات", "Posts")}</button>
                     <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{translateAppMessage(language, "الصور", "Photos")}</button>
