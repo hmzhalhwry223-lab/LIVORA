@@ -274,7 +274,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
             if (dx < 0) goNext(); else goPrevious();
           } else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && !(event.target as HTMLElement).closest("video,audio,button")) {
             const bounds = event.currentTarget.getBoundingClientRect();
-            if (event.clientX > bounds.left + bounds.width / 2) goNext(); else goPrevious();
+            if (event.clientX > bounds.left + bounds.width / 2) goPrevious(); else goNext();
           }
         }}
       >
@@ -282,7 +282,6 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
         {audioUrls[activeItem.story_id] && <audio className="livora-highlight-audio" key={`audio-${activeItem.id}`} src={audioUrls[activeItem.story_id]} controls autoPlay/>}
         {activeItem.caption && <p>{activeItem.caption}</p>}
       </main>
-      <nav><button type="button" disabled={activeIndex === 0} onClick={goPrevious} aria-label={t("القصة السابقة", "Previous story")}><ChevronLeft size={24}/></button><button type="button" disabled={activeIndex >= activeHighlight.items.length - 1} onClick={goNext} aria-label={t("القصة التالية", "Next story")}><ChevronRight size={24}/></button></nav>
     </div>}
   </section>;
 }
