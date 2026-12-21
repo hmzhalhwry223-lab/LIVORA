@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
-import { Plus, X, Play, ChevronLeft, ChevronRight, Trash2, ImagePlus, Clock3 } from "lucide-react";
+import "./story-highlights.css";
+import { Plus, X, Play, ChevronLeft, ChevronRight, Trash2, ImagePlus } from "lucide-react";
 
 type StorySource = {
   id: string; user_id: string; media_url: string; audio_url?: string | null;
@@ -38,7 +39,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
   const [activeHighlight, setActiveHighlight] = useState<Highlight | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
-  const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
   const availableStories = useMemo(() => stories.filter(s => s.user_id === ownerId), [stories, ownerId]);
   const t = (a: string, e: string) => ar ? a : e;
 
@@ -49,10 +50,22 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
       .select("id,title,cover_story_id,position,created_at,story_highlight_items(id,story_id,media_path,audio_path,media_type,caption,created_at,position)")
       .eq("user_id", ownerId).order("position", { ascending: true });
     if (error) { console.error("Could not load story highlights:", error); setHighlights([]); }
-    else setHighlights((data || []).map((row: any) => ({
-      id: row.id, title: row.title, cover_story_id: row.cover_story_id, position: row.position || 0,
-      items: [...(row.story_highlight_items || [])].sort((a: any,b: any) => a.position-b.position)
-    })));
+    else {
+      const normalized: Highlight[] = (data || []).map((row: any) => ({
+        id: row.id, title: row.title, cover_story_id: row.cover_story_id, position: row.position || 0,
+        items: [...(row.story_highlight_items || [])].sort((a: any,b: any) => a.position-b.position)
+      }));
+      setHighlights(normalized);
+      const coverPaths = normalized.map(h => h.items.find(item => item.story_id === h.cover_story_id) || h.items[0]).filter(Boolean).map(item => item.media_path);
+      if (coverPaths.length) {
+        const { data: signedCovers } = await supabase.storage.from("livora-post-media").createSignedUrls([...new Set(coverPaths)], 3600);
+        const coverMap = Object.fromEntries((signedCovers || []).filter(x => x.path && x.signedUrl).map(x => [x.path!, x.signedUrl!]));
+        setCoverUrls(Object.fromEntries(normalized.map(h => {
+          const item = h.items.find(x => x.story_id === h.cover_story_id) || h.items[0];
+          return [h.id, item ? coverMap[item.media_path] || "" : ""];
+        })));
+      } else setCoverUrls({});
+    }
     setLoading(false);
   }, [ownerId]);
 
@@ -116,13 +129,11 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
 
   const openHighlight = async (highlight: Highlight) => {
     const paths = highlight.items.map(item => item.media_path).filter(Boolean);
-    const audioPaths = highlight.items.map(item => item.audio_path).filter((p): p is string => !!p);
-    const all = [...new Set([...paths, ...audioPaths])];
+    const all = [...new Set(paths)];
     const { data, error } = all.length ? await supabase.storage.from("livora-post-media").createSignedUrls(all, 3600) : { data: [], error: null };
     if (error) { console.error(error); window.alert(t("تعذر تحميل القصص المحفوظة.", "Could not load saved stories.")); return; }
     const signed = Object.fromEntries((data || []).filter(x => x.path && x.signedUrl).map(x => [x.path!, x.signedUrl!]));
     setMediaUrls(Object.fromEntries(highlight.items.map(item => [item.story_id, signed[item.media_path] || ""])));
-    setAudioUrls(Object.fromEntries(highlight.items.map(item => [item.story_id, item.audio_path ? signed[item.audio_path] || "" : ""])));
     setActiveIndex(0);
     setActiveHighlight(highlight);
   };
@@ -142,7 +153,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
         const cover = highlight.items.find(item => item.story_id === highlight.cover_story_id) || highlight.items[0];
         return <div className="livora-highlight-entry" key={highlight.id}>
           <button type="button" className="livora-highlight-open" onClick={() => void openHighlight(highlight)}>
-            <span className="livora-highlight-ring"><span>{cover?.media_path ? <span className="livora-highlight-cover-fallback"><ImagePlus size={23}/></span> : <ImagePlus size={23}/>}</span></span>
+            <span className="livora-highlight-ring"><span>{coverUrls[highlight.id] ? <img src={coverUrls[highlight.id]} alt="" loading="lazy"/> : <ImagePlus size={23}/>}</span></span>
             <small>{highlight.title}</small>
           </button>
           {isOwner && <button type="button" className="livora-highlight-edit" onClick={() => openEditor(highlight)} aria-label={t("تعديل المجموعة", "Edit highlight")}>•••</button>}
