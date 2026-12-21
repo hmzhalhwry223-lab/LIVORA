@@ -8304,7 +8304,8 @@ body:has(.reel-card.reel-fullscreen-active){
 .notification-reference-swipe-actions{position:absolute;inset-block:0;inset-inline-end:0;width:116px;display:flex;align-items:stretch;gap:5px;padding:5px;z-index:2;pointer-events:auto}
 .notification-reference-swipe-actions button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:1px solid rgba(90,215,145,.22);border-radius:10px;background:linear-gradient(145deg,#0b3a23,#04180d);color:#baf6d0;font:inherit;font-size:9px;font-weight:800}
 .notification-reference-swipe-actions button:last-child{border-color:rgba(240,112,132,.25);background:linear-gradient(145deg,#401b25,#1d0c12);color:#ffabb8}
-.notification-reference-status{width:66px!important;flex-basis:66px!important}
+.notification-reference-status{width:24px!important;flex:0 0 24px!important;justify-content:center!important;gap:0!important}
+.notification-reference-status .notification-reference-select{width:21px;min-width:21px;height:21px}
 .notification-reference-select{width:22px;height:22px;flex:0 0 22px;display:grid;place-items:center;border:1px solid rgba(112,190,145,.42);border-radius:7px;background:rgba(255,255,255,.035);color:#062414;cursor:pointer}
 .notification-reference-select.is-selected{border-color:#58e49b;background:linear-gradient(145deg,#83f4b5,#35c97c);box-shadow:0 0 12px rgba(65,225,145,.3)}
 .notification-reference-row.is-selected{border-color:rgba(90,239,162,.78);box-shadow:0 0 0 1px rgba(90,239,162,.15),0 0 20px rgba(45,205,120,.16)}
