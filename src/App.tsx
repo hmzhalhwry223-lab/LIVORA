@@ -4025,6 +4025,14 @@ export default function App() {
   };
   const visibleNotifications = notifications.filter(isNotificationEnabled);
   const unreadCount = visibleNotifications.filter((item) => !item.read).length;
+  const hasUnreadNotificationType = (types: NotificationItem["type"][]) =>
+    visibleNotifications.some((item) => !item.read && types.includes(item.type));
+  const hasUnreadLikes = hasUnreadNotificationType(["like", "commentLike", "story_reaction"]);
+  const hasUnreadComments = hasUnreadNotificationType(["comment"]);
+  const hasUnreadFollowers = hasUnreadNotificationType(["follow"]);
+  const hasUnreadMentions = hasUnreadNotificationType(["mention"]);
+  const hasUnreadGifts = hasUnreadNotificationType(["gift"]);
+  const hasUnreadLive = hasUnreadNotificationType(["live"]);
   const filteredNotifications = visibleNotifications.filter((item) =>
     notificationFilter === "none" ||
     notificationFilter === "all" ||
@@ -7053,6 +7061,7 @@ export default function App() {
         .notifications-reference-filters button{flex:0 0 auto;min-height:35px;display:inline-flex;align-items:center;justify-content:center;gap:5px;padding:0 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:#a3b1a8;font:inherit;font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}
         .notifications-reference-filters button.active{border-color:rgba(72,255,165,.58);background:linear-gradient(135deg,#0ba85d 0%,#087a43 54%,#075b35 100%);color:#f5fff8;box-shadow:0 0 24px rgba(25,225,126,.34),0 0 8px rgba(36,211,128,.28),inset 0 1px rgba(255,255,255,.18)}
         .notifications-reference-filters b{min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 4px;border-radius:20px;background:rgba(255,255,255,.09);font-size:10px}
+        .notifications-reference-filters .notification-filter-unread-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#43ed91;box-shadow:0 0 9px rgba(67,237,145,.9);display:inline-block}
         .notifications-reference-bulk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
         .notifications-reference-bulk button{min-height:39px;display:flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(79,174,117,.25);border-radius:13px;background:linear-gradient(145deg,#092719,#04170d);color:#e0f4e7;font:inherit;font-size:11px;font-weight:800;cursor:pointer;box-shadow:0 0 13px rgba(0,130,66,.07),inset 0 1px rgba(255,255,255,.045)}
         .notifications-reference-bulk button:first-child{color:#e78a91}
@@ -8408,12 +8417,12 @@ export default function App() {
                 <div className="notifications-reference-filters" role="tablist">
                   <button type="button" className={notificationFilter==="all"?"active":""} onClick={()=>setNotificationFilter("all")}>{translateAppMessage(language,"الكل","All")} <b>{visibleNotifications.length}</b></button>
                   <button type="button" className={notificationFilter==="unread"?"active":""} onClick={()=>setNotificationFilter("unread")}>{translateAppMessage(language,"غير المقروء","Unread")} <b>{unreadCount}</b></button>
-                  <button type="button" className={notificationFilter==="likes"?"active":""} onClick={()=>setNotificationFilter("likes")}>{translateAppMessage(language,"الإعجابات","Likes")} ♥</button>
-                  <button type="button" className={notificationFilter==="comments"?"active":""} onClick={()=>setNotificationFilter("comments")}>{translateAppMessage(language,"التعليقات","Comments")} <MessageCircle size={14}/></button>
-                  <button type="button" className={notificationFilter==="followers"?"active":""} onClick={()=>setNotificationFilter("followers")}>{translateAppMessage(language,"المتابعون","Followers")} <UserRound size={14}/></button>
-                  <button type="button" className={notificationFilter==="mentions"?"active":""} onClick={()=>setNotificationFilter("mentions")}>{translateAppMessage(language,"الإشارات","Mentions")} <AtSign size={14}/></button>
-                  <button type="button" className={notificationFilter==="gifts"?"active":""} onClick={()=>setNotificationFilter("gifts")}>{translateAppMessage(language,"الهدايا","Gifts")} <Gift size={14}/></button>
-                  <button type="button" className={notificationFilter==="live"?"active":""} onClick={()=>setNotificationFilter("live")}>{translateAppMessage(language,"البثوث","Live")} <Radio size={14}/></button>
+                  <button type="button" className={notificationFilter==="likes"?"active":""} onClick={()=>setNotificationFilter("likes")}>{translateAppMessage(language,"الإعجابات","Likes")} {hasUnreadLikes && <i className="notification-filter-unread-dot" aria-label={translateAppMessage(language,"إشعارات إعجاب غير مقروءة","Unread likes")}/>} ♥</button>
+                  <button type="button" className={notificationFilter==="comments"?"active":""} onClick={()=>setNotificationFilter("comments")}>{translateAppMessage(language,"التعليقات","Comments")} {hasUnreadComments && <i className="notification-filter-unread-dot" aria-label={translateAppMessage(language,"تعليقات غير مقروءة","Unread comments")}/>} <MessageCircle size={14}/></button>
+                  <button type="button" className={notificationFilter==="followers"?"active":""} onClick={()=>setNotificationFilter("followers")}>{translateAppMessage(language,"المتابعون","Followers")} {hasUnreadFollowers && <i className="notification-filter-unread-dot" aria-label={translateAppMessage(language,"متابعون غير مقروءون","Unread followers")}/>} <UserRound size={14}/></button>
+                  <button type="button" className={notificationFilter==="mentions"?"active":""} onClick={()=>setNotificationFilter("mentions")}>{translateAppMessage(language,"الإشارات","Mentions")} {hasUnreadMentions && <i className="notification-filter-unread-dot" aria-label={translateAppMessage(language,"إشارات غير مقروءة","Unread mentions")}/>} <AtSign size={14}/></button>
+                  <button type="button" className={notificationFilter==="gifts"?"active":""} onClick={()=>setNotificationFilter("gifts")}>{translateAppMessage(language,"الهدايا","Gifts")} {hasUnreadGifts && <i className="notification-filter-unread-dot" aria-label={translateAppMessage(language,"هدايا غير مقروءة","Unread gifts")}/>} <Gift size={14}/></button>
+                  <button type="button" className={notificationFilter==="live"?"active":""} onClick={()=>setNotificationFilter("live")}>{translateAppMessage(language,"البثوث","Live")} {hasUnreadLive && <i className="notification-filter-unread-dot" aria-label={translateAppMessage(language,"بثوث غير مقروءة","Unread live notifications")}/>} <Radio size={14}/></button>
                 </div>
                 <div className="notifications-reference-bulk">
                   <button type="button" onClick={clearNotifications} disabled={visibleNotifications.length===0}><Trash2 size={16}/>{translateAppMessage(language,"حذف الكل","Delete all")}</button>
