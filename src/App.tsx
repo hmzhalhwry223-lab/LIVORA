@@ -9036,10 +9036,21 @@ export default function App() {
           <section
             className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
             dir={rtl ? "rtl" : "ltr"}
-            onPointerDown={(event) => {
+            onClick={(event) => {
+              event.stopPropagation();
+              if (storyHoldTriggered.current) { storyHoldTriggered.current = false; return; }
               const target = event.target as HTMLElement;
-              if (!event.isPrimary || target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
-              if (event.pointerType === "mouse" && event.button !== 0) return;
+              if (target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
+              const rect = event.currentTarget.getBoundingClientRect();
+              const isRightHalf = event.clientX >= rect.left + rect.width / 2;
+              if (isRightHalf) {
+                navigateAcrossStories(-1);
+              } else {
+                navigateAcrossStories(1);
+              }
+            }}
+            onTouchStart={(event) => {
+              if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
               storyHoldTriggered.current = false;
               if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
               const viewer = event.currentTarget;
@@ -9050,26 +9061,21 @@ export default function App() {
                 if (video && !video.paused) video.pause();
               }, 250);
             }}
-            onPointerUp={(event) => {
-              const target = event.target as HTMLElement;
-              if (target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
+            onTouchEnd={(event) => {
               if (storyHoldTimer.current !== null) {
                 window.clearTimeout(storyHoldTimer.current);
                 storyHoldTimer.current = null;
               }
-              event.preventDefault();
-              event.stopPropagation();
               if (storyHoldTriggered.current) {
-                storyHoldTriggered.current = false;
+                event.preventDefault();
+                event.stopPropagation();
+                // Keep the hold flag until click-capture consumes the synthetic tap.
                 setStoryPaused(false);
                 const video = event.currentTarget.querySelector("video");
                 if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
-                return;
               }
-              const rect = event.currentTarget.getBoundingClientRect();
-              navigateAcrossStories(event.clientX >= rect.left + rect.width / 2 ? -1 : 1);
             }}
-            onPointerCancel={(event) => {
+            onTouchCancel={(event) => {
               if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
               storyHoldTimer.current = null;
               if (storyHoldTriggered.current) {
@@ -9077,6 +9083,45 @@ export default function App() {
                 setStoryPaused(false);
                 const video = event.currentTarget.querySelector("video");
                 if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
+              }
+            }}
+            onMouseDown={(event) => {
+              if (event.button !== 0 || (event.target as HTMLElement).closest("header button, input, textarea")) return;
+              storyHoldTriggered.current = false;
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              const viewer = event.currentTarget;
+              storyHoldTimer.current = window.setTimeout(() => {
+                storyHoldTriggered.current = true;
+                setStoryPaused(true);
+                const video = viewer.querySelector("video");
+                if (video && !video.paused) video.pause();
+              }, 250);
+            }}
+            onMouseUp={(event) => {
+              if (storyHoldTimer.current !== null) {
+                window.clearTimeout(storyHoldTimer.current);
+                storyHoldTimer.current = null;
+              }
+              if (storyHoldTriggered.current) {
+                // Keep the hold flag until click-capture consumes the synthetic click.
+                setStoryPaused(false);
+                const video = event.currentTarget.querySelector("video");
+                if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
+              }
+            }}
+            onMouseLeave={() => {
+              if (storyHoldTimer.current !== null) window.clearTimeout(storyHoldTimer.current);
+              storyHoldTimer.current = null;
+              if (storyHoldTriggered.current) {
+                storyHoldTriggered.current = false;
+                setStoryPaused(false);
+              }
+            }}
+            onClickCapture={(event) => {
+              if (storyHoldTriggered.current) {
+                event.preventDefault();
+                event.stopPropagation();
+                storyHoldTriggered.current = false;
               }
             }}
           >            <div className="story-viewer-progress" aria-label={translateAppMessage(language, "تقدم القصص", "Story progress")}>
