@@ -9069,7 +9069,7 @@ export default function App() {
               if (storyHoldTriggered.current) {
                 event.preventDefault();
                 event.stopPropagation();
-                storyHoldTriggered.current = false;
+                // Keep the hold flag until click-capture consumes the synthetic tap.
                 setStoryPaused(false);
                 const video = event.currentTarget.querySelector("video");
                 if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
@@ -9103,7 +9103,7 @@ export default function App() {
                 storyHoldTimer.current = null;
               }
               if (storyHoldTriggered.current) {
-                storyHoldTriggered.current = false;
+                // Keep the hold flag until click-capture consumes the synthetic click.
                 setStoryPaused(false);
                 const video = event.currentTarget.querySelector("video");
                 if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
