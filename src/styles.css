@@ -8315,3 +8315,37 @@ body:has(.reel-card.reel-fullscreen-active){
 .notifications-reference-selection-bar button:last-child{border-color:rgba(238,117,137,.24);color:#ffabb8}
 .notifications-reference-selection-bar .notifications-selection-close{width:30px;min-width:30px;padding:0;font-size:20px}
 @media(max-width:600px){.notification-reference-status{width:24px!important;flex:0 0 24px!important}.notifications-reference-selection-bar{gap:5px;padding:9px 7px}.notifications-reference-selection-bar button{padding:0 7px;font-size:9px}.notifications-reference-selection-bar strong{font-size:10px}}
+
+
+/* LIVORA @mention composer */
+.livora-mention-composer{position:relative;display:block;flex:1 1 auto;min-width:0;width:100%}
+.livora-mention-composer>input,.livora-mention-composer>textarea{display:block;box-sizing:border-box;width:100%;min-width:0;font:inherit;color:inherit;outline:none}
+.livora-mention-composer>input:focus,.livora-mention-composer>textarea:focus{border-color:rgba(70,231,153,.72)!important;box-shadow:0 0 0 3px rgba(42,211,130,.11),0 0 22px rgba(42,211,130,.08)!important}
+.livora-mention-popover{position:absolute;z-index:1200;inset-inline:0;bottom:calc(100% + 10px);max-height:min(340px,48vh);overflow:auto;padding:9px;border:1px solid rgba(99,238,164,.28);border-radius:19px;background:linear-gradient(155deg,rgba(8,35,23,.985),rgba(3,14,10,.99));box-shadow:0 20px 55px rgba(0,0,0,.55),0 0 28px rgba(38,215,127,.13);backdrop-filter:blur(22px);animation:livoraMentionIn .16s ease-out}
+@keyframes livoraMentionIn{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.livora-mention-popover-head{display:flex;align-items:center;justify-content:space-between;padding:7px 9px 11px;color:#b8f4d0;font-size:11px;font-weight:900;letter-spacing:.04em}
+.livora-mention-popover-head>span:first-child{display:flex;align-items:center;gap:7px}
+.livora-mention-live{display:flex;align-items:center;gap:5px;color:#6de9a5;font-size:9px}
+.livora-mention-live i{width:6px;height:6px;border-radius:50%;background:#48e69a;box-shadow:0 0 10px #48e69a}
+.livora-mention-option{display:flex;align-items:center;gap:10px;width:100%;padding:9px;border:1px solid transparent;border-radius:13px;background:transparent;color:#edfff4;text-align:start;cursor:pointer;transition:background .15s,border-color .15s}
+.livora-mention-option.active,.livora-mention-option:hover{border-color:rgba(83,230,151,.2);background:linear-gradient(100deg,rgba(45,205,119,.16),rgba(19,83,49,.12))}
+.livora-mention-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;overflow:hidden;border:1px solid rgba(102,238,167,.36);border-radius:13px;background:linear-gradient(145deg,rgba(48,205,125,.2),rgba(10,44,28,.8));color:#8bf0b5}
+.livora-mention-avatar img{width:100%;height:100%;object-fit:cover}
+.livora-mention-person{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.livora-mention-person strong{overflow:hidden;color:#effff4;font-size:13px;font-weight:850;text-overflow:ellipsis;white-space:nowrap}
+.livora-mention-person small{color:#8eaf9b;font-size:11px;direction:ltr;text-align:start}
+.livora-mention-add{display:grid;place-items:center;width:29px;height:29px;border:1px solid rgba(95,231,157,.2);border-radius:10px;background:rgba(53,210,129,.1);color:#77eaaa}
+.livora-mention-state{display:flex;align-items:center;justify-content:center;gap:9px;min-height:66px;color:#9cb9a7;font-size:12px}
+.livora-mention-spinner{width:15px;height:15px;border:2px solid rgba(111,230,164,.2);border-top-color:#6de9a5;border-radius:50%;animation:livoraMentionSpin .7s linear infinite}
+@keyframes livoraMentionSpin{to{transform:rotate(360deg)}}
+.livora-mention-foot{padding:9px 7px 3px;border-top:1px solid rgba(135,211,162,.1);color:#6f8e7b;font-size:9px;text-align:center}
+.comment-mention-input{flex:1;min-width:0}
+.comment-reply-composer .livora-mention-composer{flex:1;min-width:0}
+.chat-composer .livora-mention-composer{flex:1;min-width:0}
+.chat-composer .livora-mention-composer>input{height:100%;min-height:42px;border:0;background:transparent;padding:0 10px}
+.comment-reply-composer .livora-mention-composer>input{height:40px;min-height:40px;border:0;background:transparent;color:#effff4;padding:0 10px}
+@media(max-width:600px){.livora-mention-popover{max-height:42vh;border-radius:16px}.livora-mention-option{padding:8px}.livora-mention-avatar{width:35px;height:35px;flex-basis:35px}}
+
+
+.chat-group-mention-input{flex:1 1 0%;width:auto}
+.chat-group-mention-input>input{box-sizing:border-box;width:100%;height:42px;min-height:42px;border:0!important;outline:0;background:transparent!important;color:#e8f5ec;padding:0 10px;font:inherit}

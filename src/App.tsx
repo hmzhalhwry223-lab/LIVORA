@@ -5,6 +5,7 @@ import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent }
 import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, forgetPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import * as tus from "tus-js-client";
 import VideoEditor from "./VideoEditor";
+import MentionComposer from "./MentionComposer";
 import ChatGroups from "./ChatGroups";
 import StoryHighlights from "./StoryHighlights";
 import LiveHub from "./LiveHub";
@@ -8876,7 +8877,7 @@ export default function App() {
                             <button type="button" className="chat-tool-button" onClick={() => chatFileInputRef.current?.click()} disabled={chatAttachmentUploading || chatSending} aria-label={translateAppMessage(language, "إرفاق صورة أو ملف", "Attach image or file")}><Paperclip size={18}/></button>
                             <button type="button" className={chatRecording ? "chat-tool-button recording" : "chat-tool-button"} onClick={() => void toggleChatRecording()} disabled={chatAttachmentUploading || chatSending} aria-label={chatRecording ? (language === "ar" ? "إيقاف التسجيل" : "Stop recording") : (language === "ar" ? "تسجيل رسالة صوتية" : "Record voice message")}><Mic size={18}/></button>
                           </div>
-                          <input value={chatDraft} onChange={(event) => handleChatDraftChange(event.target.value)} onBlur={stopChatTypingBroadcast} maxLength={5000} placeholder={chatRecording ? (language === "ar" ? "جارٍ تسجيل رسالة صوتية..." : "Recording voice message...") : (language === "ar" ? "اكتب رسالتك..." : "Write a message...")} aria-label={translateAppMessage(language, "نص الرسالة", "Message text")} disabled={chatRecording || chatAttachmentUploading}/>
+                          <MentionComposer as="input" value={chatDraft} onChange={handleChatDraftChange} onBlur={stopChatTypingBroadcast} maxLength={5000} placeholder={chatRecording ? (language === "ar" ? "جارٍ تسجيل رسالة صوتية..." : "Recording voice message...") : (language === "ar" ? "اكتب رسالتك..." : "Write a message...")} ariaLabel={translateAppMessage(language, "نص الرسالة", "Message text")} disabled={chatRecording || chatAttachmentUploading}/>
                           {chatAttachment ? <button type="button" disabled={chatAttachmentUploading} onClick={() => void uploadChatAttachment(chatAttachment, chatAttachment.type.startsWith("image/") ? "image" : chatAttachment.type.startsWith("audio/") ? "audio" : chatAttachment.type.startsWith("video/") || ["mp4","webm","mov","m4v","ogv","mkv"].includes(chatAttachment.name.split(".").pop()?.toLowerCase()||"") ? "video" : "file")}>{chatAttachmentUploading ? <RotateCw size={18}/> : <Send size={19}/>}</button> : <button type="submit" disabled={!chatDraft.trim() || chatSending || chatAttachmentUploading}><Send size={19}/></button>}
                         </form>
                       )}
@@ -9299,7 +9300,7 @@ export default function App() {
               <button className="icon-button" type="button" disabled={reelPublishing} onClick={() => setReelFile(null)} aria-label="Close"><X size={20}/></button>
             </div>
             {reelPreviewUrl && <video className="reel-publish-preview" src={reelPreviewUrl} controls playsInline />}
-            <label className="profile-editor-label">{translateAppMessage(language, "اكتب وصفاً للريلز", "Write a caption")}<textarea rows={3} maxLength={500} value={reelCaption} onChange={event => setReelCaption(event.target.value)} placeholder={translateAppMessage(language, "شارك فكرتك... وأضف وسوماً مثل #ضحك #الأردن", "Share your video... add hashtags like #fun #jordan")} disabled={reelPublishing}/><small className="reel-hashtag-hint">{translateAppMessage(language, "أضف # قبل الكلمة لإنشاء وسم. مثال: #ضحك #سيارات #الأردن", "Add # before a word to create a hashtag. Example: #fun #cars #jordan")}</small></label>
+            <label className="profile-editor-label">{translateAppMessage(language, "اكتب وصفاً للريلز", "Write a caption")}<MentionComposer rows={3} maxLength={500} value={reelCaption} onChange={setReelCaption} placeholder={translateAppMessage(language, "شارك فكرتك... وأضف وسوماً مثل #ضحك #الأردن", "Share your video... add hashtags like #fun #jordan")} disabled={reelPublishing}/><small className="reel-hashtag-hint">{translateAppMessage(language, "أضف # قبل الكلمة لإنشاء وسم. مثال: #ضحك #سيارات #الأردن", "Add # before a word to create a hashtag. Example: #fun #cars #jordan")}</small></label>
             {reelPublishing && <div className="reel-publish-progress"><div><span>{translateAppMessage(language, "جارٍ رفع ونشر الفيديو", "Uploading and publishing video")}</span><strong>{reelUploadProgress}%</strong></div><span><i style={{width: reelUploadProgress + "%"}}/></span></div>}
             <div className="modal-footer"><span>{translateAppMessage(language, "سيظهر الفيديو في صفحة الريلز والمنشورات.", "Your video will appear in Reels and posts.")}</span><button className="primary-button" type="button" disabled={reelPublishing} onClick={() => void publishReel()}>{reelPublishing ? translateAppMessage(language, "جارٍ النشر...", "Publishing...") : translateAppMessage(language, "نشر الريلز", "Publish reel")}<Film size={17}/></button></div>
           </section>
@@ -9342,7 +9343,7 @@ export default function App() {
               <button type="button" className={storyEditorTool==="text"?"active":""} onClick={()=>setStoryEditorTool("text")}><Type size={22}/><span>{translateAppMessage(language, "نص", "Text")}</span></button>
               {storyIsVideo && <button type="button" className={storyEditorTool==="audio"?"active":""} onClick={()=>setStoryEditorTool("audio")}><Music2 size={22}/><span>{translateAppMessage(language, "صوت", "Audio")}</span></button>}
             </nav>}
-            <label className="story-caption-wrap"><span>{translateAppMessage(language, "الوصف", "Caption")} <small>{translateAppMessage(language, "اختياري", "OPTIONAL")}</small></span><input className="story-caption-input" value={storyCaption} maxLength={180} onChange={(event) => setStoryCaption(event.target.value)} placeholder={translateAppMessage(language, "اكتب شيئاً عن هذه اللحظة...", "Say something about this moment...")}/><small className="story-caption-count">{storyCaption.length}/180</small></label>
+            <label className="story-caption-wrap"><span>{translateAppMessage(language, "الوصف", "Caption")} <small>{translateAppMessage(language, "اختياري", "OPTIONAL")}</small></span><MentionComposer as="input" className="story-caption-input" value={storyCaption} maxLength={180} onChange={setStoryCaption} placeholder={translateAppMessage(language, "اكتب شيئاً عن هذه اللحظة...", "Say something about this moment...")}/><small className="story-caption-count">{storyCaption.length}/180</small></label>
             {storyUploading && <div className="story-upload-progress" role="status" aria-live="polite"><div className="story-upload-progress-heading"><span>{storyUploadProgress < 85 ? translateAppMessage(language, "جارٍ رفع ملف القصة", "Uploading story media") : storyUploadProgress < 97 ? translateAppMessage(language, "جارٍ رفع الصوت", "Uploading audio") : translateAppMessage(language, "جارٍ حفظ القصة", "Saving story")}</span><strong>{storyUploadProgress}%</strong></div><div className="story-upload-progress-track" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={storyUploadProgress}><span style={{width: storyUploadProgress + "%"}}/></div><small>{translateAppMessage(language, "يرجى إبقاء هذه النافذة مفتوحة حتى يكتمل النشر", "Keep this window open until publishing is complete")}</small></div>}
             <div className="story-modal-footer"><span><Clock3 size={15}/>{translateAppMessage(language, "تختفي القصة تلقائياً بعد 24 ساعة", "Story disappears after 24 hours")}</span><label className="story-add-media" aria-label={translateAppMessage(language, "تغيير الصورة", "Change photo")}><Plus size={22}/><input type="file" accept="image/*,video/*" onChange={event=>{const file=event.target.files?.[0];if(file){setStoryFile(file);setStoryReviewStep(false);}}}/></label><button className="primary-button" type="button" disabled={!storyFile || storyUploading} onClick={() => storyReviewStep ? void publishStory() : setStoryReviewStep(true)}>{storyUploading ? translateAppMessage(language, `جارٍ الرفع ${storyUploadProgress}%`, `Uploading ${storyUploadProgress}%`) : <>{storyReviewStep ? translateAppMessage(language, "نشر القصة", "Share story") : translateAppMessage(language, "التالي", "Next")}<ArrowRight size={17}/></>}</button></div>
           </section>
@@ -9558,7 +9559,7 @@ export default function App() {
               <div><strong>{profileDisplayName || piUser?.username || "LIVORA Member"}</strong><small>@{piUser?.username || "you"}</small></div>
               <span className="composer-privacy"><ShieldCheck size={14}/>{language === "ar" ? "منشور عام" : "Public post"}</span>
             </div>
-            <textarea value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t[7]} autoFocus />
+            <MentionComposer value={draft} onChange={setDraft} placeholder={t[7]} maxLength={5000} rows={5} autoFocus />
             <div className="post-collaboration-picker" style={{margin:"16px 0",padding:16,border:"1px solid rgba(110,220,160,.22)",borderRadius:20,background:"linear-gradient(145deg,rgba(13,55,37,.48),rgba(5,20,12,.72))",boxShadow:"0 12px 32px rgba(0,0,0,.16)"}}>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,marginBottom:12}}>
                 <div><div style={{fontWeight:850,color:"#c4f5d5",fontSize:14}}>{language === "ar" ? "🤝 منشور مشترك" : "🤝 Collaborative post"}</div><small style={{display:"block",marginTop:4,color:"#8eaa98",fontSize:11}}>{language === "ar" ? "اختر حتى 5 أصدقاء للمشاركة في هذا المنشور" : "Choose up to 5 friends to co-author this post"}</small></div>
@@ -9763,11 +9764,13 @@ export default function App() {
                             className="comment-reply-composer"
                             onSubmit={(event) => { event.preventDefault(); void addCommentReply(activeCommentPost, comment); }}
                           >
-                            <input
+                            <MentionComposer
+                              as="input"
                               value={replyDrafts[String(comment.id)] || ""}
-                              onChange={(event) => setReplyDrafts((current) => ({ ...current, [String(comment.id)]: event.target.value }))}
+                              onChange={(value) => setReplyDrafts((current) => ({ ...current, [String(comment.id)]: value }))}
                               placeholder={language === "ar" ? "اكتب ردك..." : "Write a reply..."}
                               maxLength={2000}
+                              className="comment-mention-input"
                             />
                             <button type="submit" disabled={!(replyDrafts[String(comment.id)] || "").trim()}>
                               <Send size={14} />
@@ -9878,28 +9881,16 @@ export default function App() {
               }}
             >
               <div className="post-avatar comments-current-user-avatar" style={{ flexShrink: 0 }} aria-label={piUser?.username || "Profile"}>{profileAvatarUrl ? <img src={profileAvatarUrl} alt={piUser?.username || "Profile"} /> : (piUser?.username || "Y").slice(0, 1).toUpperCase()}</div>
-              <input
-                autoFocus
+              <MentionComposer
+                as="input"
                 value={commentDrafts[activeCommentPost] || ""}
-                onChange={(event) => setCommentDrafts((current) => ({
-                  ...current,
-                  [activeCommentPost]: event.target.value,
-                }))}
+                onChange={(value) => setCommentDrafts((current) => ({ ...current, [activeCommentPost]: value }))}
                 placeholder={language === "ar" ? "أضف تعليقاً..." : "Add a comment..."}
-                aria-label={language === "ar" ? "أضف تعليقاً" : "Add a comment"}
-                style={{
-                  flex: 1,
-                  minWidth: 0,
-                  height: "44px",
-                  borderRadius: "24px",
-                  border: "1px solid rgba(115,226,165,0.22)",
-                  outline: "none",
-                  padding: "0 16px",
-                  background: "#102219",
-                  color: "#f4fff7",
-                  fontSize: "14px",
-                }}
+                ariaLabel={language === "ar" ? "أضف تعليقاً" : "Add a comment"}
+                className="comment-mention-input"
+                maxLength={2000}
               />
+
               <button
                 type="submit"
                 disabled={!(commentDrafts[activeCommentPost] || "").trim()}
