@@ -413,6 +413,7 @@ type NotificationItem = {
   conversationId?: string | null;
   storyId?: string | null;
   createdAt: string;
+  createdAtISO?: string;
   read: boolean;
 };
 
@@ -3803,6 +3804,7 @@ export default function App() {
         conversationId: row.conversation_id || null,
         storyId: type === "story_reaction" ? row.message || null : null,
         createdAt: new Date(row.created_at).toLocaleString(language === "ar" ? "ar" : language),
+        createdAtISO: row.created_at,
         read: row.is_read,
       };
     };
@@ -3915,6 +3917,32 @@ export default function App() {
   const activeCommentPostOwnerId = posts.find((post) => post.id === activeCommentPost)?.ownerId;
   const isActivePostOwner = !!piUser && !!activeCommentPostOwnerId && activeCommentPostOwnerId === piUser.id;
   const unreadCount = notifications.filter((item) => !item.read).length;
+  const filteredNotifications = notifications.filter((item) =>
+    notificationFilter === "all" ||
+    (notificationFilter === "unread" && !item.read) ||
+    (notificationFilter === "likes" && (item.type === "like" || item.type === "commentLike" || item.type === "story_reaction")) ||
+    (notificationFilter === "comments" && item.type === "comment")
+  );
+  const notificationGroups = (() => {
+    const now = new Date();
+    const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const yesterdayStart = todayStart - 86400000;
+    const weekStart = todayStart - 6 * 86400000;
+    const buckets = [
+      { key: "today", label: translateAppMessage(language, "اليوم", "Today"), test: (time: number) => time >= todayStart },
+      { key: "yesterday", label: translateAppMessage(language, "أمس", "Yesterday"), test: (time: number) => time >= yesterdayStart && time < todayStart },
+      { key: "week", label: translateAppMessage(language, "هذا الأسبوع", "This week"), test: (time: number) => time >= weekStart && time < yesterdayStart },
+      { key: "older", label: translateAppMessage(language, "سابقاً", "Earlier"), test: (time: number) => time < weekStart },
+    ];
+    return buckets.map((bucket) => ({
+      key: bucket.key,
+      label: bucket.label,
+      items: filteredNotifications.filter((item) => {
+        const parsed = new Date(item.createdAtISO || "").getTime();
+        return Number.isFinite(parsed) && bucket.test(parsed);
+      }),
+    })).filter((group) => group.items.length > 0);
+  })();
 
 
   const navigation = [
@@ -6842,6 +6870,7 @@ export default function App() {
         .notifications-reference-bulk button:first-child{color:#e78a91}
         .notifications-reference-bulk button:disabled{opacity:.38;cursor:not-allowed}
         .notifications-reference-list{display:flex;flex-direction:column;gap:7px}
+        .notifications-reference-group{display:flex;flex-direction:column;gap:7px}
         .notifications-reference-day{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin:8px 7px 2px;color:#dce8df;font-size:13px;font-weight:850}
         .notifications-reference-day svg{color:#50d894}
         .notification-reference-row{min-height:65px;display:flex;flex-direction:row;direction:ltr;align-items:center;gap:9px;padding:6px 9px;border:1px solid rgba(76,178,119,.22);border-radius:15px;background:linear-gradient(110deg,#082817 0%,#04190e 52%,#031109 100%);box-shadow:0 0 18px rgba(0,125,62,.09),inset 0 1px rgba(255,255,255,.045)}
@@ -8174,17 +8203,21 @@ export default function App() {
                 <div className="empty-state notifications-empty"><div className="empty-icon"><Bell size={28}/></div><h3>{translateAppMessage(language,"لا توجد إشعارات حتى الآن","No notifications yet")}</h3><p>{translateAppMessage(language,"ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.","Your LIVORA activity updates will appear here.")}</p></div>
               ) : (
                 <div className="notifications-reference-list">
-                  <div className="notifications-reference-day"><span>{translateAppMessage(language,"اليوم","Today")}</span><Clock3 size={17}/></div>
-                  {notifications.filter(item=>notificationFilter==="all"||(notificationFilter==="unread"&&!item.read)||(notificationFilter==="likes"&&(item.type==="like"||item.type==="commentLike"||item.type==="story_reaction"))||(notificationFilter==="comments"&&item.type==="comment")).map(item=>{
-                    const Icon=item.type==="comment"?MessageCircle:Heart;
-                    return <div className={`notification-reference-row ${item.read?"is-read":"is-unread"}`} key={item.id}>
-                      <span className="notification-reference-status">{!item.read&&<i/>}<button type="button" aria-label={translateAppMessage(language,"حذف الإشعار","Delete notification")} onClick={()=>void deleteOneNotification(item)}><MoreHorizontal size={18}/></button></span>
-                      <button className="notification-reference-preview" type="button" onClick={()=>openNotification(item)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview&&<small>{item.postPreview.slice(0,34)}</small>}</button>
-                      <button className="notification-reference-copy" type="button" onClick={()=>openNotification(item)}><span><strong>{item.actorName||translateAppMessage(language,"عضو في LIVORA","LIVORA member")}</strong> {item.message} {item.type==="like"?"❤️":item.type==="comment"?"💬":""}</span><small>{item.createdAt}</small></button>
-                      <button className="notification-reference-avatar" type="button" onClick={()=>openNotification(item)} aria-label={item.actorName||"LIVORA"}>{item.actorAvatar?<img src={item.actorAvatar} alt=""/>:<span>{(item.actorName||"L").slice(0,1).toUpperCase()}</span>}</button>
-                    </div>;
-                  })}
-                  {notifications.filter(item=>notificationFilter==="all"||(notificationFilter==="unread"&&!item.read)||(notificationFilter==="likes"&&(item.type==="like"||item.type==="commentLike"||item.type==="story_reaction"))||(notificationFilter==="comments"&&item.type==="comment")).length===0&&<div className="notifications-reference-empty">{translateAppMessage(language,"لا توجد إشعارات في هذا التصنيف.","No notifications in this category.")}</div>}
+                  {notificationGroups.map((group) => (
+                    <div className="notifications-reference-group" key={group.key}>
+                      <div className="notifications-reference-day"><span>{group.label}</span><Clock3 size={17}/></div>
+                      {group.items.map((item) => {
+                        const Icon = item.type === "comment" ? MessageCircle : Heart;
+                        return <div className={`notification-reference-row ${item.read ? "is-read" : "is-unread"}`} key={item.id}>
+                          <span className="notification-reference-status">{!item.read && <i/>}<button type="button" aria-label={translateAppMessage(language,"حذف الإشعار","Delete notification")} onClick={() => void deleteOneNotification(item)}><MoreHorizontal size={18}/></button></span>
+                          <button className="notification-reference-preview" type="button" onClick={() => openNotification(item)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview && <small>{item.postPreview.slice(0,34)}</small>}</button>
+                          <button className="notification-reference-copy" type="button" onClick={() => openNotification(item)}><span><strong>{item.actorName || translateAppMessage(language,"عضو في LIVORA","LIVORA member")}</strong> {item.message} {item.type === "like" ? "❤️" : item.type === "comment" ? "💬" : ""}</span><small>{item.createdAt}</small></button>
+                          <button className="notification-reference-avatar" type="button" onClick={() => openNotification(item)} aria-label={item.actorName || "LIVORA"}>{item.actorAvatar ? <img src={item.actorAvatar} alt=""/> : <span>{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}</button>
+                        </div>;
+                      })}
+                    </div>
+                  ))}
+                  {filteredNotifications.length === 0 && <div className="notifications-reference-empty">{translateAppMessage(language,"لا توجد إشعارات في هذا التصنيف.","No notifications in this category.")}</div>}
                 </div>
               )}
             </section>
