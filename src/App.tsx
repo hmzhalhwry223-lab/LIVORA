@@ -3411,7 +3411,7 @@ export default function App() {
       : target.is_private
         ? alreadyRequested
           ? await supabase.rpc("cancel_own_follow_request", { p_target_id: target.id })
-          : await supabase.from("follow_requests").insert({ requester_id: piUser.id, target_id: target.id })
+          : await supabase.rpc("send_private_follow_request", { p_target_id: target.id })
         : await supabase.from("user_follows").insert({ follower_id: piUser.id, following_id: target.id });
     if (result.error) {
       console.error("LIVORA follow action failed:", result.error);
