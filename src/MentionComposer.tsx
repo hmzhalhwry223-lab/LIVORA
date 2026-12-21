@@ -108,6 +108,7 @@ export default function MentionComposer({
     placeholder, maxLength, disabled, className,
     "aria-label": ariaLabel || placeholder || "Write text",
     "aria-autocomplete": "list" as const,
+    "aria-expanded": active,
     autoFocus,
     dir: "auto" as const,
   };
