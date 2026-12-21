@@ -77,6 +77,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
   const [saving, setSaving] = useState(false);
   const [activeHighlight, setActiveHighlight] = useState<Highlight | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
+  const [videoProgress, setVideoProgress] = useState(0);
   const pointerStart = useRef<{x:number;y:number}|null>(null);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
@@ -262,7 +263,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
 
     {activeHighlight && activeItem && <div className="livora-highlight-viewer" role="dialog" aria-modal="true" aria-label={activeHighlight.title}>
       <header><button type="button" onClick={closeViewer} aria-label={t("إغلاق", "Close")}><X size={23}/></button><div><strong>{activeHighlight.title}</strong><small>{activeIndex + 1} / {activeHighlight.items.length}</small></div>{isOwner && <button type="button" onClick={() => { setActiveHighlight(null); openEditor(activeHighlight); }} aria-label={t("إضافة قصص", "Add stories")}><Plus size={22}/></button>}</header>
-      <div className="livora-highlight-progress">{activeHighlight.items.map((item, index) => <span key={item.id} className={index <= activeIndex ? "done" : ""}/>)}</div>
+      <div className="livora-highlight-progress">{activeHighlight.items.map((item, index) => <span key={item.id}><i style={{width: index < activeIndex ? "100%" : index === activeIndex ? (activeItem.media_type === "video" ? `${videoProgress}%` : undefined) : "0%"}} className={index < activeIndex ? "complete" : index === activeIndex ? (activeItem.media_type === "video" ? "video-progress" : "image-progress") : ""}/></span>)}</div>
       <main
         onPointerDown={event => { pointerStart.current = {x:event.clientX,y:event.clientY}; }}
         onPointerUp={event => {
@@ -289,8 +290,8 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
           }
         }}
       >
-        {activeItem.media_type === "video" ? <video key={activeItem.id} src={mediaUrls[activeItem.story_id]} controls autoPlay playsInline muted={activeItem.mute_original_audio} onEnded={goNext}/> : <img src={mediaUrls[activeItem.story_id]} alt={activeItem.caption || activeHighlight.title}/>}
-        {audioUrls[activeItem.story_id] && <audio className="livora-highlight-audio" key={`audio-${activeItem.id}`} src={audioUrls[activeItem.story_id]} controls autoPlay/>}
+        {activeItem.media_type === "video" ? <video key={activeItem.id} src={mediaUrls[activeItem.story_id]} autoPlay playsInline muted={activeItem.mute_original_audio} onTimeUpdate={event => { const video = event.currentTarget; setVideoProgress(video.duration ? Math.min(100, video.currentTime / video.duration * 100) : 0); }} onLoadedMetadata={() => setVideoProgress(0)} onEnded={() => { setVideoProgress(100); goNext(); }}/> : <img src={mediaUrls[activeItem.story_id]} alt={activeItem.caption || activeHighlight.title}/>}
+        {audioUrls[activeItem.story_id] && <audio className="livora-highlight-audio" key={`audio-${activeItem.id}`} src={audioUrls[activeItem.story_id]} autoPlay/>}
         {activeItem.caption && <p>{activeItem.caption}</p>}
       </main>
     </div>}
