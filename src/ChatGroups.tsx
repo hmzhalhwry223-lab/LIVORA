@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase } from "./lib/supabase";
+import MentionComposer from "./MentionComposer";
 import { ArrowRight, Users, Plus, Send, UserPlus, X, Settings, Crown, Trash2, Save, Paperclip, Mic, FileText, Download, MoreVertical, Pin, UserMinus, Search, LockKeyhole, Eye } from "lucide-react";
 
 type GroupRow = { id: string; name: string; description: string; created_by: string; updated_at: string; avatar_url?: string | null };
@@ -1525,7 +1526,7 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
         <div style={composerTools}>
           <button type="button" onClick={() => fileInputRef.current?.click()} disabled={uploading || busy} style={iconButton} title={translateGroup(language, "إرفاق صورة أو ملف", "Attach image or file")}><Paperclip size={18}/></button>
           <button type="button" onClick={() => void toggleGroupRecording()} disabled={uploading || busy} style={{ ...iconButton, color: recording ? "#f87171" : "inherit" }} title={recording ? (translateGroup(language, "إيقاف التسجيل", "Stop recording")) : (translateGroup(language, "تسجيل صوتي", "Voice message"))}><Mic size={18}/></button>
-          <input value={draft} onChange={event => setDraft(event.target.value)} placeholder={recording ? (translateGroup(language, "جارٍ تسجيل الصوت...", "Recording audio...")) : (translateGroup(language, "اكتب رسالة للقروب...", "Message the group..."))} style={{ ...fieldStyle, flex: "1 1 0%", width: "auto" }} disabled={recording || uploading}/>
+          <MentionComposer as="input" value={draft} onChange={setDraft} placeholder={recording ? (translateGroup(language, "جارٍ تسجيل الصوت...", "Recording audio...")) : (translateGroup(language, "اكتب رسالة للقروب...", "Message the group..."))} className="chat-group-mention-input" disabled={recording || uploading}/>
           {attachment ? <button type="button" disabled={uploading || busy} onClick={() => void uploadGroupAttachment(attachment, attachment.type.startsWith("image/") ? "image" : attachment.type.startsWith("audio/") ? "audio" : attachment.type.startsWith("video/") ? "video" : "file")} style={sendButton}>{uploading ? "…" : <Send size={18}/>}</button> : <button type="submit" disabled={!draft.trim() || busy || uploading} style={sendButton}><Send size={18}/></button>}
         </div>
       </form>
