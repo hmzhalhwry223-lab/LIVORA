@@ -2454,7 +2454,6 @@ export default function App() {
   const storyAudioRef = useRef<HTMLAudioElement | null>(null);
   const storyViewersPlaybackRef = useRef<{ wasPlaying: boolean; wasPaused: boolean } | null>(null);
   const storyHoldTriggered = useRef(false);
-  const suppressStoryClickAfterTouch = useRef(false);
   const storyReplyWasVideoPlayingRef = useRef(false);
   useEffect(() => {
     setShowStoryMenu(false);
@@ -9039,10 +9038,6 @@ export default function App() {
             dir={rtl ? "rtl" : "ltr"}
             onClick={(event) => {
               event.stopPropagation();
-              if (suppressStoryClickAfterTouch.current) {
-                suppressStoryClickAfterTouch.current = false;
-                return;
-              }
               if (storyHoldTriggered.current) { storyHoldTriggered.current = false; return; }
               const target = event.target as HTMLElement;
               if (target.closest("header button, input, textarea, form, .story-options, .story-view-count")) return;
@@ -9075,20 +9070,9 @@ export default function App() {
                 event.preventDefault();
                 event.stopPropagation();
                 storyHoldTriggered.current = false;
-                suppressStoryClickAfterTouch.current = true;
                 setStoryPaused(false);
                 const video = event.currentTarget.querySelector("video");
                 if (video && video.paused && !video.ended) void video.play().catch(() => undefined);
-                return;
-              }
-              const touch = event.changedTouches[0];
-              if (touch) {
-                event.preventDefault();
-                event.stopPropagation();
-                suppressStoryClickAfterTouch.current = true;
-                const rect = event.currentTarget.getBoundingClientRect();
-                const tappedRightHalf = touch.clientX >= rect.left + rect.width / 2;
-                navigateAcrossStories(tappedRightHalf ? -1 : 1);
               }
             }}
             onTouchCancel={(event) => {
