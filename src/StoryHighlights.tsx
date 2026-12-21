@@ -11,7 +11,7 @@ type StorySource = {
 type HighlightItem = {
   id: string; story_id: string; media_path: string; audio_path: string | null;
   media_type: "image" | "video"; caption: string | null; created_at: string;
-  mediaUrl?: string; audioUrl?: string | null;
+  mute_original_audio: boolean;
 };
 type Highlight = { id: string; title: string; cover_story_id: string | null; position: number; items: HighlightItem[] };
 type Props = { ownerId: string; viewerId: string; stories: StorySource[]; isOwner: boolean; language: string; translate: (arabic: string, english: string) => string };
@@ -39,6 +39,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
   const [activeHighlight, setActiveHighlight] = useState<Highlight | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
+  const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
   const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
   const availableStories = useMemo(() => stories.filter(s => s.user_id === ownerId), [stories, ownerId]);
   const t = (a: string, e: string) => translate(a, e);
@@ -47,7 +48,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
     if (!ownerId) { setHighlights([]); return; }
     setLoading(true);
     const { data, error } = await supabase.from("story_highlights")
-      .select("id,title,cover_story_id,position,created_at,story_highlight_items(id,story_id,media_path,audio_path,media_type,caption,created_at,position)")
+      .select("id,title,cover_story_id,position,created_at,story_highlight_items(id,story_id,media_path,audio_path,media_type,caption,mute_original_audio,created_at,position)")
       .eq("user_id", ownerId).order("position", { ascending: true });
     if (error) { console.error("Could not load story highlights:", error); setHighlights([]); }
     else {
@@ -101,7 +102,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
         const newItems = selected.filter(s => !existingIds.has(s.id)).map((s, index) => ({
           highlight_id: highlightId, story_id: s.id,
           media_path: storagePath(s.media_url), audio_path: storagePath(s.audio_url),
-          media_type: s.media_type, caption: s.caption, created_at: s.created_at, position: (existing?.length || 0) + index
+          media_type: s.media_type, caption: s.caption, mute_original_audio: !!s.mute_original_audio, created_at: s.created_at, position: (existing?.length || 0) + index
         })).filter(item => !!item.media_path);
         if (newItems.length) {
           const { error } = await supabase.from("story_highlight_items").insert(newItems);
@@ -131,12 +132,13 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
   };
 
   const openHighlight = async (highlight: Highlight) => {
-    const paths = highlight.items.map(item => item.media_path).filter(Boolean);
+    const paths = highlight.items.flatMap(item => [item.media_path, item.audio_path].filter((p): p is string => !!p));
     const all = [...new Set(paths)];
     const { data, error } = all.length ? await supabase.storage.from("livora-post-media").createSignedUrls(all, 3600) : { data: [], error: null };
     if (error) { console.error(error); window.alert(t("تعذر تحميل القصص المحفوظة.", "Could not load saved stories.")); return; }
     const signed = Object.fromEntries((data || []).filter(x => x.path && x.signedUrl).map(x => [x.path!, x.signedUrl!]));
     setMediaUrls(Object.fromEntries(highlight.items.map(item => [item.story_id, signed[item.media_path] || ""])));
+    setAudioUrls(Object.fromEntries(highlight.items.map(item => [item.story_id, item.audio_path ? signed[item.audio_path] || "" : ""])));
     setActiveIndex(0);
     setActiveHighlight(highlight);
   };
@@ -184,7 +186,8 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
       <header><button type="button" onClick={closeViewer} aria-label={t("إغلاق", "Close")}><X size={23}/></button><div><strong>{activeHighlight.title}</strong><small>{activeIndex + 1} / {activeHighlight.items.length}</small></div>{isOwner && <button type="button" onClick={() => { setActiveHighlight(null); openEditor(activeHighlight); }} aria-label={t("إضافة قصص", "Add stories")}><Plus size={22}/></button>}</header>
       <div className="livora-highlight-progress">{activeHighlight.items.map((item, index) => <span key={item.id} className={index <= activeIndex ? "done" : ""}/>)}</div>
       <main>
-        {activeItem.media_type === "video" ? <video key={activeItem.id} src={mediaUrls[activeItem.story_id]} controls autoPlay playsInline onEnded={() => setActiveIndex(i => Math.min(i + 1, activeHighlight.items.length - 1))}/> : <img src={mediaUrls[activeItem.story_id]} alt={activeItem.caption || activeHighlight.title}/>}
+        {activeItem.media_type === "video" ? <video key={activeItem.id} src={mediaUrls[activeItem.story_id]} controls autoPlay playsInline muted={activeItem.mute_original_audio} onEnded={() => setActiveIndex(i => Math.min(i + 1, activeHighlight.items.length - 1))}/> : <img src={mediaUrls[activeItem.story_id]} alt={activeItem.caption || activeHighlight.title}/>}
+        {audioUrls[activeItem.story_id] && <audio className="livora-highlight-audio" key={`audio-${activeItem.id}`} src={audioUrls[activeItem.story_id]} controls autoPlay/>}
         {activeItem.caption && <p>{activeItem.caption}</p>}
       </main>
       <nav><button type="button" disabled={activeIndex === 0} onClick={() => setActiveIndex(i => Math.max(0, i - 1))}><ChevronLeft size={24}/></button><button type="button" disabled={activeIndex >= activeHighlight.items.length - 1} onClick={() => setActiveIndex(i => Math.min(activeHighlight.items.length - 1, i + 1))}><ChevronRight size={24}/></button></nav>
