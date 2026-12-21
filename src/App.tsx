@@ -7071,6 +7071,10 @@ export default function App() {
         .notification-reference-status i{width:7px;height:7px;border-radius:50%;background:#4be59e;box-shadow:0 0 11px rgba(75,229,158,.9)}
         .notification-reference-status button{width:25px;height:32px;display:grid;place-items:center;border:0;background:transparent;color:#81968a;cursor:pointer}
         .notification-reference-preview{width:74px;height:48px;flex:0 0 74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;overflow:hidden;border:1px solid rgba(91,207,143,.34);border-radius:10px;background:linear-gradient(135deg,#174b2d,#082416);color:#a0f4c1;cursor:pointer;box-shadow:0 0 12px rgba(35,190,112,.12),inset 0 1px rgba(255,255,255,.07)}
+        .notification-reference-preview{position:relative}
+        .notification-reference-preview.is-unread:after{content:"";position:absolute;top:3px;right:4px;width:9px;height:9px;border:2px solid #0a2b1a;border-radius:50%;background:#43ed91;box-shadow:0 0 10px rgba(67,237,145,.95);z-index:2}
+        .notification-reference-row{position:relative}
+        .notification-reference-row.is-unread:after{content:"";position:absolute;top:5px;left:7px;width:7px;height:7px;border-radius:50%;background:#43ed91;box-shadow:0 0 10px rgba(67,237,145,.9);pointer-events:none}
         .notification-reference-preview small{max-width:64px;overflow:hidden;color:#afc7b7;font-size:8px;white-space:nowrap;text-overflow:ellipsis}
         .notification-reference-copy{min-width:0;flex:1;display:flex;flex-direction:column;align-items:flex-end;gap:4px;padding:4px 0;border:0;background:transparent;color:#cbd8cf;text-align:right;direction:rtl;font:inherit;font-size:12px;line-height:1.55;cursor:pointer}
         .notification-reference-copy strong{color:#edf5ef;font-weight:850}
@@ -8450,7 +8454,7 @@ export default function App() {
                               <button className={`notification-reference-select ${clusterSelected ? "is-selected" : ""}`} type="button" aria-label={translateAppMessage(language,"تحديد الإشعار","Select notification")} aria-pressed={clusterSelected} onClick={() => toggleNotificationSelection(cluster.items)}>{clusterSelected && <Check size={13}/>}</button>
                               {clusterUnread && <i/>}
                             </span>
-                            <button className="notification-reference-preview" type="button" onClick={() => void openNotificationGroup(cluster.items)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview && <small>{item.postPreview.slice(0,34)}</small>}</button>
+                            <button className={`notification-reference-preview ${clusterUnread ? "is-unread" : ""}`} type="button" onClick={() => void openNotificationGroup(cluster.items)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview && <small>{item.postPreview.slice(0,34)}</small>}</button>
                             <button className="notification-reference-copy" type="button" onClick={() => void openNotificationGroup(cluster.items)}><span><strong>{cluster.items.length > 1 ? cluster.items.slice(0,2).map((entry) => entry.actorName || translateAppMessage(language,"عضو في LIVORA","LIVORA member")).join("، ") : (item.actorName || translateAppMessage(language,"عضو في LIVORA","LIVORA member"))}</strong> {groupedLikeMessage}{cluster.items.length > 2 ? ` +${cluster.items.length - 2}` : ""} {item.type === "like" ? "❤️" : item.type === "comment" ? "💬" : ""}</span><small>{item.createdAt}</small></button>
                             <button className="notification-reference-avatar" type="button" onClick={() => void openNotificationGroup(cluster.items)} aria-label={item.actorName || "LIVORA"}>{item.actorAvatar ? <img src={item.actorAvatar} alt=""/> : <span>{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}</button>
                           </div>
