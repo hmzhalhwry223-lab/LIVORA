@@ -10,7 +10,7 @@ type StorySource = {
   mute_original_audio?: boolean;
 };
 type HighlightItem = {
-  id: string; story_id: string; media_path: string; audio_path: string | null;
+  id: string; story_id: string; media_path: string; audio_path: string | null; cover_path: string | null;
   media_type: "image" | "video"; caption: string | null; created_at: string;
   mute_original_audio: boolean;
 };
@@ -26,6 +26,44 @@ function storagePath(value: string | null | undefined): string | null {
     const raw = index >= 0 ? pathname.slice(index + marker.length) : pathname.replace(/^\/+/, "");
     return raw ? decodeURIComponent(raw) : null;
   } catch { return null; }
+}
+
+async function makeVideoCover(url: string): Promise<Blob> {
+  const video = document.createElement("video");
+  video.crossOrigin = "anonymous";
+  video.muted = true;
+  video.playsInline = true;
+  video.preload = "auto";
+  video.src = url;
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const timer = window.setTimeout(() => reject(new Error("Video cover timed out")), 12000);
+      video.onloadeddata = () => { window.clearTimeout(timer); resolve(); };
+      video.onerror = () => { window.clearTimeout(timer); reject(new Error("Could not decode story video")); };
+      video.load();
+    });
+    if (video.duration > 0.5) {
+      await new Promise<void>((resolve) => {
+        const target = Math.min(0.5, video.duration / 3);
+        const timer = window.setTimeout(resolve, 2500);
+        video.onseeked = () => { window.clearTimeout(timer); resolve(); };
+        try { video.currentTime = target; } catch { window.clearTimeout(timer); resolve(); }
+      });
+    }
+    const width = Math.min(480, video.videoWidth || 480);
+    const height = Math.max(1, Math.round(width * (video.videoHeight || 854) / (video.videoWidth || 480)));
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    if (!context || !video.videoWidth || !video.videoHeight) throw new Error("Story video has no decoded frame");
+    context.drawImage(video, 0, 0, width, height);
+    return await new Promise<Blob>((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error("Could not encode story cover")), "image/webp", 0.82));
+  } finally {
+    video.pause();
+    video.removeAttribute("src");
+    video.load();
+  }
 }
 
 export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, language, translate }: Props) {
@@ -49,7 +87,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
     if (!ownerId) { setHighlights([]); return; }
     setLoading(true);
     const { data, error } = await supabase.from("story_highlights")
-      .select("id,title,cover_story_id,position,created_at,story_highlight_items(id,story_id,media_path,audio_path,media_type,caption,mute_original_audio,created_at,position)")
+      .select("id,title,cover_story_id,position,created_at,story_highlight_items(id,story_id,media_path,audio_path,cover_path,media_type,caption,mute_original_audio,created_at,position)")
       .eq("user_id", ownerId).order("position", { ascending: true });
     if (error) { console.error("Could not load story highlights:", error); setHighlights([]); }
     else {
@@ -59,13 +97,31 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
       }));
       setHighlights(normalized);
       const coverItems = normalized.map(h => h.items.find(item => item.story_id === h.cover_story_id) || h.items[0]).filter((item): item is HighlightItem => !!item);
-      const coverPaths = coverItems.map(item => item.media_path);
+      const videoCovers = coverItems.filter(item => item.media_type === "video" && !item.cover_path);
+      if (videoCovers.length) {
+        const { data: sourceUrls } = await supabase.storage.from("livora-post-media").createSignedUrls(videoCovers.map(item => item.media_path), 3600);
+        for (const item of videoCovers) {
+          const source = (sourceUrls || []).find(entry => entry.path === item.media_path)?.signedUrl;
+          if (!source) continue;
+          try {
+            const coverBlob = await makeVideoCover(source);
+            const coverPath = ownerId + "/highlights/covers/" + item.story_id + ".webp";
+            const { error: uploadError } = await supabase.storage.from("livora-post-media").upload(coverPath, coverBlob, { contentType: "image/webp", upsert: true, cacheControl: "31536000" });
+            if (uploadError) throw uploadError;
+            const { error: updateError } = await supabase.from("story_highlight_items").update({ cover_path: coverPath }).eq("id", item.id);
+            if (updateError) throw updateError;
+            item.cover_path = coverPath;
+          } catch (coverError) { console.warn("Could not generate a story highlight video cover:", coverError); }
+        }
+      }
+      const coverPaths = coverItems.map(item => item.media_type === "video" ? item.cover_path : item.media_path).filter((path): path is string => !!path);
       if (coverPaths.length) {
         const { data: signedCovers } = await supabase.storage.from("livora-post-media").createSignedUrls([...new Set(coverPaths)], 3600);
         const coverMap = Object.fromEntries((signedCovers || []).filter(x => x.path && x.signedUrl).map(x => [x.path!, x.signedUrl!]));
         setCoverUrls(Object.fromEntries(normalized.map(h => {
           const item = h.items.find(x => x.story_id === h.cover_story_id) || h.items[0];
-          return [h.id, item ? coverMap[item.media_path] || "" : ""];
+          const path = item ? (item.media_type === "video" ? item.cover_path : item.media_path) : null;
+          return [h.id, path ? coverMap[path] || "" : ""];
         })));
       } else setCoverUrls({});
     }
@@ -159,7 +215,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
         const cover = highlight.items.find(item => item.story_id === highlight.cover_story_id) || highlight.items[0];
         return <div className="livora-highlight-entry" key={highlight.id}>
           <button type="button" className="livora-highlight-open" onClick={() => void openHighlight(highlight)}>
-            <span className="livora-highlight-ring"><span>{coverUrls[highlight.id] ? (cover?.media_type === "video" ? <video src={coverUrls[highlight.id]} muted playsInline autoPlay loop preload="metadata"/> : <img src={coverUrls[highlight.id]} alt="" loading="lazy"/>) : <ImagePlus size={23}/>}</span></span>
+            <span className="livora-highlight-ring"><span>{coverUrls[highlight.id] ? (<img src={coverUrls[highlight.id]} alt="" loading="lazy"/>) : <ImagePlus size={23}/>}</span></span>
             <small>{highlight.title}</small>
           </button>
           {isOwner && <button type="button" className="livora-highlight-edit" onClick={() => openEditor(highlight)} aria-label={t("تعديل المجموعة", "Edit highlight")}>•••</button>}
