@@ -14,7 +14,7 @@ type HighlightItem = {
   mediaUrl?: string; audioUrl?: string | null;
 };
 type Highlight = { id: string; title: string; cover_story_id: string | null; position: number; items: HighlightItem[] };
-type Props = { ownerId: string; viewerId: string; stories: StorySource[]; isOwner: boolean; language: string };
+type Props = { ownerId: string; viewerId: string; stories: StorySource[]; isOwner: boolean; language: string; translate: (arabic: string, english: string) => string };
 
 function storagePath(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -27,7 +27,7 @@ function storagePath(value: string | null | undefined): string | null {
   } catch { return null; }
 }
 
-export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, language }: Props) {
+export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, language, translate }: Props) {
   const ar = language === "ar";
   const [highlights, setHighlights] = useState<Highlight[]>([]);
   const [loading, setLoading] = useState(false);
@@ -41,7 +41,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
   const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
   const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
   const availableStories = useMemo(() => stories.filter(s => s.user_id === ownerId), [stories, ownerId]);
-  const t = (a: string, e: string) => ar ? a : e;
+  const t = (a: string, e: string) => translate(a, e);
 
   const load = useCallback(async () => {
     if (!ownerId) { setHighlights([]); return; }
@@ -107,7 +107,9 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
           const { error } = await supabase.from("story_highlight_items").insert(newItems);
           if (error) throw error;
         }
-        if (!editingId && selected[0]) {
+        const { data: currentHighlight, error: currentHighlightError } = await supabase.from("story_highlights").select("cover_story_id").eq("id", highlightId).maybeSingle();
+        if (currentHighlightError) throw currentHighlightError;
+        if (!currentHighlight?.cover_story_id && selected[0]) {
           const { error } = await supabase.from("story_highlights").update({ cover_story_id: selected[0].id }).eq("id", highlightId);
           if (error) throw error;
         }
@@ -174,7 +176,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
           </button>)}
           {!availableStories.length && <p>{t("لا توجد قصص نشطة لإضافتها حالياً. أضف قصة أولاً ثم احفظها هنا.", "No active stories to add. Publish a story first, then save it here.")}</p>}
         </div>
-        <footer>{editingId && <button type="button" className="livora-highlight-delete" onClick={() => { const target = highlights.find(h => h.id === editingId); if (target) void removeHighlight(target); setEditorOpen(false); }}><Trash2 size={16}/>{t("حذف المجموعة", "Delete")}</button>}<button type="button" className="livora-highlight-save" disabled={!title.trim() || saving} onClick={() => void save()}>{saving ? t("جارٍ الحفظ…", "Saving…") : t("حفظ", "Save")}</button></footer>
+        <footer>{editingId && <button type="button" className="livora-highlight-delete" onClick={() => { const target = highlights.find(h => h.id === editingId); if (target) void removeHighlight(target); setEditorOpen(false); }}><Trash2 size={16}/>{t("حذف المجموعة", "Delete")}</button>}<button type="button" className="livora-highlight-save" disabled={!title.trim() || saving || (!editingId && selectedIds.length === 0)} onClick={() => void save()}>{saving ? t("جارٍ الحفظ…", "Saving…") : t("حفظ", "Save")}</button></footer>
       </section>
     </div>}
 
