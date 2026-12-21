@@ -1,0 +1,45 @@
+name: LIVORA isolated load test
+
+on:
+  push:
+    branches:
+      - performance/load-test
+    paths:
+      - scripts/load-test/**
+      - .github/workflows/livora-load-test.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: livora-isolated-load-test
+  cancel-in-progress: false
+
+jobs:
+  read-load:
+    name: Ramp test Supabase read API up to 15k virtual viewers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      SUPABASE_URL: https://wydonesmxsfcfymiijos.supabase.co
+      # This is the public anon key for the isolated LIVORA-MULTIACCOUNT-TEST project only.
+      SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5ZG9uZXNteHNmY2Z5bWlpam9zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MjQ3MjIsImV4cCI6MjExMzIwMDcyMn0.FnWR0T4JpfJXeCDAjywLilDVcv99vI_G4drAy18nC5o
+    steps:
+      - name: Check out test branch
+        uses: actions/checkout@v4
+
+      - name: Install k6
+        uses: grafana/setup-k6-action@v1
+
+      - name: Run staged read-only load test
+        run: k6 run scripts/load-test/livora-read-load.js
+
+      - name: Upload load-test metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: livora-load-test-summary
+          path: load-test-summary.json
+          if-no-files-found: ignore
+          retention-days: 7
