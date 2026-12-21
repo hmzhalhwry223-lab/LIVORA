@@ -8285,7 +8285,6 @@ export default function App() {
                 <div className="notifications-reference-heading">
                   <div className="notifications-reference-title"><h2>{t[3]}</h2><p>{translateAppMessage(language, "مركز إشعاراتك في LIVORA", "Your LIVORA notification center")}</p></div>
                   <div className="notifications-reference-actions">
-                    <button type="button" aria-label={translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")} onClick={() => void changePage("notificationSettings")}><Settings size={19}/></button>
                     <button type="button" onClick={() => void changePage("notificationSettings")}>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</button>
                   </div>
                 </div>
