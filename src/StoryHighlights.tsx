@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import "./story-highlights.css";
-import { Plus, X, Play, ChevronLeft, ChevronRight, Trash2, ImagePlus } from "lucide-react";
+import { Plus, X, Play, Trash2, ImagePlus } from "lucide-react";
 
 type StorySource = {
   id: string; user_id: string; media_url: string; audio_url?: string | null;
