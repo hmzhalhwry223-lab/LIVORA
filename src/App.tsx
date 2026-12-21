@@ -9047,6 +9047,14 @@ export default function App() {
           <section
             className={`story-viewer ${storyPaused ? "is-paused" : ""}`}
             dir={rtl ? "rtl" : "ltr"}
+            onClick={(event) => {
+              if (storyHoldTriggered.current) return;
+              const target = event.target as HTMLElement;
+              if (target.closest("header, button, input, textarea, form, .story-options, .story-viewers-backdrop, .story-viewers-sheet, .story-viewer-progress")) return;
+              const bounds = event.currentTarget.getBoundingClientRect();
+              const isRightHalf = event.clientX >= bounds.left + bounds.width / 2;
+              navigateAcrossStories(isRightHalf ? -1 : 1);
+            }}
             onTouchStart={(event) => {
               if ((event.target as HTMLElement).closest("header button, input, textarea")) return;
               storyHoldTriggered.current = false;
