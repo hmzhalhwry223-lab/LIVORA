@@ -7,6 +7,7 @@ type StorySource = {
   id: string; user_id: string; media_url: string; audio_url?: string | null;
   media_type: "image" | "video"; caption: string | null; created_at: string;
   expires_at: string; username: string; display_name: string | null; avatar_url: string | null;
+  mute_original_audio?: boolean;
 };
 type HighlightItem = {
   id: string; story_id: string; media_path: string; audio_path: string | null;
