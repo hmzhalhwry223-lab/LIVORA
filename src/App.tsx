@@ -2416,7 +2416,10 @@ export default function App() {
       groups.set(story.user_id, group);
       return groups;
     }, new Map<string, LivoraStory[]>()).entries()
-  ).map(([userId, userStories]) => ({ userId, stories: userStories }));
+  ).map(([userId, userStories]) => ({
+    userId,
+    stories: [...userStories].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()),
+  }));
   useEffect(() => {
     if (!storyFile) { setStoryPreviewUrl(null); return; }
     const previewUrl = URL.createObjectURL(storyFile);
