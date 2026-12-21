@@ -10,7 +10,7 @@ import StoryHighlights from "./StoryHighlights";
 import LiveHub from "./LiveHub";
 import {
   ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronLeft, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2, Radio,
-  MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X,
+  MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X, Gift, AtSign,
   CheckCheck, Trash2, Check, MoreHorizontal, Crop, Type, Music2, Download, Maximize, Pause,
 } from "lucide-react";
 
@@ -400,7 +400,7 @@ async function createLivoraMediaUrl(value: string | null | undefined): Promise<s
 
 type NotificationItem = {
   id: string | number;
-  type: "like" | "comment" | "commentLike" | "message" | "story_reaction" | "follow" | "system";
+  type: "like" | "comment" | "commentLike" | "message" | "story_reaction" | "follow" | "system" | "mention" | "gift" | "live";
   title: string;
   message: string;
   postId: string | number;
@@ -514,6 +514,18 @@ const translations: Record<Language, string[]> = {
 };
 
 const appMessageTranslations: Record<string, Partial<Record<Language, string>>> = {
+  "You were mentioned": {es:"Te mencionaron",fr:"Vous avez été mentionné",zh:"有人提到了你",ja:"あなたがメンションされました",pt:"Você foi mencionado",ko:"회원님이 언급되었습니다",tr:"Senden bahsedildi"},
+  "New gift": {es:"Nuevo regalo",fr:"Nouveau cadeau",zh:"新礼物",ja:"新しいギフト",pt:"Novo presente",ko:"새 선물",tr:"Yeni hediye"},
+  "Live notification": {es:"Notificación en directo",fr:"Notification en direct",zh:"直播通知",ja:"ライブ通知",pt:"Notificação ao vivo",ko:"라이브 알림",tr:"Canlı yayın bildirimi"},
+  "mentioned you in a post or comment": {es:"te mencionó en una publicación o comentario",fr:"vous a mentionné dans une publication ou un commentaire",zh:"在帖子或评论中提到了你",ja:"投稿またはコメントであなたをメンションしました",pt:"mencionou você em uma publicação ou comentário",ko:"게시물이나 댓글에서 회원님을 언급했습니다",tr:"bir gönderide veya yorumda senden bahsetti"},
+  "sent you a gift": {es:"te envió un regalo",fr:"vous a envoyé un cadeau",zh:"向你发送了礼物",ja:"あなたにギフトを送りました",pt:"enviou um presente para você",ko:"회원님에게 선물을 보냈습니다",tr:"sana bir hediye gönderdi"},
+  "There is new activity in a live stream": {es:"Hay nueva actividad en una transmisión en directo",fr:"Nouvelle activité dans un direct",zh:"直播中有新动态",ja:"ライブ配信に新しいアクティビティがあります",pt:"Há novas atividades em uma transmissão ao vivo",ko:"라이브 방송에 새로운 활동이 있습니다",tr:"Canlı yayında yeni etkinlik var"},
+  "{count} people liked your post": {es:"A {count} personas les gustó tu publicación",fr:"{count} personnes aiment votre publication",zh:"{count} 人赞了你的帖子",ja:"{count} 人があなたの投稿に「いいね」しました",pt:"{count} pessoas curtiram sua publicação",ko:"{count}명이 회원님의 게시물을 좋아합니다",tr:"{count} kişi gönderini beğendi"},
+  "Select notification": {es:"Seleccionar notificación",fr:"Sélectionner la notification",zh:"选择通知",ja:"通知を選択",pt:"Selecionar notificação",ko:"알림 선택",tr:"Bildirimi seç"},
+  "Select all": {es:"Seleccionar todo",fr:"Tout sélectionner",zh:"全选",ja:"すべて選択",pt:"Selecionar tudo",ko:"모두 선택",tr:"Tümünü seç"},
+  "Clear selection": {es:"Borrar selección",fr:"Effacer la sélection",zh:"清除选择",ja:"選択を解除",pt:"Limpar seleção",ko:"선택 해제",tr:"Seçimi temizle"},
+  "{count} notifications selected": {es:"{count} notificaciones seleccionadas",fr:"{count} notifications sélectionnées",zh:"已选择 {count} 条通知",ja:"{count} 件の通知を選択",pt:"{count} notificações selecionadas",ko:"알림 {count}개 선택됨",tr:"{count} bildirim seçildi"},
+  "Mark read": {es:"Marcar como leído",fr:"Marquer comme lu",zh:"标记为已读",ja:"既読にする",pt:"Marcar como lido",ko:"읽음으로 표시",tr:"Okundu olarak işaretle"},
   "Notification preferences saved.": {es:"Preferencias de notificaciones guardadas.",fr:"Préférences de notification enregistrées.",zh:"通知偏好设置已保存。",ja:"通知設定を保存しました。",pt:"Preferências de notificação salvas.",ko:"알림 설정이 저장되었습니다.",tr:"Bildirim tercihleri kaydedildi."},
   "Could not save notification preference.": {es:"No se pudo guardar la preferencia de notificación.",fr:"Impossible d’enregistrer la préférence de notification.",zh:"无法保存通知偏好设置。",ja:"通知設定を保存できませんでした。",pt:"Não foi possível salvar a preferência de notificação.",ko:"알림 설정을 저장하지 못했습니다.",tr:"Bildirim tercihi kaydedilemedi."},
   "LIVORA update": {es:"Novedad de LIVORA",fr:"Actualité LIVORA",zh:"LIVORA 更新",ja:"LIVORA からのお知らせ",pt:"Novidade do LIVORA",ko:"LIVORA 소식",tr:"LIVORA güncellemesi"},
@@ -3826,13 +3838,20 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
+    setSelectedNotificationIds([]);
+    setSwipedNotificationId(null);
     if (!piUser) {
       setNotifications([]);
       return () => { active = false; };
     }
 
     const toNotificationItem = (row: any): NotificationItem => {
-      const type = row.type === "comment_like" ? "commentLike" : row.type;
+      const rawType = String(row.type || "");
+      const type = (rawType === "comment_like" ? "commentLike"
+        : ["mention", "post_mention", "comment_mention", "mention_post", "mention_comment", "tag"].includes(rawType) ? "mention"
+        : ["gift", "gift_received", "gift_sent", "live_gift"].includes(rawType) ? "gift"
+        : ["live", "live_started", "broadcast", "live_stream", "live_invite"].includes(rawType) ? "live"
+        : rawType) as NotificationItem["type"];
       const title = type === "story_reaction"
         ? (translateAppMessage(language, "إعجاب بالقصة", "Story like"))
         : type === "message"
@@ -3845,7 +3864,13 @@ export default function App() {
               ? (translateAppMessage(language, "متابع جديد", "New follower"))
               : type === "system"
                 ? (translateAppMessage(language, "إشعار من LIVORA", "LIVORA update"))
-                : (translateAppMessage(language, "إعجاب بالمنشور", "Post liked"));
+                : type === "mention"
+                  ? (translateAppMessage(language, "إشارة إليك", "You were mentioned"))
+                  : type === "gift"
+                    ? (translateAppMessage(language, "هدية جديدة", "New gift"))
+                    : type === "live"
+                      ? (translateAppMessage(language, "إشعار بث مباشر", "Live notification"))
+                      : (translateAppMessage(language, "إعجاب بالمنشور", "Post liked"));
       return {
         id: row.id,
         type,
@@ -3858,7 +3883,13 @@ export default function App() {
             ? (translateAppMessage(language, "بدأ بمتابعتك", "started following you"))
             : type === "system"
               ? String(row.message || translateAppMessage(language, "لديك تحديث جديد من LIVORA", "You have a new LIVORA update"))
-              : type === "commentLike"
+              : type === "mention"
+                ? String(row.message || translateAppMessage(language, "أشار إليك في منشور أو تعليق", "mentioned you in a post or comment"))
+                : type === "gift"
+                  ? String(row.message || translateAppMessage(language, "أرسل إليك هدية", "sent you a gift"))
+                  : type === "live"
+                    ? String(row.message || translateAppMessage(language, "هناك نشاط جديد في بث مباشر", "There is new activity in a live stream"))
+                    : type === "commentLike"
             ? (translateAppMessage(language, "أعجب بتعليقك", "liked your comment"))
             : type === "like"
               ? (translateAppMessage(language, "أعجب بأحد منشوراتك", "liked one of your posts"))
@@ -3880,7 +3911,7 @@ export default function App() {
         .select("id, type, message, post_id, comment_id, actor_id, conversation_id, is_read, created_at")
         .eq("user_id", piUser.id)
         .order("created_at", { ascending: false })
-        .limit(30);
+        .limit(100);
       if (!active) return;
       if (error) {
         console.error("LIVORA notifications load failed:", error);
@@ -3973,7 +4004,10 @@ export default function App() {
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyingToCommentId, setReplyingToCommentId] = useState<string | number | null>(null);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "likes" | "comments" | "followers" | "mentions" | "gifts">("all");
+  const [notificationFilter, setNotificationFilter] = useState<"all" | "unread" | "likes" | "comments" | "followers" | "mentions" | "gifts" | "live">("all");
+  const [selectedNotificationIds, setSelectedNotificationIds] = useState<string[]>([]);
+  const [swipedNotificationId, setSwipedNotificationId] = useState<string | null>(null);
+  const notificationTouchStartRef = useRef<{ id: string; x: number; y: number } | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState<{ title: string; description: string; action: () => Promise<void> } | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -3996,7 +4030,10 @@ export default function App() {
     (notificationFilter === "unread" && !item.read) ||
     (notificationFilter === "likes" && (item.type === "like" || item.type === "commentLike" || item.type === "story_reaction")) ||
     (notificationFilter === "comments" && item.type === "comment") ||
-    (notificationFilter === "followers" && item.type === "follow")
+    (notificationFilter === "followers" && item.type === "follow") ||
+    (notificationFilter === "mentions" && item.type === "mention") ||
+    (notificationFilter === "gifts" && item.type === "gift") ||
+    (notificationFilter === "live" && item.type === "live")
   );
   const notificationGroups = (() => {
     const now = new Date();
@@ -4009,14 +4046,29 @@ export default function App() {
       { key: "week", label: translateAppMessage(language, "هذا الأسبوع", "This week"), test: (time: number) => time >= weekStart && time < yesterdayStart },
       { key: "older", label: translateAppMessage(language, "سابقاً", "Earlier"), test: (time: number) => time < weekStart },
     ];
-    return buckets.map((bucket) => ({
-      key: bucket.key,
-      label: bucket.label,
-      items: filteredNotifications.filter((item) => {
+    const groupSimilarNotifications = (items: NotificationItem[]) => {
+      const displayItems: Array<{ key: string; items: NotificationItem[] }> = [];
+      items.forEach((item) => {
+        const itemTime = new Date(item.createdAtISO || "").getTime();
+        const matching = item.type === "like" && item.postId
+          ? [...displayItems].reverse().find((entry) => {
+              const first = entry.items[0];
+              const firstTime = new Date(first.createdAtISO || "").getTime();
+              return first.type === "like" && first.postId === item.postId && Number.isFinite(itemTime) && Number.isFinite(firstTime) && Math.abs(firstTime - itemTime) <= 10 * 60 * 1000;
+            })
+          : undefined;
+        if (matching) matching.items.push(item);
+        else displayItems.push({ key: String(item.id), items: [item] });
+      });
+      return displayItems;
+    };
+    return buckets.map((bucket) => {
+      const dayItems = filteredNotifications.filter((item) => {
         const parsed = new Date(item.createdAtISO || "").getTime();
         return Number.isFinite(parsed) && bucket.test(parsed);
-      }),
-    })).filter((group) => group.items.length > 0);
+      });
+      return { key: bucket.key, label: bucket.label, items: groupSimilarNotifications(dayItems) };
+    }).filter((group) => group.items.length > 0);
   })();
 
 
@@ -6627,19 +6679,75 @@ export default function App() {
       return;
     }
     setNotifications((current) => current.filter((notification) => notification.id !== item.id));
+    setSelectedNotificationIds((current) => current.filter((id) => id !== String(item.id)));
     showMessage(translateAppMessage(language, "تم حذف الإشعار.", "Notification deleted."));
   }
 
-  async function markAllNotificationsRead() {
-    setNotifications((current) => current.map((item) => ({ ...item, read: true })));
-    if (piUser) {
-      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).eq("is_read", false);
-      if (error) console.error("Could not mark all notifications read:", error);
+  function toggleNotificationSelection(items: NotificationItem[]) {
+    const ids = items.map((item) => String(item.id));
+    setSelectedNotificationIds((current) => ids.every((id) => current.includes(id))
+      ? current.filter((id) => !ids.includes(id))
+      : [...new Set([...current, ...ids])]);
+  }
+
+  function selectAllVisibleNotifications() {
+    setSelectedNotificationIds(filteredNotifications.map((item) => String(item.id)));
+  }
+
+  function clearNotificationSelection() {
+    setSelectedNotificationIds([]);
+  }
+
+  async function markSelectedNotificationsRead() {
+    if (!piUser || !selectedNotificationIds.length) return;
+    const ids = selectedNotificationIds;
+    const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).in("id", ids);
+    if (error) {
+      console.error("Could not mark selected notifications read:", error);
+      showMessage(translateAppMessage(language, "تعذّر تحديث الإشعارات المحددة.", "Could not update selected notifications."));
+      return;
     }
-    showMessage(language === "ar" ? "تم تحديد الكل كمقروء" : "All marked as read");
+    setNotifications((current) => current.map((item) => ids.includes(String(item.id)) ? { ...item, read: true } : item));
+    setSelectedNotificationIds([]);
+    showMessage(translateAppMessage(language, "تم تحديد الإشعارات كمقروءة.", "Selected notifications marked as read."));
+  }
+
+  async function deleteSelectedNotifications() {
+    if (!piUser || !selectedNotificationIds.length) return;
+    const ids = selectedNotificationIds;
+    const { error } = await supabase.from("notifications").delete().eq("user_id", piUser.id).in("id", ids);
+    if (error) {
+      console.error("Could not delete selected notifications:", error);
+      showMessage(translateAppMessage(language, "تعذّر حذف الإشعارات المحددة.", "Could not delete selected notifications."));
+      return;
+    }
+    setNotifications((current) => current.filter((item) => !ids.includes(String(item.id))));
+    setSelectedNotificationIds([]);
+    showMessage(translateAppMessage(language, "تم حذف الإشعارات المحددة.", "Selected notifications deleted."));
+  }
+
+  async function markNotificationItemsRead(items: NotificationItem[]) {
+    if (!items.length) return;
+    const ids = items.map((item) => String(item.id));
+    if (piUser) {
+      const { error } = await supabase.from("notifications").update({ is_read: true }).eq("user_id", piUser.id).in("id", ids);
+      if (error) {
+        console.error("Could not mark notification group read:", error);
+        showMessage(translateAppMessage(language, "تعذّر تحديد الإشعار كمقروء.", "Could not mark notification as read."));
+        return;
+      }
+    }
+    setNotifications((current) => current.map((item) => ids.includes(String(item.id)) ? { ...item, read: true } : item));
+  }
+
+  async function openNotificationGroup(items: NotificationItem[]) {
+    if (!items.length) return;
+    await markNotificationItemsRead(items);
+    await openNotification(items[0]);
   }
 
   async function clearNotifications() {
+    setSelectedNotificationIds([]);
     setNotifications([]);
     if (piUser) {
       const { error } = await supabase.from("notifications").delete().eq("user_id", piUser.id);
@@ -6677,6 +6785,15 @@ export default function App() {
       setActivePage("home");
       const targetStory = stories.find((story) => story.id === item.storyId && new Date(story.expires_at).getTime() > Date.now());
       if (targetStory) setActiveStory(targetStory);
+    } else if (item.type === "follow" && item.actorId) {
+      const { data: profile, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url").eq("id", item.actorId).maybeSingle();
+      if (!error && profile) await openMemberProfile(profile as ChatProfile);
+      else setActivePage("profile");
+    } else if (item.type === "mention") {
+      if (item.postId) void openComments(item.postId);
+      else setActivePage("home");
+    } else if (item.type === "live") {
+      setActivePage("live");
     } else {
       setActivePage("home");
     }
@@ -8294,34 +8411,67 @@ export default function App() {
                   <button type="button" className={notificationFilter==="likes"?"active":""} onClick={()=>setNotificationFilter("likes")}>{translateAppMessage(language,"الإعجابات","Likes")} ♥</button>
                   <button type="button" className={notificationFilter==="comments"?"active":""} onClick={()=>setNotificationFilter("comments")}>{translateAppMessage(language,"التعليقات","Comments")} <MessageCircle size={14}/></button>
                   <button type="button" className={notificationFilter==="followers"?"active":""} onClick={()=>setNotificationFilter("followers")}>{translateAppMessage(language,"المتابعون","Followers")} <UserRound size={14}/></button>
-                  <button type="button" className={notificationFilter==="mentions"?"active":""} onClick={()=>setNotificationFilter("mentions")}>{translateAppMessage(language,"الإشارات","Mentions")} @</button>
-                  <button type="button" className={notificationFilter==="gifts"?"active":""} onClick={()=>setNotificationFilter("gifts")}>{translateAppMessage(language,"الهدايا","Gifts")} 🎁</button>
+                  <button type="button" className={notificationFilter==="mentions"?"active":""} onClick={()=>setNotificationFilter("mentions")}>{translateAppMessage(language,"الإشارات","Mentions")} <AtSign size={14}/></button>
+                  <button type="button" className={notificationFilter==="gifts"?"active":""} onClick={()=>setNotificationFilter("gifts")}>{translateAppMessage(language,"الهدايا","Gifts")} <Gift size={14}/></button>
+                  <button type="button" className={notificationFilter==="live"?"active":""} onClick={()=>setNotificationFilter("live")}>{translateAppMessage(language,"البثوث","Live")} <Radio size={14}/></button>
                 </div>
                 <div className="notifications-reference-bulk">
                   <button type="button" onClick={clearNotifications} disabled={visibleNotifications.length===0}><Trash2 size={16}/>{translateAppMessage(language,"حذف الكل","Delete all")}</button>
-                  <button type="button" onClick={markAllNotificationsRead} disabled={visibleNotifications.length===0||unreadCount===0}><CheckCheck size={17}/>{translateAppMessage(language,"تحديد الكل كمقروء","Mark all as read")}</button>
+                  <button type="button" onClick={selectAllVisibleNotifications} disabled={filteredNotifications.length===0}><CheckCheck size={17}/>{translateAppMessage(language,"تحديد الكل","Select all")}</button>
                 </div>
               </div>
               {visibleNotifications.length===0 ? (
                 <div className="empty-state notifications-empty"><div className="empty-icon"><Bell size={28}/></div><h3>{translateAppMessage(language,"لا توجد إشعارات حتى الآن","No notifications yet")}</h3><p>{translateAppMessage(language,"ستظهر هنا تحديثات نشاطك وتفاعلاتك في LIVORA.","Your LIVORA activity updates will appear here.")}</p></div>
               ) : (
+                <>
                 <div className="notifications-reference-list">
                   {notificationGroups.map((group) => (
                     <div className="notifications-reference-group" key={group.key}>
                       <div className="notifications-reference-day"><span>{group.label}</span><Clock3 size={17}/></div>
-                      {group.items.map((item) => {
-                        const Icon = item.type === "comment" ? MessageCircle : Heart;
-                        return <div className={`notification-reference-row ${item.read ? "is-read" : "is-unread"}`} key={item.id}>
-                          <span className="notification-reference-status">{!item.read && <i/>}<button type="button" aria-label={translateAppMessage(language,"حذف الإشعار","Delete notification")} onClick={() => void deleteOneNotification(item)}><MoreHorizontal size={18}/></button></span>
-                          <button className="notification-reference-preview" type="button" onClick={() => openNotification(item)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview && <small>{item.postPreview.slice(0,34)}</small>}</button>
-                          <button className="notification-reference-copy" type="button" onClick={() => openNotification(item)}><span><strong>{item.actorName || translateAppMessage(language,"عضو في LIVORA","LIVORA member")}</strong> {item.message} {item.type === "like" ? "❤️" : item.type === "comment" ? "💬" : ""}</span><small>{item.createdAt}</small></button>
-                          <button className="notification-reference-avatar" type="button" onClick={() => openNotification(item)} aria-label={item.actorName || "LIVORA"}>{item.actorAvatar ? <img src={item.actorAvatar} alt=""/> : <span>{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}</button>
+                      {group.items.map((cluster) => {
+                        const item = cluster.items[0];
+                        const clusterIds = cluster.items.map((entry) => String(entry.id));
+                        const clusterSelected = clusterIds.every((id) => selectedNotificationIds.includes(id));
+                        const clusterUnread = cluster.items.some((entry) => !entry.read);
+                        const Icon = item.type === "comment" || item.type === "commentLike" ? MessageCircle
+                          : item.type === "follow" ? UserRound
+                          : item.type === "mention" ? AtSign
+                          : item.type === "gift" ? Gift
+                          : item.type === "live" ? Radio
+                          : item.type === "system" ? Bell : Heart;
+                        const groupedLikeMessage = cluster.items.length > 1
+                          ? translateAppMessage(language, "{count} أشخاص أعجبوا بمنشورك", "{count} people liked your post").replace("{count}", String(cluster.items.length))
+                          : item.message;
+                        return <div className={`notification-reference-swipe-shell ${swipedNotificationId === String(item.id) ? "is-swiped" : ""}`} key={cluster.key}
+                          onTouchStart={(event) => { const touch = event.changedTouches[0]; notificationTouchStartRef.current = { id: String(item.id), x: touch.clientX, y: touch.clientY }; }}
+                          onTouchEnd={(event) => { const start = notificationTouchStartRef.current; const touch = event.changedTouches[0]; if (start && start.id === String(item.id)) { const dx = touch.clientX - start.x; const dy = touch.clientY - start.y; if (Math.abs(dx) > 58 && Math.abs(dx) > Math.abs(dy) * 1.25) setSwipedNotificationId(dx < 0 ? String(item.id) : null); } notificationTouchStartRef.current = null; }}>
+                          <div className={`notification-reference-row ${clusterUnread ? "is-unread" : "is-read"} ${clusterSelected ? "is-selected" : ""}`}>
+                            <span className="notification-reference-status">
+                              <button className={`notification-reference-select ${clusterSelected ? "is-selected" : ""}`} type="button" aria-label={translateAppMessage(language,"تحديد الإشعار","Select notification")} aria-pressed={clusterSelected} onClick={() => toggleNotificationSelection(cluster.items)}>{clusterSelected && <Check size={13}/>}</button>
+                              {clusterUnread && <i/>}
+                              <button type="button" aria-label={translateAppMessage(language,"حذف الإشعار","Delete notification")} onClick={() => void deleteOneNotification(item)}><MoreHorizontal size={18}/></button>
+                            </span>
+                            <button className="notification-reference-preview" type="button" onClick={() => void openNotificationGroup(cluster.items)} aria-label={translateAppMessage(language,"فتح الإشعار","Open notification")}><Icon size={20}/>{item.postPreview && <small>{item.postPreview.slice(0,34)}</small>}</button>
+                            <button className="notification-reference-copy" type="button" onClick={() => void openNotificationGroup(cluster.items)}><span><strong>{cluster.items.length > 1 ? cluster.items.slice(0,2).map((entry) => entry.actorName || translateAppMessage(language,"عضو في LIVORA","LIVORA member")).join("، ") : (item.actorName || translateAppMessage(language,"عضو في LIVORA","LIVORA member"))}</strong> {groupedLikeMessage}{cluster.items.length > 2 ? ` +${cluster.items.length - 2}` : ""} {item.type === "like" ? "❤️" : item.type === "comment" ? "💬" : ""}</span><small>{item.createdAt}</small></button>
+                            <button className="notification-reference-avatar" type="button" onClick={() => void openNotificationGroup(cluster.items)} aria-label={item.actorName || "LIVORA"}>{item.actorAvatar ? <img src={item.actorAvatar} alt=""/> : <span>{(item.actorName || "L").slice(0,1).toUpperCase()}</span>}</button>
+                          </div>
+                          {swipedNotificationId === String(item.id) && <div className="notification-reference-swipe-actions">
+                            <button type="button" onClick={() => { void markNotificationItemsRead(cluster.items); setSwipedNotificationId(null); }}><CheckCheck size={15}/>{translateAppMessage(language,"كمقروء","Mark read")}</button>
+                            <button type="button" onClick={() => { void deleteOneNotification(item); setSwipedNotificationId(null); }}><Trash2 size={15}/>{translateAppMessage(language,"حذف","Delete")}</button>
+                          </div>}
                         </div>;
                       })}
                     </div>
                   ))}
                   {filteredNotifications.length === 0 && <div className="notifications-reference-empty">{translateAppMessage(language,"لا توجد إشعارات في هذا التصنيف.","No notifications in this category.")}</div>}
                 </div>
+                {selectedNotificationIds.length > 0 && <div className="notifications-reference-selection-bar">
+                  <button type="button" className="notifications-selection-close" onClick={clearNotificationSelection} aria-label={translateAppMessage(language,"إلغاء التحديد","Clear selection")}>×</button>
+                  <strong>{translateAppMessage(language,"تم تحديد {count} إشعارات","{count} notifications selected").replace("{count}",String(selectedNotificationIds.length))}</strong>
+                  <button type="button" onClick={() => void markSelectedNotificationsRead()}><CheckCheck size={16}/>{translateAppMessage(language,"كمقروءة","Mark read")}</button>
+                  <button type="button" onClick={() => void deleteSelectedNotifications()}><Trash2 size={16}/>{translateAppMessage(language,"حذف","Delete")}</button>
+                </div>}
+                </>
               )}
             </section>
           ) : (
