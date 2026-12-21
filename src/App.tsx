@@ -4997,7 +4997,7 @@ export default function App() {
           uploadDataDuringCreation: true,
           removeFingerprintOnSuccess: true,
           chunkSize: 6 * 1024 * 1024,
-          metadata: { bucketName: "livora-post-media", objectName: mediaPath, contentType, cacheControl: "3600" },
+          metadata: { bucketName: "livora-post-media", objectName: mediaPath, contentType, cacheControl: "31536000" },
           onError: reject,
           onProgress: (uploaded, total) => setReelUploadProgress(Math.min(95, Math.round(uploaded / total * 95))),
           onSuccess: () => resolve(),

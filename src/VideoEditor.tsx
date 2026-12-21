@@ -177,7 +177,7 @@ export default function VideoEditor({ onClose, onUseAsStory, onPublishAsReel, la
       const audioTrack=videoMuted?null:await input.getPrimaryAudioTrack();
       const sourceAudioCanDecode=Boolean(audioTrack&&await audioTrack.canDecode());
       const hasAudioOutput=sourceAudioCanDecode||Boolean(audioUrl||voiceUrl);
-      const quality=new Quality({bitrate:4000000});
+      const quality=new Quality({bitrate:2800000});
       videoSource=new CanvasSource(canvas,{codec:"avc",quality});
       output=new Output({format:new Mp4OutputFormat(),target:new BufferTarget()});
       output.addVideoTrack(videoSource,{frameRate:60});
