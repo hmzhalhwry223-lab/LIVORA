@@ -1,0 +1,196 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { supabase } from "./lib/supabase";
+import "./story-highlights.css";
+import { Plus, X, Play, ChevronLeft, ChevronRight, Trash2, ImagePlus } from "lucide-react";
+
+type StorySource = {
+  id: string; user_id: string; media_url: string; audio_url?: string | null;
+  media_type: "image" | "video"; caption: string | null; created_at: string;
+  expires_at: string; username: string; display_name: string | null; avatar_url: string | null;
+  mute_original_audio?: boolean;
+};
+type HighlightItem = {
+  id: string; story_id: string; media_path: string; audio_path: string | null;
+  media_type: "image" | "video"; caption: string | null; created_at: string;
+  mute_original_audio: boolean;
+};
+type Highlight = { id: string; title: string; cover_story_id: string | null; position: number; items: HighlightItem[] };
+type Props = { ownerId: string; viewerId: string; stories: StorySource[]; isOwner: boolean; language: string; translate: (arabic: string, english: string) => string };
+
+function storagePath(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const pathname = /^https?:\/\//i.test(value) ? new URL(value).pathname : value.split(/[?#]/, 1)[0];
+    const marker = "/livora-post-media/";
+    const index = pathname.indexOf(marker);
+    const raw = index >= 0 ? pathname.slice(index + marker.length) : pathname.replace(/^\/+/, "");
+    return raw ? decodeURIComponent(raw) : null;
+  } catch { return null; }
+}
+
+export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, language, translate }: Props) {
+  const ar = language === "ar";
+  const [highlights, setHighlights] = useState<Highlight[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [editorOpen, setEditorOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [title, setTitle] = useState("");
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [activeHighlight, setActiveHighlight] = useState<Highlight | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [mediaUrls, setMediaUrls] = useState<Record<string, string>>({});
+  const [audioUrls, setAudioUrls] = useState<Record<string, string>>({});
+  const [coverUrls, setCoverUrls] = useState<Record<string, string>>({});
+  const availableStories = useMemo(() => stories.filter(s => s.user_id === ownerId), [stories, ownerId]);
+  const t = (a: string, e: string) => translate(a, e);
+
+  const load = useCallback(async () => {
+    if (!ownerId) { setHighlights([]); return; }
+    setLoading(true);
+    const { data, error } = await supabase.from("story_highlights")
+      .select("id,title,cover_story_id,position,created_at,story_highlight_items(id,story_id,media_path,audio_path,media_type,caption,mute_original_audio,created_at,position)")
+      .eq("user_id", ownerId).order("position", { ascending: true });
+    if (error) { console.error("Could not load story highlights:", error); setHighlights([]); }
+    else {
+      const normalized: Highlight[] = (data || []).map((row: any) => ({
+        id: row.id, title: row.title, cover_story_id: row.cover_story_id, position: row.position || 0,
+        items: [...(row.story_highlight_items || [])].sort((a: any,b: any) => a.position-b.position)
+      }));
+      setHighlights(normalized);
+      const coverItems = normalized.map(h => h.items.find(item => item.story_id === h.cover_story_id) || h.items[0]).filter((item): item is HighlightItem => !!item);
+      const coverPaths = coverItems.map(item => item.media_path);
+      if (coverPaths.length) {
+        const { data: signedCovers } = await supabase.storage.from("livora-post-media").createSignedUrls([...new Set(coverPaths)], 3600);
+        const coverMap = Object.fromEntries((signedCovers || []).filter(x => x.path && x.signedUrl).map(x => [x.path!, x.signedUrl!]));
+        setCoverUrls(Object.fromEntries(normalized.map(h => {
+          const item = h.items.find(x => x.story_id === h.cover_story_id) || h.items[0];
+          return [h.id, item ? coverMap[item.media_path] || "" : ""];
+        })));
+      } else setCoverUrls({});
+    }
+    setLoading(false);
+  }, [ownerId]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const openEditor = (highlight?: Highlight) => {
+    setEditingId(highlight?.id || null);
+    setTitle(highlight?.title || "");
+    setSelectedIds([]);
+    setEditorOpen(true);
+  };
+
+  const save = async () => {
+    if (!isOwner || !viewerId || saving) return;
+    const cleanTitle = title.trim().slice(0, 24);
+    if (!cleanTitle) return;
+    setSaving(true);
+    try {
+      let highlightId = editingId;
+      if (highlightId) {
+        const { error } = await supabase.from("story_highlights").update({ title: cleanTitle }).eq("id", highlightId).eq("user_id", viewerId);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase.from("story_highlights").insert({ user_id: viewerId, title: cleanTitle, position: highlights.length }).select("id").single();
+        if (error || !data) throw error || new Error("Could not create highlight");
+        highlightId = data.id;
+      }
+      if (selectedIds.length && highlightId) {
+        const selected = availableStories.filter(s => selectedIds.includes(s.id));
+        const { data: existing } = await supabase.from("story_highlight_items").select("story_id").eq("highlight_id", highlightId);
+        const existingIds = new Set((existing || []).map((x: any) => x.story_id));
+        const newItems = selected.filter(s => !existingIds.has(s.id)).map((s, index) => ({
+          highlight_id: highlightId, story_id: s.id,
+          media_path: storagePath(s.media_url), audio_path: storagePath(s.audio_url),
+          media_type: s.media_type, caption: s.caption, mute_original_audio: !!s.mute_original_audio, created_at: s.created_at, position: (existing?.length || 0) + index
+        })).filter(item => !!item.media_path);
+        if (newItems.length) {
+          const { error } = await supabase.from("story_highlight_items").insert(newItems);
+          if (error) throw error;
+        }
+        const { data: currentHighlight, error: currentHighlightError } = await supabase.from("story_highlights").select("cover_story_id").eq("id", highlightId).maybeSingle();
+        if (currentHighlightError) throw currentHighlightError;
+        if (!currentHighlight?.cover_story_id && selected[0]) {
+          const { error } = await supabase.from("story_highlights").update({ cover_story_id: selected[0].id }).eq("id", highlightId);
+          if (error) throw error;
+        }
+      }
+      setEditorOpen(false);
+      await load();
+    } catch (error) {
+      console.error("Story highlight save failed:", error);
+      window.alert(t("تعذر حفظ أبرز القصص. حاول مرة أخرى.", "Could not save this highlight. Please try again."));
+    } finally { setSaving(false); }
+  };
+
+  const removeHighlight = async (highlight: Highlight) => {
+    if (!isOwner || !window.confirm(t("هل تريد حذف هذه المجموعة؟", "Delete this highlight?"))) return;
+    const { error } = await supabase.from("story_highlights").delete().eq("id", highlight.id).eq("user_id", viewerId);
+    if (error) { console.error(error); window.alert(t("تعذر حذف المجموعة.", "Could not delete highlight.")); return; }
+    setActiveHighlight(null);
+    await load();
+  };
+
+  const openHighlight = async (highlight: Highlight) => {
+    const paths = highlight.items.flatMap(item => [item.media_path, item.audio_path].filter((p): p is string => !!p));
+    const all = [...new Set(paths)];
+    const { data, error } = all.length ? await supabase.storage.from("livora-post-media").createSignedUrls(all, 3600) : { data: [], error: null };
+    if (error) { console.error(error); window.alert(t("تعذر تحميل القصص المحفوظة.", "Could not load saved stories.")); return; }
+    const signed = Object.fromEntries((data || []).filter(x => x.path && x.signedUrl).map(x => [x.path!, x.signedUrl!]));
+    setMediaUrls(Object.fromEntries(highlight.items.map(item => [item.story_id, signed[item.media_path] || ""])));
+    setAudioUrls(Object.fromEntries(highlight.items.map(item => [item.story_id, item.audio_path ? signed[item.audio_path] || "" : ""])));
+    setActiveIndex(0);
+    setActiveHighlight(highlight);
+  };
+
+  const activeItem = activeHighlight?.items[activeIndex] || null;
+  const closeViewer = () => setActiveHighlight(null);
+
+  if (!ownerId) return null;
+  return <section className="livora-highlights" aria-label={t("أبرز القصص", "Story highlights")}>
+    <div className="livora-highlights-heading">
+      <div><strong>{t("أبرز القصص", "Highlights")}</strong><small>{t("لحظاتك المميزة تبقى في ملفك الشخصي", "Your favorite moments stay on your profile")}</small></div>
+      {isOwner && <button type="button" className="livora-highlight-add" onClick={() => openEditor()} aria-label={t("إنشاء مجموعة قصص", "Create highlight")}><Plus size={19}/></button>}
+    </div>
+    <div className="livora-highlights-row">
+      {isOwner && <button type="button" className="livora-highlight-create" onClick={() => openEditor()}><span className="livora-highlight-create-circle"><Plus size={25}/></span><small>{t("جديد", "New")}</small></button>}
+      {highlights.map(highlight => {
+        return <div className="livora-highlight-entry" key={highlight.id}>
+          <button type="button" className="livora-highlight-open" onClick={() => void openHighlight(highlight)}>
+            <span className="livora-highlight-ring"><span>{coverUrls[highlight.id] ? <img src={coverUrls[highlight.id]} alt="" loading="lazy"/> : <ImagePlus size={23}/>}</span></span>
+            <small>{highlight.title}</small>
+          </button>
+          {isOwner && <button type="button" className="livora-highlight-edit" onClick={() => openEditor(highlight)} aria-label={t("تعديل المجموعة", "Edit highlight")}>•••</button>}
+        </div>;
+      })}
+      {!loading && !highlights.length && !isOwner && <p className="livora-highlights-empty">{t("لا توجد أبرز قصص حتى الآن.", "No highlights yet.")}</p>}
+    </div>
+
+    {editorOpen && <div className="livora-highlight-backdrop" role="presentation" onClick={() => setEditorOpen(false)}>
+      <section className="livora-highlight-editor" role="dialog" aria-modal="true" aria-label={t("إدارة أبرز القصص", "Manage highlights")} onClick={e => e.stopPropagation()}>
+        <header><div><strong>{editingId ? t("تعديل المجموعة", "Edit highlight") : t("مجموعة جديدة", "New highlight")}</strong><small>{t("اختر القصص التي تريد الاحتفاظ بها", "Choose stories to keep on your profile")}</small></div><button type="button" onClick={() => setEditorOpen(false)}><X size={20}/></button></header>
+        <label className="livora-highlight-title-label">{t("اسم المجموعة", "Title")}<input value={title} maxLength={24} onChange={e => setTitle(e.target.value)} placeholder={t("مثلاً: رحلاتي", "e.g. My travels")}/></label>
+        <div className="livora-highlight-picker-label">{t("قصصك المتاحة", "Available stories")}</div>
+        <div className="livora-highlight-picker">
+          {availableStories.map(story => <button type="button" key={story.id} className={selectedIds.includes(story.id) ? "selected" : ""} onClick={() => setSelectedIds(current => current.includes(story.id) ? current.filter(id => id !== story.id) : [...current, story.id])}>
+            <span className="livora-highlight-picker-thumb">{story.media_type === "video" ? <><video src={story.media_url} muted playsInline preload="metadata"/><i><Play size={17} fill="currentColor"/></i></> : <img src={story.media_url} alt="" loading="lazy"/>}</span><small>{new Date(story.created_at).toLocaleDateString(ar ? "ar" : "en")}</small>{selectedIds.includes(story.id) && <b>✓</b>}
+          </button>)}
+          {!availableStories.length && <p>{t("لا توجد قصص نشطة لإضافتها حالياً. أضف قصة أولاً ثم احفظها هنا.", "No active stories to add. Publish a story first, then save it here.")}</p>}
+        </div>
+        <footer>{editingId && <button type="button" className="livora-highlight-delete" onClick={() => { const target = highlights.find(h => h.id === editingId); if (target) void removeHighlight(target); setEditorOpen(false); }}><Trash2 size={16}/>{t("حذف المجموعة", "Delete")}</button>}<button type="button" className="livora-highlight-save" disabled={!title.trim() || saving || (!editingId && selectedIds.length === 0)} onClick={() => void save()}>{saving ? t("جارٍ الحفظ…", "Saving…") : t("حفظ", "Save")}</button></footer>
+      </section>
+    </div>}
+
+    {activeHighlight && activeItem && <div className="livora-highlight-viewer" role="dialog" aria-modal="true" aria-label={activeHighlight.title}>
+      <header><button type="button" onClick={closeViewer} aria-label={t("إغلاق", "Close")}><X size={23}/></button><div><strong>{activeHighlight.title}</strong><small>{activeIndex + 1} / {activeHighlight.items.length}</small></div>{isOwner && <button type="button" onClick={() => { setActiveHighlight(null); openEditor(activeHighlight); }} aria-label={t("إضافة قصص", "Add stories")}><Plus size={22}/></button>}</header>
+      <div className="livora-highlight-progress">{activeHighlight.items.map((item, index) => <span key={item.id} className={index <= activeIndex ? "done" : ""}/>)}</div>
+      <main>
+        {activeItem.media_type === "video" ? <video key={activeItem.id} src={mediaUrls[activeItem.story_id]} controls autoPlay playsInline muted={activeItem.mute_original_audio} onEnded={() => setActiveIndex(i => Math.min(i + 1, activeHighlight.items.length - 1))}/> : <img src={mediaUrls[activeItem.story_id]} alt={activeItem.caption || activeHighlight.title}/>}
+        {audioUrls[activeItem.story_id] && <audio className="livora-highlight-audio" key={`audio-${activeItem.id}`} src={audioUrls[activeItem.story_id]} controls autoPlay/>}
+        {activeItem.caption && <p>{activeItem.caption}</p>}
+      </main>
+      <nav><button type="button" disabled={activeIndex === 0} onClick={() => setActiveIndex(i => Math.max(0, i - 1))}><ChevronLeft size={24}/></button><button type="button" disabled={activeIndex >= activeHighlight.items.length - 1} onClick={() => setActiveIndex(i => Math.min(activeHighlight.items.length - 1, i + 1))}><ChevronRight size={24}/></button></nav>
+    </div>}
+  </section>;
+}
