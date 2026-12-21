@@ -172,7 +172,7 @@ export default function StoryHighlights({ ownerId, viewerId, stories, isOwner, l
         <div className="livora-highlight-picker-label">{t("قصصك المتاحة", "Available stories")}</div>
         <div className="livora-highlight-picker">
           {availableStories.map(story => <button type="button" key={story.id} className={selectedIds.includes(story.id) ? "selected" : ""} onClick={() => setSelectedIds(current => current.includes(story.id) ? current.filter(id => id !== story.id) : [...current, story.id])}>
-            <span>{story.media_type === "video" ? <Play size={18}/> : <ImagePlus size={18}/>}</span><small>{new Date(story.created_at).toLocaleDateString(ar ? "ar" : "en")}</small>{selectedIds.includes(story.id) && <b>✓</b>}
+            <span className="livora-highlight-picker-thumb">{story.media_type === "video" ? <><video src={story.media_url} muted playsInline preload="metadata"/><i><Play size={17} fill="currentColor"/></i></> : <img src={story.media_url} alt="" loading="lazy"/>}</span><small>{new Date(story.created_at).toLocaleDateString(ar ? "ar" : "en")}</small>{selectedIds.includes(story.id) && <b>✓</b>}
           </button>)}
           {!availableStories.length && <p>{t("لا توجد قصص نشطة لإضافتها حالياً. أضف قصة أولاً ثم احفظها هنا.", "No active stories to add. Publish a story first, then save it here.")}</p>}
         </div>
