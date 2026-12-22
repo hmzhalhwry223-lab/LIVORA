@@ -901,15 +901,35 @@ export default function ChatGroups({ userId, language, isArabic, createButtonTar
       if (reactionsError) console.error("LIVORA group reactions:", reactionsError);
       else setMessageReactions((reactions || []) as GroupReaction[]);
     } else setMessageReactions([]);
-    const mediaRows = rows.filter(row => row.content.startsWith("LIVORA_CHAT_MEDIA::"));
-    const signedEntries = await Promise.all(mediaRows.map(async row => {
+    const mediaEntries = rows.flatMap(row => {
+      if (!row.content.startsWith("LIVORA_CHAT_MEDIA::")) return [];
       try {
-        const payload = JSON.parse(row.content.slice("LIVORA_CHAT_MEDIA::".length)) as { path: string };
-        const { data } = await supabase.storage.from("livora-chat-media").createSignedUrl(payload.path, 3600);
-        return data?.signedUrl ? [row.id, data.signedUrl] as const : null;
-      } catch { return null; }
-    }));
-    setMediaUrls(current => ({ ...current, ...Object.fromEntries(signedEntries.filter((entry): entry is readonly [string, string] => !!entry)) }));
+        const payload = JSON.parse(row.content.slice("LIVORA_CHAT_MEDIA::".length)) as { path?: unknown };
+        return typeof payload.path === "string" && payload.path
+          ? [{ messageId: row.id, path: payload.path }]
+          : [];
+      } catch { return []; }
+    });
+    if (mediaEntries.length) {
+      const paths = [...new Set(mediaEntries.map(entry => entry.path))];
+      const { data: signedUrls, error: signedUrlsError } = await supabase.storage
+        .from("livora-chat-media")
+        .createSignedUrls(paths, 3600);
+      if (signedUrlsError) console.error("LIVORA group media signing:", signedUrlsError);
+      const urlByPath = new Map<string, string>();
+      (signedUrls || []).forEach((entry: any) => {
+        if (typeof entry.path === "string" && typeof entry.signedUrl === "string") {
+          urlByPath.set(entry.path, entry.signedUrl);
+        }
+      });
+      const signedByMessage = Object.fromEntries(mediaEntries.flatMap(entry => {
+        const signedUrl = urlByPath.get(entry.path);
+        return signedUrl ? [[entry.messageId, signedUrl]] : [];
+      }));
+      if (Object.keys(signedByMessage).length) {
+        setMediaUrls(current => ({ ...current, ...signedByMessage }));
+      }
+    }
     const ids = [...new Set(rows.map(row => row.sender_id))];
     if (ids.length) {
       const { data: people } = await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", ids);

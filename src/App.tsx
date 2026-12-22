@@ -3536,10 +3536,16 @@ export default function App() {
   async function recordReelView(post: Post) {
     if (!piUser || typeof post.id !== "string" || post.ownerId === piUser.id) return;
     const id = String(post.id);
-    const { data: existing, error: lookupError } = await supabase.from("reel_views").select("id").eq("post_id", id).eq("viewer_id", piUser.id).maybeSingle();
-    if (lookupError || existing) return;
-    const { error } = await supabase.from("reel_views").insert({ post_id: id, viewer_id: piUser.id });
-    if (!error) setProfileReelViewCounts((current) => ({ ...current, [id]: (current[id] || 0) + 1 }));
+    const { data, error } = await supabase
+      .from("reel_views")
+      .upsert({ post_id: id, viewer_id: piUser.id }, { onConflict: "post_id,viewer_id", ignoreDuplicates: true })
+      .select("id")
+      .maybeSingle();
+    if (error) {
+      console.error("LIVORA Reel view tracking failed:", error);
+      return;
+    }
+    if (data) setProfileReelViewCounts((current) => ({ ...current, [id]: (current[id] || 0) + 1 }));
   }
 
   async function editOwnReelCaption(post: Post, caption: string) {
@@ -5837,7 +5843,7 @@ export default function App() {
       otherIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", otherIds) : Promise.resolve({ data: [], error: null }),
       conversationIds.length ? supabase.from("chat_conversation_settings").select("conversation_id,is_pinned,is_muted,is_archived").eq("user_id", piUser.id).in("conversation_id", conversationIds) : Promise.resolve({ data: [], error: null }),
       conversationIds.length ? supabase.from("messages").select("id,conversation_id,sender_id,content,created_at,read_at,edited_at,reply_to_message_id").in("conversation_id", conversationIds).order("created_at", { ascending: false }).limit(500) : Promise.resolve({ data: [], error: null }),
-      conversationIds.length ? supabase.from("messages").select("id,conversation_id").in("conversation_id", conversationIds).neq("sender_id", piUser.id).is("read_at", null) : Promise.resolve({ data: [], error: null }),
+      conversationIds.length ? supabase.rpc("get_my_chat_unread_counts") : Promise.resolve({ data: [], error: null }),
       conversationIds.length ? supabase.from("chat_conversation_hidden").select("conversation_id").eq("user_id", piUser.id).in("conversation_id", conversationIds) : Promise.resolve({ data: [], error: null })
     ]);
     if (profilesResult.error) console.error("LIVORA chat profiles load failed:", profilesResult.error);
@@ -5861,8 +5867,9 @@ export default function App() {
     });
     setChatRequestConversationIds([...conversationsWithIncoming].filter((id) => !conversationsWithOutgoing.has(id)));
     const unreadMap: Record<string, number> = {};
-    ((unreadResult.data || []) as any[]).forEach((message: any) => {
-      unreadMap[message.conversation_id] = (unreadMap[message.conversation_id] || 0) + 1;
+    ((unreadResult.data || []) as any[]).forEach((row: any) => {
+      const unreadCount = Number(row.unread_count);
+      if (Number.isFinite(unreadCount) && unreadCount > 0) unreadMap[row.conversation_id] = unreadCount;
     });
     setChatSettings(settingsMap);
     setChatLastMessages(latestMap);
