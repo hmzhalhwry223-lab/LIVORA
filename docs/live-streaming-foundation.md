@@ -10,7 +10,9 @@ This change establishes the database and authenticated control-plane foundation 
 - Both tables require the existing active-LIVORA-account guard.
 - Chat messages are added to the `supabase_realtime` publication for client-side realtime subscriptions.
 - `supabase/functions/live-stream-control/index.ts` is an authenticated Edge Function. It verifies the caller's Supabase session, uses the caller JWT for data access (so RLS remains in force), lists live streams, and allows a host to end their own stream.
-- The Edge Function deliberately rejects `start` with `MEDIA_SERVER_NOT_CONFIGURED` until a secured MediaMTX endpoint and scoped media credentials are provisioned. It does not create fake live rows or expose server credentials.
+- The `live-stream-control` Edge Function verifies user sessions and supports stream listing/ending; it deliberately rejects `start` with `MEDIA_SERVER_NOT_CONFIGURED` until a secured MediaMTX endpoint and scoped media credentials are provisioned.
+- The `mediamtx-auth` Edge Function is deployed to the isolated test project with gateway JWT verification disabled only because MediaMTX sends its own JSON auth payload. It manually validates the supplied Supabase access token, enforces active-account RLS on the stream lookup, and allows only the owner to publish to their live stream; viewer reads are limited to live streams. Empty/unsupported requests fail closed.
+- `infra/mediamtx/` contains a pinned MediaMTX Docker Compose template and a test-only WebRTC config. The config disables unused protocols and administrative surfaces, delegates every media action to the test auth function, keeps the WHIP/WHEP HTTP listener bound to localhost, and exposes only the UDP media port in the sample compose file.
 
 ## Media transport decision
 
@@ -20,7 +22,7 @@ Do not expose a MediaMTX instance with its default permissive publishing configu
 
 1. Provision a dedicated HTTPS/WSS-capable host and reachable UDP/TCP ICE ports (including a TURN fallback for restrictive networks).
 2. Configure MediaMTX authentication using a server-side authorization endpoint or short-lived scoped JWTs. Never put a MediaMTX admin credential or Supabase service-role key in the browser.
-3. Extend the Edge Function to authorize stream creation and issue short-lived publish/read credentials after the media server is secured.
+3. Configure the MediaMTX host, public HTTPS reverse proxy, public ICE address, and TURN fallback where required. The sample configuration is not a running server and has not been network-tested.
 4. Add browser WHIP publisher and WHEP player components, including camera/microphone permission UX, reconnect handling, and cleanup.
 5. Replace the sample-only LiveHub stream cards with database-backed streams and chat.
 6. Add load tests for concurrent publishers, viewers, chat throughput, and reconnect storms before increasing rollout.
@@ -35,6 +37,6 @@ A target of 15,000 registered users is not a claim that one server can sustain 1
 
 The migration was applied to the isolated `LIVORA-MULTIACCOUNT-TEST` Supabase project. Verification confirmed both tables exist with RLS enabled and five policies in total; chat is present in the `supabase_realtime` publication.
 
-The `live-stream-control` Edge Function is deployed to the isolated test project with gateway JWT verification enabled. A follow-up project check confirmed the function is active and the two live-stream tables plus all five policies remain present. The test project still reports pre-existing security warnings: leaked-password protection is disabled and 19 public SECURITY DEFINER functions are flagged; those existing functions were not changed by this work.
+Both `live-stream-control` (gateway JWT verification enabled) and `mediamtx-auth` (manual Supabase access-token verification for MediaMTX's JSON callback) are deployed to the isolated test project. A follow-up project check confirmed the functions are active and the two live-stream tables plus all five policies remain present. The test project still reports pre-existing security warnings: leaked-password protection is disabled and 19 public SECURITY DEFINER functions are flagged; those existing functions were not changed by this work.
 
-This is still a foundation only. It does not yet make the current LiveHub UI a working live video product, and it has not been merged into `main` or deployed to production. The frontend build and end-to-end media tests remain outstanding.
+This is still a foundation only. It does not yet make the current LiveHub UI a working live video product, and it has not been merged into `main` or deployed to production. No MediaMTX host, DNS/TLS reverse proxy, public ICE address, or TURN relay has been provisioned. The frontend build, WHIP/WHEP integration, live end-to-end tests, and load tests remain outstanding.
