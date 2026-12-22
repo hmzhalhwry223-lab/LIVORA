@@ -4312,7 +4312,7 @@ export default function App() {
 
 
   useEffect(() => {
-    if (!authReady) return;
+    if (!authReady || activePage !== "home") return;
     let active = true;
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
     const scheduleFeedRefresh = () => {
@@ -4505,7 +4505,7 @@ export default function App() {
       if (refreshTimer) clearTimeout(refreshTimer);
       void supabase.removeChannel(channel);
     };
-  }, [authReady, language, piUser?.id]);
+  }, [activePage, authReady, language, piUser?.id]);
 
   const loadMoreCommunityPosts = async () => {
     if (feedLoadingMoreRef.current || !feedHasMore || !feedCursor || postsLoading) return;
