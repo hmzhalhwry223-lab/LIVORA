@@ -3829,9 +3829,16 @@ export default function App() {
     const presenceChannel = supabase.channel("livora-online-presence", {
       config: { presence: { key: piUser.id } },
     });
+    let presenceRefreshTimer: ReturnType<typeof window.setTimeout> | null = null;
     const updateOnlineUsers = () => {
-      const state = presenceChannel.presenceState();
-      setOnlineUserIds(Object.keys(state));
+      // Coalesce bursts of presence join/leave events so one busy room
+      // does not trigger a full application render for every connected user.
+      if (presenceRefreshTimer !== null) window.clearTimeout(presenceRefreshTimer);
+      presenceRefreshTimer = window.setTimeout(() => {
+        presenceRefreshTimer = null;
+        const state = presenceChannel.presenceState();
+        setOnlineUserIds(Object.keys(state));
+      }, 400);
     };
     presenceChannel
       .on("presence", { event: "sync" }, updateOnlineUsers)
@@ -3848,6 +3855,7 @@ export default function App() {
         }
       });
     return () => {
+      if (presenceRefreshTimer !== null) window.clearTimeout(presenceRefreshTimer);
       void supabase.removeChannel(presenceChannel);
     };
   }, [piUser?.id, showActivity]);
