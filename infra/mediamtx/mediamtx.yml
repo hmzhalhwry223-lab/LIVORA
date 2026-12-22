@@ -18,7 +18,6 @@ webrtc: true
 webrtcAddress: :8889
 webrtcEncryption: false
 webrtcAllowOrigins:
-  - https://sandbox.mineme.app
   - https://sandbox.minepi.com
   - https://*.livora-6kb.pages.dev
 webrtcLocalUDPAddress: :8189
