@@ -36,4 +36,4 @@ pprof: false
 ui: false
 
 paths:
-  all_others:
+  all_others: {}
