@@ -4275,7 +4275,9 @@ export default function App() {
   }, [activeStory?.id, activeStory?.audio_url]);
 
   useEffect(() => {
+    if (activePage !== "home") return;
     let active = true;
+    let storiesRefreshTimer: ReturnType<typeof setTimeout> | null = null;
     async function loadStories() {
       const { data, error } = await supabase.from("stories").select("id,user_id,media_url,audio_url,mute_original_audio,media_type,caption,created_at,expires_at").gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(80);
       if (error) { console.error("Could not load stories:", error); return; }
@@ -4293,12 +4295,18 @@ export default function App() {
       }));
       if (active) setStories(securedStories.filter((item) => !!item.media_url));
     }
+    const scheduleStoriesRefresh = () => {
+      if (!active) return;
+      if (storiesRefreshTimer) clearTimeout(storiesRefreshTimer);
+      storiesRefreshTimer = setTimeout(() => {
+        storiesRefreshTimer = null;
+        if (active) void loadStories();
+      }, 800);
+    };
     void loadStories();
     const channel = supabase
       .channel("livora-stories-live")
-      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, () => {
-        if (active) void loadStories();
-      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "stories" }, scheduleStoriesRefresh)
       .subscribe((status) => {
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
           console.error("LIVORA stories realtime status:", status);
@@ -4306,9 +4314,10 @@ export default function App() {
       });
     return () => {
       active = false;
+      if (storiesRefreshTimer) clearTimeout(storiesRefreshTimer);
       void supabase.removeChannel(channel);
     };
-  }, [piUser?.id]);
+  }, [piUser?.id, activePage]);
 
 
   useEffect(() => {
