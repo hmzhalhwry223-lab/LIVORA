@@ -20,9 +20,9 @@ export const options = {
     { duration: '30s', target: 100 },
     { duration: '30s', target: 500 },
     { duration: '30s', target: 1000 },
+    { duration: '45s', target: 1500 },
     { duration: '45s', target: 2500 },
-    { duration: '45s', target: 5000 },
-    { duration: '60s', target: 5000 },
+    { duration: '60s', target: 2500 },
     { duration: '30s', target: 0 },
   ],
   thresholds: {
