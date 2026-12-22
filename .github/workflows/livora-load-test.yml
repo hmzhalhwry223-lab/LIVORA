@@ -24,7 +24,7 @@ jobs:
     env:
       SUPABASE_URL: https://wydonesmxsfcfymiijos.supabase.co
       # This is the public anon key for the isolated LIVORA-MULTIACCOUNT-TEST project only.
-      SUPABASE_ANON_KEY: ${{ secrets.LIVORA_TEST_SUPABASE_ANON_KEY }}
+      SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind5ZG9uZXNteHNmY2Z5bWlpam9zIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2MjQ3MjIsImV4cCI6MjExMzIwMDcyMn0.FnWR0T4JpfJXeCDAjywLilDVcv99vI_G4drAy18nC5o
     steps:
       - name: Check out test branch
         uses: actions/checkout@v4
