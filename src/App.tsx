@@ -1,15 +1,15 @@
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
 import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, forgetPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import * as tus from "tus-js-client";
-import VideoEditor from "./VideoEditor";
+const VideoEditor = lazy(() => import("./VideoEditor"));
 import MentionComposer from "./MentionComposer";
 import MentionText from "./MentionText";
-import ChatGroups from "./ChatGroups";
-import StoryHighlights from "./StoryHighlights";
-import LiveHub from "./LiveHub";
+const ChatGroups = lazy(() => import("./ChatGroups"));
+const StoryHighlights = lazy(() => import("./StoryHighlights"));
+const LiveHub = lazy(() => import("./LiveHub"));
 import {
   ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronLeft, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2, Radio,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X, Gift, AtSign,
@@ -8271,7 +8271,9 @@ export default function App() {
               </div>
             </section>
           ) : activePage === "live" ? (
-            <LiveHub language={language} onNotice={showMessage} />
+            <Suspense fallback={<div className="profile-empty">{translateAppMessage(language, "جارٍ تحميل البث المباشر...", "Loading Live...")}</div>}>
+              <LiveHub language={language} onNotice={showMessage} />
+            </Suspense>
           ) : activePage === "privacy" ? (
             <section className="privacy-page">
               <div className="settings-page-heading">
@@ -9015,7 +9017,7 @@ export default function App() {
                               <button type="button" className="chat-conversation-delete-trigger" onClick={() => { setChatConversationDeleteTarget(conversation.id); setChatActionMenu(null); }}><Trash2 size={15}/>{translateAppMessage(language, "حذف المحادثة", "Delete conversation")}</button>
                             </div>}
                           </div>;
-                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "لا توجد لديك محادثات حتى الآن" : "No conversations yet")}</h3><p>{translateAppMessage(language, "ابحث عن اسم مستخدم بالأعلى لبدء محادثة.", "Search for a username above to start a conversation.")}</p></div>}<ChatGroups userId={piUser.id} language={language} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" /></div>;
+                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "لا توجد لديك محادثات حتى الآن" : "No conversations yet")}</h3><p>{translateAppMessage(language, "ابحث عن اسم مستخدم بالأعلى لبدء محادثة.", "Search for a username above to start a conversation.")}</p></div>}<Suspense fallback={<div className="profile-empty">{translateAppMessage(language, "جارٍ تحميل القروبات...", "Loading groups...")}</div>}><ChatGroups userId={piUser.id} language={language} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" /></Suspense></div>;
                       })()}
                     </div>
                   )}
@@ -9111,7 +9113,7 @@ export default function App() {
                     <small>{outgoingFollowRequestIds.includes(viewedProfile.id) ? translateAppMessage(language, "تم إرسال طلب المتابعة. ستتمكن من مشاهدة المحتوى بعد الموافقة عليه.", "Your follow request is pending. You can view content after it is approved.") : translateAppMessage(language, "أرسل طلب متابعة للوصول إلى محتوى هذا الحساب.", "Send a follow request to access this account content.")}</small>
                   </div>}
                   {!viewedProfile?.is_private || followingIds.includes(viewedProfile.id) ? <>
-                    {!showSubAccountProfilePreview && <StoryHighlights ownerId={viewedProfile?.id || piUser?.id || ""} viewerId={piUser?.id || ""} stories={stories} isOwner={!viewedProfile && !!piUser} language={language} translate={(arabic, english) => translateAppMessage(language, arabic, english)} />}
+                    {!showSubAccountProfilePreview && <Suspense fallback={<div className="profile-empty">{translateAppMessage(language, "جارٍ تحميل القصص...", "Loading stories...")}</div>}><StoryHighlights ownerId={viewedProfile?.id || piUser?.id || ""} viewerId={piUser?.id || ""} stories={stories} isOwner={!viewedProfile && !!piUser} language={language} translate={(arabic, english) => translateAppMessage(language, arabic, english)} /></Suspense>}
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
                     <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{translateAppMessage(language, "المنشورات", "Posts")}</button>
                     <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{translateAppMessage(language, "الصور", "Photos")}</button>
@@ -9371,7 +9373,7 @@ export default function App() {
         </div>
       )}
 
-      {showVideoEditor && <VideoEditor language={language} onClose={()=>setShowVideoEditor(false)} onPublishAsReel={(file)=>{setReelFile(file);setReelCaption("");setShowVideoEditor(false);}} onUseAsStory={(file)=>{setStoryFile(file);setStoryCaption("");setShowVideoEditor(false);setShowStoryCreate(true);}} />}
+      {showVideoEditor && <Suspense fallback={<div className="profile-empty">{translateAppMessage(language, "جارٍ تجهيز محرر الفيديو...", "Preparing video editor...")}</div>}><VideoEditor language={language} onClose={()=>setShowVideoEditor(false)} onPublishAsReel={(file)=>{setReelFile(file);setReelCaption("");setShowVideoEditor(false);}} onUseAsStory={(file)=>{setStoryFile(file);setStoryCaption("");setShowVideoEditor(false);setShowStoryCreate(true);}} /></Suspense>}
 
       {reelFile && (
         <div className="modal-backdrop reel-publish-backdrop" onClick={() => { if (!reelPublishing) setReelFile(null); }}>
