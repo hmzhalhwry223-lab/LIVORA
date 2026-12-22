@@ -3174,6 +3174,13 @@ export default function App() {
         event: "*",
         schema: "public",
         table: "user_blocks",
+        filter: `blocker_id=eq.${piUser.id}`,
+      }, () => { void refreshBlockRelationships(); })
+      .on("postgres_changes", {
+        event: "*",
+        schema: "public",
+        table: "user_blocks",
+        filter: `blocked_user_id=eq.${piUser.id}`,
       }, () => { void refreshBlockRelationships(); })
       .subscribe();
     return () => {
