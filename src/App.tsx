@@ -3,7 +3,7 @@ import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, 
 import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
 import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, forgetPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
-import * as tus from "tus-js-client";
+// The resumable uploader is loaded only when media is actually published.
 const VideoEditor = lazy(() => import("./VideoEditor"));
 import MentionComposer from "./MentionComposer";
 import MentionText from "./MentionText";
@@ -5055,6 +5055,7 @@ export default function App() {
     setStoryUploadProgress(0);
     const uploadedStoryPaths: string[] = [];
     try {
+      const { Upload } = await import("tus-js-client");
       const { data: sessionData } = await supabase.auth.getSession();
       const userId = sessionData.session?.user?.id;
       if (!userId || userId !== piUser.id) throw new Error("Session mismatch");
@@ -5122,7 +5123,7 @@ export default function App() {
       const path = userId + "/stories/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + ext;
       const mediaContentType = (uploadFile.type || (mediaType === "video" ? detectedVideoType : "image/jpeg")).split(";")[0].trim();
       await new Promise<void>((resolve, reject) => {
-        const upload = new tus.Upload(uploadFile, {
+        const upload = new Upload(uploadFile, {
           endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
           retryDelays: [0, 3000, 5000, 10000, 20000],
           headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
@@ -5144,7 +5145,7 @@ export default function App() {
         const audioPath = userId + "/stories/audio-" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + audioExt;
         const audioContentType = (storyAudioFile.type || "audio/mpeg").split(";")[0].trim();
         await new Promise<void>((resolve, reject) => {
-          const upload = new tus.Upload(storyAudioFile, {
+          const upload = new Upload(storyAudioFile, {
             endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
             retryDelays: [0, 3000, 5000, 10000, 20000],
             headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
@@ -5259,6 +5260,7 @@ export default function App() {
     setReelUploadProgress(0);
     let uploadedReelPath: string | null = null;
     try {
+      const { Upload } = await import("tus-js-client");
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
       const session = sessionData.session;
       if (sessionError || !session?.user?.id) throw new Error(language === "ar" ? "انتهت جلسة الدخول. سجّل الدخول مجدداً." : "Your session expired. Please sign in again.");
@@ -5267,7 +5269,7 @@ export default function App() {
       const mediaPath = session.user.id + "/reels/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + safeExtension;
       const contentType = (reelFile.type || (safeExtension === "mp4" ? "video/mp4" : "video/webm")).split(";")[0].trim();
       await new Promise<void>((resolve, reject) => {
-        const upload = new tus.Upload(reelFile, {
+        const upload = new Upload(reelFile, {
           endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
           retryDelays: [0, 3000, 5000, 10000, 20000],
           headers: { authorization: `Bearer ${session.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
