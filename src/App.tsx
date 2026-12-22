@@ -4374,6 +4374,13 @@ export default function App() {
       if (!active) return;
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
+      const likesByPost = new Map<string, any[]>();
+      likeRows.forEach((like: any) => {
+        const key = String(like.post_id);
+        const rows = likesByPost.get(key) || [];
+        rows.push(like);
+        likesByPost.set(key, rows);
+      });
       const likerIds = [...new Set(likeRows.map((like: any) => like.user_id))];
       const { data: likerProfiles } = likerIds.length
         ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", likerIds)
@@ -4400,7 +4407,7 @@ export default function App() {
       const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
         const username = profile?.username || profile?.display_name || "Pi Pioneer";
-        const postLikes = likeRows.filter((like: any) => like.post_id === row.id);
+        const postLikes = likesByPost.get(String(row.id)) || [];
         const mediaPath = getLivoraMediaPath(row.media_url);
         return {
           id: row.id,
@@ -4458,20 +4465,29 @@ export default function App() {
       if (commentLikesResult.error) console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
       if (commentProfilesResult.error) console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
       const commentLikeRows = commentLikesResult.data || [];
+      const commentLikesById = new Map<string, { count: number; userIds: Set<string> }>();
+      commentLikeRows.forEach((like: any) => {
+        const key = String(like.comment_id);
+        const info = commentLikesById.get(key) || { count: 0, userIds: new Set<string>() };
+        info.count += 1;
+        info.userIds.add(String(like.user_id));
+        commentLikesById.set(key, info);
+      });
       const postOwnerMap = new Map((data || []).map((post: any) => [String(post.id), post.user_id]));
       const commentProfileMap = new Map((commentProfilesResult.data || []).map((profile: any) => [profile.id, profile]));
       const groupedComments: Record<string, PostComment[]> = {};
       const mappedComments = new Map<string, PostComment>();
       for (const comment of comments as any[]) {
         const authorProfile: any = commentProfileMap.get(comment.user_id);
+        const likeInfo = commentLikesById.get(String(comment.id));
         mappedComments.set(String(comment.id), {
           id: comment.id,
           text: comment.content,
           author: authorProfile?.display_name || authorProfile?.username || "Pi Pioneer",
           time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
-          likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
-          liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
-          creatorLiked: commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === postOwnerMap.get(String(comment.post_id))),
+          likes: likeInfo?.count || 0,
+          liked: !!piUser && !!likeInfo?.userIds.has(String(piUser.id)),
+          creatorLiked: !!likeInfo?.userIds.has(String(postOwnerMap.get(String(comment.post_id)) || "")),
           userId: comment.user_id,
           avatarUrl: authorProfile?.avatar_url || null,
           authorUsername: authorProfile?.username || null,
@@ -4485,18 +4501,25 @@ export default function App() {
         if (!mapped) continue;
         if (comment.parent_comment_id) {
           const parent = mappedComments.get(String(comment.parent_comment_id));
-          if (parent) parent.replies = [...(parent.replies || []), mapped];
+          if (parent) parent.replies.push(mapped);
         } else {
           if (!groupedComments[comment.post_id]) groupedComments[comment.post_id] = [];
           groupedComments[comment.post_id].push(mapped);
         }
       }
       Object.values(groupedComments).forEach((items) => items.sort((left, right) => Number(!!right.isPinned) - Number(!!left.isPinned)));
+      const rootCommentCounts = new Map<string, number>();
+      comments.forEach((comment: any) => {
+        if (!comment.parent_comment_id) {
+          const key = String(comment.post_id);
+          rootCommentCounts.set(key, (rootCommentCounts.get(key) || 0) + 1);
+        }
+      });
       if (active) {
         setCommentsByPost(groupedComments);
         setPosts((current) => current.map((post) => ({
           ...post,
-          comments: comments.filter((comment: any) => comment.post_id === post.id && !comment.parent_comment_id).length,
+          comments: rootCommentCounts.get(String(post.id)) || 0,
         })));
       }
     }
@@ -4555,6 +4578,13 @@ export default function App() {
       const mediaMap = await getLivoraMediaUrls(mediaPaths);
       const profiles = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likes = likesResult.data || [];
+      const likesByPost = new Map<string, any[]>();
+      likes.forEach((like: any) => {
+        const key = String(like.post_id);
+        const rows = likesByPost.get(key) || [];
+        rows.push(like);
+        likesByPost.set(key, rows);
+      });
       const bookmarks = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
       const repostCounts = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
       const myReposts = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
@@ -4565,7 +4595,7 @@ export default function App() {
         const profile: any = profiles.get(row.user_id);
         const username = profile?.username || profile?.display_name || "Pi Pioneer";
         const mediaPath = getLivoraMediaPath(row.media_url);
-        const postLikes = likes.filter((like: any) => like.post_id === row.id);
+        const postLikes = likesByPost.get(String(row.id)) || [];
         return {
           id: row.id, ownerId: row.user_id, name: profile?.display_name || username,
           handle: `@${username}`, avatar: username.slice(0, 1).toUpperCase(),
