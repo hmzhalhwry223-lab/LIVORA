@@ -5699,16 +5699,16 @@ export default function App() {
       setUnreadMessagesCount(0);
       return;
     }
-    const { data, error } = await supabase
+    const { count, error } = await supabase
       .from("messages")
-      .select("id")
+      .select("id", { count: "exact", head: true })
       .neq("sender_id", piUser.id)
       .is("read_at", null);
     if (error) {
       console.error("LIVORA unread message count failed:", error);
       return;
     }
-    setUnreadMessagesCount((data || []).length);
+    setUnreadMessagesCount(count || 0);
   }
 
   useEffect(() => {
