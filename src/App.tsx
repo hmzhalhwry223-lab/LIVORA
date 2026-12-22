@@ -3536,10 +3536,16 @@ export default function App() {
   async function recordReelView(post: Post) {
     if (!piUser || typeof post.id !== "string" || post.ownerId === piUser.id) return;
     const id = String(post.id);
-    const { data: existing, error: lookupError } = await supabase.from("reel_views").select("id").eq("post_id", id).eq("viewer_id", piUser.id).maybeSingle();
-    if (lookupError || existing) return;
-    const { error } = await supabase.from("reel_views").insert({ post_id: id, viewer_id: piUser.id });
-    if (!error) setProfileReelViewCounts((current) => ({ ...current, [id]: (current[id] || 0) + 1 }));
+    const { data, error } = await supabase
+      .from("reel_views")
+      .upsert({ post_id: id, viewer_id: piUser.id }, { onConflict: "post_id,viewer_id", ignoreDuplicates: true })
+      .select("id")
+      .maybeSingle();
+    if (error) {
+      console.error("LIVORA Reel view tracking failed:", error);
+      return;
+    }
+    if (data) setProfileReelViewCounts((current) => ({ ...current, [id]: (current[id] || 0) + 1 }));
   }
 
   async function editOwnReelCaption(post: Post, caption: string) {
