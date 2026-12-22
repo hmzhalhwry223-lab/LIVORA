@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   read-load:
-    name: Conservative baseline test Supabase read API up to 100 virtual viewers
+    name: Conservative baseline test Supabase read API up to 250 virtual viewers
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
