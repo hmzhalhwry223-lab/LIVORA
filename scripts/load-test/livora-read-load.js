@@ -24,11 +24,12 @@ export const options = {
   // Each VU issues two lightweight read requests in parallel, then waits 15 seconds.
   stages: [
     { duration: '30s', target: 10 },
-    { duration: '30s', target: 25 },
-    { duration: '45s', target: 50 },
-    { duration: '45s', target: 75 },
-    { duration: '60s', target: 100 },
+    { duration: '30s', target: 50 },
     { duration: '45s', target: 100 },
+    { duration: '45s', target: 150 },
+    { duration: '60s', target: 200 },
+    { duration: '60s', target: 250 },
+    { duration: '60s', target: 250 },
     { duration: '30s', target: 0 },
   ],
   thresholds: {
