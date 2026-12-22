@@ -31,6 +31,6 @@ A target of 15,000 registered users is not a claim that one server can sustain 1
 
 ## Verification
 
-The migration was applied to the isolated `LIVORA-MULTIACCOUNT-TEST` Supabase project. Verification confirmed both tables exist with RLS enabled and six policies in total; chat is present in the `supabase_realtime` publication.
+The migration was applied to the isolated `LIVORA-MULTIACCOUNT-TEST` Supabase project. Verification confirmed both tables exist with RLS enabled and five policies in total; chat is present in the `supabase_realtime` publication.
 
 This is a foundation only. It does not yet make the current LiveHub UI a working live video product, and it has not been merged into `main` or deployed to production.
