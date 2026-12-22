@@ -2,13 +2,15 @@
 
 ## Current scope
 
-This change establishes the database layer for a real live-streaming feature. It is deliberately isolated from the production Mainnet project.
+This change establishes the database and authenticated control-plane foundation for a real live-streaming feature. It is deliberately isolated from the production Mainnet project.
 
 - `live_streams` stores stream ownership, title, category, lifecycle, and media-server path references.
 - `live_chat_messages` stores persistent chat messages.
 - Row Level Security restricts stream creation and updates to the authenticated host, and restricts chat writes to the authenticated sender while the stream is live.
 - Both tables require the existing active-LIVORA-account guard.
 - Chat messages are added to the `supabase_realtime` publication for client-side realtime subscriptions.
+- `supabase/functions/live-stream-control/index.ts` is an authenticated Edge Function. It verifies the caller's Supabase session, uses the caller JWT for data access (so RLS remains in force), lists live streams, and allows a host to end their own stream.
+- The Edge Function deliberately rejects `start` with `MEDIA_SERVER_NOT_CONFIGURED` until a secured MediaMTX endpoint and scoped media credentials are provisioned. It does not create fake live rows or expose server credentials.
 
 ## Media transport decision
 
@@ -18,7 +20,7 @@ Do not expose a MediaMTX instance with its default permissive publishing configu
 
 1. Provision a dedicated HTTPS/WSS-capable host and reachable UDP/TCP ICE ports (including a TURN fallback for restrictive networks).
 2. Configure MediaMTX authentication using a server-side authorization endpoint or short-lived scoped JWTs. Never put a MediaMTX admin credential or Supabase service-role key in the browser.
-3. Implement a Supabase Edge Function that authorizes stream creation, issues short-lived publish/read credentials, and checks stream ownership/status.
+3. Extend the Edge Function to authorize stream creation and issue short-lived publish/read credentials after the media server is secured.
 4. Add browser WHIP publisher and WHEP player components, including camera/microphone permission UX, reconnect handling, and cleanup.
 5. Replace the sample-only LiveHub stream cards with database-backed streams and chat.
 6. Add load tests for concurrent publishers, viewers, chat throughput, and reconnect storms before increasing rollout.
@@ -33,4 +35,6 @@ A target of 15,000 registered users is not a claim that one server can sustain 1
 
 The migration was applied to the isolated `LIVORA-MULTIACCOUNT-TEST` Supabase project. Verification confirmed both tables exist with RLS enabled and five policies in total; chat is present in the `supabase_realtime` publication.
 
-This is a foundation only. It does not yet make the current LiveHub UI a working live video product, and it has not been merged into `main` or deployed to production.
+The `live-stream-control` Edge Function is deployed to the isolated test project with gateway JWT verification enabled. A follow-up project check confirmed the function is active and the two live-stream tables plus all five policies remain present. The test project still reports pre-existing security warnings: leaked-password protection is disabled and 19 public SECURITY DEFINER functions are flagged; those existing functions were not changed by this work.
+
+This is still a foundation only. It does not yet make the current LiveHub UI a working live video product, and it has not been merged into `main` or deployed to production. The frontend build and end-to-end media tests remain outstanding.
