@@ -5767,8 +5767,11 @@ export default function App() {
         schema: "public",
         table: "messages",
         filter: `sender_id=neq.${piUser.id}`,
-      }, () => {
-        void refreshUnreadMessagesCount();
+      }, (payload) => {
+        // The unread total changes when an incoming message is marked read.
+        // Ignore unrelated updates to messages that are still unread.
+        const updated = payload.new as ChatMessage;
+        if (updated?.read_at) void refreshUnreadMessagesCount();
       })
       .subscribe((status) => {
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
