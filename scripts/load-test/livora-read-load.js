@@ -53,6 +53,7 @@ export default function () {
   check(responses[1], { 'public profiles return HTTP 200': (r) => r.status === 200 });
 
   // One feed/profile refresh cycle every ~10 seconds per simulated viewer.
+  // This run validates the isolated project after the anonymous RLS grant correction.
   sleep(10);
 }
 
