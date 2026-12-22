@@ -1,15 +1,15 @@
 
-import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
 import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, forgetPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import * as tus from "tus-js-client";
-import VideoEditor from "./VideoEditor";
+const VideoEditor = lazy(() => import("./VideoEditor"));
 import MentionComposer from "./MentionComposer";
 import MentionText from "./MentionText";
-import ChatGroups from "./ChatGroups";
-import StoryHighlights from "./StoryHighlights";
-import LiveHub from "./LiveHub";
+const ChatGroups = lazy(() => import("./ChatGroups"));
+const StoryHighlights = lazy(() => import("./StoryHighlights"));
+const LiveHub = lazy(() => import("./LiveHub"));
 import {
   ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronLeft, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2, Radio,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X, Gift, AtSign,
@@ -4374,6 +4374,13 @@ export default function App() {
       if (!active) return;
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
+      const likesByPost = new Map<string, any[]>();
+      likeRows.forEach((like: any) => {
+        const key = String(like.post_id);
+        const rows = likesByPost.get(key) || [];
+        rows.push(like);
+        likesByPost.set(key, rows);
+      });
       const likerIds = [...new Set(likeRows.map((like: any) => like.user_id))];
       const { data: likerProfiles } = likerIds.length
         ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", likerIds)
@@ -4400,7 +4407,7 @@ export default function App() {
       const savedPosts: Post[] = data.map((row) => {
         const profile: any = profileMap.get(row.user_id);
         const username = profile?.username || profile?.display_name || "Pi Pioneer";
-        const postLikes = likeRows.filter((like: any) => like.post_id === row.id);
+        const postLikes = likesByPost.get(String(row.id)) || [];
         const mediaPath = getLivoraMediaPath(row.media_url);
         return {
           id: row.id,
@@ -4458,20 +4465,29 @@ export default function App() {
       if (commentLikesResult.error) console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
       if (commentProfilesResult.error) console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
       const commentLikeRows = commentLikesResult.data || [];
+      const commentLikesById = new Map<string, { count: number; userIds: Set<string> }>();
+      commentLikeRows.forEach((like: any) => {
+        const key = String(like.comment_id);
+        const info = commentLikesById.get(key) || { count: 0, userIds: new Set<string>() };
+        info.count += 1;
+        info.userIds.add(String(like.user_id));
+        commentLikesById.set(key, info);
+      });
       const postOwnerMap = new Map((data || []).map((post: any) => [String(post.id), post.user_id]));
       const commentProfileMap = new Map((commentProfilesResult.data || []).map((profile: any) => [profile.id, profile]));
       const groupedComments: Record<string, PostComment[]> = {};
       const mappedComments = new Map<string, PostComment>();
       for (const comment of comments as any[]) {
         const authorProfile: any = commentProfileMap.get(comment.user_id);
+        const likeInfo = commentLikesById.get(String(comment.id));
         mappedComments.set(String(comment.id), {
           id: comment.id,
           text: comment.content,
           author: authorProfile?.display_name || authorProfile?.username || "Pi Pioneer",
           time: new Date(comment.created_at).toLocaleString(language === "ar" ? "ar" : language),
-          likes: commentLikeRows.filter((like: any) => like.comment_id === comment.id).length,
-          liked: !!piUser && commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === piUser.id),
-          creatorLiked: commentLikeRows.some((like: any) => like.comment_id === comment.id && like.user_id === postOwnerMap.get(String(comment.post_id))),
+          likes: likeInfo?.count || 0,
+          liked: !!piUser && !!likeInfo?.userIds.has(String(piUser.id)),
+          creatorLiked: !!likeInfo?.userIds.has(String(postOwnerMap.get(String(comment.post_id)) || "")),
           userId: comment.user_id,
           avatarUrl: authorProfile?.avatar_url || null,
           authorUsername: authorProfile?.username || null,
@@ -4485,18 +4501,28 @@ export default function App() {
         if (!mapped) continue;
         if (comment.parent_comment_id) {
           const parent = mappedComments.get(String(comment.parent_comment_id));
-          if (parent) parent.replies = [...(parent.replies || []), mapped];
+          if (parent) {
+            parent.replies = parent.replies || [];
+            parent.replies.push(mapped);
+          }
         } else {
           if (!groupedComments[comment.post_id]) groupedComments[comment.post_id] = [];
           groupedComments[comment.post_id].push(mapped);
         }
       }
       Object.values(groupedComments).forEach((items) => items.sort((left, right) => Number(!!right.isPinned) - Number(!!left.isPinned)));
+      const rootCommentCounts = new Map<string, number>();
+      comments.forEach((comment: any) => {
+        if (!comment.parent_comment_id) {
+          const key = String(comment.post_id);
+          rootCommentCounts.set(key, (rootCommentCounts.get(key) || 0) + 1);
+        }
+      });
       if (active) {
         setCommentsByPost(groupedComments);
         setPosts((current) => current.map((post) => ({
           ...post,
-          comments: comments.filter((comment: any) => comment.post_id === post.id && !comment.parent_comment_id).length,
+          comments: rootCommentCounts.get(String(post.id)) || 0,
         })));
       }
     }
@@ -4555,6 +4581,13 @@ export default function App() {
       const mediaMap = await getLivoraMediaUrls(mediaPaths);
       const profiles = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likes = likesResult.data || [];
+      const likesByPost = new Map<string, any[]>();
+      likes.forEach((like: any) => {
+        const key = String(like.post_id);
+        const rows = likesByPost.get(key) || [];
+        rows.push(like);
+        likesByPost.set(key, rows);
+      });
       const bookmarks = new Set((bookmarksResult.data || []).map((row: any) => row.post_id));
       const repostCounts = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
       const myReposts = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
@@ -4565,7 +4598,7 @@ export default function App() {
         const profile: any = profiles.get(row.user_id);
         const username = profile?.username || profile?.display_name || "Pi Pioneer";
         const mediaPath = getLivoraMediaPath(row.media_url);
-        const postLikes = likes.filter((like: any) => like.post_id === row.id);
+        const postLikes = likesByPost.get(String(row.id)) || [];
         return {
           id: row.id, ownerId: row.user_id, name: profile?.display_name || username,
           handle: `@${username}`, avatar: username.slice(0, 1).toUpperCase(),
@@ -8238,7 +8271,9 @@ export default function App() {
               </div>
             </section>
           ) : activePage === "live" ? (
-            <LiveHub language={language} onNotice={showMessage} />
+            <Suspense fallback={<div className="profile-empty">{translateAppMessage(language, "جارٍ تحميل البث المباشر...", "Loading Live...")}</div>}>
+              <LiveHub language={language} onNotice={showMessage} />
+            </Suspense>
           ) : activePage === "privacy" ? (
             <section className="privacy-page">
               <div className="settings-page-heading">
@@ -8982,7 +9017,7 @@ export default function App() {
                               <button type="button" className="chat-conversation-delete-trigger" onClick={() => { setChatConversationDeleteTarget(conversation.id); setChatActionMenu(null); }}><Trash2 size={15}/>{translateAppMessage(language, "حذف المحادثة", "Delete conversation")}</button>
                             </div>}
                           </div>;
-                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "لا توجد لديك محادثات حتى الآن" : "No conversations yet")}</h3><p>{translateAppMessage(language, "ابحث عن اسم مستخدم بالأعلى لبدء محادثة.", "Search for a username above to start a conversation.")}</p></div>}<ChatGroups userId={piUser.id} language={language} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" /></div>;
+                        })}</> : <div className="chat-empty"><MessageCircle size={30}/><h3>{chatListFilter === "unread" ? (language === "ar" ? "لا توجد رسائل غير مقروءة" : "No unread messages") : chatListFilter === "requests" ? (language === "ar" ? "لا توجد طلبات مراسلة" : "No message requests") : chatListFilter === "archived" ? (language === "ar" ? "الأرشيف فارغ" : "Archive is empty") : (language === "ar" ? "لا توجد لديك محادثات حتى الآن" : "No conversations yet")}</h3><p>{translateAppMessage(language, "ابحث عن اسم مستخدم بالأعلى لبدء محادثة.", "Search for a username above to start a conversation.")}</p></div>}<Suspense fallback={<div className="profile-empty">{translateAppMessage(language, "جارٍ تحميل القروبات...", "Loading groups...")}</div>}><ChatGroups userId={piUser.id} language={language} isArabic={language === "ar"} createButtonTargetId="chat-groups-create-top" /></Suspense></div>;
                       })()}
                     </div>
                   )}
@@ -9078,7 +9113,7 @@ export default function App() {
                     <small>{outgoingFollowRequestIds.includes(viewedProfile.id) ? translateAppMessage(language, "تم إرسال طلب المتابعة. ستتمكن من مشاهدة المحتوى بعد الموافقة عليه.", "Your follow request is pending. You can view content after it is approved.") : translateAppMessage(language, "أرسل طلب متابعة للوصول إلى محتوى هذا الحساب.", "Send a follow request to access this account content.")}</small>
                   </div>}
                   {!viewedProfile?.is_private || followingIds.includes(viewedProfile.id) ? <>
-                    {!showSubAccountProfilePreview && <StoryHighlights ownerId={viewedProfile?.id || piUser?.id || ""} viewerId={piUser?.id || ""} stories={stories} isOwner={!viewedProfile && !!piUser} language={language} translate={(arabic, english) => translateAppMessage(language, arabic, english)} />}
+                    {!showSubAccountProfilePreview && <Suspense fallback={<div className="profile-empty">{translateAppMessage(language, "جارٍ تحميل القصص...", "Loading stories...")}</div>}><StoryHighlights ownerId={viewedProfile?.id || piUser?.id || ""} viewerId={piUser?.id || ""} stories={stories} isOwner={!viewedProfile && !!piUser} language={language} translate={(arabic, english) => translateAppMessage(language, arabic, english)} /></Suspense>}
                   <div className="profile-tabs profile-tabs-expanded profile-tabs-pro">
                     <button className={profileTab === "posts" ? "active" : ""} onClick={() => setProfileTab("posts")} type="button">{translateAppMessage(language, "المنشورات", "Posts")}</button>
                     <button className={profileTab === "media" ? "active" : ""} onClick={() => setProfileTab("media")} type="button">{translateAppMessage(language, "الصور", "Photos")}</button>
@@ -9338,7 +9373,7 @@ export default function App() {
         </div>
       )}
 
-      {showVideoEditor && <VideoEditor language={language} onClose={()=>setShowVideoEditor(false)} onPublishAsReel={(file)=>{setReelFile(file);setReelCaption("");setShowVideoEditor(false);}} onUseAsStory={(file)=>{setStoryFile(file);setStoryCaption("");setShowVideoEditor(false);setShowStoryCreate(true);}} />}
+      {showVideoEditor && <Suspense fallback={<div className="profile-empty">{translateAppMessage(language, "جارٍ تجهيز محرر الفيديو...", "Preparing video editor...")}</div>}><VideoEditor language={language} onClose={()=>setShowVideoEditor(false)} onPublishAsReel={(file)=>{setReelFile(file);setReelCaption("");setShowVideoEditor(false);}} onUseAsStory={(file)=>{setStoryFile(file);setStoryCaption("");setShowVideoEditor(false);setShowStoryCreate(true);}} /></Suspense>}
 
       {reelFile && (
         <div className="modal-backdrop reel-publish-backdrop" onClick={() => { if (!reelPublishing) setReelFile(null); }}>
