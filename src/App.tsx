@@ -4501,7 +4501,10 @@ export default function App() {
         if (!mapped) continue;
         if (comment.parent_comment_id) {
           const parent = mappedComments.get(String(comment.parent_comment_id));
-          if (parent) parent.replies.push(mapped);
+          if (parent) {
+            parent.replies = parent.replies || [];
+            parent.replies.push(mapped);
+          }
         } else {
           if (!groupedComments[comment.post_id]) groupedComments[comment.post_id] = [];
           groupedComments[comment.post_id].push(mapped);
