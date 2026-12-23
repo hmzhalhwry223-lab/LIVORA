@@ -50,12 +50,19 @@ Deno.serve(async (request: Request) => {
       console.error("MediaMTX stream authorization query failed:", error.message);
       return new Response("Authorization unavailable", { status: 503 });
     }
-    if (!stream || stream.status !== "live") return new Response("Stream is not live", { status: 403 });
+    if (!stream) return new Response("Stream not found", { status: 403 });
 
-    if (action === "publish" && stream.host_id !== auth.user.id) {
-      return new Response("Only the stream owner can publish", { status: 403 });
-    }
-    if ((action === "read" || action === "playback") && stream.status !== "live") {
+    if (action === "publish") {
+      // The owner must be able to connect while the row is still preparing.
+      // Only the trusted media lifecycle integration may promote it to live.
+      if (stream.host_id !== auth.user.id) {
+        return new Response("Only the stream owner can publish", { status: 403 });
+      }
+      if (stream.status !== "preparing" && stream.status !== "live") {
+        return new Response("Stream is not accepting publishers", { status: 403 });
+      }
+    } else if (stream.status !== "live") {
+      // Viewers must never read a preparing, ended, or failed stream.
       return new Response("Stream is not available", { status: 403 });
     }
 
