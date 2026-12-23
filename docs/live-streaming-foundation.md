@@ -23,7 +23,7 @@ Do not expose a MediaMTX instance with its default permissive publishing configu
 1. Provision a dedicated HTTPS/WSS-capable host and reachable UDP/TCP ICE ports (including a TURN fallback for restrictive networks).
 2. Configure MediaMTX authentication using a server-side authorization endpoint or short-lived scoped JWTs. Never put a MediaMTX admin credential or Supabase service-role key in the browser.
 3. Configure the MediaMTX host, public HTTPS reverse proxy, public ICE address, and TURN fallback where required. The sample configuration is not a running server and has not been network-tested.
-4. The feature branch now includes browser WHIP publishing and WHEP viewing in `LiveHub`, including camera/microphone permission UX, ICE server discovery, session cleanup, and a host stop action.
+4. The feature branch now includes browser WHIP publishing and WHEP viewing in `LiveHub`, including camera/microphone permission UX, ICE discovery, session cleanup, and a host stop action.
 5. The branch includes a `mediamtx-lifecycle` Edge Function. It uses the service-role key server-side only, accepts only a high-entropy bearer secret, and idempotently transitions `preparing` to `live` on `runOnReady`, then `live` to `ended` on `runOnNotReady`. It requires `LIVORA_MEDIAMTX_WEBHOOK_SECRET` to be configured in the isolated test project.
 6. Add load tests for concurrent publishers, viewers, chat throughput, and reconnect storms before increasing rollout.
 
@@ -31,7 +31,16 @@ Do not expose a MediaMTX instance with its default permissive publishing configu
 
 MediaMTX is open source; the hosting, bandwidth, TURN relay, and egress are not automatically free. Use a free eligible compute tier only if its resource and bandwidth limits are sufficient. Do not enable paid services or automatic billing without explicit approval.
 
-A target of 15,000 registered users is not a claim that one server can sustain 15,000 simultaneous viewers. Capacity must be measured with the selected host, network, bitrate, and fan-out topology. For larger audiences, use multiple media nodes and a CDN/relay strategy after load testing.
+The initial acceptance target is **200 concurrent viewers** (not 200 registered users). This is a test target, not a capacity claim. Actual capacity depends on host CPU/network, stream bitrate, viewer geography, chat load, and WebRTC connectivity.
+
+Bandwidth must be budgeted before choosing a free host. As a planning estimate for one stream delivered continuously to 200 viewers:
+- At 250 kbit/s per viewer: about 50 Mbit/s outbound and 16.2 TB per 30 days.
+- At 500 kbit/s per viewer: about 100 Mbit/s outbound and 32.4 TB per 30 days.
+- A 10 TB monthly egress allowance would support only about 154 kbit/s per viewer at 200 viewers continuously for 30 days, before protocol overhead and other traffic.
+
+Real usage will be lower if streams are not watched continuously, but these figures show why a free compute instance alone does not guarantee free 200-viewer delivery. Prefer adaptive low-bitrate renditions and measure real egress; do not promise 200 viewers until the full path passes load tests. No paid host, TURN relay, CDN, or billing upgrade may be enabled without explicit user approval.
+
+A target of 15,000 registered users is not a claim that one server can sustain 15,000 simultaneous viewers. Capacity must be measured with the selected host, network, bitrate, and fan-out topology. For larger audiences, use multiple media nodes and a CDN/relay strategy only after reviewing the cost and obtaining approval.
 
 ## Verification
 
@@ -40,7 +49,6 @@ The migration was applied to the isolated `LIVORA-MULTIACCOUNT-TEST` Supabase pr
 Both `live-stream-control` (gateway JWT verification enabled) and `mediamtx-auth` (manual Supabase access-token verification for MediaMTX's JSON callback) are deployed to the isolated test project. A follow-up project check confirmed the functions are active and the two live-stream tables plus all five policies remain present. The test project still reports pre-existing security warnings: leaked-password protection is disabled and 19 public SECURITY DEFINER functions are flagged; those existing functions were not changed by this work.
 
 This is still a foundation only. The LiveHub WHEP playback path is implemented on the feature branch but cannot connect until `VITE_LIVE_MEDIA_BASE_URL`, a secured MediaMTX host, DNS/TLS reverse proxy, and public ICE networking are configured. The WHIP publisher and lifecycle callback code are present on the feature branch, and the lifecycle Edge Function is active in the isolated test project. The webhook secret is not configured, no MediaMTX host or public DNS/TLS/ICE network is provisioned, and live end-to-end tests and load tests remain outstanding. Nothing has been merged into `main` or deployed to production.
-
 
 ## Secure MediaMTX lifecycle hook setup (test only)
 
