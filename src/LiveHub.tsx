@@ -214,7 +214,6 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
   ]);
   const [moreOpen, setMoreOpen] = useState(false);
   const [databaseStreams, setDatabaseStreams] = useState<LiveStream[]>([]);
-  const [databaseChat, setDatabaseChat] = useState(false);
   const [chatLoading, setChatLoading] = useState(false);
 
   useEffect(() => {
@@ -262,7 +261,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
   }, []);
 
   useEffect(() => {
-    if (!selected?.dbId) { setDatabaseChat(false); return; }
+    if (!selected?.dbId) return;
     let cancelled = false;
     setChatLoading(true);
     const loadChat = async () => {
@@ -279,7 +278,6 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
         user: String(item.sender_id).slice(0, 8), text: item.body,
         avatar: "avatar-mint",
       })));
-      setDatabaseChat(true);
       setChatLoading(false);
     };
     void loadChat();
@@ -309,7 +307,6 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
   const openStream = (stream: LiveStream) => {
     setSelected(stream);
     setLiked(false);
-    setDatabaseChat(Boolean(stream.dbId));
     setLikes(12400);
     setComments([
       { user: "ha173h", text: t.sample1, avatar: "avatar-mint" },
