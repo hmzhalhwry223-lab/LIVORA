@@ -274,7 +274,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     let accessToken = "";
 
     const connect = async () => {
-      const mediaBaseUrl = String(import.meta.env.VITE_LIVE_MEDIA_BASE_URL || "").trim().replace(/\\/+$/, "");
+      const mediaBaseUrl = String(import.meta.env.VITE_LIVE_MEDIA_BASE_URL || "").trim().replace(/\/+$/, "");
       if (!mediaBaseUrl) {
         setMediaStatus(isArabic ? "خادم الفيديو غير مهيأ بعد." : "Live video server is not configured yet.");
         return;
@@ -296,21 +296,22 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
       if (!iceResponse.ok) throw new Error(`Media server rejected the connection (${iceResponse.status}).`);
 
       const linkHeader = iceResponse.headers.get("Link") || "";
-      const iceServers = linkHeader.split(/,\\s*(?=<)/).flatMap((entry) => {
-        const match = entry.match(/<([^>]+)>;\\s*rel="ice-server"(?:;\\s*username="((?:\\\\.|[^"])*)";\\s*credential="((?:\\\\.|[^"])*)";\\s*credential-type="password")?/i);
+      const iceServers = linkHeader.split(/,\s*(?=<)/).flatMap((entry) => {
+        const match = entry.match(/<([^>]+)>;\s*rel="ice-server"(?:;\s*username="((?:\\.|[^"])*)";\s*credential="((?:\\.|[^"])*)";\s*credential-type="password")?/i);
         if (!match) return [];
         const server: RTCIceServer = { urls: [match[1]] };
         if (match[2] !== undefined) {
-          server.username = match[2].replace(/\\\\"/g, '"');
-          server.credential = match[3].replace(/\\\\"/g, '"');
+          server.username = match[2].replace(/\\"/g, '"');
+          server.credential = match[3].replace(/\\"/g, '"');
         }
         return [server];
       });
 
-      peer = new RTCPeerConnection({ iceServers });
-      peer.addTransceiver("video", { direction: "recvonly" });
-      peer.addTransceiver("audio", { direction: "recvonly" });
-      peer.ontrack = (event) => {
+      const connection = new RTCPeerConnection({ iceServers });
+      peer = connection;
+      connection.addTransceiver("video", { direction: "recvonly" });
+      connection.addTransceiver("audio", { direction: "recvonly" });
+      connection.ontrack = (event) => {
         if (cancelled || !videoRef.current) return;
         videoRef.current.srcObject = event.streams[0] || new MediaStream([event.track]);
         void videoRef.current.play().catch(() => {
@@ -318,28 +319,28 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
         });
         setMediaStatus("");
       };
-      peer.onconnectionstatechange = () => {
-        if (!cancelled && peer?.connectionState === "failed") {
+      connection.onconnectionstatechange = () => {
+        if (!cancelled && connection.connectionState === "failed") {
           setMediaStatus(isArabic ? "تعذّر الاتصال. تحقق من الشبكة وحاول مجدداً." : "Connection failed. Check your network and try again.");
         }
       };
 
-      const offer = await peer.createOffer();
-      await peer.setLocalDescription(offer);
+      const offer = await connection.createOffer();
+      await connection.setLocalDescription(offer);
       await new Promise<void>((resolve) => {
-        if (!peer || peer.iceGatheringState === "complete") return resolve();
+        if (connection.iceGatheringState === "complete") return resolve();
         const timeout = window.setTimeout(() => {
-          peer?.removeEventListener("icegatheringstatechange", onGathering);
+          connection.removeEventListener("icegatheringstatechange", onGathering);
           resolve();
         }, 8000);
         const onGathering = () => {
-          if (peer?.iceGatheringState === "complete") {
+          if (connection.iceGatheringState === "complete") {
             window.clearTimeout(timeout);
-            peer.removeEventListener("icegatheringstatechange", onGathering);
+            connection.removeEventListener("icegatheringstatechange", onGathering);
             resolve();
           }
         };
-        peer.addEventListener("icegatheringstatechange", onGathering);
+        connection.addEventListener("icegatheringstatechange", onGathering);
       });
 
       const publishResponse = await fetch(endpoint, {
@@ -348,7 +349,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/sdp",
         },
-        body: peer.localDescription?.sdp || offer.sdp,
+        body: connection.localDescription?.sdp || offer.sdp,
       });
       if (publishResponse.status !== 201) {
         const detail = await publishResponse.text().catch(() => "");
@@ -358,7 +359,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
       if (!location) throw new Error("Media server did not return a playback session.");
       sessionUrl = new URL(location, endpoint).toString();
       const answer = await publishResponse.text();
-      await peer.setRemoteDescription({ type: "answer", sdp: answer });
+      await connection.setRemoteDescription({ type: "answer", sdp: answer });
     };
 
     void connect().catch((error) => {
