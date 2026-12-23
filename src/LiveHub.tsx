@@ -213,6 +213,18 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     { user: "user9852", text: t.sample4, avatar: "avatar-blue" }
   ]);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
+  const [broadcastTitle, setBroadcastTitle] = useState("");
+  const [broadcastCategory, setBroadcastCategory] = useState<Exclude<LiveCategory, "all">>("chat");
+  const [broadcastBusy, setBroadcastBusy] = useState(false);
+  const [broadcastError, setBroadcastError] = useState("");
+  const [hostStreamId, setHostStreamId] = useState<string | null>(null);
+  const [hostPreview, setHostPreview] = useState<MediaStream | null>(null);
+  const hostVideoRef = useRef<HTMLVideoElement | null>(null);
+  const hostPeerRef = useRef<RTCPeerConnection | null>(null);
+  const hostSessionRef = useRef<string | null>(null);
+  const hostTokenRef = useRef("");
+  const hostStreamRef = useRef<MediaStream | null>(null);
   const [databaseStreams, setDatabaseStreams] = useState<LiveStream[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -416,6 +428,167 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     return () => { cancelled = true; void supabase.removeChannel(channel); };
   }, [selected?.dbId]);
 
+  useEffect(() => {
+    if (hostVideoRef.current && hostPreview) {
+      hostVideoRef.current.srcObject = hostPreview;
+      void hostVideoRef.current.play().catch(() => undefined);
+    }
+  }, [hostPreview, startOpen]);
+
+  const stopBroadcast = async () => {
+    const streamId = hostStreamId;
+    const sessionUrl = hostSessionRef.current;
+    const token = hostTokenRef.current;
+    hostPeerRef.current?.close();
+    hostPeerRef.current = null;
+    if (sessionUrl) {
+      await fetch(sessionUrl, { method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {} }).catch(() => undefined);
+    }
+    hostSessionRef.current = null;
+    hostStreamRef.current?.getTracks().forEach(track => track.stop());
+    hostStreamRef.current = null;
+    setHostPreview(null);
+    if (streamId) {
+      const now = new Date().toISOString();
+      const { error } = await supabase.from("live_streams")
+        .update({ status: "ended", ended_at: now, updated_at: now })
+        .eq("id", streamId)
+        .in("status", ["preparing", "live"]);
+      if (error) console.warn("LIVORA stream end update failed:", error.message);
+    }
+    setHostStreamId(null);
+    hostTokenRef.current = "";
+    setStartOpen(false);
+    setBroadcastBusy(false);
+    setBroadcastError("");
+  };
+
+  const startBroadcast = async () => {
+    const title = broadcastTitle.trim();
+    if (!title) {
+      setBroadcastError(isArabic ? "اكتب عنوان البث أولاً." : "Enter a stream title first.");
+      return;
+    }
+    const mediaBaseUrl = String(import.meta.env.VITE_LIVE_MEDIA_BASE_URL || "").trim().replace(/\\/+$/, "");
+    if (!mediaBaseUrl) {
+      setBroadcastError(isArabic ? "خادم البث غير مهيأ بعد." : "The live media server is not configured yet.");
+      return;
+    }
+    setBroadcastBusy(true);
+    setBroadcastError("");
+    let createdStreamId: string | null = null;
+    let localStream: MediaStream | null = null;
+    let peer: RTCPeerConnection | null = null;
+    let sessionUrl: string | null = null;
+    let accessToken = "";
+    try {
+      const [{ data: sessionData }, { data: userData }] = await Promise.all([
+        supabase.auth.getSession(),
+        supabase.auth.getUser(),
+      ]);
+      if (!sessionData.session?.access_token || !userData.user) {
+        throw new Error(isArabic ? "سجّل الدخول لبدء البث." : "Sign in to start broadcasting.");
+      }
+      accessToken = sessionData.session.access_token;
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } },
+      });
+      hostStreamRef.current = localStream;
+      setHostPreview(localStream);
+
+      const { data: row, error: insertError } = await supabase.from("live_streams")
+        .insert({ host_id: userData.user.id, title, category: broadcastCategory, status: "preparing" })
+        .select("id")
+        .single();
+      if (insertError || !row?.id) throw new Error(insertError?.message || "Could not create the live stream.");
+      createdStreamId = row.id;
+      setHostStreamId(row.id);
+      hostTokenRef.current = accessToken;
+
+      const endpoint = `${mediaBaseUrl}/${encodeURIComponent(row.id)}/whip`;
+      const iceResponse = await fetch(endpoint, { method: "OPTIONS", headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!iceResponse.ok) throw new Error(`Media server rejected publishing (${iceResponse.status}).`);
+      const linkHeader = iceResponse.headers.get("Link") || "";
+      const iceServers: RTCIceServer[] = linkHeader.split(/,\\s*(?=<)/).flatMap(entry => {
+        const match = entry.match(/<([^>]+)>;\\s*rel="ice-server"(?:;\\s*username="((?:\\\\.|[^"])*)";\\s*credential="((?:\\\\.|[^"])*)";\\s*credential-type="password")?/i);
+        if (!match) return [];
+        const server: RTCIceServer = { urls: [match[1]] };
+        if (match[2] !== undefined) {
+          server.username = match[2].replace(/\\\\"/g, '"');
+          server.credential = match[3].replace(/\\\\"/g, '"');
+        }
+        return [server];
+      });
+      peer = new RTCPeerConnection({ iceServers });
+      hostPeerRef.current = peer;
+      localStream.getTracks().forEach(track => peer!.addTrack(track, localStream!));
+      peer.onconnectionstatechange = () => {
+        if (peer?.connectionState === "failed") {
+          setBroadcastError(isArabic ? "انقطع اتصال البث. أوقف البث وحاول مجدداً." : "Broadcast connection failed. Stop and try again.");
+        }
+      };
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      await new Promise<void>(resolve => {
+        if (peer!.iceGatheringState === "complete") return resolve();
+        const timeout = window.setTimeout(() => {
+          peer!.removeEventListener("icegatheringstatechange", onGathering);
+          resolve();
+        }, 8000);
+        const onGathering = () => {
+          if (peer!.iceGatheringState === "complete") {
+            window.clearTimeout(timeout);
+            peer!.removeEventListener("icegatheringstatechange", onGathering);
+            resolve();
+          }
+        };
+        peer!.addEventListener("icegatheringstatechange", onGathering);
+      });
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/sdp" },
+        body: peer.localDescription?.sdp || offer.sdp,
+      });
+      if (response.status !== 201) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(detail || `Media server returned ${response.status}.`);
+      }
+      const location = response.headers.get("Location");
+      if (!location) throw new Error("Media server did not return a publishing session.");
+      sessionUrl = new URL(location, endpoint).toString();
+      hostSessionRef.current = sessionUrl;
+      await peer.setRemoteDescription({ type: "answer", sdp: await response.text() });
+      setBroadcastBusy(false);
+      setBroadcastError(isArabic ? "تم إرسال البث، جارٍ تأكيد جاهزية الخادم..." : "Publishing started; waiting for the media server to confirm readiness...");
+    } catch (error) {
+      console.warn("LIVORA WHIP publishing failed:", error);
+      if (sessionUrl) await fetch(sessionUrl, { method: "DELETE", headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} }).catch(() => undefined);
+      peer?.close();
+      localStream?.getTracks().forEach(track => track.stop());
+      hostPeerRef.current = null;
+      hostSessionRef.current = null;
+      hostStreamRef.current = null;
+      hostTokenRef.current = "";
+      setHostPreview(null);
+      setHostStreamId(null);
+      if (createdStreamId) {
+        const now = new Date().toISOString();
+        await supabase.from("live_streams").update({ status: "failed", ended_at: now, updated_at: now }).eq("id", createdStreamId).eq("status", "preparing");
+      }
+      setBroadcastError(error instanceof Error ? error.message : (isArabic ? "تعذّر بدء البث." : "Could not start the broadcast."));
+      setBroadcastBusy(false);
+    }
+  };
+
+  useEffect(() => () => {
+    hostPeerRef.current?.close();
+    hostStreamRef.current?.getTracks().forEach(track => track.stop());
+    const sessionUrl = hostSessionRef.current;
+    const token = hostTokenRef.current;
+    if (sessionUrl) void fetch(sessionUrl, { method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {} }).catch(() => undefined);
+  }, []);
+
   const categories: { id: LiveCategory; label: string; Icon: typeof LayoutGrid }[] = [
     { id: "all", label: t.all, Icon: LayoutGrid },
     { id: "chat", label: t.chat, Icon: MessageCircle },
@@ -590,14 +763,44 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
             </div>
           </header>
 
-          <section className="lv-live-hero">
+          {startOpen && (
+        <div role="dialog" aria-modal="true" aria-label={t.start} style={{position:"fixed",inset:0,zIndex:1000,background:"#000b",display:"grid",placeItems:"center",padding:18}}>
+          <div style={{width:"min(100%,520px)",maxHeight:"90vh",overflowY:"auto",border:"1px solid #39df91",borderRadius:24,background:"#07150e",padding:22,boxShadow:"0 25px 90px #000b"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:18}}>
+              <strong style={{fontSize:20}}>{isArabic ? "بدء بث مباشر" : "Start a live broadcast"}</strong>
+              <button type="button" onClick={() => hostStreamId ? void stopBroadcast() : setStartOpen(false)} style={{border:0,background:"#ffffff12",color:"#fff",borderRadius:10,padding:"8px 12px",cursor:"pointer"}}>{hostStreamId ? (isArabic ? "إنهاء البث" : "End stream") : t.close}</button>
+            </div>
+            {hostPreview ? (
+              <video ref={hostVideoRef} autoPlay playsInline muted style={{width:"100%",aspectRatio:"16/9",background:"#000",borderRadius:16,objectFit:"cover"}} />
+            ) : (
+              <>
+                <label style={{display:"block",fontSize:13,color:"#b8d8c5",marginBottom:7}}>{isArabic ? "عنوان البث" : "Stream title"}</label>
+                <input value={broadcastTitle} onChange={event => setBroadcastTitle(event.target.value)} maxLength={120} placeholder={isArabic ? "ماذا ستشارك مع متابعيك؟" : "What are you sharing today?"} style={{width:"100%",height:46,borderRadius:12,border:"1px solid #4a9b70",background:"#0d2117",color:"#fff",padding:"0 13px",marginBottom:14}} />
+                <label style={{display:"block",fontSize:13,color:"#b8d8c5",marginBottom:7}}>{isArabic ? "تصنيف البث" : "Stream category"}</label>
+                <select value={broadcastCategory} onChange={event => setBroadcastCategory(event.target.value as Exclude<LiveCategory,"all">)} style={{width:"100%",height:46,borderRadius:12,border:"1px solid #4a9b70",background:"#0d2117",color:"#fff",padding:"0 13px",marginBottom:14}}>
+                  <option value="chat">{t.chat}</option><option value="games">{t.games}</option><option value="music">{t.music}</option><option value="sports">{t.sports}</option>
+                </select>
+              </>
+            )}
+            {broadcastError && <p role="status" style={{color:"#ffb5a8",fontSize:13,lineHeight:1.6,margin:"10px 0"}}>{broadcastError}</p>}
+            {hostStreamId ? (
+              <p style={{color:"#9fdcb8",fontSize:13,lineHeight:1.6}}>{isArabic ? "اترك هذه النافذة مفتوحة أثناء البث. عند جاهزية خادم الفيديو سيظهر البث للمشاهدين." : "Keep this window open while live. Viewers will see the stream once the media server confirms readiness."}</p>
+            ) : (
+              <button type="button" disabled={broadcastBusy} onClick={() => void startBroadcast()} style={{width:"100%",height:48,border:0,borderRadius:13,background:broadcastBusy?"#47745c":"linear-gradient(110deg,#9bffca,#27df88)",color:"#042313",fontWeight:900,cursor:broadcastBusy?"wait":"pointer",marginTop:4}}>
+                {broadcastBusy ? (isArabic ? "جارٍ الاتصال..." : "Connecting...") : (isArabic ? "تشغيل الكاميرا وبدء البث" : "Enable camera and go live")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      <section className="lv-live-hero">
             <div className="lv-live-hero-art"><div className="lv-live-camera"/><Play className="lv-live-camera-play" size={35} fill="currentColor"/></div>
             <div className="lv-live-hero-copy">
               <div className="lv-live-eyebrow"><i/>{isArabic ? "عالم البث المباشر في LIVORA" : "THE LIVORA LIVE EXPERIENCE"}</div>
               <h2>{t.title}</h2>
               <p>{t.subtitle}</p>
             </div>
-            <button type="button" className="lv-live-primary" onClick={() => notify(t.soon)}><Video size={21}/>{t.start}</button>
+            <button type="button" className="lv-live-primary" onClick={() => { setBroadcastError(""); setStartOpen(true); }}><Video size={21}/>{t.start}</button>
           </section>
 
           <nav className="lv-live-categories" aria-label={isArabic ? "تصنيفات البث" : "Live categories"}>
