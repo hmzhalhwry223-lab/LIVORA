@@ -469,7 +469,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
       setBroadcastError(isArabic ? "اكتب عنوان البث أولاً." : "Enter a stream title first.");
       return;
     }
-    const mediaBaseUrl = String(import.meta.env.VITE_LIVE_MEDIA_BASE_URL || "").trim().replace(/\\/+$/, "");
+    const mediaBaseUrl = String(import.meta.env.VITE_LIVE_MEDIA_BASE_URL || "").trim().replace(/\/+$/, "");
     if (!mediaBaseUrl) {
       setBroadcastError(isArabic ? "خادم البث غير مهيأ بعد." : "The live media server is not configured yet.");
       return;
@@ -510,12 +510,12 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
       const iceResponse = await fetch(endpoint, { method: "OPTIONS", headers: { Authorization: `Bearer ${accessToken}` } });
       if (!iceResponse.ok) throw new Error(`Media server rejected publishing (${iceResponse.status}).`);
       const linkHeader = iceResponse.headers.get("Link") || "";
-      const iceServers: RTCIceServer[] = linkHeader.split(/,\\s*(?=<)/).flatMap(entry => {
-        const match = entry.match(/<([^>]+)>;\\s*rel="ice-server"(?:;\\s*username="((?:\\\\.|[^"])*)";\\s*credential="((?:\\\\.|[^"])*)";\\s*credential-type="password")?/i);
+      const iceServers: RTCIceServer[] = linkHeader.split(/,\s*(?=<)/).flatMap(entry => {
+        const match = entry.match(/<([^>]+)>;\s*rel="ice-server"(?:;\s*username="((?:\\.|[^"])*)";\s*credential="((?:\\.|[^"])*)";\s*credential-type="password")?/i);
         if (!match) return [];
         const server: RTCIceServer = { urls: [match[1]] };
         if (match[2] !== undefined) {
-          server.username = match[2].replace(/\\\\"/g, '"');
+          server.username = match[2].replace(/\\"/g, '"');
           server.credential = match[3].replace(/\\\\"/g, '"');
         }
         return [server];
