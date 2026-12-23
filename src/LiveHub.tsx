@@ -777,6 +777,16 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
         @media(min-width:760px){.lv-live-viewer{inset:0!important;border-radius:0!important}.lv-live-media-stage video{object-fit:contain}.lv-live-chat{left:28px;right:auto;width:min(58%,500px)}.lv-live-side-actions{right:26px}.lv-live-gift-button{left:28px}}
         @media(max-width:620px){.lv-live-viewer-top{padding-left:11px;padding-right:11px;gap:7px}.lv-live-streamer-avatar{width:36px;height:36px;flex-basis:36px}.lv-live-streamer-copy strong{font-size:12px}.lv-live-viewer-top .lv-live-live-pill{padding:7px 8px;font-size:9px}.lv-live-stat{font-size:9px;padding:7px 8px}.lv-live-chat{left:10px;right:66px;bottom:calc(env(safe-area-inset-bottom) + 92px);max-height:31%}.lv-live-chat-row{font-size:10px;padding:6px 9px 6px 6px}.lv-live-side-actions{right:10px;bottom:calc(env(safe-area-inset-bottom) + 104px);gap:10px}.lv-live-side-actions button{width:40px;height:40px}.lv-live-chat-compose{left:10px;right:65px;bottom:calc(env(safe-area-inset-bottom) + 12px);min-height:48px}.lv-live-gift-button{left:10px;bottom:calc(env(safe-area-inset-bottom) + 15px);width:43px;height:43px}}
 
+
+        /* Host camera preview follows the same full-screen live-room language */
+        .lv-live>.lv-live-viewer+*{}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer){background:rgba(0,5,2,.88)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:12px!important}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer)>div{position:relative;width:min(100%,560px)!important;max-height:calc(100dvh - 24px)!important;overflow:auto;border:1px solid rgba(99,255,165,.3)!important;border-radius:28px!important;padding:18px!important;background:radial-gradient(ellipse at 82% 0,rgba(39,229,139,.18),transparent 42%),linear-gradient(160deg,#0b1c12,#020805 76%)!important;box-shadow:0 28px 100px rgba(0,0,0,.72),0 0 45px rgba(39,229,139,.08)!important}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer)>div>div:first-child{padding-bottom:14px;border-bottom:1px solid rgba(139,255,184,.13)}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer) video{display:block;width:100%!important;height:min(58dvh,560px)!important;aspect-ratio:9/16!important;object-fit:cover!important;border:1px solid rgba(105,245,164,.28);border-radius:20px!important;background:#010402!important;box-shadow:0 12px 35px rgba(0,0,0,.32),0 0 26px rgba(39,229,139,.1)}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer) input,.lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer) select{border-color:rgba(105,245,164,.25)!important;background:rgba(4,17,10,.9)!important;border-radius:14px!important}
+        @media(max-width:620px){.lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer)>div{border-radius:22px!important;padding:15px!important}.lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer) video{height:min(56dvh,500px)!important}}
+
       `}</style>
 
       {!selected ? (
