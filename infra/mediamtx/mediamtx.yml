@@ -1,6 +1,6 @@
 # LIVORA MediaMTX test deployment.
 # Do not expose 8889 directly. Put an HTTPS reverse proxy in front of localhost:8889.
-# The auth endpoint below is isolated to LIVORA-MULTIACCOUNT-TEST.
+# The auth and lifecycle endpoints below are isolated to LIVORA-MULTIACCOUNT-TEST.
 logLevel: info
 logDestinations: [stdout]
 logStructured: true
@@ -36,4 +36,10 @@ pprof: false
 ui: false
 
 paths:
-  all_others: {}
+  all_others:
+    # MediaMTX invokes these hooks only after a publisher is actually ready,
+    # and again when that path becomes unavailable.
+    runOnReady: /bin/sh /hooks/lifecycle.sh ready $MTX_PATH
+    runOnReadyRestart: no
+    runOnNotReady: /bin/sh /hooks/lifecycle.sh not_ready $MTX_PATH
+    runOnNotReadyRestart: no
