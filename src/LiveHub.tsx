@@ -514,10 +514,6 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
         const match = entry.match(/<([^>]+)>;\s*rel="ice-server"(?:;\s*username="((?:\\.|[^"])*)";\s*credential="((?:\\.|[^"])*)";\s*credential-type="password")?/i);
         if (!match) return [];
         const server: RTCIceServer = { urls: [match[1]] };
-        if (match[2] !== undefined) {
-          server.username = match[2].replace(/\\"/g, '"');
-          server.credential = match[3].replace(/\\\\"/g, '"');
-        }
         return [server];
       });
       peer = new RTCPeerConnection({ iceServers });
