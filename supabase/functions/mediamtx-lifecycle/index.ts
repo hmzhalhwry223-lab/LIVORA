@@ -52,15 +52,14 @@ Deno.serve(async (request: Request) => {
     });
     const now = new Date().toISOString();
     const nextStatus = event === "ready" ? "live" : "ended";
-    const expectedStatus = event === "ready" ? "preparing" : "live";
     const update = event === "ready"
       ? { status: "live", started_at: now, updated_at: now }
       : { status: "ended", ended_at: now, updated_at: now };
 
-    const { data, error } = await admin.from("live_streams")
-      .update(update)
-      .eq("id", path)
-      .eq("status", expectedStatus)
+    const lifecycleUpdate = admin.from("live_streams").update(update).eq("id", path);
+    const { data, error } = await (event === "ready"
+      ? lifecycleUpdate.eq("status", "preparing")
+      : lifecycleUpdate.in("status", ["preparing", "live"]))
       .select("id,status")
       .maybeSingle();
 
