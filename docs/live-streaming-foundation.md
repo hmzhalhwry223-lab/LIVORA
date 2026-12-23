@@ -6,11 +6,11 @@ This change establishes the database and authenticated control-plane foundation 
 
 - `live_streams` stores stream ownership, title, category, lifecycle, and media-server path references.
 - `live_chat_messages` stores persistent chat messages.
-- Row Level Security restricts stream creation and updates to the authenticated host, and restricts chat writes to the authenticated sender while the stream is live.
+- Row Level Security restricts stream creation and updates to the authenticated host, and restricts chat writes to the authenticated sender while the stream is live. New stream rows start as `preparing`; authenticated clients cannot insert or update a row into `live`. Only a trusted server-side media lifecycle integration may activate a stream after MediaMTX confirms publishing.
 - Both tables require the existing active-LIVORA-account guard.
 - Chat messages are added to the `supabase_realtime` publication for client-side realtime subscriptions.
 - `supabase/functions/live-stream-control/index.ts` is an authenticated Edge Function. It verifies the caller's Supabase session, uses the caller JWT for data access (so RLS remains in force), lists live streams, and allows a host to end their own stream.
-- The `live-stream-control` Edge Function verifies user sessions and supports stream listing/ending; it deliberately rejects `start` with `MEDIA_SERVER_NOT_CONFIGURED` until a secured MediaMTX endpoint and scoped media credentials are provisioned.
+- The `live-stream-control` Edge Function verifies user sessions and supports stream listing/ending; it deliberately rejects `start` with `MEDIA_SERVER_NOT_CONFIGURED` until a secured MediaMTX endpoint and scoped media credentials are provisioned. The database lifecycle guard is also fail-closed: direct client inserts are `preparing` only, and client updates cannot set `status = 'live'`.
 - The `mediamtx-auth` Edge Function is deployed to the isolated test project with gateway JWT verification disabled only because MediaMTX sends its own JSON auth payload. It manually validates the supplied Supabase access token, enforces active-account RLS on the stream lookup, and allows only the owner to publish to their live stream; viewer reads are limited to live streams. Empty/unsupported requests fail closed.
 - `infra/mediamtx/` contains a pinned MediaMTX Docker Compose template and a test-only WebRTC config. The config disables unused protocols and administrative surfaces, delegates every media action to the test auth function, keeps the WHIP/WHEP HTTP listener bound to localhost, and exposes only the UDP media port in the sample compose file.
 
