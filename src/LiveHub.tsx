@@ -764,7 +764,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           <div style={{width:"min(100%,520px)",maxHeight:"90vh",overflowY:"auto",border:"1px solid #39df91",borderRadius:24,background:"#07150e",padding:22,boxShadow:"0 25px 90px #000b"}}>
             <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:18}}>
               <strong style={{fontSize:20}}>{isArabic ? "بدء بث مباشر" : "Start a live broadcast"}</strong>
-              <button type="button" onClick={() => hostStreamId ? void stopBroadcast() : setStartOpen(false)} style={{border:0,background:"#ffffff12",color:"#fff",borderRadius:10,padding:"8px 12px",cursor:"pointer"}}>{hostStreamId ? (isArabic ? "إنهاء البث" : "End stream") : t.close}</button>
+              <button type="button" disabled={broadcastBusy} onClick={() => hostStreamId ? void stopBroadcast() : setStartOpen(false)} style={{border:0,background:"#ffffff12",color:"#fff",borderRadius:10,padding:"8px 12px",cursor:broadcastBusy?"wait":"pointer",opacity:broadcastBusy?0.55:1}}>{hostStreamId ? (isArabic ? "إنهاء البث" : "End stream") : t.close}</button>
             </div>
             {hostPreview ? (
               <video ref={hostVideoRef} autoPlay playsInline muted style={{width:"100%",aspectRatio:"16/9",background:"#000",borderRadius:16,objectFit:"cover"}} />
