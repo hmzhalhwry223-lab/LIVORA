@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { supabase, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import {
   Radio, Video, Search, Gamepad2, Trophy, Music2, MessageCircle, LayoutGrid,
   Eye, Heart, Share2, Gift, MoreHorizontal, Send, ChevronLeft, Volume2,
@@ -16,6 +17,7 @@ type LiveStream = {
   avatar: string;
   scene: string;
   tag: string;
+  dbId?: string;
 };
 
 type LiveHubProps = {
@@ -211,6 +213,83 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     { user: "user9852", text: t.sample4, avatar: "avatar-blue" }
   ]);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [databaseStreams, setDatabaseStreams] = useState<LiveStream[]>([]);
+  const [databaseChat, setDatabaseChat] = useState(false);
+  const [chatLoading, setChatLoading] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const load = async () => {
+      const { data, error } = await supabase
+        .from("live_streams")
+        .select("id,host_id,title,category,viewer_count,started_at")
+        .eq("status", "live")
+        .order("started_at", { ascending: false })
+        .limit(50);
+      if (cancelled) return;
+      if (error) {
+        console.warn("LIVORA live stream list is not available:", error.message);
+        setDatabaseStreams([]);
+        return;
+      }
+      const rows = data ?? [];
+      const hostIds = [...new Set(rows.map((row: any) => row.host_id).filter(Boolean))];
+      const profilesResult = hostIds.length
+        ? await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", hostIds)
+        : { data: [], error: null };
+      if (cancelled) return;
+      const profiles = new Map((profilesResult.data ?? []).map((profile: any) => [profile.id, profile]));
+      setDatabaseStreams(rows.map((row: any, index: number) => {
+        const profile = profiles.get(row.host_id) as any;
+        const category = ["chat", "games", "music", "sports"].includes(row.category) ? row.category : "chat";
+        return {
+          id: -(index + 1), dbId: row.id,
+          creator: profile?.username || profile?.display_name || "LIVORA creator",
+          title: row.title, category, viewers: Number(row.viewer_count || 0).toLocaleString(),
+          avatar: ["avatar-green", "avatar-purple", "avatar-blue", "avatar-gold"][index % 4],
+          scene: ["scene-gaming", "scene-camp", "scene-music", "scene-arena"][index % 4],
+          tag: String(category).toUpperCase(),
+        } as LiveStream;
+      }));
+    };
+    void load();
+    channel = supabase.channel("livora-live-stream-list")
+      .on("postgres_changes", { event: "*", schema: "public", table: "live_streams" }, () => { void load(); })
+      .subscribe();
+    const unsubscribe = subscribeToActiveSupabaseClient(() => { setDatabaseStreams([]); void load(); });
+    return () => { cancelled = true; unsubscribe(); if (channel) void supabase.removeChannel(channel); };
+  }, []);
+
+  useEffect(() => {
+    if (!selected?.dbId) { setDatabaseChat(false); return; }
+    let cancelled = false;
+    setChatLoading(true);
+    const loadChat = async () => {
+      const { data, error } = await supabase.from("live_chat_messages")
+        .select("id,sender_id,body,created_at").eq("stream_id", selected.dbId)
+        .order("created_at", { ascending: true }).limit(100);
+      if (cancelled) return;
+      if (error) {
+        console.warn("LIVORA live chat could not be loaded:", error.message);
+        setChatLoading(false);
+        return;
+      }
+      setComments((data ?? []).map((item: any) => ({
+        user: String(item.sender_id).slice(0, 8), text: item.body,
+        avatar: "avatar-mint",
+      })));
+      setDatabaseChat(true);
+      setChatLoading(false);
+    };
+    void loadChat();
+    const channel = supabase.channel(`livora-live-chat-${selected.dbId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_chat_messages", filter: `stream_id=eq.${selected.dbId}` }, (payload: any) => {
+        const item = payload.new;
+        setComments(current => [...current, { user: String(item.sender_id).slice(0, 8), text: item.body, avatar: "avatar-mint" }].slice(-100));
+      }).subscribe();
+    return () => { cancelled = true; void supabase.removeChannel(channel); };
+  }, [selected?.dbId]);
 
   const categories: { id: LiveCategory; label: string; Icon: typeof LayoutGrid }[] = [
     { id: "all", label: t.all, Icon: LayoutGrid },
@@ -220,16 +299,17 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     { id: "sports", label: t.sports, Icon: Trophy }
   ];
 
-  const visibleStreams = useMemo(() => streams.filter(stream =>
+  const visibleStreams = useMemo(() => [...databaseStreams, ...streams].filter(stream =>
     (category === "all" || stream.category === category) &&
     (!query.trim() || stream.creator.toLowerCase().includes(query.toLowerCase()) || stream.title.includes(query))
-  ), [category, query]);
+  ), [category, query, databaseStreams]);
 
   const notify = (message: string) => onNotice?.(message);
 
   const openStream = (stream: LiveStream) => {
     setSelected(stream);
     setLiked(false);
+    setDatabaseChat(Boolean(stream.dbId));
     setLikes(12400);
     setComments([
       { user: "ha173h", text: t.sample1, avatar: "avatar-mint" },
@@ -242,7 +322,16 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
   const sendComment = () => {
     const text = commentDraft.trim();
     if (!text) return;
-    setComments(current => [...current, { user: "ha173h", text, avatar: "avatar-mint" }]);
+    if (selected?.dbId) {
+      void (async () => {
+        const { data: auth } = await supabase.auth.getUser();
+        if (!auth.user) { notify(isArabic ? "سجّل الدخول لإرسال تعليق." : "Sign in to send a comment."); return; }
+        const { error } = await supabase.from("live_chat_messages").insert({ stream_id: selected.dbId, sender_id: auth.user.id, body: text });
+        if (error) { console.warn("LIVORA live chat send failed:", error.message); notify(isArabic ? "تعذّر إرسال التعليق." : "Could not send the comment."); return; }
+      })();
+    } else {
+      setComments(current => [...current, { user: "ha173h", text, avatar: "avatar-mint" }]);
+    }
     setCommentDraft("");
   };
 
@@ -429,7 +518,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
             <button type="button" className="lv-live-icon-btn" onClick={() => setMoreOpen(value => !value)} aria-label={t.more}><MoreHorizontal size={19}/></button>
           </header>
           <div className="lv-live-viewer-content">
-            <div className="lv-live-chat" aria-label={t.comments}>
+            <div className="lv-live-chat" aria-label={t.comments} aria-busy={chatLoading}>
               {comments.map((comment, index) => <div className="lv-live-chat-row" key={`${comment.user}-${index}`}><span className={`lv-live-chat-avatar ${comment.avatar}`}>{comment.user.slice(0,1).toUpperCase()}</span><strong>{comment.user}</strong><span>{comment.text}</span></div>)}
             </div>
             <div className="lv-live-side-actions">
