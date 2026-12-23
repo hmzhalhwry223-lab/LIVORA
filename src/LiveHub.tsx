@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import {
   Radio, Video, Search, Gamepad2, Trophy, Music2, MessageCircle, LayoutGrid,
@@ -215,6 +215,8 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
   const [moreOpen, setMoreOpen] = useState(false);
   const [databaseStreams, setDatabaseStreams] = useState<LiveStream[]>([]);
   const [chatLoading, setChatLoading] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [mediaStatus, setMediaStatus] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -259,6 +261,125 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     const unsubscribe = subscribeToActiveSupabaseClient(() => { setDatabaseStreams([]); void load(); });
     return () => { cancelled = true; unsubscribe(); if (channel) void supabase.removeChannel(channel); };
   }, []);
+
+  useEffect(() => {
+    if (!selected?.dbId) {
+      setMediaStatus("");
+      return;
+    }
+
+    let cancelled = false;
+    let peer: RTCPeerConnection | null = null;
+    let sessionUrl: string | null = null;
+    let accessToken = "";
+
+    const connect = async () => {
+      const mediaBaseUrl = String(import.meta.env.VITE_LIVE_MEDIA_BASE_URL || "").trim().replace(/\\/+$/, "");
+      if (!mediaBaseUrl) {
+        setMediaStatus(isArabic ? "خادم الفيديو غير مهيأ بعد." : "Live video server is not configured yet.");
+        return;
+      }
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setMediaStatus(isArabic ? "سجّل الدخول لمشاهدة البث." : "Sign in to watch this stream.");
+        return;
+      }
+      accessToken = session.access_token;
+      const endpoint = `${mediaBaseUrl}/${encodeURIComponent(selected.dbId!)}/whep`;
+      setMediaStatus(isArabic ? "جارٍ الاتصال بالبث..." : "Connecting to live stream...");
+
+      const iceResponse = await fetch(endpoint, {
+        method: "OPTIONS",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!iceResponse.ok) throw new Error(`Media server rejected the connection (${iceResponse.status}).`);
+
+      const linkHeader = iceResponse.headers.get("Link") || "";
+      const iceServers = linkHeader.split(/,\\s*(?=<)/).flatMap((entry) => {
+        const match = entry.match(/<([^>]+)>;\\s*rel="ice-server"(?:;\\s*username="((?:\\\\.|[^"])*)";\\s*credential="((?:\\\\.|[^"])*)";\\s*credential-type="password")?/i);
+        if (!match) return [];
+        const server: RTCIceServer = { urls: [match[1]] };
+        if (match[2] !== undefined) {
+          server.username = match[2].replace(/\\\\"/g, '"');
+          server.credential = match[3].replace(/\\\\"/g, '"');
+        }
+        return [server];
+      });
+
+      peer = new RTCPeerConnection({ iceServers });
+      peer.addTransceiver("video", { direction: "recvonly" });
+      peer.addTransceiver("audio", { direction: "recvonly" });
+      peer.ontrack = (event) => {
+        if (cancelled || !videoRef.current) return;
+        videoRef.current.srcObject = event.streams[0] || new MediaStream([event.track]);
+        void videoRef.current.play().catch(() => {
+          setMediaStatus(isArabic ? "اضغط تشغيل الفيديو لبدء المشاهدة." : "Tap play to start watching.");
+        });
+        setMediaStatus("");
+      };
+      peer.onconnectionstatechange = () => {
+        if (!cancelled && peer?.connectionState === "failed") {
+          setMediaStatus(isArabic ? "تعذّر الاتصال. تحقق من الشبكة وحاول مجدداً." : "Connection failed. Check your network and try again.");
+        }
+      };
+
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      await new Promise<void>((resolve) => {
+        if (!peer || peer.iceGatheringState === "complete") return resolve();
+        const timeout = window.setTimeout(() => {
+          peer?.removeEventListener("icegatheringstatechange", onGathering);
+          resolve();
+        }, 8000);
+        const onGathering = () => {
+          if (peer?.iceGatheringState === "complete") {
+            window.clearTimeout(timeout);
+            peer.removeEventListener("icegatheringstatechange", onGathering);
+            resolve();
+          }
+        };
+        peer.addEventListener("icegatheringstatechange", onGathering);
+      });
+
+      const publishResponse = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/sdp",
+        },
+        body: peer.localDescription?.sdp || offer.sdp,
+      });
+      if (publishResponse.status !== 201) {
+        const detail = await publishResponse.text().catch(() => "");
+        throw new Error(detail || `Media server returned ${publishResponse.status}.`);
+      }
+      const location = publishResponse.headers.get("Location");
+      if (!location) throw new Error("Media server did not return a playback session.");
+      sessionUrl = new URL(location, endpoint).toString();
+      const answer = await publishResponse.text();
+      await peer.setRemoteDescription({ type: "answer", sdp: answer });
+    };
+
+    void connect().catch((error) => {
+      if (!cancelled) {
+        console.warn("LIVORA WebRTC playback failed:", error);
+        setMediaStatus(isArabic ? "البث غير متاح حالياً." : "This stream is currently unavailable.");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      peer?.close();
+      if (sessionUrl) {
+        void fetch(sessionUrl, {
+          method: "DELETE",
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        }).catch(() => undefined);
+      }
+      if (videoRef.current) videoRef.current.srcObject = null;
+    };
+  }, [selected?.dbId, isArabic]);
 
   useEffect(() => {
     if (!selected?.dbId) return;
@@ -418,6 +539,9 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
         .lv-live-stat{display:flex;align-items:center;gap:6px;border:1px solid #ffffff20;border-radius:30px;background:#020805a8;padding:8px 10px;font-size:11px;white-space:nowrap}
         .lv-live-room-scene{position:absolute;inset:0;background:radial-gradient(ellipse at 78% 40%,#174e39 0,transparent 36%),radial-gradient(ellipse at 28% 55%,#0a5b39 0,transparent 37%),linear-gradient(135deg,#07110c,#020604 65%);overflow:hidden}
         .lv-live-room-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0005,transparent 30%,transparent 70%,#0007),linear-gradient(0deg,#000e,transparent 60%,#0008)}
+        .lv-live-media-stage{position:absolute;inset:0;z-index:1;background:#000;display:grid;place-items:center}
+        .lv-live-media-stage video{width:100%;height:100%;object-fit:contain;background:#000}
+        .lv-live-media-status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;padding:12px 16px;border:1px solid #ffffff24;border-radius:14px;background:#020805d9;color:#eafff1;text-align:center;font-size:13px;line-height:1.6;backdrop-filter:blur(12px)}
         .lv-live-room-monitor{position:absolute;left:13%;top:25%;width:52%;height:39%;border:9px solid #14261d;border-radius:15px;background:radial-gradient(ellipse at 50% 40%,#215b43,#07140e 68%);box-shadow:0 0 35px #24e58b55,0 20px 40px #0009;transform:perspective(600px) rotateY(-8deg);display:grid;place-items:center}
         .lv-live-room-monitor:after{content:"";position:absolute;inset:10px;border:1px solid #7bffc344;border-radius:4px}
         .lv-live-room-logo{font-size:clamp(25px,6vw,58px);font-weight:950;letter-spacing:.16em;color:#d9ffea;text-shadow:0 0 20px #2ee98f}
@@ -501,10 +625,19 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
       ) : (
         <div className="lv-live-viewer" role="dialog" aria-modal="true" aria-label={t.preview}>
           <div className={`lv-live-room-scene ${selected.scene}`}>
-            <div className="lv-live-room-light"/>
-            <div className="lv-live-room-monitor"><span className="lv-live-room-logo">LIVORA</span></div>
-            <div className="lv-live-room-desk"/>
-            <div className="lv-live-room-person"/>
+            {selected.dbId ? (
+              <div className="lv-live-media-stage">
+                <video ref={videoRef} autoPlay playsInline muted controls aria-label={isArabic ? "البث المباشر" : "Live stream"} />
+                {mediaStatus && <div className="lv-live-media-status" role="status">{mediaStatus}</div>}
+              </div>
+            ) : (
+              <>
+                <div className="lv-live-room-light"/>
+                <div className="lv-live-room-monitor"><span className="lv-live-room-logo">LIVORA</span></div>
+                <div className="lv-live-room-desk"/>
+                <div className="lv-live-room-person"/>
+              </>
+            )}
           </div>
           <header className="lv-live-viewer-top">
             <button type="button" className="lv-live-back" aria-label={t.close} onClick={() => setSelected(null)}><ChevronLeft size={22}/></button>
