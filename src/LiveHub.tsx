@@ -272,6 +272,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     let peer: RTCPeerConnection | null = null;
     let sessionUrl: string | null = null;
     let accessToken = "";
+    const streamId = selected.dbId;
 
     const connect = async () => {
       const mediaBaseUrl = String(import.meta.env.VITE_LIVE_MEDIA_BASE_URL || "").trim().replace(/\/+$/, "");
@@ -286,7 +287,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
         return;
       }
       accessToken = session.access_token;
-      const endpoint = `${mediaBaseUrl}/${encodeURIComponent(selected.dbId!)}/whep`;
+      const endpoint = `${mediaBaseUrl}/${encodeURIComponent(streamId)}/whep`;
       setMediaStatus(isArabic ? "جارٍ الاتصال بالبث..." : "Connecting to live stream...");
 
       const iceResponse = await fetch(endpoint, {
@@ -358,6 +359,10 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
       const location = publishResponse.headers.get("Location");
       if (!location) throw new Error("Media server did not return a playback session.");
       sessionUrl = new URL(location, endpoint).toString();
+      if (cancelled) {
+        void fetch(sessionUrl, { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => undefined);
+        return;
+      }
       const answer = await publishResponse.text();
       await connection.setRemoteDescription({ type: "answer", sdp: answer });
     };
