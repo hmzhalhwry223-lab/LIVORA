@@ -229,6 +229,8 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
   const [chatLoading, setChatLoading] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [mediaStatus, setMediaStatus] = useState("");
+  const [viewerMuted, setViewerMuted] = useState(true);
+  const viewerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -601,6 +603,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
   const notify = (message: string) => onNotice?.(message);
 
   const openStream = (stream: LiveStream) => {
+    setViewerMuted(true);
     setSelected(stream);
     setLiked(false);
     setLikes(12400);
@@ -610,6 +613,18 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
       { user: "pi_jordan", text: t.sample3, avatar: "avatar-gold" },
       { user: "user9852", text: t.sample4, avatar: "avatar-blue" }
     ]);
+  };
+
+  const toggleViewerFullscreen = async () => {
+    const target = viewerRef.current;
+    if (!target) return;
+    try {
+      if (document.fullscreenElement === target) await document.exitFullscreen();
+      else await target.requestFullscreen();
+    } catch (error) {
+      console.warn("LIVORA fullscreen request failed:", error);
+      setMediaStatus(isArabic ? "تعذّر تفعيل ملء الشاشة على هذا الجهاز." : "Fullscreen is unavailable on this device.");
+    }
   };
 
   const sendComment = () => {
@@ -871,11 +886,11 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           </section>
         </>
       ) : (
-        <div className="lv-live-viewer" role="dialog" aria-modal="true" aria-label={t.preview}>
+        <div ref={viewerRef} className="lv-live-viewer" role="dialog" aria-modal="true" aria-label={t.preview}>
           <div className={`lv-live-room-scene ${selected.scene}`}>
             {selected.dbId ? (
               <div className="lv-live-media-stage">
-                <video ref={videoRef} autoPlay playsInline muted controls aria-label={isArabic ? "البث المباشر" : "Live stream"} />
+                <video ref={videoRef} autoPlay playsInline muted={viewerMuted} controls aria-label={isArabic ? "البث المباشر" : "Live stream"} />
                 {mediaStatus && <div className="lv-live-media-status" role="status">{mediaStatus}</div>}
               </div>
             ) : (
@@ -906,7 +921,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
               <button type="button" aria-label={t.more} onClick={() => setMoreOpen(value => !value)}><MoreHorizontal size={22}/></button>
             </div>
           </div>
-          {moreOpen && <div style={{position:"absolute",zIndex:7,top:78,right:16,padding:12,border:"1px solid #3ce89555",borderRadius:14,background:"#07150e",color:"#eafff1",fontSize:12}}><div style={{display:"flex",gap:8,alignItems:"center",marginBottom:9}}><Volume2 size={15}/>{t.sound}</div><div style={{display:"flex",gap:8,alignItems:"center"}}><Maximize2 size={15}/>{t.full}</div></div>}
+          {moreOpen && <div role="group" aria-label={t.more} style={{position:"absolute",zIndex:7,top:"calc(env(safe-area-inset-top) + 68px)",right:14,minWidth:176,padding:8,border:"1px solid #3ce89566",borderRadius:16,background:"rgba(5,19,11,.96)",color:"#eafff1",fontSize:13,boxShadow:"0 14px 42px #0009",backdropFilter:"blur(18px)"}}><button type="button" onClick={() => { setViewerMuted(value => !value); setMoreOpen(false); }} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"11px 10px",border:0,borderRadius:10,background:"transparent",color:"inherit",textAlign:"start",cursor:"pointer"}}><Volume2 size={17}/><span>{viewerMuted ? (isArabic ? "تشغيل الصوت" : "Turn sound on") : (isArabic ? "كتم الصوت" : "Mute sound")}</span></button><button type="button" onClick={() => { setMoreOpen(false); void toggleViewerFullscreen(); }} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"11px 10px",border:0,borderRadius:10,background:"transparent",color:"inherit",textAlign:"start",cursor:"pointer"}}><Maximize2 size={17}/><span>{t.full}</span></button></div>}
           <div className="lv-live-chat-compose">
             <MessageCircle size={18} color="#b6d9c4"/>
             <input value={commentDraft} onChange={event => setCommentDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") sendComment(); }} placeholder={t.comment}/>
