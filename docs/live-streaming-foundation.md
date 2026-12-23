@@ -23,8 +23,8 @@ Do not expose a MediaMTX instance with its default permissive publishing configu
 1. Provision a dedicated HTTPS/WSS-capable host and reachable UDP/TCP ICE ports (including a TURN fallback for restrictive networks).
 2. Configure MediaMTX authentication using a server-side authorization endpoint or short-lived scoped JWTs. Never put a MediaMTX admin credential or Supabase service-role key in the browser.
 3. Configure the MediaMTX host, public HTTPS reverse proxy, public ICE address, and TURN fallback where required. The sample configuration is not a running server and has not been network-tested.
-4. Add browser WHIP publisher and WHEP player components, including camera/microphone permission UX, reconnect handling, and cleanup.
-5. Complete the browser WHIP publisher and production-ready lifecycle callbacks. LiveHub now includes a WHEP viewer for database-backed streams; it requires `VITE_LIVE_MEDIA_BASE_URL` to point at the secured MediaMTX HTTPS endpoint. The branch now includes a `mediamtx-lifecycle` Edge Function. It uses the service-role key server-side only, accepts only a high-entropy bearer secret, and idempotently transitions `preparing` to `live` on `runOnReady`, then `live` to `ended` on `runOnNotReady`.
+4. The feature branch now includes browser WHIP publishing and WHEP viewing in `LiveHub`, including camera/microphone permission UX, ICE server discovery, session cleanup, and a host stop action.
+5. The branch includes a `mediamtx-lifecycle` Edge Function. It uses the service-role key server-side only, accepts only a high-entropy bearer secret, and idempotently transitions `preparing` to `live` on `runOnReady`, then `live` to `ended` on `runOnNotReady`. It requires `LIVORA_MEDIAMTX_WEBHOOK_SECRET` to be configured in the isolated test project.
 6. Add load tests for concurrent publishers, viewers, chat throughput, and reconnect storms before increasing rollout.
 
 ## Cost and scaling
@@ -39,7 +39,7 @@ The migration was applied to the isolated `LIVORA-MULTIACCOUNT-TEST` Supabase pr
 
 Both `live-stream-control` (gateway JWT verification enabled) and `mediamtx-auth` (manual Supabase access-token verification for MediaMTX's JSON callback) are deployed to the isolated test project. A follow-up project check confirmed the functions are active and the two live-stream tables plus all five policies remain present. The test project still reports pre-existing security warnings: leaked-password protection is disabled and 19 public SECURITY DEFINER functions are flagged; those existing functions were not changed by this work.
 
-This is still a foundation only. The LiveHub WHEP playback path is implemented on the feature branch but cannot connect until `VITE_LIVE_MEDIA_BASE_URL`, a secured MediaMTX host, DNS/TLS reverse proxy, and public ICE networking are configured. The WHIP publisher, trusted stream-ready lifecycle callback, live end-to-end tests, and load tests remain outstanding. Nothing has been merged into `main` or deployed to production.
+This is still a foundation only. The LiveHub WHEP playback path is implemented on the feature branch but cannot connect until `VITE_LIVE_MEDIA_BASE_URL`, a secured MediaMTX host, DNS/TLS reverse proxy, and public ICE networking are configured. The WHIP publisher and lifecycle callback code are present on the feature branch, and the lifecycle Edge Function is active in the isolated test project. The webhook secret is not configured, no MediaMTX host or public DNS/TLS/ICE network is provisioned, and live end-to-end tests and load tests remain outstanding. Nothing has been merged into `main` or deployed to production.
 
 
 ## Secure MediaMTX lifecycle hook setup (test only)
