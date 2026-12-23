@@ -1,0 +1,45 @@
+# LIVORA MediaMTX test deployment.
+# Do not expose 8889 directly. Put an HTTPS reverse proxy in front of localhost:8889.
+# The auth and lifecycle endpoints below are isolated to LIVORA-MULTIACCOUNT-TEST.
+logLevel: info
+logDestinations: [stdout]
+logStructured: true
+
+# Fail closed: every WebRTC publish/read request is checked against the test
+# Supabase project and the stream owner/status.
+authMethod: http
+authHTTPAddress: https://wydonesmxsfcfymiijos.supabase.co/functions/v1/mediamtx-auth
+
+# Disable protocols that are not used by the browser WebRTC path.
+rtsp: false
+rtmp: false
+hls: false
+webrtc: true
+webrtcAddress: :8889
+webrtcEncryption: false
+webrtcAllowOrigins:
+  - https://sandbox.minepi.com
+  - https://*.livora-6kb.pages.dev
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: ""
+webrtcIPsFromInterfaces: true
+webrtcAdditionalHosts: []
+
+# No TURN credentials are committed. Add a TURN/TURNS service only after its
+# credentials and billing model are reviewed; direct UDP may not work on every network.
+webrtcICEServers2: []
+
+# Never expose administrative/control surfaces.
+api: false
+metrics: false
+pprof: false
+ui: false
+
+paths:
+  all_others:
+    # MediaMTX invokes these hooks only after a publisher is actually ready,
+    # and again when that path becomes unavailable.
+    runOnReady: /bin/sh /hooks/lifecycle.sh ready $MTX_PATH
+    runOnReadyRestart: no
+    runOnNotReady: /bin/sh /hooks/lifecycle.sh not_ready $MTX_PATH
+    runOnNotReadyRestart: no

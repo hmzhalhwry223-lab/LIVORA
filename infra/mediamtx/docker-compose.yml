@@ -1,0 +1,27 @@
+services:
+  mediamtx:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: livora-mediamtx:1.23.0
+    container_name: livora-mediamtx
+    restart: unless-stopped
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+      - ./hooks:/hooks:ro
+    secrets:
+      - livora_webhook_secret
+    # Keep the WHIP/WHEP HTTP listener private; terminate HTTPS at a reverse proxy.
+    ports:
+      - "127.0.0.1:8889:8889/tcp"
+      # WebRTC media transport. Open this UDP port on the host firewall.
+      - "8189:8189/udp"
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
+
+secrets:
+  livora_webhook_secret:
+    file: ./secrets/livora_webhook_secret

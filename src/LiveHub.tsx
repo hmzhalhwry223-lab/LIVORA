@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { supabase, subscribeToActiveSupabaseClient } from "./lib/supabase";
 import {
   Radio, Video, Search, Gamepad2, Trophy, Music2, MessageCircle, LayoutGrid,
   Eye, Heart, Share2, Gift, MoreHorizontal, Send, ChevronLeft, Volume2,
@@ -16,6 +17,7 @@ type LiveStream = {
   avatar: string;
   scene: string;
   tag: string;
+  dbId?: string;
 };
 
 type LiveHubProps = {
@@ -211,6 +213,379 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     { user: "user9852", text: t.sample4, avatar: "avatar-blue" }
   ]);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
+  const [broadcastTitle, setBroadcastTitle] = useState("");
+  const [broadcastCategory, setBroadcastCategory] = useState<Exclude<LiveCategory, "all">>("chat");
+  const [broadcastBusy, setBroadcastBusy] = useState(false);
+  const [broadcastError, setBroadcastError] = useState("");
+  const [hostStreamId, setHostStreamId] = useState<string | null>(null);
+  const [hostPreview, setHostPreview] = useState<MediaStream | null>(null);
+  const hostVideoRef = useRef<HTMLVideoElement | null>(null);
+  const hostPeerRef = useRef<RTCPeerConnection | null>(null);
+  const hostSessionRef = useRef<string | null>(null);
+  const hostTokenRef = useRef("");
+  const hostStreamRef = useRef<MediaStream | null>(null);
+  const [databaseStreams, setDatabaseStreams] = useState<LiveStream[]>([]);
+  const [chatLoading, setChatLoading] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [mediaStatus, setMediaStatus] = useState("");
+  const [viewerMuted, setViewerMuted] = useState(true);
+  const viewerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    const load = async () => {
+      const { data, error } = await supabase
+        .from("live_streams")
+        .select("id,host_id,title,category,viewer_count,started_at")
+        .eq("status", "live")
+        .order("started_at", { ascending: false })
+        .limit(50);
+      if (cancelled) return;
+      if (error) {
+        console.warn("LIVORA live stream list is not available:", error.message);
+        setDatabaseStreams([]);
+        return;
+      }
+      const rows = data ?? [];
+      const hostIds = [...new Set(rows.map((row: any) => row.host_id).filter(Boolean))];
+      const profilesResult = hostIds.length
+        ? await supabase.from("profiles").select("id,username,display_name,avatar_url").in("id", hostIds)
+        : { data: [], error: null };
+      if (cancelled) return;
+      const profiles = new Map((profilesResult.data ?? []).map((profile: any) => [profile.id, profile]));
+      setDatabaseStreams(rows.map((row: any, index: number) => {
+        const profile = profiles.get(row.host_id) as any;
+        const category = ["chat", "games", "music", "sports"].includes(row.category) ? row.category : "chat";
+        return {
+          id: -(index + 1), dbId: row.id,
+          creator: profile?.username || profile?.display_name || "LIVORA creator",
+          title: row.title, category, viewers: Number(row.viewer_count || 0).toLocaleString(),
+          avatar: ["avatar-green", "avatar-purple", "avatar-blue", "avatar-gold"][index % 4],
+          scene: ["scene-gaming", "scene-camp", "scene-music", "scene-arena"][index % 4],
+          tag: String(category).toUpperCase(),
+        } as LiveStream;
+      }));
+    };
+    void load();
+    channel = supabase.channel("livora-live-stream-list")
+      .on("postgres_changes", { event: "*", schema: "public", table: "live_streams" }, () => { void load(); })
+      .subscribe();
+    const unsubscribe = subscribeToActiveSupabaseClient(() => { setDatabaseStreams([]); void load(); });
+    return () => { cancelled = true; unsubscribe(); if (channel) void supabase.removeChannel(channel); };
+  }, []);
+
+  useEffect(() => {
+    if (!selected?.dbId) {
+      setMediaStatus("");
+      return;
+    }
+
+    let cancelled = false;
+    let peer: RTCPeerConnection | null = null;
+    let sessionUrl: string | null = null;
+    let accessToken = "";
+    const streamId = selected.dbId;
+
+    const connect = async () => {
+      const mediaBaseUrl = String(import.meta.env.VITE_LIVE_MEDIA_BASE_URL || "").trim().replace(/\/+$/, "");
+      if (!mediaBaseUrl) {
+        setMediaStatus(isArabic ? "خادم الفيديو غير مهيأ بعد." : "Live video server is not configured yet.");
+        return;
+      }
+
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session?.access_token) {
+        setMediaStatus(isArabic ? "سجّل الدخول لمشاهدة البث." : "Sign in to watch this stream.");
+        return;
+      }
+      accessToken = session.access_token;
+      const endpoint = `${mediaBaseUrl}/${encodeURIComponent(streamId)}/whep`;
+      setMediaStatus(isArabic ? "جارٍ الاتصال بالبث..." : "Connecting to live stream...");
+
+      const iceResponse = await fetch(endpoint, {
+        method: "OPTIONS",
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (!iceResponse.ok) throw new Error(`Media server rejected the connection (${iceResponse.status}).`);
+
+      const linkHeader = iceResponse.headers.get("Link") || "";
+      const iceServers = linkHeader.split(/,\s*(?=<)/).flatMap((entry) => {
+        const match = entry.match(/<([^>]+)>;\s*rel="ice-server"(?:;\s*username="((?:\\.|[^"])*)";\s*credential="((?:\\.|[^"])*)";\s*credential-type="password")?/i);
+        if (!match) return [];
+        const server: RTCIceServer = { urls: [match[1]] };
+        if (match[2] !== undefined) {
+          server.username = match[2].replace(/\\"/g, '"');
+          server.credential = match[3].replace(/\\"/g, '"');
+        }
+        return [server];
+      });
+
+      const connection = new RTCPeerConnection({ iceServers });
+      peer = connection;
+      connection.addTransceiver("video", { direction: "recvonly" });
+      connection.addTransceiver("audio", { direction: "recvonly" });
+      connection.ontrack = (event) => {
+        if (cancelled || !videoRef.current) return;
+        videoRef.current.srcObject = event.streams[0] || new MediaStream([event.track]);
+        void videoRef.current.play().catch(() => {
+          setMediaStatus(isArabic ? "اضغط تشغيل الفيديو لبدء المشاهدة." : "Tap play to start watching.");
+        });
+        setMediaStatus("");
+      };
+      connection.onconnectionstatechange = () => {
+        if (!cancelled && connection.connectionState === "failed") {
+          setMediaStatus(isArabic ? "تعذّر الاتصال. تحقق من الشبكة وحاول مجدداً." : "Connection failed. Check your network and try again.");
+        }
+      };
+
+      const offer = await connection.createOffer();
+      await connection.setLocalDescription(offer);
+      await new Promise<void>((resolve) => {
+        if (connection.iceGatheringState === "complete") return resolve();
+        const timeout = window.setTimeout(() => {
+          connection.removeEventListener("icegatheringstatechange", onGathering);
+          resolve();
+        }, 8000);
+        const onGathering = () => {
+          if (connection.iceGatheringState === "complete") {
+            window.clearTimeout(timeout);
+            connection.removeEventListener("icegatheringstatechange", onGathering);
+            resolve();
+          }
+        };
+        connection.addEventListener("icegatheringstatechange", onGathering);
+      });
+
+      const publishResponse = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/sdp",
+        },
+        body: connection.localDescription?.sdp || offer.sdp,
+      });
+      if (publishResponse.status !== 201) {
+        const detail = await publishResponse.text().catch(() => "");
+        throw new Error(detail || `Media server returned ${publishResponse.status}.`);
+      }
+      const location = publishResponse.headers.get("Location");
+      if (!location) throw new Error("Media server did not return a playback session.");
+      sessionUrl = new URL(location, endpoint).toString();
+      if (cancelled) {
+        void fetch(sessionUrl, { method: "DELETE", headers: { Authorization: `Bearer ${accessToken}` } }).catch(() => undefined);
+        return;
+      }
+      const answer = await publishResponse.text();
+      await connection.setRemoteDescription({ type: "answer", sdp: answer });
+    };
+
+    void connect().catch((error) => {
+      if (!cancelled) {
+        console.warn("LIVORA WebRTC playback failed:", error);
+        setMediaStatus(isArabic ? "البث غير متاح حالياً." : "This stream is currently unavailable.");
+      }
+    });
+
+    return () => {
+      cancelled = true;
+      peer?.close();
+      if (sessionUrl) {
+        void fetch(sessionUrl, {
+          method: "DELETE",
+          headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        }).catch(() => undefined);
+      }
+      if (videoRef.current) videoRef.current.srcObject = null;
+    };
+  }, [selected?.dbId, isArabic]);
+
+  useEffect(() => {
+    if (!selected?.dbId) return;
+    let cancelled = false;
+    setChatLoading(true);
+    const loadChat = async () => {
+      const { data, error } = await supabase.from("live_chat_messages")
+        .select("id,sender_id,body,created_at").eq("stream_id", selected.dbId)
+        .order("created_at", { ascending: true }).limit(100);
+      if (cancelled) return;
+      if (error) {
+        console.warn("LIVORA live chat could not be loaded:", error.message);
+        setChatLoading(false);
+        return;
+      }
+      setComments((data ?? []).map((item: any) => ({
+        user: String(item.sender_id).slice(0, 8), text: item.body,
+        avatar: "avatar-mint",
+      })));
+      setChatLoading(false);
+    };
+    void loadChat();
+    const channel = supabase.channel(`livora-live-chat-${selected.dbId}`)
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "live_chat_messages", filter: `stream_id=eq.${selected.dbId}` }, (payload: any) => {
+        const item = payload.new;
+        setComments(current => [...current, { user: String(item.sender_id).slice(0, 8), text: item.body, avatar: "avatar-mint" }].slice(-100));
+      }).subscribe();
+    return () => { cancelled = true; void supabase.removeChannel(channel); };
+  }, [selected?.dbId]);
+
+  useEffect(() => {
+    if (hostVideoRef.current && hostPreview) {
+      hostVideoRef.current.srcObject = hostPreview;
+      void hostVideoRef.current.play().catch(() => undefined);
+    }
+  }, [hostPreview, startOpen]);
+
+  const stopBroadcast = async () => {
+    const streamId = hostStreamId;
+    const sessionUrl = hostSessionRef.current;
+    const token = hostTokenRef.current;
+    hostPeerRef.current?.close();
+    hostPeerRef.current = null;
+    if (sessionUrl) {
+      await fetch(sessionUrl, { method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {} }).catch(() => undefined);
+    }
+    hostSessionRef.current = null;
+    hostStreamRef.current?.getTracks().forEach(track => track.stop());
+    hostStreamRef.current = null;
+    setHostPreview(null);
+    if (streamId) {
+      const now = new Date().toISOString();
+      const { error } = await supabase.from("live_streams")
+        .update({ status: "ended", ended_at: now, updated_at: now })
+        .eq("id", streamId)
+        .in("status", ["preparing", "live"]);
+      if (error) console.warn("LIVORA stream end update failed:", error.message);
+    }
+    setHostStreamId(null);
+    hostTokenRef.current = "";
+    setStartOpen(false);
+    setBroadcastBusy(false);
+    setBroadcastError("");
+  };
+
+  const startBroadcast = async () => {
+    const title = broadcastTitle.trim();
+    if (!title) {
+      setBroadcastError(isArabic ? "اكتب عنوان البث أولاً." : "Enter a stream title first.");
+      return;
+    }
+    const mediaBaseUrl = String(import.meta.env.VITE_LIVE_MEDIA_BASE_URL || "").trim().replace(/\/+$/, "");
+    if (!mediaBaseUrl) {
+      setBroadcastError(isArabic ? "خادم البث غير مهيأ بعد." : "The live media server is not configured yet.");
+      return;
+    }
+    setBroadcastBusy(true);
+    setBroadcastError("");
+    let createdStreamId: string | null = null;
+    let localStream: MediaStream | null = null;
+    let peer: RTCPeerConnection | null = null;
+    let sessionUrl: string | null = null;
+    let accessToken = "";
+    try {
+      const [{ data: sessionData }, { data: userData }] = await Promise.all([
+        supabase.auth.getSession(),
+        supabase.auth.getUser(),
+      ]);
+      if (!sessionData.session?.access_token || !userData.user) {
+        throw new Error(isArabic ? "سجّل الدخول لبدء البث." : "Sign in to start broadcasting.");
+      }
+      accessToken = sessionData.session.access_token;
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true },
+        video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } },
+      });
+      hostStreamRef.current = localStream;
+      setHostPreview(localStream);
+
+      const { data: row, error: insertError } = await supabase.from("live_streams")
+        .insert({ host_id: userData.user.id, title, category: broadcastCategory, status: "preparing" })
+        .select("id")
+        .single();
+      if (insertError || !row?.id) throw new Error(insertError?.message || "Could not create the live stream.");
+      createdStreamId = row.id;
+      setHostStreamId(row.id);
+      hostTokenRef.current = accessToken;
+
+      const endpoint = `${mediaBaseUrl}/${encodeURIComponent(row.id)}/whip`;
+      const iceResponse = await fetch(endpoint, { method: "OPTIONS", headers: { Authorization: `Bearer ${accessToken}` } });
+      if (!iceResponse.ok) throw new Error(`Media server rejected publishing (${iceResponse.status}).`);
+      const linkHeader = iceResponse.headers.get("Link") || "";
+      const iceServers: RTCIceServer[] = linkHeader.split(/,\s*(?=<)/).flatMap(entry => {
+        const match = entry.match(/<([^>]+)>;\s*rel="ice-server"(?:;\s*username="((?:\\.|[^"])*)";\s*credential="((?:\\.|[^"])*)";\s*credential-type="password")?/i);
+        if (!match) return [];
+        const server: RTCIceServer = { urls: [match[1]] };
+        return [server];
+      });
+      peer = new RTCPeerConnection({ iceServers });
+      hostPeerRef.current = peer;
+      localStream.getTracks().forEach(track => peer!.addTrack(track, localStream!));
+      peer.onconnectionstatechange = () => {
+        if (peer?.connectionState === "failed") {
+          setBroadcastError(isArabic ? "انقطع اتصال البث. أوقف البث وحاول مجدداً." : "Broadcast connection failed. Stop and try again.");
+        }
+      };
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      await new Promise<void>(resolve => {
+        if (peer!.iceGatheringState === "complete") return resolve();
+        const timeout = window.setTimeout(() => {
+          peer!.removeEventListener("icegatheringstatechange", onGathering);
+          resolve();
+        }, 8000);
+        const onGathering = () => {
+          if (peer!.iceGatheringState === "complete") {
+            window.clearTimeout(timeout);
+            peer!.removeEventListener("icegatheringstatechange", onGathering);
+            resolve();
+          }
+        };
+        peer!.addEventListener("icegatheringstatechange", onGathering);
+      });
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/sdp" },
+        body: peer.localDescription?.sdp || offer.sdp,
+      });
+      if (response.status !== 201) {
+        const detail = await response.text().catch(() => "");
+        throw new Error(detail || `Media server returned ${response.status}.`);
+      }
+      const location = response.headers.get("Location");
+      if (!location) throw new Error("Media server did not return a publishing session.");
+      sessionUrl = new URL(location, endpoint).toString();
+      hostSessionRef.current = sessionUrl;
+      await peer.setRemoteDescription({ type: "answer", sdp: await response.text() });
+      setBroadcastBusy(false);
+      setBroadcastError(isArabic ? "تم إرسال البث، جارٍ تأكيد جاهزية الخادم..." : "Publishing started; waiting for the media server to confirm readiness...");
+    } catch (error) {
+      console.warn("LIVORA WHIP publishing failed:", error);
+      if (sessionUrl) await fetch(sessionUrl, { method: "DELETE", headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {} }).catch(() => undefined);
+      peer?.close();
+      localStream?.getTracks().forEach(track => track.stop());
+      hostPeerRef.current = null;
+      hostSessionRef.current = null;
+      hostStreamRef.current = null;
+      hostTokenRef.current = "";
+      setHostPreview(null);
+      setHostStreamId(null);
+      if (createdStreamId) {
+        const now = new Date().toISOString();
+        await supabase.from("live_streams").update({ status: "failed", ended_at: now, updated_at: now }).eq("id", createdStreamId).eq("status", "preparing");
+      }
+      setBroadcastError(error instanceof Error ? error.message : (isArabic ? "تعذّر بدء البث." : "Could not start the broadcast."));
+      setBroadcastBusy(false);
+    }
+  };
+
+  useEffect(() => () => {
+    hostPeerRef.current?.close();
+    hostStreamRef.current?.getTracks().forEach(track => track.stop());
+    const sessionUrl = hostSessionRef.current;
+    const token = hostTokenRef.current;
+    if (sessionUrl) void fetch(sessionUrl, { method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {} }).catch(() => undefined);
+  }, []);
 
   const categories: { id: LiveCategory; label: string; Icon: typeof LayoutGrid }[] = [
     { id: "all", label: t.all, Icon: LayoutGrid },
@@ -220,14 +595,15 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     { id: "sports", label: t.sports, Icon: Trophy }
   ];
 
-  const visibleStreams = useMemo(() => streams.filter(stream =>
+  const visibleStreams = useMemo(() => [...databaseStreams, ...streams].filter(stream =>
     (category === "all" || stream.category === category) &&
     (!query.trim() || stream.creator.toLowerCase().includes(query.toLowerCase()) || stream.title.includes(query))
-  ), [category, query]);
+  ), [category, query, databaseStreams]);
 
   const notify = (message: string) => onNotice?.(message);
 
   const openStream = (stream: LiveStream) => {
+    setViewerMuted(true);
     setSelected(stream);
     setLiked(false);
     setLikes(12400);
@@ -239,10 +615,31 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     ]);
   };
 
+  const toggleViewerFullscreen = async () => {
+    const target = viewerRef.current;
+    if (!target) return;
+    try {
+      if (document.fullscreenElement === target) await document.exitFullscreen();
+      else await target.requestFullscreen();
+    } catch (error) {
+      console.warn("LIVORA fullscreen request failed:", error);
+      setMediaStatus(isArabic ? "تعذّر تفعيل ملء الشاشة على هذا الجهاز." : "Fullscreen is unavailable on this device.");
+    }
+  };
+
   const sendComment = () => {
     const text = commentDraft.trim();
     if (!text) return;
-    setComments(current => [...current, { user: "ha173h", text, avatar: "avatar-mint" }]);
+    if (selected?.dbId) {
+      void (async () => {
+        const { data: auth } = await supabase.auth.getUser();
+        if (!auth.user) { notify(isArabic ? "سجّل الدخول لإرسال تعليق." : "Sign in to send a comment."); return; }
+        const { error } = await supabase.from("live_chat_messages").insert({ stream_id: selected.dbId, sender_id: auth.user.id, body: text });
+        if (error) { console.warn("LIVORA live chat send failed:", error.message); notify(isArabic ? "تعذّر إرسال التعليق." : "Could not send the comment."); return; }
+      })();
+    } else {
+      setComments(current => [...current, { user: "ha173h", text, avatar: "avatar-mint" }]);
+    }
     setCommentDraft("");
   };
 
@@ -332,6 +729,9 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
         .lv-live-stat{display:flex;align-items:center;gap:6px;border:1px solid #ffffff20;border-radius:30px;background:#020805a8;padding:8px 10px;font-size:11px;white-space:nowrap}
         .lv-live-room-scene{position:absolute;inset:0;background:radial-gradient(ellipse at 78% 40%,#174e39 0,transparent 36%),radial-gradient(ellipse at 28% 55%,#0a5b39 0,transparent 37%),linear-gradient(135deg,#07110c,#020604 65%);overflow:hidden}
         .lv-live-room-scene:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0005,transparent 30%,transparent 70%,#0007),linear-gradient(0deg,#000e,transparent 60%,#0008)}
+        .lv-live-media-stage{position:absolute;inset:0;z-index:1;background:#000;display:grid;place-items:center}
+        .lv-live-media-stage video{width:100%;height:100%;object-fit:contain;background:#000}
+        .lv-live-media-status{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);max-width:80%;padding:12px 16px;border:1px solid #ffffff24;border-radius:14px;background:#020805d9;color:#eafff1;text-align:center;font-size:13px;line-height:1.6;backdrop-filter:blur(12px)}
         .lv-live-room-monitor{position:absolute;left:13%;top:25%;width:52%;height:39%;border:9px solid #14261d;border-radius:15px;background:radial-gradient(ellipse at 50% 40%,#215b43,#07140e 68%);box-shadow:0 0 35px #24e58b55,0 20px 40px #0009;transform:perspective(600px) rotateY(-8deg);display:grid;place-items:center}
         .lv-live-room-monitor:after{content:"";position:absolute;inset:10px;border:1px solid #7bffc344;border-radius:4px}
         .lv-live-room-logo{font-size:clamp(25px,6vw,58px);font-weight:950;letter-spacing:.16em;color:#d9ffea;text-shadow:0 0 20px #2ee98f}
@@ -359,6 +759,49 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
         @media(max-width:620px){.lv-live{padding:13px 12px calc(150px + env(safe-area-inset-bottom))}.lv-live-head{margin-bottom:13px}.lv-live-mark{width:40px;height:40px}.lv-live-head h1{font-size:23px}.lv-live-hero{min-height:190px;padding:22px 18px;align-items:flex-end}.lv-live-hero-art{left:38%;top:0;transform:none;opacity:.34}.lv-live-hero-copy{max-width:100%}.lv-live-hero p{max-width:270px;font-size:12px}.lv-live-primary{min-height:45px;padding:0 14px;font-size:12px}.lv-live-categories{gap:7px;padding:14px 1px 17px}.lv-live-category{min-height:62px;padding:5px 1px;font-size:10px}.lv-live-category svg{width:19px;height:19px}.lv-live-grid{gap:9px}.lv-live-thumb{height:clamp(120px,36vw,165px)}.lv-live-card-info{gap:7px;padding:9px 8px}.lv-live-card-avatar{width:32px;height:32px;flex-basis:32px}.lv-live-card-copy strong{font-size:10px}.lv-live-card-title{font-size:10px;padding:0 9px 10px}.lv-live-section-title{font-size:16px}.lv-live-creators{gap:16px}.lv-live-creator-ring{width:59px;height:59px}.lv-live-creator{min-width:67px}.lv-live-search{width:42vw}.lv-live-stat{font-size:9px;padding:7px}.lv-live-viewer-top{padding-left:10px;padding-right:10px;gap:7px}.lv-live-streamer-avatar{width:36px;height:36px}.lv-live-streamer-copy strong{font-size:11px}.lv-live-stat{gap:4px}.lv-live-viewer-content{padding:95px 10px calc(env(safe-area-inset-bottom) + 20px)}.lv-live-chat{width:76%;max-height:47%}.lv-live-chat-row{font-size:10px}.lv-live-side-actions{gap:12px;margin-bottom:62px}.lv-live-side-actions button{width:42px;height:42px}.lv-live-chat-compose{left:10px;right:67px;bottom:calc(env(safe-area-inset-bottom) + 13px);min-height:48px}.lv-live-gift-button{right:10px;bottom:calc(env(safe-area-inset-bottom) + 16px);width:43px;height:43px}}
         @media(max-width:370px){.lv-live-categories{gap:5px}.lv-live-category{font-size:9px;border-radius:13px}.lv-live-category svg{width:17px;height:17px}.lv-live-grid{grid-template-columns:1fr}.lv-live-thumb{height:190px}.lv-live-hero{min-height:205px}.lv-live-head-actions{gap:5px}.lv-live-stat{font-size:8px;padding:6px}}
         @media(prefers-reduced-motion:reduce){.lv-live *{scroll-behavior:auto!important;transition:none!important}}
+
+        /* LIVORA approved live-room visual direction */
+        .lv-live-viewer{inset:0!important;width:100vw;max-width:none;border:0!important;border-radius:0!important;background:#020604;isolation:isolate}
+        .lv-live-room-scene{inset:0;z-index:0;background:radial-gradient(ellipse at 78% 28%,rgba(25,202,120,.25),transparent 35%),linear-gradient(145deg,#06130c,#020604 62%)}
+        .lv-live-room-scene:before{content:"LIVORA";position:absolute;z-index:1;top:25%;right:8%;font-size:clamp(34px,9vw,76px);font-weight:950;letter-spacing:.12em;color:rgba(85,255,169,.13);text-shadow:0 0 34px rgba(39,229,139,.25);pointer-events:none}
+        .lv-live-room-scene:after{z-index:2;background:linear-gradient(180deg,rgba(0,0,0,.58),transparent 24%,transparent 56%,rgba(0,0,0,.76)),linear-gradient(90deg,rgba(0,0,0,.16),transparent 38%,transparent 72%,rgba(0,0,0,.24))}
+        .lv-live-media-stage{inset:0;z-index:1;background:#020604}
+        .lv-live-media-stage video{width:100%;height:100%;object-fit:cover;object-position:center;background:#020604}
+        .lv-live-viewer-top{padding:calc(env(safe-area-inset-top) + 14px) 16px 18px;gap:9px;background:linear-gradient(180deg,rgba(0,0,0,.78),rgba(0,0,0,.18) 75%,transparent)}
+        .lv-live-back{width:40px;height:40px;border-radius:50%;border-color:rgba(255,255,255,.16);background:rgba(2,8,5,.64)}
+        .lv-live-streamer-avatar{width:42px;height:42px;flex:0 0 42px;box-shadow:0 0 0 2px rgba(39,229,139,.22),0 0 20px rgba(39,229,139,.18)}
+        .lv-live-streamer-copy strong{font-size:14px}
+        .lv-live-streamer-copy small{font-size:11px}
+        .lv-live-viewer-top .lv-live-live-pill{padding:8px 11px;border-radius:30px;background:linear-gradient(110deg,#ed3269,#d91f58);color:white;font-size:11px;font-weight:900;white-space:nowrap}
+        .lv-live-stat{padding:8px 10px;background:rgba(0,0,0,.48);border-color:rgba(255,255,255,.15);font-variant-numeric:tabular-nums}
+        .lv-live-viewer-content{position:absolute;inset:0;z-index:3;display:block;pointer-events:none;padding:0}
+        .lv-live-chat{position:absolute;left:14px;right:76px;bottom:calc(env(safe-area-inset-bottom) + 104px);width:auto;max-height:34%;gap:7px;overflow:hidden;mask-image:linear-gradient(180deg,transparent 0,#000 10%,#000 100%);pointer-events:auto}
+        .lv-live-chat-row{width:fit-content;max-width:min(100%,440px);padding:7px 12px 7px 7px;border:1px solid rgba(160,255,198,.12);border-radius:22px;background:rgba(2,10,6,.58);box-shadow:0 5px 18px rgba(0,0,0,.12);font-size:12px;backdrop-filter:blur(16px)}
+        .lv-live-chat-row strong{color:#8cf3b5}
+        .lv-live-chat-row span:last-child{line-height:1.45}
+        .lv-live-chat-avatar{width:27px;height:27px;flex-basis:27px;border:1px solid rgba(255,255,255,.12)}
+        .lv-live-side-actions{position:absolute;right:14px;bottom:calc(env(safe-area-inset-bottom) + 108px);display:flex;flex-direction:column;gap:11px;margin:0;pointer-events:auto}
+        .lv-live-side-actions button{width:44px;height:44px;border:1px solid rgba(117,244,173,.35);background:rgba(3,17,10,.72);box-shadow:0 6px 20px rgba(0,0,0,.22);color:#c5ffdc}
+        .lv-live-side-actions small{margin-top:-8px;text-shadow:0 1px 5px #000;font-variant-numeric:tabular-nums}
+        .lv-live-chat-compose{left:14px;right:76px;bottom:calc(env(safe-area-inset-bottom) + 18px);min-height:52px;border-color:rgba(177,255,207,.42);background:rgba(5,18,11,.78);box-shadow:0 8px 28px rgba(0,0,0,.24)}
+        .lv-live-chat-compose input{font-size:14px}
+        .lv-live-chat-compose button{background:linear-gradient(135deg,#a6ffd0,#27df88);box-shadow:0 0 18px rgba(39,229,139,.2)}
+        .lv-live-gift-button{left:14px;right:auto;bottom:calc(env(safe-area-inset-bottom) + 21px);width:48px;height:48px;background:rgba(5,18,11,.82);box-shadow:0 0 22px rgba(39,229,139,.15)}
+        .lv-live-viewer-footer{display:none}
+        .lv-live-media-status{z-index:4;border-color:rgba(117,244,173,.3);background:rgba(2,12,7,.88);box-shadow:0 12px 40px rgba(0,0,0,.3)}
+        @media(min-width:760px){.lv-live-viewer{inset:0!important;border-radius:0!important}.lv-live-media-stage video{object-fit:contain}.lv-live-chat{left:28px;right:auto;width:min(58%,500px)}.lv-live-side-actions{right:26px}.lv-live-gift-button{left:28px}}
+        @media(max-width:620px){.lv-live-viewer-top{padding-left:11px;padding-right:11px;gap:7px}.lv-live-streamer-avatar{width:36px;height:36px;flex-basis:36px}.lv-live-streamer-copy strong{font-size:12px}.lv-live-viewer-top .lv-live-live-pill{padding:7px 8px;font-size:9px}.lv-live-stat{font-size:9px;padding:7px 8px}.lv-live-chat{left:10px;right:66px;bottom:calc(env(safe-area-inset-bottom) + 92px);max-height:31%}.lv-live-chat-row{font-size:10px;padding:6px 9px 6px 6px}.lv-live-side-actions{right:10px;bottom:calc(env(safe-area-inset-bottom) + 104px);gap:10px}.lv-live-side-actions button{width:40px;height:40px}.lv-live-chat-compose{left:10px;right:65px;bottom:calc(env(safe-area-inset-bottom) + 12px);min-height:48px}.lv-live-gift-button{left:10px;bottom:calc(env(safe-area-inset-bottom) + 15px);width:43px;height:43px}}
+
+
+        /* Host camera preview follows the same full-screen live-room language */
+        .lv-live>.lv-live-viewer+*{}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer){background:rgba(0,5,2,.88)!important;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:12px!important}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer)>div{position:relative;width:min(100%,560px)!important;max-height:calc(100dvh - 24px)!important;overflow:auto;border:1px solid rgba(99,255,165,.3)!important;border-radius:28px!important;padding:18px!important;background:radial-gradient(ellipse at 82% 0,rgba(39,229,139,.18),transparent 42%),linear-gradient(160deg,#0b1c12,#020805 76%)!important;box-shadow:0 28px 100px rgba(0,0,0,.72),0 0 45px rgba(39,229,139,.08)!important}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer)>div>div:first-child{padding-bottom:14px;border-bottom:1px solid rgba(139,255,184,.13)}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer) video{display:block;width:100%!important;height:min(58dvh,560px)!important;aspect-ratio:9/16!important;object-fit:cover!important;border:1px solid rgba(105,245,164,.28);border-radius:20px!important;background:#010402!important;box-shadow:0 12px 35px rgba(0,0,0,.32),0 0 26px rgba(39,229,139,.1)}
+        .lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer) input,.lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer) select{border-color:rgba(105,245,164,.25)!important;background:rgba(4,17,10,.9)!important;border-radius:14px!important}
+        @media(max-width:620px){.lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer)>div{border-radius:22px!important;padding:15px!important}.lv-live>div[role="dialog"][aria-modal="true"]:not(.lv-live-viewer) video{height:min(56dvh,500px)!important}}
+
       `}</style>
 
       {!selected ? (
@@ -374,14 +817,44 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
             </div>
           </header>
 
-          <section className="lv-live-hero">
+          {startOpen && (
+        <div role="dialog" aria-modal="true" aria-label={t.start} style={{position:"fixed",inset:0,zIndex:1000,background:"#000b",display:"grid",placeItems:"center",padding:18}}>
+          <div style={{width:"min(100%,520px)",maxHeight:"90vh",overflowY:"auto",border:"1px solid #39df91",borderRadius:24,background:"#07150e",padding:22,boxShadow:"0 25px 90px #000b"}}>
+            <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,marginBottom:18}}>
+              <strong style={{fontSize:20}}>{isArabic ? "بدء بث مباشر" : "Start a live broadcast"}</strong>
+              <button type="button" disabled={broadcastBusy} onClick={() => hostStreamId ? void stopBroadcast() : setStartOpen(false)} style={{border:0,background:"#ffffff12",color:"#fff",borderRadius:10,padding:"8px 12px",cursor:broadcastBusy?"wait":"pointer",opacity:broadcastBusy?0.55:1}}>{hostStreamId ? (isArabic ? "إنهاء البث" : "End stream") : t.close}</button>
+            </div>
+            {hostPreview ? (
+              <video ref={hostVideoRef} autoPlay playsInline muted style={{width:"100%",aspectRatio:"16/9",background:"#000",borderRadius:16,objectFit:"cover"}} />
+            ) : (
+              <>
+                <label style={{display:"block",fontSize:13,color:"#b8d8c5",marginBottom:7}}>{isArabic ? "عنوان البث" : "Stream title"}</label>
+                <input value={broadcastTitle} onChange={event => setBroadcastTitle(event.target.value)} maxLength={120} placeholder={isArabic ? "ماذا ستشارك مع متابعيك؟" : "What are you sharing today?"} style={{width:"100%",height:46,borderRadius:12,border:"1px solid #4a9b70",background:"#0d2117",color:"#fff",padding:"0 13px",marginBottom:14}} />
+                <label style={{display:"block",fontSize:13,color:"#b8d8c5",marginBottom:7}}>{isArabic ? "تصنيف البث" : "Stream category"}</label>
+                <select value={broadcastCategory} onChange={event => setBroadcastCategory(event.target.value as Exclude<LiveCategory,"all">)} style={{width:"100%",height:46,borderRadius:12,border:"1px solid #4a9b70",background:"#0d2117",color:"#fff",padding:"0 13px",marginBottom:14}}>
+                  <option value="chat">{t.chat}</option><option value="games">{t.games}</option><option value="music">{t.music}</option><option value="sports">{t.sports}</option>
+                </select>
+              </>
+            )}
+            {broadcastError && <p role="status" style={{color:"#ffb5a8",fontSize:13,lineHeight:1.6,margin:"10px 0"}}>{broadcastError}</p>}
+            {hostStreamId ? (
+              <p style={{color:"#9fdcb8",fontSize:13,lineHeight:1.6}}>{isArabic ? "اترك هذه النافذة مفتوحة أثناء البث. عند جاهزية خادم الفيديو سيظهر البث للمشاهدين." : "Keep this window open while live. Viewers will see the stream once the media server confirms readiness."}</p>
+            ) : (
+              <button type="button" disabled={broadcastBusy} onClick={() => void startBroadcast()} style={{width:"100%",height:48,border:0,borderRadius:13,background:broadcastBusy?"#47745c":"linear-gradient(110deg,#9bffca,#27df88)",color:"#042313",fontWeight:900,cursor:broadcastBusy?"wait":"pointer",marginTop:4}}>
+                {broadcastBusy ? (isArabic ? "جارٍ الاتصال..." : "Connecting...") : (isArabic ? "تشغيل الكاميرا وبدء البث" : "Enable camera and go live")}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+      <section className="lv-live-hero">
             <div className="lv-live-hero-art"><div className="lv-live-camera"/><Play className="lv-live-camera-play" size={35} fill="currentColor"/></div>
             <div className="lv-live-hero-copy">
               <div className="lv-live-eyebrow"><i/>{isArabic ? "عالم البث المباشر في LIVORA" : "THE LIVORA LIVE EXPERIENCE"}</div>
               <h2>{t.title}</h2>
               <p>{t.subtitle}</p>
             </div>
-            <button type="button" className="lv-live-primary" onClick={() => notify(t.soon)}><Video size={21}/>{t.start}</button>
+            <button type="button" className="lv-live-primary" onClick={() => { setBroadcastError(""); setStartOpen(true); }}><Video size={21}/>{t.start}</button>
           </section>
 
           <nav className="lv-live-categories" aria-label={isArabic ? "تصنيفات البث" : "Live categories"}>
@@ -413,12 +886,21 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           </section>
         </>
       ) : (
-        <div className="lv-live-viewer" role="dialog" aria-modal="true" aria-label={t.preview}>
+        <div ref={viewerRef} className="lv-live-viewer" role="dialog" aria-modal="true" aria-label={t.preview}>
           <div className={`lv-live-room-scene ${selected.scene}`}>
-            <div className="lv-live-room-light"/>
-            <div className="lv-live-room-monitor"><span className="lv-live-room-logo">LIVORA</span></div>
-            <div className="lv-live-room-desk"/>
-            <div className="lv-live-room-person"/>
+            {selected.dbId ? (
+              <div className="lv-live-media-stage">
+                <video ref={videoRef} autoPlay playsInline muted={viewerMuted} controls aria-label={isArabic ? "البث المباشر" : "Live stream"} />
+                {mediaStatus && <div className="lv-live-media-status" role="status">{mediaStatus}</div>}
+              </div>
+            ) : (
+              <>
+                <div className="lv-live-room-light"/>
+                <div className="lv-live-room-monitor"><span className="lv-live-room-logo">LIVORA</span></div>
+                <div className="lv-live-room-desk"/>
+                <div className="lv-live-room-person"/>
+              </>
+            )}
           </div>
           <header className="lv-live-viewer-top">
             <button type="button" className="lv-live-back" aria-label={t.close} onClick={() => setSelected(null)}><ChevronLeft size={22}/></button>
@@ -429,7 +911,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
             <button type="button" className="lv-live-icon-btn" onClick={() => setMoreOpen(value => !value)} aria-label={t.more}><MoreHorizontal size={19}/></button>
           </header>
           <div className="lv-live-viewer-content">
-            <div className="lv-live-chat" aria-label={t.comments}>
+            <div className="lv-live-chat" aria-label={t.comments} aria-busy={chatLoading}>
               {comments.map((comment, index) => <div className="lv-live-chat-row" key={`${comment.user}-${index}`}><span className={`lv-live-chat-avatar ${comment.avatar}`}>{comment.user.slice(0,1).toUpperCase()}</span><strong>{comment.user}</strong><span>{comment.text}</span></div>)}
             </div>
             <div className="lv-live-side-actions">
@@ -439,7 +921,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
               <button type="button" aria-label={t.more} onClick={() => setMoreOpen(value => !value)}><MoreHorizontal size={22}/></button>
             </div>
           </div>
-          {moreOpen && <div style={{position:"absolute",zIndex:7,top:78,right:16,padding:12,border:"1px solid #3ce89555",borderRadius:14,background:"#07150e",color:"#eafff1",fontSize:12}}><div style={{display:"flex",gap:8,alignItems:"center",marginBottom:9}}><Volume2 size={15}/>{t.sound}</div><div style={{display:"flex",gap:8,alignItems:"center"}}><Maximize2 size={15}/>{t.full}</div></div>}
+          {moreOpen && <div role="group" aria-label={t.more} style={{position:"absolute",zIndex:7,top:"calc(env(safe-area-inset-top) + 68px)",right:14,minWidth:176,padding:8,border:"1px solid #3ce89566",borderRadius:16,background:"rgba(5,19,11,.96)",color:"#eafff1",fontSize:13,boxShadow:"0 14px 42px #0009",backdropFilter:"blur(18px)"}}><button type="button" onClick={() => { setViewerMuted(value => !value); setMoreOpen(false); }} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"11px 10px",border:0,borderRadius:10,background:"transparent",color:"inherit",textAlign:"start",cursor:"pointer"}}><Volume2 size={17}/><span>{viewerMuted ? (isArabic ? "تشغيل الصوت" : "Turn sound on") : (isArabic ? "كتم الصوت" : "Mute sound")}</span></button><button type="button" onClick={() => { setMoreOpen(false); void toggleViewerFullscreen(); }} style={{width:"100%",display:"flex",alignItems:"center",gap:10,padding:"11px 10px",border:0,borderRadius:10,background:"transparent",color:"inherit",textAlign:"start",cursor:"pointer"}}><Maximize2 size={17}/><span>{t.full}</span></button></div>}
           <div className="lv-live-chat-compose">
             <MessageCircle size={18} color="#b6d9c4"/>
             <input value={commentDraft} onChange={event => setCommentDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter") sendComment(); }} placeholder={t.comment}/>
