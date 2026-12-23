@@ -28,6 +28,7 @@ if [ "${#SECRET}" -lt 32 ]; then
 fi
 
 curl --fail --silent --show-error --connect-timeout 3 --max-time 8 \
+  --retry 3 --retry-all-errors --retry-delay 1 \
   -X POST "$ENDPOINT" \
   -H "Authorization: Bearer $SECRET" \
   -H "Content-Type: application/json" \
