@@ -61,8 +61,8 @@
  </g>
  <g transform="translate(790 1030)">
   <rect x="-42" y="-42" width="84" height="84" rx="17" stroke="#00c77e" stroke-width="3.5"/>
-  <path d="M-23-5H23V23H-23Z M0-5V23 M-23-5L-11-21L0-5L11-21L23-5"/>
-  <path d="M-11-21Q-23-34-25-22Q-26-11 0-5Q26-11 25-22Q23-34 11-21" />
+  <path d="M-24-3H24V23H-24Z M0-3V23 M-28-11H28V-3H-28Z"/>
+  <path d="M0-11C-18-11-25-20-20-26C-14-32-4-22 0-11Z M0-11C18-11 25-20 20-26C14-32 4-22 0-11Z"/>
  </g>
 </g>
 <!-- animated loading ring -->
