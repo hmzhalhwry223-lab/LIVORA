@@ -5,6 +5,17 @@
  <linearGradient id="curve" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#00ffad"/><stop offset=".48" stop-color="#008b55" stop-opacity=".55"/><stop offset="1" stop-color="#003b26" stop-opacity="0"/></linearGradient>
  <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="18" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
  <filter id="softGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="7" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <style>
+  @keyframes livora-spinner-rotate { to { transform: rotate(360deg); } }
+  #livora-loading-spinner {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: livora-spinner-rotate 1s linear infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #livora-loading-spinner { animation-duration: 2.4s; }
+  }
+ </style>
 </defs>
 <rect width="941" height="1672" fill="url(#bg)"/>
 <path d="M-90 560C-20 250 100 90 400-35L720-60C430 20 210 165 85 365C15 480-30 590-55 700Z" fill="#00a968" opacity=".11" filter="url(#glow)"/>
@@ -36,7 +47,7 @@
  <rect x="-42" y="-38" width="84" height="76" rx="18" stroke="#00b875" stroke-opacity=".7"/>
  <circle cy="-10" r="10"/><path d="M-22 18Q-22-1 0-1Q22-1 22 18M-28 4Q-40 4-40 18M28 4Q40 4 40 18"/>
 </g>
-<g transform="translate(470 1305)" fill="none" stroke="#00f3a0" stroke-width="8" stroke-linecap="round" filter="url(#softGlow)">
+<g id="livora-loading-spinner" transform="translate(470 1305)" fill="none" stroke="#00f3a0" stroke-width="8" stroke-linecap="round" filter="url(#softGlow)">
  <circle r="43" stroke="#075a3b" stroke-opacity=".55"/>
  <path d="M0-43A43 43 0 1 1-7 42"/>
 </g>
