@@ -1,61 +1,53 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 941 1672" role="img" aria-label="LIVORA">
 <defs>
- <radialGradient id="bg" cx="50%" cy="48%" r="76%"><stop stop-color="#031a11"/><stop offset=".58" stop-color="#010a06"/><stop offset="1" stop-color="#000302"/></radialGradient>
- <linearGradient id="emerald" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d5ffeb"/><stop offset=".18" stop-color="#55ffc0"/><stop offset=".48" stop-color="#00d98b"/><stop offset=".78" stop-color="#007a4c"/><stop offset="1" stop-color="#00321f"/></linearGradient>
- <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#b9c8c1"/><stop offset="1" stop-color="#f8fffb"/></linearGradient>
- <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9affd2"/><stop offset=".3" stop-color="#00e995"/><stop offset="1" stop-color="#00442c" stop-opacity="0"/></linearGradient>
- <radialGradient id="halo"><stop stop-color="#00ff9d" stop-opacity=".22"/><stop offset="1" stop-color="#00ff9d" stop-opacity="0"/></radialGradient>
- <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="18" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <filter id="soft" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
- <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="2" fill="#00e995"/></pattern>
+ <radialGradient id="bg" cx="50%" cy="46%" r="78%"><stop stop-color="#062117"/><stop offset=".52" stop-color="#020c07"/><stop offset="1" stop-color="#000302"/></radialGradient>
+ <linearGradient id="green" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#d8ffec"/><stop offset=".22" stop-color="#55ffc0"/><stop offset=".55" stop-color="#00d98b"/><stop offset="1" stop-color="#00643e"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".5" stop-color="#c4d2ca"/><stop offset="1" stop-color="#f8fffb"/></linearGradient>
+ <linearGradient id="arc" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#a5ffda"/><stop offset=".45" stop-color="#00d98b"/><stop offset="1" stop-color="#00432b" stop-opacity="0"/></linearGradient>
+ <radialGradient id="halo"><stop stop-color="#00f59a" stop-opacity=".24"/><stop offset="1" stop-color="#00f59a" stop-opacity="0"/></radialGradient>
+ <filter id="glow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="17" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <filter id="soft" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ <pattern id="dots" width="24" height="24" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.8" fill="#00d98b"/></pattern>
  <style>
-  @keyframes spin {to{transform:rotate(360deg)}}
-  @keyframes pulse {0%,100%{opacity:.45}50%{opacity:1}}
-  #loader{transform-box:fill-box;transform-origin:center;animation:spin 1.15s linear infinite}
-  #loader-glow{animation:pulse 1.8s ease-in-out infinite}
-  @media(prefers-reduced-motion:reduce){#loader{animation-duration:3s}#loader-glow{animation:none}}
+ @keyframes spin{to{transform:rotate(360deg)}}
+ @keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+ #loader{transform-box:fill-box;transform-origin:center;animation:spin 1.05s linear infinite}
+ #loader-halo{animation:breathe 1.8s ease-in-out infinite}
+ @media(prefers-reduced-motion:reduce){#loader{animation-duration:3s}#loader-halo{animation:none}}
  </style>
 </defs>
 <rect width="941" height="1672" fill="url(#bg)"/>
-<ellipse cx="470" cy="820" rx="440" ry="570" fill="url(#halo)"/>
-<!-- cinematic emerald ribbons -->
-<path d="M-110 390C-35 130 150-30 430-110C305 5 190 120 112 255C45 370 8 490-28 610Z" fill="#00a96b" opacity=".16" filter="url(#glow)"/>
-<path d="M-75 475C-15 195 165 5 430-105" fill="none" stroke="url(#arc)" stroke-width="5" filter="url(#soft)"/>
-<path d="M-25 555C55 275 230 105 495-30" fill="none" stroke="#00d98b" stroke-opacity=".45" stroke-width="2"/>
-<path d="M1050 1160C950 1460 760 1640 455 1760C660 1605 805 1430 885 1225C945 1070 980 940 1010 820Z" fill="#00a96b" opacity=".15" filter="url(#glow)"/>
-<path d="M1010 1000C930 1300 760 1545 450 1690" fill="none" stroke="url(#arc)" stroke-width="5" filter="url(#soft)"/>
-<path d="M980 890C900 1190 735 1410 480 1550" fill="none" stroke="#00d98b" stroke-opacity=".42" stroke-width="2"/>
-<!-- emblem -->
-<ellipse cx="470" cy="505" rx="250" ry="230" fill="url(#halo)" opacity=".7"/>
-<g transform="translate(470 500)" filter="url(#glow)">
- <path d="M-185 135C-202 116-197 80-192 42L-160-115C-151-164-126-193-88-211L-15-246L-67-22C-75 11-64 29-32 21L150-28C190-39 222-25 234 5C246 37 227 67 190 81L-103 186C-138 199-166 176-185 135Z" fill="url(#emerald)" stroke="#a7ffdc" stroke-width="5"/>
- <path d="M-180 122C-164 158-138 165-102 151L180 52C204 43 218 29 219 12" fill="none" stroke="#e0fff1" stroke-opacity=".5" stroke-width="4"/>
- <path d="M13-135L169-44Q190-32 169-20L13 72Q-4 82-4 61V-124Q-4-142 13-135Z" fill="url(#emerald)" stroke="#c0ffe4" stroke-width="4"/>
- <path d="M25-98L127-39L25 21Z" fill="#002117" opacity=".92"/>
+<ellipse cx="470" cy="690" rx="430" ry="540" fill="url(#halo)"/>
+<!-- clean cinematic frame -->
+<path d="M-100 440C-20 160 160-25 430-115" fill="none" stroke="url(#arc)" stroke-width="5" filter="url(#soft)"/>
+<path d="M-45 535C35 270 220 80 490-48" fill="none" stroke="#00d98b" stroke-opacity=".32" stroke-width="2"/>
+<path d="M1040 1130C945 1430 760 1635 470 1760" fill="none" stroke="url(#arc)" stroke-width="5" filter="url(#soft)"/>
+<path d="M990 1000C900 1290 735 1500 485 1630" fill="none" stroke="#00d98b" stroke-opacity=".28" stroke-width="2"/>
+<!-- single, unified LIVORA play emblem: no overlapping secondary mark -->
+<ellipse cx="470" cy="475" rx="230" ry="210" fill="url(#halo)"/>
+<g transform="translate(470 470)" filter="url(#glow)">
+ <path d="M-112-164Q-112-190-84-174L151-42Q185-22 151-2L-84 130Q-112 146-112 114Z" fill="url(#green)" stroke="#c5ffe4" stroke-width="5" stroke-linejoin="round"/>
+ <path d="M-54-91L86-13L-54 65Z" fill="#032117"/>
 </g>
-<!-- wordmark -->
-<text x="470" y="860" text-anchor="middle" font-family="Arial,sans-serif" font-size="116" font-weight="500" letter-spacing="12" fill="url(#metal)">LIV<tspan fill="#14efa0" filter="url(#soft)">O</tspan>RA</text>
-<path d="M165 916H286M655 916H776" stroke="#00e995" stroke-width="3" filter="url(#soft)"/>
-<text x="470" y="929" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="400" letter-spacing="11" fill="#eaf5ef">SOCIAL PLATFORM</text>
-<!-- feature glyphs -->
-<g transform="translate(0 0)" stroke="#baffdf" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
- <g transform="translate(218 1050)"><rect x="-48" y="-44" width="96" height="88" rx="19" stroke="#00c77e" stroke-opacity=".75"/><path d="M-25-23H25V23H-25Z M-25-23L-8-7L8-23L25-7"/><path d="M-7-4L15 9L-7 22Z" fill="#00d98b" fill-opacity=".2"/></g>
- <g transform="translate(345 1050)"><rect x="-48" y="-44" width="96" height="88" rx="19" stroke="#00c77e" stroke-opacity=".75"/><circle r="5" fill="#baffdf"/><path d="M-16-18Q-34 0-16 18M16-18Q34 0 16 18M-27-29Q-53 0-27 29M27-29Q53 0 27 29"/></g>
- <g transform="translate(472 1050)"><rect x="-48" y="-44" width="96" height="88" rx="19" stroke="#00c77e" stroke-opacity=".75"/><rect x="-25" y="-24" width="50" height="48" rx="6"/><circle cx="-9" cy="-9" r="5"/><path d="M-23 17L-7 1L4 12L13 3L24 17"/></g>
- <g transform="translate(599 1050)"><rect x="-48" y="-44" width="96" height="88" rx="19" stroke="#00c77e" stroke-opacity=".75"/><circle cy="-13" r="13"/><path d="M-29 25Q-28-2 0-2Q28-2 29 25M-37 4Q-49 5-49 23M37 4Q49 5 49 23"/></g>
- <g transform="translate(726 1050)"><rect x="-48" y="-44" width="96" height="88" rx="19" stroke="#00c77e" stroke-opacity=".75"/><path d="M-25-8H25V25H-25Z M0-8V25 M-25-8L-10-25L0-8L10-25L25-8"/><path d="M0-8V-27" /></g>
+<text x="470" y="830" text-anchor="middle" font-family="Arial,sans-serif" font-size="116" font-weight="500" letter-spacing="11" fill="url(#silver)">LIV<tspan fill="#18efa0" filter="url(#soft)">O</tspan>RA</text>
+<path d="M170 888H285M655 888H770" stroke="#00e995" stroke-width="2.5" filter="url(#soft)"/>
+<text x="470" y="901" text-anchor="middle" font-family="Arial,sans-serif" font-size="26" letter-spacing="10" fill="#eaf5ef">SOCIAL PLATFORM</text>
+<!-- restrained, consistent feature icons -->
+<g stroke="#baffdf" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+ <g transform="translate(218 1025)"><rect x="-43" y="-40" width="86" height="80" rx="17" stroke="#00c77e" stroke-opacity=".8"/><rect x="-22" y="-20" width="44" height="40" rx="5"/><path d="M-6-10L12 0L-6 10Z" fill="#00d98b" fill-opacity=".35"/></g>
+ <g transform="translate(386 1025)"><rect x="-43" y="-40" width="86" height="80" rx="17" stroke="#00c77e" stroke-opacity=".8"/><circle r="5" fill="#baffdf"/><path d="M-15-16Q-31 0-15 16M15-16Q31 0 15 16M-25-26Q-48 0-25 26M25-26Q48 0 25 26"/></g>
+ <g transform="translate(554 1025)"><rect x="-43" y="-40" width="86" height="80" rx="17" stroke="#00c77e" stroke-opacity=".8"/><rect x="-22" y="-20" width="44" height="40" rx="5"/><circle cx="-8" cy="-8" r="4"/><path d="M-20 14L-6 0L4 10L12 2L21 14"/></g>
+ <g transform="translate(722 1025)"><rect x="-43" y="-40" width="86" height="80" rx="17" stroke="#00c77e" stroke-opacity=".8"/><circle cy="-12" r="11"/><path d="M-25 23Q-24-1 0-1Q24-1 25 23"/></g>
 </g>
-<!-- loading ring -->
-<circle cx="470" cy="1230" r="75" fill="url(#halo)" id="loader-glow"/>
+<!-- bright, unmistakable animated loading ring -->
+<circle id="loader-halo" cx="470" cy="1220" r="76" fill="url(#halo)"/>
 <g id="loader" fill="none" stroke-linecap="round">
- <circle cx="470" cy="1230" r="49" stroke="#07583c" stroke-width="11" stroke-dasharray="8 9" opacity=".9"/>
- <circle cx="470" cy="1230" r="49" stroke="url(#emerald)" stroke-width="11" stroke-dasharray="88 220" filter="url(#glow)"/>
+ <circle cx="470" cy="1220" r="48" stroke="#0b4c35" stroke-width="10"/>
+ <circle cx="470" cy="1220" r="48" stroke="url(#green)" stroke-width="10" stroke-dasharray="112 190" filter="url(#glow)"/>
 </g>
-<text x="470" y="1330" text-anchor="middle" font-family="Tajawal,Arial,sans-serif" font-size="30" fill="#e9fff3">جاري التحميل...</text>
-<path d="M185 1380H756" stroke="#00d98b" stroke-opacity=".22" stroke-width="2"/>
-<ellipse cx="470" cy="1380" rx="180" ry="14" fill="#00e995" opacity=".3" filter="url(#glow)"/>
-<!-- dotted wave -->
-<path d="M0 1450C180 1385 280 1490 430 1515S720 1500 941 1385V1672H0Z" fill="url(#dots)" opacity=".48"/>
-<path d="M-30 1510C155 1435 260 1530 415 1555S720 1555 980 1425" fill="none" stroke="#00d98b" stroke-opacity=".45" stroke-width="2"/>
-<path d="M-10 1570C170 1495 275 1580 430 1600S730 1600 960 1480" fill="none" stroke="#00d98b" stroke-opacity=".25" stroke-width="1.5"/>
+<text x="470" y="1325" text-anchor="middle" font-family="Tajawal,Arial,sans-serif" font-size="30" fill="#effff6">جاري التحميل...</text>
+<path d="M180 1380H761" stroke="#00d98b" stroke-opacity=".2" stroke-width="2"/>
+<ellipse cx="470" cy="1380" rx="150" ry="10" fill="#00e995" opacity=".22" filter="url(#glow)"/>
+<path d="M0 1480C170 1410 275 1510 430 1535S730 1510 941 1410V1672H0Z" fill="url(#dots)" opacity=".34"/>
+<path d="M-20 1530C165 1460 270 1555 425 1575S730 1575 965 1450" fill="none" stroke="#00d98b" stroke-opacity=".34" stroke-width="2"/>
 </svg>
