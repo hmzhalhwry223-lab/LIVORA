@@ -1,42 +1,54 @@
-
 <!doctype html>
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
-
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover"
     />
-
     <meta name="theme-color" content="#050b08" />
-
+    <style>
+      #livora-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        overflow: hidden;
+        background: #010503;
+        opacity: 1;
+        visibility: visible;
+        transition: opacity 460ms ease, visibility 460ms ease;
+      }
+      #livora-splash img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+      }
+      #livora-splash.livora-splash--leaving {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #livora-splash { transition-duration: 1ms; }
+      }
+    </style>
     <!-- Warm the media origin before the first Reel requests video bytes. -->
     <link rel="preconnect" href="https://kjisrmzulifukhglftnr.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="//kjisrmzulifukhglftnr.supabase.co" />
-
     <meta
       name="description"
       content="LIVORA - A multilingual social community powered by Pi Network."
     />
-
     <meta name="mobile-web-app-capable" content="yes" />
-
     <title>LIVORA | Global Community</title>
-
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-
-    <link
-      rel="preconnect"
-      href="https://fonts.gstatic.com"
-      crossorigin
-    />
-
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;600;700;800;900&display=swap"
       rel="stylesheet"
     />
-
     <!-- Pi Network SDK: expose an explicit readiness state for the React login flow. -->
     <script>
       window.__piSdkReadyState = "loading";
@@ -66,10 +78,11 @@
       onerror="window.__piSdkReadyState='error';window.__piSdkInitError='Could not load the Pi SDK.';window.dispatchEvent(new Event('livora:pi-sdk-state'))"
     ></script>
   </head>
-
   <body>
+    <div id="livora-splash" aria-hidden="true">
+      <img src="/livora-splash.svg" alt="" fetchpriority="high" />
+    </div>
     <div id="root"></div>
-
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
