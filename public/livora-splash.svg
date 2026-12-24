@@ -25,13 +25,12 @@
 <path d="M-40 530C45 255 225 75 490-45" fill="none" stroke="#00d98b" stroke-opacity=".28" stroke-width="2"/>
 <path d="M1040 1130C945 1430 760 1635 470 1760" fill="none" stroke="url(#arc)" stroke-width="5" filter="url(#soft)"/>
 <path d="M990 1000C900 1290 735 1500 485 1630" fill="none" stroke="#00d98b" stroke-opacity=".25" stroke-width="2"/>
-<!-- unified monogram: sculpted L and play mark, clearly separated -->
-<ellipse cx="470" cy="440" rx="270" ry="250" fill="url(#halo)"/>
+<!-- one clean emblem: a single rounded play shape, no overlapping letters -->
+<ellipse cx="470" cy="440" rx="250" ry="230" fill="url(#halo)"/>
 <g transform="translate(470 440)" filter="url(#glow)">
- <path d="M-185 150C-205 133-202 101-194 65L-148-112C-137-157-108-193-65-217L-12-247L-68-21C-77 14-66 36-35 35L-4 34L-14 102L-93 153C-129 176-162 174-185 150Z" fill="url(#green)" stroke="#c8ffe7" stroke-width="5" stroke-linejoin="round"/>
- <path d="M-177 137C-158 166-128 161-96 143L-15 94" fill="none" stroke="#e3fff2" stroke-opacity=".55" stroke-width="4"/>
- <path d="M38-130L187-44Q211-30 187-16L38 70Q15 83 15 56V-116Q15-143 38-130Z" fill="url(#green)" stroke="#c8ffe7" stroke-width="5" stroke-linejoin="round"/>
- <path d="M57-99L158-30L57 29Z" fill="#032117"/>
+ <path d="M-142-174Q-142-202-111-184L170-28Q205-8 170 13L-111 177Q-142 194-142 160Z" fill="url(#green)" stroke="#d2ffeb" stroke-width="6" stroke-linejoin="round"/>
+ <path d="M-63-94Q-69-98-69-86V85Q-69 98-57 91L91 7Q105-1 91-10Z" fill="#032117"/>
+ <path d="M-126-151Q-126-172-105-160L150-18" fill="none" stroke="#ffffff" stroke-opacity=".58" stroke-width="4" stroke-linecap="round"/>
 </g>
 <!-- premium wordmark -->
 <text x="470" y="820" text-anchor="middle" font-family="Arial,sans-serif" font-size="116" font-weight="500" letter-spacing="11" fill="url(#silver)">LIV<tspan fill="#18efa0" filter="url(#soft)">O</tspan>RA</text>
