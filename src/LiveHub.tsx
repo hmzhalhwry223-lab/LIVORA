@@ -468,6 +468,44 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           .lv-live-thumb{height:112px}
         }
 
+
+        /* Final mobile polish: keep all five categories visible and reserve
+           clear space for the fixed app navigation instead of covering cards. */
+        @media(max-width:700px){
+          .lv-live{padding-bottom:calc(104px + env(safe-area-inset-bottom))!important}
+          .lv-live-categories{
+            display:grid!important;
+            grid-template-columns:repeat(5,minmax(0,1fr))!important;
+            gap:6px!important;
+            overflow:visible!important;
+            padding:9px 0 15px!important;
+          }
+          .lv-live-category{
+            min-width:0!important;
+            min-height:59px!important;
+            flex:initial!important;
+            display:flex!important;
+            flex-direction:column!important;
+            align-items:center!important;
+            justify-content:center!important;
+            gap:5px!important;
+            padding:7px 2px!important;
+            border-radius:14px!important;
+            font-size:10px!important;
+            line-height:1.2!important;
+            white-space:normal!important;
+            text-align:center!important;
+          }
+          .lv-live-category svg{width:17px!important;height:17px!important;flex:0 0 17px!important}
+          .lv-live-category span{display:block!important;max-width:100%!important;overflow-wrap:anywhere!important}
+          .lv-live-grid{padding-bottom:18px!important}
+          .app:has(.lv-live) .mobile-nav{
+            bottom:0!important;
+            padding-bottom:calc(7px + env(safe-area-inset-bottom))!important;
+            min-height:calc(65px + env(safe-area-inset-bottom))!important;
+          }
+        }
+
         @media(prefers-reduced-motion:reduce){.lv-live *{scroll-behavior:auto!important;transition:none!important}}
       `}</style>
 
