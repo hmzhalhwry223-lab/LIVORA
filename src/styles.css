@@ -8419,3 +8419,95 @@ body:has(.reel-card.reel-fullscreen-active){
 .profile-avatar-pro{animation:livoraProfileHalo 4.8s ease-in-out infinite!important}
 @keyframes livoraProfileHalo{0%,100%{box-shadow:0 0 0 7px rgba(47,244,151,.10),0 0 25px rgba(22,238,139,.27),0 14px 34px rgba(0,0,0,.48)}50%{box-shadow:0 0 0 9px rgba(47,244,151,.16),0 0 36px rgba(22,238,139,.42),0 14px 34px rgba(0,0,0,.48)}}
 }
+
+
+/* Fix: use an actual aurora-and-mountain photograph in the profile hero.
+   Keep the existing avatar, emerald orbit, profile controls and layout intact. */
+.profile-header-card.profile-header-pro::before{
+  background-image:
+    linear-gradient(180deg,rgba(1,12,9,.04) 0%,rgba(1,12,9,.10) 48%,rgba(1,12,9,.82) 100%),
+    url("https://images.unsplash.com/photo-1709113494981-79fefb09530f?auto=format&fit=crop&w=1800&q=85") !important;
+  background-position:center 43% !important;
+  background-size:cover !important;
+  background-repeat:no-repeat !important;
+  opacity:1 !important;
+}
+@media(max-width:700px){
+  .profile-header-card.profile-header-pro::before{
+    background-position:center 44% !important;
+  }
+}
+
+
+/* Final hero crop correction: the mountain photograph must have a clean,
+   uninterrupted lower edge. The emerald orbit remains a separate overlay. */
+.profile-header-card.profile-header-pro::before{
+  clip-path:none !important;
+  height:320px !important;
+  background-image:
+    linear-gradient(180deg,rgba(1,12,9,.02) 0%,rgba(1,12,9,.08) 54%,rgba(1,12,9,.58) 82%,rgba(1,12,9,.94) 100%),
+    url("https://images.unsplash.com/photo-1709113494981-79fefb09530f?auto=format&fit=crop&w=1800&q=85") !important;
+  background-position:center 43% !important;
+  background-size:cover !important;
+  background-repeat:no-repeat !important;
+  opacity:1 !important;
+}
+@media(max-width:700px){
+  .profile-header-card.profile-header-pro::before{
+    height:310px !important;
+    background-position:center 44% !important;
+  }
+}
+
+
+/* LIVORA brand color correction: keep the hero strictly emerald/black.
+   Desaturate the source photo, tint it emerald, and remove the jagged mask. */
+.profile-header-card.profile-header-pro::before{
+  clip-path:none !important;
+  -webkit-clip-path:none !important;
+  height:320px !important;
+  background-color:#002b19 !important;
+  background-image:
+    linear-gradient(180deg,rgba(0,45,25,.28) 0%,rgba(0,35,19,.34) 50%,rgba(1,12,8,.96) 100%),
+    url("https://images.unsplash.com/photo-1709113494981-79fefb09530f?auto=format&fit=crop&w=1800&q=85") !important;
+  background-position:center 43% !important;
+  background-size:cover !important;
+  background-repeat:no-repeat !important;
+  filter:grayscale(.38) sepia(.72) hue-rotate(75deg) saturate(1.65) brightness(.72) !important;
+  opacity:1 !important;
+}
+@media(max-width:700px){
+  .profile-header-card.profile-header-pro::before{
+    height:310px !important;
+    background-position:center 44% !important;
+  }
+}
+
+
+/* LIVORA profile hero — final emerald-only landscape composition. */
+.profile-header-card.profile-header-pro::before{
+  clip-path:none !important;
+  -webkit-clip-path:none !important;
+  inset:0 0 auto !important;
+  height:322px !important;
+  background-color:#020d08 !important;
+  background-image:
+    linear-gradient(180deg,rgba(0,30,17,.12) 0%,rgba(0,34,18,.22) 45%,rgba(1,13,8,.78) 83%,#030d08 100%),
+    url("https://images.unsplash.com/photo-1752759667426-be8b901c5fc5?auto=format&fit=crop&fm=jpg&q=88&w=1800") !important;
+  background-position:center 48% !important;
+  background-size:cover !important;
+  background-repeat:no-repeat !important;
+  filter:saturate(1.08) brightness(.78) !important;
+  opacity:1 !important;
+}
+.profile-header-card.profile-header-pro::after{
+  top:218px !important;
+  border-top-color:rgba(48,241,151,.9) !important;
+  filter:drop-shadow(0 0 8px rgba(34,242,143,.78)) !important;
+}
+@media(max-width:700px){
+  .profile-header-card.profile-header-pro::before{
+    height:322px !important;
+    background-position:center 48% !important;
+  }
+}
