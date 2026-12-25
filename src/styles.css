@@ -8458,3 +8458,27 @@ body:has(.reel-card.reel-fullscreen-active){
     background-position:center 44% !important;
   }
 }
+
+
+/* LIVORA brand color correction: keep the hero strictly emerald/black.
+   Desaturate the source photo, tint it emerald, and remove the jagged mask. */
+.profile-header-card.profile-header-pro::before{
+  clip-path:none !important;
+  -webkit-clip-path:none !important;
+  height:320px !important;
+  background-color:#002b19 !important;
+  background-image:
+    linear-gradient(180deg,rgba(0,45,25,.28) 0%,rgba(0,35,19,.34) 50%,rgba(1,12,8,.96) 100%),
+    url("https://images.unsplash.com/photo-1709113494981-79fefb09530f?auto=format&fit=crop&w=1800&q=85") !important;
+  background-position:center 43% !important;
+  background-size:cover !important;
+  background-repeat:no-repeat !important;
+  filter:grayscale(.38) sepia(.72) hue-rotate(75deg) saturate(1.65) brightness(.72) !important;
+  opacity:1 !important;
+}
+@media(max-width:700px){
+  .profile-header-card.profile-header-pro::before{
+    height:310px !important;
+    background-position:center 44% !important;
+  }
+}
