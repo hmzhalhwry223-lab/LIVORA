@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import {
   Radio, Video, Search, Gamepad2, Trophy, Music2, MessageCircle, LayoutGrid,
   Eye, Heart, Share2, Gift, MoreHorizontal, Send, ChevronLeft, Volume2,
-  Maximize2, Crown, Play, ShieldCheck
+  Maximize2, Crown, Play, ShieldCheck, Mic, Camera, Sparkles, Aperture, Coins
 } from "lucide-react";
 
 type LiveCategory = "all" | "chat" | "games" | "music" | "sports";
@@ -54,7 +54,8 @@ const copy = {
     sample2: "جودة البث ممتازة 💚",
     sample3: "من معنا من الأردن؟ 🇯🇴",
     sample4: "استمر يا بطل 💚",
-    preview: "معاينة واجهة البث"
+    preview: "معاينة واجهة البث",
+    audio: "الصوت", camera: "الكاميرا", effects: "التأثيرات", filters: "الفلاتر", gifts: "الهدايا", earnings: "الربح"
   },
   en: {
     title: "Live streaming", subtitle: "Discover live streams and connect with creators in real time",
@@ -71,7 +72,8 @@ const copy = {
     sample2: "Stream quality looks amazing 💚",
     sample3: "Who's watching from Jordan? 🇯🇴",
     sample4: "Keep it up, legend! 💚",
-    preview: "Live room preview"
+    preview: "Live room preview",
+    audio: "Audio", camera: "Camera", effects: "Effects", filters: "Filters", gifts: "Gifts", earnings: "Earnings"
   },
   es: {
     title: "Transmisiones en directo", subtitle: "Descubre directos y conecta con creadores en tiempo real",
@@ -88,7 +90,8 @@ const copy = {
     sample2: "¡La calidad del directo es increíble! 💚",
     sample3: "¿Quién nos ve desde Jordania? 🇯🇴",
     sample4: "¡Sigue así, campeón! 💚",
-    preview: "Vista previa de la sala en directo"
+    preview: "Vista previa de la sala en directo",
+    audio: "Audio", camera: "Cámara", effects: "Efectos", filters: "Filtros", gifts: "Regalos", earnings: "Ingresos"
   },
   fr: {
     title: "Diffusion en direct", subtitle: "Découvrez des directs et échangez avec les créateurs en temps réel",
@@ -105,7 +108,8 @@ const copy = {
     sample2: "La qualité du direct est excellente 💚",
     sample3: "Qui regarde depuis la Jordanie ? 🇯🇴",
     sample4: "Continue comme ça, champion ! 💚",
-    preview: "Aperçu de la salle en direct"
+    preview: "Aperçu de la salle en direct",
+    audio: "Audio", camera: "Caméra", effects: "Effets", filters: "Filtres", gifts: "Cadeaux", earnings: "Revenus"
   },
   zh: {
     title: "直播", subtitle: "发现精彩直播，与创作者实时互动",
@@ -122,7 +126,8 @@ const copy = {
     sample2: "直播画质真棒 💚",
     sample3: "有来自约旦的朋友吗？🇯🇴",
     sample4: "继续加油！💚",
-    preview: "直播间界面预览"
+    preview: "直播间界面预览",
+    audio: "声音", camera: "摄像头", effects: "特效", filters: "滤镜", gifts: "礼物", earnings: "收益"
   },
   ja: {
     title: "ライブ配信", subtitle: "ライブ配信を見つけて、クリエイターとリアルタイムで交流しましょう",
@@ -139,7 +144,8 @@ const copy = {
     sample2: "配信の画質がとてもきれいです 💚",
     sample3: "ヨルダンから見ている人はいますか？🇯🇴",
     sample4: "その調子！💚",
-    preview: "ライブ画面のプレビュー"
+    preview: "ライブ画面のプレビュー",
+    audio: "音声", camera: "カメラ", effects: "エフェクト", filters: "フィルター", gifts: "ギフト", earnings: "収益"
   },
   pt: {
     title: "Transmissões ao vivo", subtitle: "Descubra lives e interaja com criadores em tempo real",
@@ -156,7 +162,8 @@ const copy = {
     sample2: "A qualidade da transmissão está ótima 💚",
     sample3: "Quem está assistindo da Jordânia? 🇯🇴",
     sample4: "Continue assim, campeão! 💚",
-    preview: "Prévia da sala ao vivo"
+    preview: "Prévia da sala ao vivo",
+    audio: "Áudio", camera: "Câmera", effects: "Efeitos", filters: "Filtros", gifts: "Presentes", earnings: "Ganhos"
   },
   ko: {
     title: "라이브 방송", subtitle: "라이브 방송을 발견하고 크리에이터와 실시간으로 소통하세요",
@@ -173,7 +180,8 @@ const copy = {
     sample2: "방송 화질이 정말 좋아요 💚",
     sample3: "요르단에서 보고 계신 분 있나요? 🇯🇴",
     sample4: "계속 힘내세요! 💚",
-    preview: "라이브 룸 미리보기"
+    preview: "라이브 룸 미리보기",
+    audio: "오디오", camera: "카메라", effects: "효과", filters: "필터", gifts: "선물", earnings: "수익"
   },
   tr: {
     title: "Canlı yayın", subtitle: "Canlı yayınları keşfet ve içerik üreticileriyle gerçek zamanlı etkileşim kur",
@@ -190,7 +198,8 @@ const copy = {
     sample2: "Yayın kalitesi harika 💚",
     sample3: "Ürdün'den izleyen var mı? 🇯🇴",
     sample4: "Aynen devam, şampiyon! 💚",
-    preview: "Canlı yayın odası önizlemesi"
+    preview: "Canlı yayın odası önizlemesi",
+    audio: "Ses", camera: "Kamera", effects: "Efektler", filters: "Filtreler", gifts: "Hediyeler", earnings: "Kazanç"
   }
 };
 
@@ -218,6 +227,15 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
     { id: "games", label: t.games, Icon: Gamepad2 },
     { id: "music", label: t.music, Icon: Music2 },
     { id: "sports", label: t.sports, Icon: Trophy }
+  ];
+
+  const creatorTools = [
+    { label: t.audio, Icon: Mic, message: t.soon },
+    { label: t.camera, Icon: Camera, message: t.soon },
+    { label: t.effects, Icon: Sparkles, message: t.soon },
+    { label: t.filters, Icon: Aperture, message: t.soon },
+    { label: t.gifts, Icon: Gift, message: t.giftSoon },
+    { label: t.earnings, Icon: Coins, message: t.soon }
   ];
 
   const visibleStreams = useMemo(() => streams.filter(stream =>
@@ -358,6 +376,98 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
         @media(min-width:760px){.lv-live-viewer{inset:20px 8%;border:1px solid #2be58e55;border-radius:24px}.lv-live-viewer-content{padding-left:34px;padding-right:34px}.lv-live-room-monitor{left:20%;width:46%}.lv-live-room-person{right:13%;width:23%}}
         @media(max-width:620px){.lv-live{padding:13px 12px calc(150px + env(safe-area-inset-bottom))}.lv-live-head{margin-bottom:13px}.lv-live-mark{width:40px;height:40px}.lv-live-head h1{font-size:23px}.lv-live-hero{min-height:190px;padding:22px 18px;align-items:flex-end}.lv-live-hero-art{left:38%;top:0;transform:none;opacity:.34}.lv-live-hero-copy{max-width:100%}.lv-live-hero p{max-width:270px;font-size:12px}.lv-live-primary{min-height:45px;padding:0 14px;font-size:12px}.lv-live-categories{gap:7px;padding:14px 1px 17px}.lv-live-category{min-height:62px;padding:5px 1px;font-size:10px}.lv-live-category svg{width:19px;height:19px}.lv-live-grid{gap:9px}.lv-live-thumb{height:clamp(120px,36vw,165px)}.lv-live-card-info{gap:7px;padding:9px 8px}.lv-live-card-avatar{width:32px;height:32px;flex-basis:32px}.lv-live-card-copy strong{font-size:10px}.lv-live-card-title{font-size:10px;padding:0 9px 10px}.lv-live-section-title{font-size:16px}.lv-live-creators{gap:16px}.lv-live-creator-ring{width:59px;height:59px}.lv-live-creator{min-width:67px}.lv-live-search{width:42vw}.lv-live-stat{font-size:9px;padding:7px}.lv-live-viewer-top{padding-left:10px;padding-right:10px;gap:7px}.lv-live-streamer-avatar{width:36px;height:36px}.lv-live-streamer-copy strong{font-size:11px}.lv-live-stat{gap:4px}.lv-live-viewer-content{padding:95px 10px calc(env(safe-area-inset-bottom) + 20px)}.lv-live-chat{width:76%;max-height:47%}.lv-live-chat-row{font-size:10px}.lv-live-side-actions{gap:12px;margin-bottom:62px}.lv-live-side-actions button{width:42px;height:42px}.lv-live-chat-compose{left:10px;right:67px;bottom:calc(env(safe-area-inset-bottom) + 13px);min-height:48px}.lv-live-gift-button{right:10px;bottom:calc(env(safe-area-inset-bottom) + 16px);width:43px;height:43px}}
         @media(max-width:370px){.lv-live-categories{gap:5px}.lv-live-category{font-size:9px;border-radius:13px}.lv-live-category svg{width:17px;height:17px}.lv-live-grid{grid-template-columns:1fr}.lv-live-thumb{height:190px}.lv-live-hero{min-height:205px}.lv-live-head-actions{gap:5px}.lv-live-stat{font-size:8px;padding:6px}}
+
+        /* LIVORA mobile-first live hub — aligned to approved portrait reference */
+        .lv-live{max-width:1080px;padding:18px 18px 150px}
+        .lv-live-head{margin-bottom:16px}
+        .lv-live-brand{flex-direction:row-reverse;gap:12px}
+        .lv-live-mark{width:50px;height:50px;border-radius:17px;box-shadow:0 0 30px #20e58b66}
+        .lv-live-word{font-size:12px;letter-spacing:.24em}
+        .lv-live-head h1{font-size:clamp(25px,4vw,34px)}
+        .lv-live-hero{min-height:260px;padding:28px 28px 24px;border-radius:27px;background:radial-gradient(ellipse at 20% 60%,#08a96345,transparent 38%),radial-gradient(ellipse at 78% 20%,#0a754b44,transparent 40%),linear-gradient(115deg,#020b07,#062719 56%,#020906);box-shadow:inset 0 1px #ffffff12,0 18px 44px #0007}
+        .lv-live-hero:before{width:440px;height:440px;left:-160px;top:-245px;border-color:#36ec9355;box-shadow:0 0 0 30px #31db8712,0 0 0 65px #31db8709,0 0 90px #18d47a35}
+        .lv-live-hero-copy{width:65%;max-width:560px;margin-inline-start:auto;text-align:start}
+        .lv-live-eyebrow{font-size:12px;letter-spacing:.18em}
+        .lv-live-hero h2{font-size:clamp(30px,5vw,42px);margin-bottom:10px}
+        .lv-live-hero p{font-size:15px;line-height:1.8}
+        .lv-live-primary{min-height:56px;min-width:240px;border-radius:19px;font-size:16px;box-shadow:0 8px 34px #22e28a55,inset 0 1px #ffffffb8}
+        .lv-live-hero-art{left:2%;top:50%;transform:translateY(-48%);width:34%;height:88%;opacity:1}
+        .lv-live-microphone{position:absolute;left:17%;top:4%;width:72%;height:84%;color:#baffdf;fill:#062318;stroke:#68ffc0;filter:drop-shadow(0 0 9px #22e58c) drop-shadow(0 15px 16px #000b)}
+        .lv-live-mic-base{position:absolute;left:30%;bottom:0;width:44%;height:15%;border:3px solid #31e99a;border-top:0;border-radius:0 0 50% 50%;filter:drop-shadow(0 0 7px #22e58c)}
+        .lv-live-wave{position:absolute;top:44%;width:25%;height:26%;opacity:.65;background:repeating-linear-gradient(90deg,transparent 0 5px,#21df8b 5px 8px,transparent 8px 13px);mask-image:linear-gradient(180deg,transparent,#000 22%,#000 78%,transparent)}
+        .lv-live-wave-one{left:0}
+        .lv-live-wave-two{right:0}
+        .lv-live-tools{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:18px 0 12px}
+        .lv-live-tool{min-width:0;min-height:84px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:9px 4px;border:1px solid #7af5b32a;border-radius:19px;background:linear-gradient(145deg,#0d1d15,#06100b);color:#e8fff1;cursor:pointer;transition:transform .18s,border-color .18s,background .18s}
+        .lv-live-tool:active{transform:scale(.96);border-color:#31e99a;background:#0b3020}
+        .lv-live-tool>span{display:grid;place-items:center;color:#e8fff1}
+        .lv-live-tool small{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#b8c9bf;font-size:12px;font-weight:750}
+        .lv-live-categories{display:flex;align-items:center;gap:9px;overflow-x:auto;padding:8px 0 17px;scroll-snap-type:x proximity}
+        .lv-live-category{flex:0 0 auto;min-width:104px;min-height:54px;flex-direction:row;gap:8px;padding:8px 13px;border-radius:28px;font-size:13px;white-space:nowrap;scroll-snap-align:start}
+        .lv-live-category svg{width:19px;height:19px}
+        .lv-live-category.active{border-color:#25e995;background:linear-gradient(110deg,#073d28,#0a251a);box-shadow:0 0 18px #1cdb7e26}
+        .lv-live-section{margin-top:5px}
+        .lv-live-section-head{margin:8px 0 15px}
+        .lv-live-section-title{font-size:21px}
+        .lv-live-grid{gap:12px}
+        .lv-live-card{border-radius:21px;border-color:#54eaa22b;background:#06110b;box-shadow:0 10px 28px #0005}
+        .lv-live-thumb{height:clamp(138px,22vw,220px)}
+        .lv-live-card-info{padding:10px 11px 7px}
+        .lv-live-card-avatar{width:40px;height:40px;flex-basis:40px;border-width:2px}
+        .lv-live-card-copy strong{font-size:12px}
+        .lv-live-card-copy small{font-size:10px}
+        .lv-live-card-title{padding:0 12px 13px;font-size:12px}
+        .lv-live-live-pill{font-size:11px;padding:7px 11px}
+        .lv-live-view-pill{font-size:11px;padding:7px 10px}
+        @media(max-width:620px){
+          .lv-live{padding:12px 12px calc(145px + env(safe-area-inset-bottom))}
+          .lv-live-head{margin-bottom:13px}
+          .lv-live-mark{width:43px;height:43px;border-radius:15px}
+          .lv-live-hero{min-height:238px;padding:19px 15px 17px;align-items:flex-end;gap:8px}
+          .lv-live-hero-copy{width:66%;max-width:66%;margin-inline-start:auto}
+          .lv-live-eyebrow{font-size:10px;margin-bottom:7px}
+          .lv-live-hero h2{font-size:clamp(24px,6vw,32px);margin-bottom:7px}
+          .lv-live-hero p{font-size:11px;line-height:1.7}
+          .lv-live-primary{min-width:0;width:66%;min-height:48px;padding:0 9px;border-radius:16px;font-size:13px;gap:7px}
+          .lv-live-hero-art{left:0;top:50%;width:37%;height:82%;transform:translateY(-48%)}
+          .lv-live-microphone{left:12%;top:0;width:82%;height:88%}
+          .lv-live-mic-base{left:25%;width:52%;bottom:-1%}
+          .lv-live-wave{width:19%;top:48%}
+          .lv-live-tools{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:13px 0 9px}
+          .lv-live-tool{min-height:73px;padding:7px 2px;border-radius:15px;gap:6px}
+          .lv-live-tool>span svg{width:19px;height:19px}
+          .lv-live-tool small{font-size:10px}
+          .lv-live-categories{gap:7px;padding:8px 0 15px}
+          .lv-live-category{min-width:88px;min-height:46px;padding:7px 10px;font-size:11px;border-radius:24px}
+          .lv-live-category svg{width:17px;height:17px}
+          .lv-live-section-head{margin:7px 0 12px}
+          .lv-live-section-title{font-size:16px}
+          .lv-live-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+          .lv-live-thumb{height:clamp(112px,34vw,155px)}
+          .lv-live-card{border-radius:17px}
+          .lv-live-card-info{gap:6px;padding:8px 7px 6px}
+          .lv-live-card-avatar{width:31px;height:31px;flex-basis:31px;font-size:10px}
+          .lv-live-card-copy strong{font-size:10px}
+          .lv-live-card-copy small{font-size:9px}
+          .lv-live-card-info>svg{width:13px;height:13px;flex:0 0 13px}
+          .lv-live-card-title{padding:0 8px 10px;font-size:10px}
+          .lv-live-live-pill{top:8px;right:7px;padding:5px 7px;font-size:9px;gap:4px}
+          .lv-live-view-pill{top:8px;left:7px;padding:5px 7px;font-size:9px}
+          .lv-live-creators{gap:14px}
+        }
+        @media(max-width:370px){
+          .lv-live{padding-inline:9px}
+          .lv-live-hero{min-height:220px;padding:15px 11px}
+          .lv-live-hero-copy{width:68%;max-width:68%}
+          .lv-live-hero h2{font-size:23px}
+          .lv-live-primary{width:68%;font-size:11px}
+          .lv-live-tools{gap:4px}
+          .lv-live-tool{min-height:68px;border-radius:12px}
+          .lv-live-tool small{font-size:9px}
+          .lv-live-category{min-width:80px}
+          .lv-live-thumb{height:112px}
+        }
+
         @media(prefers-reduced-motion:reduce){.lv-live *{scroll-behavior:auto!important;transition:none!important}}
       `}</style>
 
@@ -375,14 +485,18 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           </header>
 
           <section className="lv-live-hero">
-            <div className="lv-live-hero-art"><div className="lv-live-camera"/><Play className="lv-live-camera-play" size={35} fill="currentColor"/></div>
+            <div className="lv-live-hero-art" aria-hidden="true"><div className="lv-live-wave lv-live-wave-one"/><div className="lv-live-wave lv-live-wave-two"/><Mic className="lv-live-microphone" strokeWidth={1.35}/><span className="lv-live-mic-base"/></div>
             <div className="lv-live-hero-copy">
               <div className="lv-live-eyebrow"><i/>{isArabic ? "عالم البث المباشر في LIVORA" : "THE LIVORA LIVE EXPERIENCE"}</div>
               <h2>{t.title}</h2>
               <p>{t.subtitle}</p>
             </div>
-            <button type="button" className="lv-live-primary" onClick={() => notify(t.soon)}><Video size={21}/>{t.start}</button>
+            <button type="button" className="lv-live-primary" onClick={() => notify(t.soon)}><Radio size={21}/>{t.start}</button>
           </section>
+
+          <nav className="lv-live-tools" aria-label={isArabic ? "أدوات البث" : "Broadcast tools"}>
+            {creatorTools.map(({ label, Icon, message }) => <button key={label} type="button" className="lv-live-tool" onClick={() => notify(message)}><span><Icon size={22}/></span><small>{label}</small></button>)}
+          </nav>
 
           <nav className="lv-live-categories" aria-label={isArabic ? "تصنيفات البث" : "Live categories"}>
             {categories.map(({ id, label, Icon }) => <button key={id} type="button" className={`lv-live-category ${category === id ? "active" : ""}`} onClick={() => setCategory(id)}><Icon/><span>{label}</span></button>)}
