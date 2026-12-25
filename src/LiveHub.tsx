@@ -567,10 +567,12 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           position:relative!important;
           left:auto!important;
           top:auto!important;
-          width:min(100%,112px)!important;
-          height:min(100%,132px)!important;
+          width:min(100%,104px)!important;
+          height:min(100%,104px)!important;
           flex:0 1 auto!important;
-          stroke-width:1.45!important;
+          color:#42f4a7!important;
+          stroke-width:1.8!important;
+          fill:none!important;
           filter:drop-shadow(0 0 7px #22e58c88)!important;
         }
         .lv-live-mic-base{display:none!important}
@@ -612,12 +614,7 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           </header>
 
           <section className="lv-live-hero">
-            <div className="lv-live-hero-art" aria-hidden="true"><div className="lv-live-wave lv-live-wave-one"/><div className="lv-live-wave lv-live-wave-two"/><svg className="lv-live-microphone" viewBox="0 0 120 160" role="img" aria-label={isArabic ? "ميكروفون" : "Microphone"} fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect x="39" y="9" width="42" height="82" rx="21" fill="#0b3526" stroke="#69ffc0" strokeWidth="7"/>
-  <path d="M48 28H72M46 40H74M46 52H74M48 64H72" stroke="#69ffc0" strokeWidth="3.5" strokeLinecap="round" opacity=".85"/>
-  <path d="M18 66V73C18 97 37 116 60 116C83 116 102 97 102 73V66" stroke="#42f4a7" strokeWidth="7" strokeLinecap="round"/>
-  <path d="M60 116V140M43 148H77" stroke="#42f4a7" strokeWidth="7" strokeLinecap="round"/>
-</svg><span className="lv-live-mic-base"/></div>
+            <div className="lv-live-hero-art" aria-hidden="true"><div className="lv-live-wave lv-live-wave-one"/><div className="lv-live-wave lv-live-wave-two"/><Mic className="lv-live-microphone" strokeWidth={1.8} aria-label={isArabic ? "ميكروفون" : "Microphone"}/><span className="lv-live-mic-base"/></div>
             <div className="lv-live-hero-copy">
               <div className="lv-live-eyebrow"><i/>{isArabic ? "عالم البث المباشر في LIVORA" : "THE LIVORA LIVE EXPERIENCE"}</div>
               <h2>{t.title}</h2>
