@@ -549,6 +549,52 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           .lv-live-grid{padding-bottom:22px!important}
         }
 
+
+        /* Microphone artwork: compact, centered in its own left column,
+           never touching the call-to-action button. */
+        .lv-live-hero-art{
+          left:3%!important;
+          top:50%!important;
+          width:29%!important;
+          height:68%!important;
+          transform:translateY(-50%)!important;
+          opacity:.92!important;
+          display:flex!important;
+          align-items:center!important;
+          justify-content:center!important;
+        }
+        .lv-live-microphone{
+          position:relative!important;
+          left:auto!important;
+          top:auto!important;
+          width:min(100%,112px)!important;
+          height:min(100%,132px)!important;
+          flex:0 1 auto!important;
+          stroke-width:1.45!important;
+          filter:drop-shadow(0 0 7px #22e58c88)!important;
+        }
+        .lv-live-mic-base{display:none!important}
+        .lv-live-wave{width:12%!important;height:20%!important;top:48%!important;opacity:.38!important}
+        .lv-live-wave-one{left:0!important}
+        .lv-live-wave-two{right:0!important}
+        @media(max-width:620px){
+          .lv-live-hero{position:relative!important;overflow:hidden!important}
+          .lv-live-hero-art{
+            left:3%!important;
+            top:43%!important;
+            width:29%!important;
+            height:62%!important;
+            transform:translateY(-50%)!important;
+          }
+          .lv-live-microphone{
+            width:min(100%,88px)!important;
+            height:min(100%,108px)!important;
+          }
+          .lv-live-hero-copy{width:65%!important;max-width:65%!important;margin-inline-start:auto!important}
+          .lv-live-primary{width:65%!important;min-width:0!important;margin-inline-start:auto!important;position:relative!important;z-index:2!important}
+          .lv-live-wave{width:10%!important;height:18%!important}
+        }
+
         @media(prefers-reduced-motion:reduce){.lv-live *{scroll-behavior:auto!important;transition:none!important}}
       `}</style>
 
