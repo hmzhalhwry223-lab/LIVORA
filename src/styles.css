@@ -8419,3 +8419,21 @@ body:has(.reel-card.reel-fullscreen-active){
 .profile-avatar-pro{animation:livoraProfileHalo 4.8s ease-in-out infinite!important}
 @keyframes livoraProfileHalo{0%,100%{box-shadow:0 0 0 7px rgba(47,244,151,.10),0 0 25px rgba(22,238,139,.27),0 14px 34px rgba(0,0,0,.48)}50%{box-shadow:0 0 0 9px rgba(47,244,151,.16),0 0 36px rgba(22,238,139,.42),0 14px 34px rgba(0,0,0,.48)}}
 }
+
+
+/* Fix: use an actual aurora-and-mountain photograph in the profile hero.
+   Keep the existing avatar, emerald orbit, profile controls and layout intact. */
+.profile-header-card.profile-header-pro::before{
+  background-image:
+    linear-gradient(180deg,rgba(1,12,9,.04) 0%,rgba(1,12,9,.10) 48%,rgba(1,12,9,.82) 100%),
+    url("https://images.unsplash.com/photo-1709113494981-79fefb09530f?auto=format&fit=crop&w=1800&q=85") !important;
+  background-position:center 43% !important;
+  background-size:cover !important;
+  background-repeat:no-repeat !important;
+  opacity:1 !important;
+}
+@media(max-width:700px){
+  .profile-header-card.profile-header-pro::before{
+    background-position:center 44% !important;
+  }
+}
