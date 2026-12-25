@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import {
-  Radio, Video, Search, Gamepad2, Trophy, Music2, MessageCircle, LayoutGrid,
+  Radio, Search, Gamepad2, Trophy, Music2, MessageCircle, LayoutGrid,
   Eye, Heart, Share2, Gift, MoreHorizontal, Send, ChevronLeft, Volume2,
   Maximize2, Crown, Play, ShieldCheck, Mic, Camera, Sparkles, Aperture, Coins
 } from "lucide-react";
