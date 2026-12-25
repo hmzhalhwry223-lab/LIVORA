@@ -8482,3 +8482,32 @@ body:has(.reel-card.reel-fullscreen-active){
     background-position:center 44% !important;
   }
 }
+
+
+/* LIVORA profile hero — final emerald-only landscape composition. */
+.profile-header-card.profile-header-pro::before{
+  clip-path:none !important;
+  -webkit-clip-path:none !important;
+  inset:0 0 auto !important;
+  height:322px !important;
+  background-color:#020d08 !important;
+  background-image:
+    linear-gradient(180deg,rgba(0,30,17,.12) 0%,rgba(0,34,18,.22) 45%,rgba(1,13,8,.78) 83%,#030d08 100%),
+    url("https://images.unsplash.com/photo-1752759667426-be8b901c5fc5?auto=format&fit=crop&fm=jpg&q=88&w=1800") !important;
+  background-position:center 48% !important;
+  background-size:cover !important;
+  background-repeat:no-repeat !important;
+  filter:saturate(1.08) brightness(.78) !important;
+  opacity:1 !important;
+}
+.profile-header-card.profile-header-pro::after{
+  top:218px !important;
+  border-top-color:rgba(48,241,151,.9) !important;
+  filter:drop-shadow(0 0 8px rgba(34,242,143,.78)) !important;
+}
+@media(max-width:700px){
+  .profile-header-card.profile-header-pro::before{
+    height:322px !important;
+    background-position:center 48% !important;
+  }
+}
