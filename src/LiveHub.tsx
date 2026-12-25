@@ -506,6 +506,49 @@ export default function LiveHub({ language, onNotice }: LiveHubProps) {
           }
         }
 
+
+        /* Hard override for mobile browser viewport: pin the app tabs to the
+           real viewport bottom and keep the complete live cards scrollable above it. */
+        @media(max-width:700px){
+          body:has(.lv-live) .mobile-nav{
+            position:fixed!important;
+            bottom:0!important;
+            inset-inline:0!important;
+            z-index:120!important;
+            min-height:calc(65px + env(safe-area-inset-bottom))!important;
+            padding-bottom:calc(7px + env(safe-area-inset-bottom))!important;
+          }
+          body:has(.lv-live) .main-content{padding-bottom:0!important}
+          .lv-live{padding-bottom:calc(190px + env(safe-area-inset-bottom))!important}
+          .lv-live nav.lv-live-categories{
+            display:grid!important;
+            grid-template-columns:repeat(5,minmax(0,1fr))!important;
+            align-items:stretch!important;
+            gap:5px!important;
+            overflow:visible!important;
+            padding:9px 0 16px!important;
+          }
+          .lv-live nav.lv-live-categories .lv-live-category{
+            display:flex!important;
+            flex:initial!important;
+            min-width:0!important;
+            min-height:58px!important;
+            flex-direction:column!important;
+            justify-content:center!important;
+            align-items:center!important;
+            gap:5px!important;
+            padding:6px 1px!important;
+            border-radius:13px!important;
+            font-size:10px!important;
+            line-height:1.15!important;
+            white-space:normal!important;
+            text-align:center!important;
+          }
+          .lv-live nav.lv-live-categories .lv-live-category svg{width:17px!important;height:17px!important;flex:0 0 17px!important}
+          .lv-live nav.lv-live-categories .lv-live-category span{display:block!important;max-width:100%!important;overflow-wrap:anywhere!important}
+          .lv-live-grid{padding-bottom:22px!important}
+        }
+
         @media(prefers-reduced-motion:reduce){.lv-live *{scroll-behavior:auto!important;transition:none!important}}
       `}</style>
 
