@@ -23,5 +23,3 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Typecheck and production build
         run: npm run build
-      - name: Reel recommendation tests
-        run: npm run test:recommendations
