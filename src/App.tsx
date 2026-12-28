@@ -2514,7 +2514,7 @@ export default function App() {
   const [premiumWalletAddress, setPremiumWalletAddress] = useState(() => localStorage.getItem("livora_premium_wallet_testnet") || "");
   const [premiumSubmitting, setPremiumSubmitting] = useState(false);
   const [premiumTxHash, setPremiumTxHash] = useState(() => localStorage.getItem("livora_premium_pending_tx") || "");
-  const [premiumTxStatus, setPremiumTxStatus] = useState<"idle" | "pending" | "confirmed" | "failed">("idle");
+  const [premiumTxStatus, setPremiumTxStatus] = useState<"idle" | "pending" | "confirmed" | "failed">(() => localStorage.getItem("livora_premium_pending_tx") ? "pending" : "idle");
   const [premiumSubscription, setPremiumSubscription] = useState<any>(null);
   const [premiumStatusLoading, setPremiumStatusLoading] = useState(false);
   useEffect(() => {
