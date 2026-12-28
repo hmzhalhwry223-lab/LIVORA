@@ -62,7 +62,7 @@
         }
         try {
           // Pi.init may be asynchronous. Do not enable authenticate until it settles.
-          await window.Pi.init({ version: "2.0", sandbox: false });
+          await window.Pi.init({ version: "2.0", sandbox: true });
           window.__piSdkReadyState = "ready";
           window.__piSdkInitError = "";
         } catch (error) {
