@@ -4934,7 +4934,7 @@ export default function App() {
     setPremiumSubmitting(true); setPremiumTxStatus("idle");
     try {
       const service = await sdk.Subscription.getService(wallet, "685");
-      if (!service?.is_active || String(service.price) !== "10000000") throw new Error("LIVORA Premium Testnet service is unavailable or its price is not 1 Pi.");
+      if (!service?.is_active || String(service.price) !== "10000000" || String(service.period_secs) !== "2629746" || String(service.trial_period_secs || "0") !== "0") throw new Error("LIVORA Premium Testnet service does not match the configured 1 Pi monthly plan.");
       const periods = "5";
       await sdk.Subscription.subscribe(wallet, "685", true, periods, { mode: "simulate" });
       const submitted: any = await sdk.Subscription.subscribe(wallet, "685", true, periods);
