@@ -8496,8 +8496,13 @@ export default function App() {
                 <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}><span style={{width:42,height:42,display:"grid",placeItems:"center",borderRadius:14,color:"#9af3bd",background:"rgba(70,220,137,.14)",border:"1px solid rgba(110,239,167,.22)"}}><ShieldCheck size={23}/></span><div><strong style={{display:"block",fontSize:18,color:"#eafff1"}}>LIVORA Premium</strong><small style={{color:"#9bc7aa"}}>{translateAppMessage(language, "هوية مميزة ومزايا حصرية", "A verified identity and exclusive benefits")}</small></div></div>
                 <div style={{display:"flex",alignItems:"baseline",gap:7,margin:"8px 0 18px"}}><strong style={{fontSize:34,color:"#a2f5c0"}}>1 π</strong><span style={{color:"#9bb8a5",fontSize:13}}>{translateAppMessage(language, "شهرياً · Pi Testnet", "per month · Pi Testnet")}</span></div>
                 <div style={{display:"grid",gap:12,color:"#d7eee0",fontSize:14}}>
-                  {[[<CheckCircle2 size={17}/>,translateAppMessage(language,"علامة توثيق بجانب اسمك وصورتك","Verification badge beside your name and photo")],[<Sparkles size={17}/>,translateAppMessage(language,"شارة مشترك بتوهج زمردي","Exclusive emerald subscriber badge")],[<UserRound size={17}/>,translateAppMessage(language,"إطار وتأثيرات حصرية للصورة الشخصية","Exclusive profile photo frames and effects")],[<Settings size={17}/>,translateAppMessage(language,"تخصيصات إضافية للملف الشخصي","Additional profile customizations")]].map(([icon,label],i)=><div key={i} style={{display:"flex",alignItems:"center",gap:10}}><span style={{color:"#83e9aa",display:"flex"}}>{icon}</span><span>{label}</span></div>)}
-                </div>
+                  {[
+                    translateAppMessage(language,"علامة توثيق بجانب اسمك وصورتك","Verification badge beside your name and photo"),
+                    translateAppMessage(language,"شارة مشترك بتوهج زمردي","Exclusive emerald subscriber badge"),
+                    translateAppMessage(language,"إطار وتأثيرات حصرية للصورة الشخصية","Exclusive profile photo frames and effects"),
+                    translateAppMessage(language,"تخصيصات إضافية للملف الشخصي","Additional profile customizations")
+                  ].map((label,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:10}}><span style={{color:"#83e9aa",display:"flex"}}><CheckCircle2 size={17}/></span><span>{label}</span></div>)}
+</div>
               </div>
               <div style={{marginTop:16,padding:17,borderRadius:17,border:"1px solid rgba(255,255,255,.09)",background:"rgba(255,255,255,.025)"}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}><strong>{translateAppMessage(language,"حالة الاشتراك","Subscription status")}</strong><span style={{padding:"6px 10px",borderRadius:20,fontSize:12,color:"#d7c79b",background:"rgba(202,168,83,.12)",border:"1px solid rgba(202,168,83,.2)"}}>{translateAppMessage(language,"غير مشترك","Not subscribed")}</span></div>
