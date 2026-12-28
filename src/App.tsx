@@ -4919,7 +4919,7 @@ export default function App() {
     try {
       const service = await sdk.Subscription.getService(wallet, "685");
       if (!service?.is_active || String(service.price) !== "10000000") throw new Error("LIVORA Premium Testnet service is unavailable or its price is not 1 Pi.");
-      const periods = String(Math.max(1, Math.floor((180 * 86400 - 1 - Number(service.trial_period_secs || 0)) / Number(service.period_secs))));
+      const periods = "5";
       await sdk.Subscription.subscribe(wallet, "685", true, periods, { mode: "simulate" });
       const submitted: any = await sdk.Subscription.subscribe(wallet, "685", true, periods);
       if (!submitted?.hash) throw new Error("Pi did not return a transaction hash.");
@@ -4931,8 +4931,16 @@ export default function App() {
         showMessage(translateAppMessage(language, "المعاملة قيد التأكيد. لا تعاود الاشتراك الآن.", "Transaction is pending. Do not subscribe again yet."));
         return;
       }
+      const { data: verification, error: verificationError } = await supabase.functions.invoke("pi-premium-subscription", {
+        body: { walletAddress: wallet, txHash: String(submitted.hash) },
+      });
+      if (verificationError || verification?.status !== "active") {
+        setPremiumTxStatus("pending");
+        showMessage(translateAppMessage(language, "تأكدت المعاملة، لكن التحقق الخلفي لم يكتمل بعد. لا تعاود الدفع؛ احتفظنا بمعرّف المعاملة.", "The transaction is confirmed, but server verification is not complete. Do not pay again; keep this transaction hash."));
+        return;
+      }
       setPremiumTxStatus("confirmed");
-      showMessage(translateAppMessage(language, "تأكدت المعاملة على Pi. التوثيق ينتظر التحقق الخلفي وربطها بحسابك.", "Pi confirmed the transaction. Verification remains locked until the server links it to your account."));
+      showMessage(translateAppMessage(language, "تم التحقق من اشتراكك على Pi Testnet وربطه بحسابك.", "Your Pi Testnet subscription has been verified and linked to your account."));
     } catch (error: any) {
       console.error("LIVORA Premium subscription failed:", error);
       showMessage(error?.message || translateAppMessage(language, "تعذّر إكمال الاشتراك.", "Could not complete the subscription."));
@@ -8543,8 +8551,8 @@ export default function App() {
                   <input dir="ltr" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={premiumWalletAddress} onChange={event=>setPremiumWalletAddress(event.target.value.toUpperCase())} placeholder="G..." disabled={premiumSubmitting} style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,border:"1px solid rgba(145,210,169,.25)",background:"#0b1510",color:"#eafff1",fontSize:14}}/>
                 </label>
                 <small style={{display:"block",marginTop:8,color:"#91aa99",lineHeight:1.6}}>{translateAppMessage(language,"انسخ عنوان محفظتك من Pi Wallet على Testnet. لا ترسل عبارة الاسترداد أو كلمة المرور.","Copy your wallet address from Pi Wallet on Testnet. Never share your passphrase or password.")}</small>
-                <button type="button" disabled={true} onClick={()=>void startPremiumSubscription()} style={{width:"100%",marginTop:14,padding:"14px 16px",border:0,borderRadius:13,background:"linear-gradient(100deg,#9af7bd,#35d995)",color:"#062316",fontWeight:900,fontSize:14,opacity:premiumSubmitting ? 0.75 : 1}}>
-                  {premiumSubmitting ? translateAppMessage(language,"جارٍ تجهيز الاشتراك...","Preparing subscription...") : translateAppMessage(language,"الاشتراك قريباً بعد اكتمال التحقق","Subscription opens after verification is ready")}
+                <button type="button" disabled={premiumSubmitting || !piUser} onClick={()=>void startPremiumSubscription()} style={{width:"100%",marginTop:14,padding:"14px 16px",border:0,borderRadius:13,background:"linear-gradient(100deg,#9af7bd,#35d995)",color:"#062316",fontWeight:900,fontSize:14,opacity:premiumSubmitting ? 0.75 : 1}}>
+                  {premiumSubmitting ? translateAppMessage(language,"جارٍ تجهيز الاشتراك...","Preparing subscription...") : translateAppMessage(language,"اشترك الآن · 1 Pi شهرياً","Subscribe now · 1 Pi monthly")}
                 </button>
                 {premiumTxHash && <div style={{marginTop:12,fontSize:12,color:"#a8d9ba",overflowWrap:"anywhere"}}>{translateAppMessage(language,"معرّف المعاملة:","Transaction hash:")} {premiumTxHash}<div>{premiumTxStatus==="pending"?translateAppMessage(language,"قيد التأكيد","Pending confirmation"):premiumTxStatus==="confirmed"?translateAppMessage(language,"مؤكدة على الشبكة، بانتظار التحقق الخلفي","Confirmed on-chain; awaiting server verification"):premiumTxStatus==="failed"?translateAppMessage(language,"فشلت المعاملة","Transaction failed"):""}</div></div>}
               </div>
