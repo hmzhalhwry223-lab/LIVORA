@@ -4956,6 +4956,7 @@ export default function App() {
         return;
       }
       setPremiumTxStatus("confirmed");
+      setPremiumSubscription({ status: "active", wallet_address: wallet, service_id: "685", subscription_tx_hash: String(submitted.hash), service_end_ts: verification.serviceEndTs, auto_renew: true });
       showMessage(translateAppMessage(language, "تم التحقق من اشتراكك على Pi Testnet وربطه بحسابك.", "Your Pi Testnet subscription has been verified and linked to your account."));
     } catch (error: any) {
       console.error("LIVORA Premium subscription failed:", error);
