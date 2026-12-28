@@ -2518,8 +2518,13 @@ export default function App() {
   const [premiumSubscription, setPremiumSubscription] = useState<any>(null);
   const [premiumStatusLoading, setPremiumStatusLoading] = useState(false);
   useEffect(() => {
-    if (!piUser || piUser.accountType === "sub") return;
     let alive = true;
+    // Never carry the previous account's Premium state across an account switch.
+    setPremiumSubscription(null);
+    if (!piUser) {
+      setPremiumStatusLoading(false);
+      return () => { alive = false; };
+    }
     setPremiumStatusLoading(true);
     void supabase.functions.invoke("pi-premium-subscription", { body: { action: "status" } })
       .then(({ data, error }) => {
@@ -2527,10 +2532,14 @@ export default function App() {
         if (error) throw error;
         setPremiumSubscription(data?.subscription || null);
       })
-      .catch(error => console.warn("Could not load Premium status:", error))
+      .catch(error => {
+        if (!alive) return;
+        setPremiumSubscription(null);
+        console.warn("Could not load Premium status for active account:", error);
+      })
       .finally(() => { if (alive) setPremiumStatusLoading(false); });
     return () => { alive = false; };
-  }, [piUser?.id]);
+  }, [piUser?.id, piUser?.uid, piUser?.accountType]);
   const [activeClientRevision, setActiveClientRevision] = useState(0);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const accountMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
