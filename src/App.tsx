@@ -2530,7 +2530,7 @@ export default function App() {
       .catch(error => console.warn("Could not load Premium status:", error))
       .finally(() => { if (alive) setPremiumStatusLoading(false); });
     return () => { alive = false; };
-  }, [piUser?.id, activeClientRevision]);
+  }, [piUser?.id]);
   const [activeClientRevision, setActiveClientRevision] = useState(0);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const accountMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
