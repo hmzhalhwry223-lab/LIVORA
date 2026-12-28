@@ -2515,6 +2515,22 @@ export default function App() {
   const [premiumSubmitting, setPremiumSubmitting] = useState(false);
   const [premiumTxHash, setPremiumTxHash] = useState("");
   const [premiumTxStatus, setPremiumTxStatus] = useState<"idle" | "pending" | "confirmed" | "failed">("idle");
+  const [premiumSubscription, setPremiumSubscription] = useState<any>(null);
+  const [premiumStatusLoading, setPremiumStatusLoading] = useState(false);
+  useEffect(() => {
+    if (activePage !== "premium" || !piUser) return;
+    let alive = true;
+    setPremiumStatusLoading(true);
+    void supabase.functions.invoke("pi-premium-subscription", { body: { action: "status" } })
+      .then(({ data, error }) => {
+        if (!alive) return;
+        if (error) throw error;
+        setPremiumSubscription(data?.subscription || null);
+      })
+      .catch(error => console.warn("Could not load Premium status:", error))
+      .finally(() => { if (alive) setPremiumStatusLoading(false); });
+    return () => { alive = false; };
+  }, [activePage, piUser?.id, activeClientRevision]);
   const [activeClientRevision, setActiveClientRevision] = useState(0);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const accountMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -8557,8 +8573,8 @@ export default function App() {
                 {premiumTxHash && <div style={{marginTop:12,fontSize:12,color:"#a8d9ba",overflowWrap:"anywhere"}}>{translateAppMessage(language,"معرّف المعاملة:","Transaction hash:")} {premiumTxHash}<div>{premiumTxStatus==="pending"?translateAppMessage(language,"قيد التأكيد","Pending confirmation"):premiumTxStatus==="confirmed"?translateAppMessage(language,"مؤكدة على الشبكة، بانتظار التحقق الخلفي","Confirmed on-chain; awaiting server verification"):premiumTxStatus==="failed"?translateAppMessage(language,"فشلت المعاملة","Transaction failed"):""}</div></div>}
               </div>
               <div style={{marginTop:16,padding:17,borderRadius:17,border:"1px solid rgba(255,255,255,.09)",background:"rgba(255,255,255,.025)"}}>
-                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}><strong>{translateAppMessage(language,"حالة الاشتراك","Subscription status")}</strong><span style={{padding:"6px 10px",borderRadius:20,fontSize:12,color:"#d7c79b",background:"rgba(202,168,83,.12)",border:"1px solid rgba(202,168,83,.2)"}}>{translateAppMessage(language,"غير مشترك","Not subscribed")}</span></div>
-                <p style={{margin:"10px 0 0",fontSize:13,lineHeight:1.7,color:"#9eaaa3"}}>{translateAppMessage(language,"خدمة الاشتراك مسجلة على Pi Testnet. تفعيل المزايا سيبدأ بعد إكمال ربط الدفع والتحقق الآمن من المعاملة؛ لن تظهر علامة التوثيق قبل تأكيد الدفع.","The service is registered on Pi Testnet. Benefits will activate after payment integration and secure transaction verification; the badge will not appear before payment is confirmed.")}</p>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}><strong>{translateAppMessage(language,"حالة الاشتراك","Subscription status")}</strong><span style={{padding:"6px 10px",borderRadius:20,fontSize:12,color:premiumSubscription?.status==="active"?"#9af3bd":"#d7c79b",background:premiumSubscription?.status==="active"?"rgba(57,217,138,.12)":"rgba(202,168,83,.12)",border:"1px solid rgba(202,168,83,.2)"}}>{premiumStatusLoading?translateAppMessage(language,"جارٍ التحقق...","Checking..."):premiumSubscription?.status==="active"?translateAppMessage(language,"مشترك وموثّق","Active · Verified"):translateAppMessage(language,"غير مشترك","Not subscribed")}</span></div>
+                <p style={{margin:"10px 0 0",fontSize:13,lineHeight:1.7,color:"#9eaaa3"}}>{premiumSubscription?.status==="active"?translateAppMessage(language,"تم ربط محفظتك بحسابك والتحقق من معاملة الاشتراك على Pi Testnet.","Your wallet is linked to your account and the subscription transaction was verified on Pi Testnet."):translateAppMessage(language,"اشترك مقابل 1 Test-Pi شهرياً. لن تتفعّل علامة التوثيق إلا بعد التحقق من المعاملة وربطها بحسابك.","Subscribe for 1 Test-Pi monthly. Your verification badge activates only after the transaction is verified and linked to your account.")}</p>
               </div>
               <div style={{marginTop:14,padding:14,borderRadius:14,background:"rgba(57,217,138,.07)",border:"1px solid rgba(57,217,138,.16)"}}>
                 <small style={{display:"block",color:"#a8d9ba"}}>{translateAppMessage(language,"رقم خدمة الاشتراك","Subscription service ID")}</small><strong style={{display:"block",marginTop:5,color:"#9af3bd",fontSize:18,letterSpacing:1}}>685</strong>
