@@ -2511,9 +2511,9 @@ export default function App() {
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? (groupedStories.find((group) => group.userId === activeStory.user_id)?.stories || []) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
-  const [premiumWalletAddress, setPremiumWalletAddress] = useState("");
+  const [premiumWalletAddress, setPremiumWalletAddress] = useState(() => localStorage.getItem("livora_premium_wallet_testnet") || "");
   const [premiumSubmitting, setPremiumSubmitting] = useState(false);
-  const [premiumTxHash, setPremiumTxHash] = useState("");
+  const [premiumTxHash, setPremiumTxHash] = useState(() => localStorage.getItem("livora_premium_pending_tx") || "");
   const [premiumTxStatus, setPremiumTxStatus] = useState<"idle" | "pending" | "confirmed" | "failed">("idle");
   const [premiumSubscription, setPremiumSubscription] = useState<any>(null);
   const [premiumStatusLoading, setPremiumStatusLoading] = useState(false);
@@ -4939,7 +4939,7 @@ export default function App() {
       await sdk.Subscription.subscribe(wallet, "685", true, periods, { mode: "simulate" });
       const submitted: any = await sdk.Subscription.subscribe(wallet, "685", true, periods);
       if (!submitted?.hash) throw new Error("Pi did not return a transaction hash.");
-      setPremiumTxHash(String(submitted.hash));
+      setPremiumTxHash(String(submitted.hash));\n      localStorage.setItem("livora_premium_pending_tx", String(submitted.hash));\n      localStorage.setItem("livora_premium_wallet_testnet", wallet);
       const confirmation = await sdk.pollTransaction(String(submitted.hash));
       if (confirmation?.status === "FAILED") { setPremiumTxStatus("failed"); throw new Error("Pi subscription transaction failed."); }
       if (confirmation?.status !== "SUCCESS") {
@@ -4962,6 +4962,49 @@ export default function App() {
       console.error("LIVORA Premium subscription failed:", error);
       showMessage(error?.message || translateAppMessage(language, "تعذّر إكمال الاشتراك.", "Could not complete the subscription."));
     } finally { setPremiumSubmitting(false); }
+  }
+
+  async function retryPremiumVerification() {
+    const wallet = premiumWalletAddress.trim().toUpperCase();
+    const txHash = premiumTxHash.trim();
+    if (!piUser) { showMessage(translateAppMessage(language, "سجّل الدخول أولاً.", "Please sign in first.")); return; }
+    if (!/^G[A-Z2-7]{55}$/.test(wallet) || !/^[a-fA-F0-9]{64}$/.test(txHash)) {
+      showMessage(translateAppMessage(language, "بيانات المعاملة المحفوظة غير مكتملة. لا تدفع مرة ثانية؛ تواصل معنا لمراجعتها.", "Saved transaction details are incomplete. Do not pay again; contact support for review."));
+      return;
+    }
+    const sdk = window.Pi?.SmartContract;
+    if (!sdk?.pollTransaction) { showMessage(translateAppMessage(language, "افتح LIVORA من Pi Browser المحدّث للتحقق من المعاملة.", "Open LIVORA in an updated Pi Browser to verify the transaction.")); return; }
+    setPremiumSubmitting(true);
+    try {
+      const confirmation = await sdk.pollTransaction(txHash);
+      if (confirmation?.status === "FAILED") {
+        setPremiumTxStatus("failed");
+        showMessage(translateAppMessage(language, "تُظهر شبكة Pi أن المعاملة فشلت. لن نعيد الدفع تلقائياً.", "Pi reports that this transaction failed. No payment will be retried automatically."));
+        return;
+      }
+      if (confirmation?.status !== "SUCCESS") {
+        setPremiumTxStatus("pending");
+        showMessage(translateAppMessage(language, "المعاملة ما زالت قيد التأكيد. لا تعاود الدفع.", "The transaction is still pending. Do not pay again."));
+        return;
+      }
+      const { data: verification, error } = await supabase.functions.invoke("pi-premium-subscription", {
+        body: { walletAddress: wallet, txHash },
+      });
+      if (error || verification?.status !== "active") {
+        setPremiumTxStatus("pending");
+        showMessage(translateAppMessage(language, verification?.error || "تعذر التحقق بعد. لم يتم طلب أي دفعة جديدة.", verification?.error || "Verification is not complete yet. No new payment was requested."));
+        return;
+      }
+      setPremiumTxStatus("confirmed");
+      setPremiumSubscription({ status: "active", wallet_address: wallet, service_id: "685", subscription_tx_hash: txHash, service_end_ts: verification.serviceEndTs, auto_renew: true });
+      localStorage.removeItem("livora_premium_pending_tx");
+      showMessage(translateAppMessage(language, "تم التحقق من معاملتك السابقة وتفعيل LIVORA Premium.", "Your existing transaction was verified and LIVORA Premium is active."));
+    } catch (error: any) {
+      console.error("LIVORA Premium verification retry failed:", error);
+      showMessage(error?.message || translateAppMessage(language, "تعذر إعادة التحقق من المعاملة.", "Could not retry transaction verification."));
+    } finally {
+      setPremiumSubmitting(false);
+    }
   }
 
   async function changePage(page: string) {
@@ -8571,6 +8614,7 @@ export default function App() {
                 <button type="button" disabled={premiumSubmitting || !piUser} onClick={()=>void startPremiumSubscription()} style={{width:"100%",marginTop:14,padding:"14px 16px",border:0,borderRadius:13,background:"linear-gradient(100deg,#9af7bd,#35d995)",color:"#062316",fontWeight:900,fontSize:14,opacity:premiumSubmitting ? 0.75 : 1}}>
                   {premiumSubmitting ? translateAppMessage(language,"جارٍ تجهيز الاشتراك...","Preparing subscription...") : translateAppMessage(language,"اشترك الآن · 1 Pi شهرياً","Subscribe now · 1 Pi monthly")}
                 </button>
+                {premiumTxStatus === "pending" && premiumTxHash && <button type="button" disabled={premiumSubmitting} onClick={()=>void retryPremiumVerification()} style={{width:"100%",marginTop:10,padding:"12px 14px",borderRadius:12,border:"1px solid rgba(145,240,180,.35)",background:"rgba(57,217,138,.1)",color:"#aaf2c4",fontWeight:800,fontSize:13}}>{premiumSubmitting ? translateAppMessage(language,"جارٍ إعادة التحقق...","Retrying verification...") : translateAppMessage(language,"تحقق من معاملتي السابقة دون دفع","Verify my previous transaction — no payment")}</button>}
                 {premiumTxHash && <div style={{marginTop:12,fontSize:12,color:"#a8d9ba",overflowWrap:"anywhere"}}>{translateAppMessage(language,"معرّف المعاملة:","Transaction hash:")} {premiumTxHash}<div>{premiumTxStatus==="pending"?translateAppMessage(language,"قيد التأكيد","Pending confirmation"):premiumTxStatus==="confirmed"?translateAppMessage(language,"مؤكدة على الشبكة، بانتظار التحقق الخلفي","Confirmed on-chain; awaiting server verification"):premiumTxStatus==="failed"?translateAppMessage(language,"فشلت المعاملة","Transaction failed"):""}</div></div>}
               </div>
               <div style={{marginTop:16,padding:17,borderRadius:17,border:"1px solid rgba(255,255,255,.09)",background:"rgba(255,255,255,.025)"}}>
