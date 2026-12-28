@@ -2511,12 +2511,22 @@ export default function App() {
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? (groupedStories.find((group) => group.userId === activeStory.user_id)?.stories || []) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
-  const [premiumWalletAddress, setPremiumWalletAddress] = useState(() => localStorage.getItem("livora_premium_wallet_testnet") || "");
+  const [premiumWalletAddress, setPremiumWalletAddress] = useState("");
   const [premiumSubmitting, setPremiumSubmitting] = useState(false);
-  const [premiumTxHash, setPremiumTxHash] = useState(() => localStorage.getItem("livora_premium_pending_tx") || "");
-  const [premiumTxStatus, setPremiumTxStatus] = useState<"idle" | "pending" | "confirmed" | "failed">(() => localStorage.getItem("livora_premium_pending_tx") ? "pending" : "idle");
+  const [premiumTxHash, setPremiumTxHash] = useState("");
+  const [premiumTxStatus, setPremiumTxStatus] = useState<"idle" | "pending" | "confirmed" | "failed">("idle");
   const [premiumSubscription, setPremiumSubscription] = useState<any>(null);
   const [premiumStatusLoading, setPremiumStatusLoading] = useState(false);
+  const premiumStorageKey = (kind: "wallet" | "tx") => piUser?.id
+    ? `livora_premium_${kind === "wallet" ? "wallet_testnet" : "pending_tx"}:${piUser.id}`
+    : null;
+  useEffect(() => {
+    const walletKey = premiumStorageKey("wallet");
+    const txKey = premiumStorageKey("tx");
+    setPremiumWalletAddress(walletKey ? localStorage.getItem(walletKey) || "" : "");
+    setPremiumTxHash(txKey ? localStorage.getItem(txKey) || "" : "");
+    setPremiumTxStatus(txKey && localStorage.getItem(txKey) ? "pending" : "idle");
+  }, [piUser?.id]);
   useEffect(() => {
     let alive = true;
     // Never carry the previous account's Premium state across an account switch.
@@ -4949,8 +4959,8 @@ export default function App() {
       const submitted: any = await sdk.Subscription.subscribe(wallet, "685", true, periods);
       if (!submitted?.hash) throw new Error("Pi did not return a transaction hash.");
       setPremiumTxHash(String(submitted.hash));
-      localStorage.setItem("livora_premium_pending_tx", String(submitted.hash));
-      localStorage.setItem("livora_premium_wallet_testnet", wallet);
+      if (premiumStorageKey("tx")) localStorage.setItem(premiumStorageKey("tx")!, String(submitted.hash));
+      if (premiumStorageKey("wallet")) localStorage.setItem(premiumStorageKey("wallet")!, wallet);
       const confirmation = await sdk.pollTransaction(String(submitted.hash));
       if (confirmation?.status === "FAILED") { setPremiumTxStatus("failed"); throw new Error("Pi subscription transaction failed."); }
       if (confirmation?.status !== "SUCCESS") {
@@ -5008,7 +5018,7 @@ export default function App() {
       }
       setPremiumTxStatus("confirmed");
       setPremiumSubscription({ status: "active", wallet_address: wallet, service_id: "685", subscription_tx_hash: txHash, service_end_ts: verification.serviceEndTs, auto_renew: true });
-      localStorage.removeItem("livora_premium_pending_tx");
+      if (premiumStorageKey("tx")) localStorage.removeItem(premiumStorageKey("tx")!);
       showMessage(translateAppMessage(language, "تم التحقق من معاملتك السابقة وتفعيل LIVORA Premium.", "Your existing transaction was verified and LIVORA Premium is active."));
     } catch (error: any) {
       console.error("LIVORA Premium verification retry failed:", error);
@@ -8619,11 +8629,11 @@ export default function App() {
               </div>
               <div style={{marginTop:16,padding:17,borderRadius:17,border:"1px solid rgba(91,232,157,.2)",background:"rgba(10,24,17,.72)"}}>
                 <label style={{display:"grid",gap:8,fontSize:13,color:"#d7eee0"}}>{translateAppMessage(language,"عنوان محفظتك الشخصية على Pi Testnet","Your personal Pi Testnet wallet address")}
-                  <input dir="ltr" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={premiumWalletAddress} onChange={event=>{const value=event.target.value.toUpperCase();setPremiumWalletAddress(value);localStorage.setItem("livora_premium_wallet_testnet",value);}} placeholder="G..." disabled={premiumSubmitting} style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,border:"1px solid rgba(145,210,169,.25)",background:"#0b1510",color:"#eafff1",fontSize:14}}/>
+                  <input dir="ltr" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={premiumWalletAddress} onChange={event=>{const value=event.target.value.toUpperCase();setPremiumWalletAddress(value);if(premiumStorageKey("wallet"))localStorage.setItem(premiumStorageKey("wallet")!,value);}} placeholder="G..." disabled={premiumSubmitting} style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,border:"1px solid rgba(145,210,169,.25)",background:"#0b1510",color:"#eafff1",fontSize:14}}/>
                 </label>
                 <small style={{display:"block",marginTop:8,color:"#91aa99",lineHeight:1.6}}>{translateAppMessage(language,"انسخ عنوان محفظتك من Pi Wallet على Testnet. لا ترسل عبارة الاسترداد أو كلمة المرور.","Copy your wallet address from Pi Wallet on Testnet. Never share your passphrase or password.")}</small>
                 <label style={{display:"grid",gap:8,marginTop:12,fontSize:13,color:"#d7eee0"}}>{translateAppMessage(language,"استعادة اشتراك تم دفعه مسبقاً (بدون دفع جديد)","Recover an existing subscription (no new payment)")}
-                  <input dir="ltr" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={premiumTxHash} onChange={event=>{const value=event.target.value.trim();setPremiumTxHash(value);setPremiumTxStatus(value?"pending":"idle");if(value)localStorage.setItem("livora_premium_pending_tx",value);else localStorage.removeItem("livora_premium_pending_tx");}} placeholder="Transaction Hash (64 characters)" disabled={premiumSubmitting} style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,border:"1px solid rgba(145,210,169,.25)",background:"#0b1510",color:"#eafff1",fontSize:13}}/>
+                  <input dir="ltr" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={premiumTxHash} onChange={event=>{const value=event.target.value.trim();setPremiumTxHash(value);setPremiumTxStatus(value?"pending":"idle");if(value)if(premiumStorageKey("tx"))localStorage.setItem(premiumStorageKey("tx")!,value);else if(premiumStorageKey("tx"))localStorage.removeItem(premiumStorageKey("tx")!);}} placeholder="Transaction Hash (64 characters)" disabled={premiumSubmitting} style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,border:"1px solid rgba(145,210,169,.25)",background:"#0b1510",color:"#eafff1",fontSize:13}}/>
                 </label>
                 <button type="button" disabled={premiumSubmitting || !piUser} onClick={()=>void startPremiumSubscription()} style={{width:"100%",marginTop:14,padding:"14px 16px",border:0,borderRadius:13,background:"linear-gradient(100deg,#9af7bd,#35d995)",color:"#062316",fontWeight:900,fontSize:14,opacity:premiumSubmitting ? 0.75 : 1}}>
                   {premiumSubmitting ? translateAppMessage(language,"جارٍ تجهيز الاشتراك...","Preparing subscription...") : translateAppMessage(language,"اشترك الآن · 1 Pi شهرياً","Subscribe now · 1 Pi monthly")}
