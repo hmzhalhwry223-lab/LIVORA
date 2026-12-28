@@ -4939,7 +4939,9 @@ export default function App() {
       await sdk.Subscription.subscribe(wallet, "685", true, periods, { mode: "simulate" });
       const submitted: any = await sdk.Subscription.subscribe(wallet, "685", true, periods);
       if (!submitted?.hash) throw new Error("Pi did not return a transaction hash.");
-      setPremiumTxHash(String(submitted.hash));\n      localStorage.setItem("livora_premium_pending_tx", String(submitted.hash));\n      localStorage.setItem("livora_premium_wallet_testnet", wallet);
+      setPremiumTxHash(String(submitted.hash));
+      localStorage.setItem("livora_premium_pending_tx", String(submitted.hash));
+      localStorage.setItem("livora_premium_wallet_testnet", wallet);
       const confirmation = await sdk.pollTransaction(String(submitted.hash));
       if (confirmation?.status === "FAILED") { setPremiumTxStatus("failed"); throw new Error("Pi subscription transaction failed."); }
       if (confirmation?.status !== "SUCCESS") {
