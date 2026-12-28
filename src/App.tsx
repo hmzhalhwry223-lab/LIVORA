@@ -126,7 +126,7 @@ type PostComment = {
   replies?: PostComment[];
 };
 
-type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null; is_private?: boolean };
+type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null; is_private?: boolean; is_premium_verified?: boolean };
 type ChatConversation = { id: string; participant_1: string; participant_2: string; updated_at: string; other: ChatProfile };
 type ChatMessage = { id: string; conversation_id: string; sender_id: string; content: string; created_at: string; read_at: string | null; edited_at?: string | null; reply_to_message_id?: string | null };
 type ChatConversationSettings = { is_pinned: boolean; is_muted: boolean; is_archived: boolean };
@@ -2518,7 +2518,7 @@ export default function App() {
   const [premiumSubscription, setPremiumSubscription] = useState<any>(null);
   const [premiumStatusLoading, setPremiumStatusLoading] = useState(false);
   useEffect(() => {
-    if (activePage !== "premium" || !piUser) return;
+    if (!piUser || piUser.accountType === "sub") return;
     let alive = true;
     setPremiumStatusLoading(true);
     void supabase.functions.invoke("pi-premium-subscription", { body: { action: "status" } })
@@ -2530,7 +2530,7 @@ export default function App() {
       .catch(error => console.warn("Could not load Premium status:", error))
       .finally(() => { if (alive) setPremiumStatusLoading(false); });
     return () => { alive = false; };
-  }, [activePage, piUser?.id, activeClientRevision]);
+  }, [piUser?.id, activeClientRevision]);
   const [activeClientRevision, setActiveClientRevision] = useState(0);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const accountMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -3458,7 +3458,7 @@ export default function App() {
     }
     setFollowListLoading(true);
     const [profileResult, followers, following, followsMe] = await Promise.all([
-      supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url, is_private").eq("id", target.id).maybeSingle(),
+      supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url, is_private, is_premium_verified").eq("id", target.id).maybeSingle(),
       supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("following_id", target.id),
       supabase.from("user_follows").select("following_id").eq("follower_id", target.id),
       piUser ? supabase.from("user_follows").select("follower_id", { count: "exact", head: true }).eq("follower_id", target.id).eq("following_id", piUser.id) : Promise.resolve({ count: 0, error: null }),
@@ -3480,7 +3480,7 @@ export default function App() {
     if (!requestedUsername) return;
     let active = true;
     const loadSharedProfile = async () => {
-      const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url").eq("username", requestedUsername).maybeSingle();
+      const { data, error } = await supabase.from("profiles").select("id, username, display_name, avatar_url, bio, location, website, cover_url, is_premium_verified").eq("username", requestedUsername).maybeSingle();
       if (!active) return;
       if (error || !data) { console.error("Could not load shared profile:", error); showMessage(translateAppMessage(language, "تعذر العثور على هذا الملف الشخصي.", "This profile could not be found.")); return; }
       await openMemberProfile(data as ChatProfile);
@@ -9193,7 +9193,7 @@ export default function App() {
                       </div>
                     </div>
                     <div className="profile-name-block profile-name-pro">
-                      <h2>{showSubAccountProfilePreview ? (subAccountDisplayName.trim() || translateAppMessage(language, "اسمك الظاهر", "Your display name")) : viewedProfile?.display_name || viewedProfile?.username || profileDisplayName || piUser?.username || translateAppMessage(language, "عضو LIVORA", "LIVORA Member")}</h2>
+                      <div style={{display:"flex",alignItems:"center",gap:7,flexWrap:"wrap"}}><h2>{showSubAccountProfilePreview ? (subAccountDisplayName.trim() || translateAppMessage(language, "اسمك الظاهر", "Your display name")) : viewedProfile?.display_name || viewedProfile?.username || profileDisplayName || piUser?.username || translateAppMessage(language, "عضو LIVORA", "LIVORA Member")}</h2>{!showSubAccountProfilePreview && (viewedProfile ? !!viewedProfile.is_premium_verified : premiumSubscription?.status === "active") && <span title={translateAppMessage(language,"مشترك LIVORA Premium موثّق","Verified LIVORA Premium subscriber")} aria-label={translateAppMessage(language,"مشترك موثّق","Verified subscriber")} style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:21,height:21,borderRadius:"50%",background:"linear-gradient(145deg,#a6ffd0,#22c77b)",color:"#07351f",boxShadow:"0 0 12px rgba(66,231,145,.38)"}}><ShieldCheck size={14} strokeWidth={2.8}/></span>}</div>
                       <span dir="ltr" style={showSubAccountProfilePreview ? {unicodeBidi:"isolate"} : undefined}>@{showSubAccountProfilePreview ? subAccountUsername : viewedProfile?.username || profileUsername || piUser?.username || "pioneer"}</span>
                     </div>
                      {(() => { const bioText = showSubAccountProfilePreview ? (subAccountBio || translateAppMessage(language, "أضف نبذة تعريفية عن نفسك 💚", "Add a bio about yourself 💚")) : viewedProfile ? (viewedProfile.bio || translateAppMessage(language, "لا توجد نبذة تعريفية.", "No bio yet.")) : (profileBio || translateAppMessage(language, "أضف نبذة تعريفية عن نفسك 💚", "Add a bio about yourself 💚")); const bioIsLong = bioText.length > 110 || bioText.split("\n").length > 3; return <><p className="profile-bio profile-bio-pro" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", display: profileBioExpanded && bioIsLong ? "block" : "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: profileBioExpanded ? "unset" : 3, overflow: profileBioExpanded ? "visible" : "hidden" }}><MentionText text={bioText} onMentionClick={(username) => { void openMentionedProfile(username); }}/></p>{bioIsLong && <button type="button" className="profile-bio-more" onClick={() => setProfileBioExpanded(value => !value)}>{profileBioExpanded ? translateAppMessage(language, "أقل", "Less") : translateAppMessage(language, "المزيد", "More")}</button>}</>; })()}
