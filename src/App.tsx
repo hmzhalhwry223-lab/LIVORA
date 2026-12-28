@@ -2511,6 +2511,10 @@ export default function App() {
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? (groupedStories.find((group) => group.userId === activeStory.user_id)?.stories || []) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
+  const [premiumWalletAddress, setPremiumWalletAddress] = useState("");
+  const [premiumSubmitting, setPremiumSubmitting] = useState(false);
+  const [premiumTxHash, setPremiumTxHash] = useState("");
+  const [premiumTxStatus, setPremiumTxStatus] = useState<"idle" | "pending" | "confirmed" | "failed">("idle");
   const [activeClientRevision, setActiveClientRevision] = useState(0);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const accountMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
@@ -4903,6 +4907,36 @@ export default function App() {
     } finally {
       setPiLoginLoading(false);
     }
+  }
+
+  async function startPremiumSubscription() {
+    const wallet = premiumWalletAddress.trim().toUpperCase();
+    if (!piUser) { showMessage(translateAppMessage(language, "سجّل الدخول أولاً.", "Please sign in first.")); return; }
+    if (!/^G[A-Z2-7]{55}$/.test(wallet)) { showMessage(translateAppMessage(language, "أدخل عنوان محفظة Pi Testnet صحيحاً يبدأ بحرف G.", "Enter a valid Pi Testnet wallet address beginning with G.")); return; }
+    const sdk = window.Pi?.SmartContract;
+    if (!sdk?.Subscription || !sdk.pollTransaction) { showMessage(translateAppMessage(language, "افتح LIVORA من Pi Browser المحدّث لإكمال الاشتراك.", "Open LIVORA in an updated Pi Browser to subscribe.")); return; }
+    setPremiumSubmitting(true); setPremiumTxStatus("idle");
+    try {
+      const service = await sdk.Subscription.getService(wallet, "685");
+      if (!service?.is_active || String(service.price) !== "10000000") throw new Error("LIVORA Premium Testnet service is unavailable or its price is not 1 Pi.");
+      const periods = String(Math.max(1, Math.floor((180 * 86400 - 1 - Number(service.trial_period_secs || 0)) / Number(service.period_secs))));
+      await sdk.Subscription.subscribe(wallet, "685", true, periods, { mode: "simulate" });
+      const submitted: any = await sdk.Subscription.subscribe(wallet, "685", true, periods);
+      if (!submitted?.hash) throw new Error("Pi did not return a transaction hash.");
+      setPremiumTxHash(String(submitted.hash));
+      const confirmation = await sdk.pollTransaction(String(submitted.hash));
+      if (confirmation?.status === "FAILED") { setPremiumTxStatus("failed"); throw new Error("Pi subscription transaction failed."); }
+      if (confirmation?.status !== "SUCCESS") {
+        setPremiumTxStatus("pending");
+        showMessage(translateAppMessage(language, "المعاملة قيد التأكيد. لا تعاود الاشتراك الآن.", "Transaction is pending. Do not subscribe again yet."));
+        return;
+      }
+      setPremiumTxStatus("confirmed");
+      showMessage(translateAppMessage(language, "تأكدت المعاملة على Pi. التوثيق ينتظر التحقق الخلفي وربطها بحسابك.", "Pi confirmed the transaction. Verification remains locked until the server links it to your account."));
+    } catch (error: any) {
+      console.error("LIVORA Premium subscription failed:", error);
+      showMessage(error?.message || translateAppMessage(language, "تعذّر إكمال الاشتراك.", "Could not complete the subscription."));
+    } finally { setPremiumSubmitting(false); }
   }
 
   async function changePage(page: string) {
@@ -8503,6 +8537,16 @@ export default function App() {
                     translateAppMessage(language,"تخصيصات إضافية للملف الشخصي","Additional profile customizations")
                   ].map((label,i)=><div key={i} style={{display:"flex",alignItems:"center",gap:10}}><span style={{color:"#83e9aa",display:"flex"}}><CheckCircle2 size={17}/></span><span>{label}</span></div>)}
 </div>
+              </div>
+              <div style={{marginTop:16,padding:17,borderRadius:17,border:"1px solid rgba(91,232,157,.2)",background:"rgba(10,24,17,.72)"}}>
+                <label style={{display:"grid",gap:8,fontSize:13,color:"#d7eee0"}}>{translateAppMessage(language,"عنوان محفظتك الشخصية على Pi Testnet","Your personal Pi Testnet wallet address")}
+                  <input dir="ltr" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={premiumWalletAddress} onChange={event=>setPremiumWalletAddress(event.target.value.toUpperCase())} placeholder="G..." disabled={premiumSubmitting} style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,border:"1px solid rgba(145,210,169,.25)",background:"#0b1510",color:"#eafff1",fontSize:14}}/>
+                </label>
+                <small style={{display:"block",marginTop:8,color:"#91aa99",lineHeight:1.6}}>{translateAppMessage(language,"انسخ عنوان محفظتك من Pi Wallet على Testnet. لا ترسل عبارة الاسترداد أو كلمة المرور.","Copy your wallet address from Pi Wallet on Testnet. Never share your passphrase or password.")}</small>
+                <button type="button" disabled={premiumSubmitting || !piUser} onClick={()=>void startPremiumSubscription()} style={{width:"100%",marginTop:14,padding:"14px 16px",border:0,borderRadius:13,background:"linear-gradient(100deg,#9af7bd,#35d995)",color:"#062316",fontWeight:900,fontSize:14,opacity:premiumSubmitting?.75:1}}>
+                  {premiumSubmitting ? translateAppMessage(language,"جارٍ تجهيز الاشتراك...","Preparing subscription...") : translateAppMessage(language,"اشترك الآن · 1 Pi شهرياً","Subscribe now · 1 Pi monthly")}
+                </button>
+                {premiumTxHash && <div style={{marginTop:12,fontSize:12,color:"#a8d9ba",overflowWrap:"anywhere"}}>{translateAppMessage(language,"معرّف المعاملة:","Transaction hash:")} {premiumTxHash}<div>{premiumTxStatus==="pending"?translateAppMessage(language,"قيد التأكيد","Pending confirmation"):premiumTxStatus==="confirmed"?translateAppMessage(language,"مؤكدة على الشبكة، بانتظار التحقق الخلفي","Confirmed on-chain; awaiting server verification"):premiumTxStatus==="failed"?translateAppMessage(language,"فشلت المعاملة","Transaction failed"):""}</div></div>}
               </div>
               <div style={{marginTop:16,padding:17,borderRadius:17,border:"1px solid rgba(255,255,255,.09)",background:"rgba(255,255,255,.025)"}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}><strong>{translateAppMessage(language,"حالة الاشتراك","Subscription status")}</strong><span style={{padding:"6px 10px",borderRadius:20,fontSize:12,color:"#d7c79b",background:"rgba(202,168,83,.12)",border:"1px solid rgba(202,168,83,.2)"}}>{translateAppMessage(language,"غير مشترك","Not subscribed")}</span></div>
