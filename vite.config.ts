@@ -14,6 +14,7 @@ export default defineConfig({
       workbox: {
         globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2,wasm}"],
         navigateFallback: "/index.html",
+        navigateFallbackDenylist: [/^\/validation-key\.txt$/],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
