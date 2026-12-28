@@ -8628,6 +8628,15 @@ export default function App() {
 </div>
               </div>
               <div style={{marginTop:16,padding:17,borderRadius:17,border:"1px solid rgba(91,232,157,.2)",background:"rgba(10,24,17,.72)"}}>
+                {piUser?.accountType === "sub" ? (
+                  <div style={{marginTop:14,padding:15,borderRadius:13,border:"1px solid rgba(145,240,180,.25)",background:"rgba(57,217,138,.08)",color:"#bce9cb",fontSize:13,lineHeight:1.8}}>
+                    {translateAppMessage(language,"حسابك مشمول باشتراك الحساب الأساسي. اشتراك واحد من محفظة Pi الرئيسية يفعّل LIVORA Premium لجميع الحسابات المرتبطة والفعّالة، ولا تحتاج إلى دفع مرة أخرى لكل حساب.","This account is covered by the primary account's subscription. One subscription from the primary Pi wallet activates LIVORA Premium for all active linked accounts. No separate payment is needed for each account.")}
+                  </div>
+                ) : premiumSubscription?.status === "active" ? (
+                  <div style={{marginTop:14,padding:15,borderRadius:13,border:"1px solid rgba(145,240,180,.25)",background:"rgba(57,217,138,.08)",color:"#bce9cb",fontSize:13,lineHeight:1.8}}>
+                    {translateAppMessage(language,"اشتراكك فعّال ويغطي حسابات LIVORA المرتبطة بهذا الحساب الأساسي.","Your subscription is active and covers the LIVORA accounts linked to this primary account.")}
+                  </div>
+                ) : (
                 <label style={{display:"grid",gap:8,fontSize:13,color:"#d7eee0"}}>{translateAppMessage(language,"عنوان محفظتك الشخصية على Pi Testnet","Your personal Pi Testnet wallet address")}
                   <input dir="ltr" autoCapitalize="characters" autoCorrect="off" spellCheck={false} value={premiumWalletAddress} onChange={event=>{const value=event.target.value.toUpperCase();setPremiumWalletAddress(value);if(premiumStorageKey("wallet"))localStorage.setItem(premiumStorageKey("wallet")!,value);}} placeholder="G..." disabled={premiumSubmitting} style={{width:"100%",boxSizing:"border-box",padding:"13px 14px",borderRadius:12,border:"1px solid rgba(145,210,169,.25)",background:"#0b1510",color:"#eafff1",fontSize:14}}/>
                 </label>
@@ -8640,6 +8649,7 @@ export default function App() {
                 </button>
                 {premiumTxHash && <button type="button" disabled={premiumSubmitting || !/^G[A-Z2-7]{55}$/.test(premiumWalletAddress.trim().toUpperCase()) || !/^[a-fA-F0-9]{64}$/.test(premiumTxHash.trim())} onClick={()=>void retryPremiumVerification()} style={{width:"100%",marginTop:10,padding:"12px 14px",borderRadius:12,border:"1px solid rgba(145,240,180,.35)",background:"rgba(57,217,138,.1)",color:"#aaf2c4",fontWeight:800,fontSize:13}}>{premiumSubmitting ? translateAppMessage(language,"جارٍ إعادة التحقق...","Retrying verification...") : translateAppMessage(language,"تحقق من معاملتي السابقة دون دفع","Verify my previous transaction — no payment")}</button>}
                 {premiumTxHash && <div style={{marginTop:12,fontSize:12,color:"#a8d9ba",overflowWrap:"anywhere"}}>{translateAppMessage(language,"معرّف المعاملة:","Transaction hash:")} {premiumTxHash}<div>{premiumTxStatus==="pending"?translateAppMessage(language,"قيد التأكيد","Pending confirmation"):premiumTxStatus==="confirmed"?translateAppMessage(language,"مؤكدة على الشبكة، بانتظار التحقق الخلفي","Confirmed on-chain; awaiting server verification"):premiumTxStatus==="failed"?translateAppMessage(language,"فشلت المعاملة","Transaction failed"):""}</div></div>}
+                )}
               </div>
               <div style={{marginTop:16,padding:17,borderRadius:17,border:"1px solid rgba(255,255,255,.09)",background:"rgba(255,255,255,.025)"}}>
                 <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}><strong>{translateAppMessage(language,"حالة الاشتراك","Subscription status")}</strong><span style={{padding:"6px 10px",borderRadius:20,fontSize:12,color:premiumSubscription?.status==="active"?"#9af3bd":"#d7c79b",background:premiumSubscription?.status==="active"?"rgba(57,217,138,.12)":"rgba(202,168,83,.12)",border:"1px solid rgba(202,168,83,.2)"}}>{premiumStatusLoading?translateAppMessage(language,"جارٍ التحقق...","Checking..."):premiumSubscription?.status==="active"?translateAppMessage(language,"مشترك وموثّق","Active · Verified"):translateAppMessage(language,"غير مشترك","Not subscribed")}</span></div>
