@@ -26,6 +26,10 @@ declare global {
         scopes: string[],
         onIncompletePaymentFound: (payment: unknown) => void
       ) => Promise<PiAuthResult>;
+      SmartContract?: {
+        Subscription?: any;
+        pollTransaction?: (hash: string) => Promise<{ status: string; [key: string]: unknown }>;
+      };
     };
     __piSdkReadyState?: "loading" | "ready" | "error";
     __piSdkInitError?: string;
@@ -4714,7 +4718,7 @@ export default function App() {
         let authPromise: Promise<PiAuthResult>;
         try {
           authPromise = window.Pi!.authenticate(
-            ["username"],
+            ["username", "payments"],
             (payment) => console.warn("LIVORA received an incomplete Pi payment:", payment)
           );
         } catch (error) {
@@ -4833,7 +4837,7 @@ export default function App() {
         let authPromise: Promise<PiAuthResult>;
         try {
           authPromise = window.Pi!.authenticate(
-            ["username"],
+            ["username", "payments"],
             (payment) => {
               console.warn("LIVORA received an incomplete Pi payment:", payment);
             }
