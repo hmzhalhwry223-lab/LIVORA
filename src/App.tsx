@@ -8445,6 +8445,9 @@ export default function App() {
                 <button type="button" className="settings-page-item" onClick={() => void changePage("accountPrivacy")}>
                   <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحساب والخصوصية", "Account & privacy")}</strong><small>{translateAppMessage(language, "معلومات الحساب وعناصر التحكم في الخصوصية", "Account information and privacy controls")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
+                <button type="button" className="settings-page-item" onClick={() => void changePage("premium")}>
+                  <span className="settings-page-icon" style={{color:"#8cf0b4",background:"rgba(55,217,138,.12)"}}><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الاشتراك والتوثيق", "Subscription & verification")}</strong><small>{translateAppMessage(language, "LIVORA Premium ومزايا المشتركين", "LIVORA Premium and member benefits")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
                 <button type="button" className="settings-page-item" onClick={() => void changePage("notificationSettings")}>
                   <span className="settings-page-icon"><Bell size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "إعدادات الإشعارات", "Notification settings")}</strong><small>{translateAppMessage(language, "التحكم في أنواع التنبيهات التي تظهر لك", "Control which alerts appear for you")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
@@ -8482,6 +8485,28 @@ export default function App() {
                 </button>
 
               </div>
+            </section>
+          ) : activePage === "premium" ? (
+            <section className="settings-page">
+              <div className="settings-page-heading">
+                <div><span className="section-kicker">LIVORA PREMIUM</span><h2>{translateAppMessage(language, "الاشتراك والتوثيق", "Subscription & verification")}</h2><p>{translateAppMessage(language, "مزايا حصرية تضيف لمسة مميزة لهويتك في LIVORA.", "Exclusive benefits that make your LIVORA identity stand out.")}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
+              </div>
+              <div style={{position:"relative",overflow:"hidden",padding:"24px 20px",borderRadius:22,border:"1px solid rgba(91,232,157,.28)",background:"radial-gradient(circle at 85% 0%,rgba(46,213,127,.19),transparent 45%),linear-gradient(145deg,#10251b,#0b1511 72%)",boxShadow:"0 18px 48px rgba(0,0,0,.22)"}}>
+                <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:16}}><span style={{width:42,height:42,display:"grid",placeItems:"center",borderRadius:14,color:"#9af3bd",background:"rgba(70,220,137,.14)",border:"1px solid rgba(110,239,167,.22)"}}><ShieldCheck size={23}/></span><div><strong style={{display:"block",fontSize:18,color:"#eafff1"}}>LIVORA Premium</strong><small style={{color:"#9bc7aa"}}>{translateAppMessage(language, "هوية مميزة ومزايا حصرية", "A verified identity and exclusive benefits")}</small></div></div>
+                <div style={{display:"flex",alignItems:"baseline",gap:7,margin:"8px 0 18px"}}><strong style={{fontSize:34,color:"#a2f5c0"}}>1 π</strong><span style={{color:"#9bb8a5",fontSize:13}}>{translateAppMessage(language, "شهرياً · Pi Testnet", "per month · Pi Testnet")}</span></div>
+                <div style={{display:"grid",gap:12,color:"#d7eee0",fontSize:14}}>
+                  {[[<CheckCircle2 size={17}/>,translateAppMessage(language,"علامة توثيق بجانب اسمك وصورتك","Verification badge beside your name and photo")],[<Sparkles size={17}/>,translateAppMessage(language,"شارة مشترك بتوهج زمردي","Exclusive emerald subscriber badge")],[<UserRound size={17}/>,translateAppMessage(language,"إطار وتأثيرات حصرية للصورة الشخصية","Exclusive profile photo frames and effects")],[<Settings size={17}/>,translateAppMessage(language,"تخصيصات إضافية للملف الشخصي","Additional profile customizations")]].map(([icon,label],i)=><div key={i} style={{display:"flex",alignItems:"center",gap:10}}><span style={{color:"#83e9aa",display:"flex"}}>{icon}</span><span>{label}</span></div>)}
+                </div>
+              </div>
+              <div style={{marginTop:16,padding:17,borderRadius:17,border:"1px solid rgba(255,255,255,.09)",background:"rgba(255,255,255,.025)"}}>
+                <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12}}><strong>{translateAppMessage(language,"حالة الاشتراك","Subscription status")}</strong><span style={{padding:"6px 10px",borderRadius:20,fontSize:12,color:"#d7c79b",background:"rgba(202,168,83,.12)",border:"1px solid rgba(202,168,83,.2)"}}>{translateAppMessage(language,"غير مشترك","Not subscribed")}</span></div>
+                <p style={{margin:"10px 0 0",fontSize:13,lineHeight:1.7,color:"#9eaaa3"}}>{translateAppMessage(language,"خدمة الاشتراك مسجلة على Pi Testnet. تفعيل المزايا سيبدأ بعد إكمال ربط الدفع والتحقق الآمن من المعاملة؛ لن تظهر علامة التوثيق قبل تأكيد الدفع.","The service is registered on Pi Testnet. Benefits will activate after payment integration and secure transaction verification; the badge will not appear before payment is confirmed.")}</p>
+              </div>
+              <div style={{marginTop:14,padding:14,borderRadius:14,background:"rgba(57,217,138,.07)",border:"1px solid rgba(57,217,138,.16)"}}>
+                <small style={{display:"block",color:"#a8d9ba"}}>{translateAppMessage(language,"رقم خدمة الاشتراك","Subscription service ID")}</small><strong style={{display:"block",marginTop:5,color:"#9af3bd",fontSize:18,letterSpacing:1}}>685</strong>
+              </div>
+              <p style={{margin:"14px 2px",fontSize:12,lineHeight:1.7,color:"#8c9c92"}}>{translateAppMessage(language,"هذه نسخة اختبار فقط. الاشتراك شهري بقيمة 1 Test-Pi، والتجديد حالياً يدوي إلى حين تجهيز آلية التجديد والتحقق من الخادم.","Test environment only. The plan is 1 Test-Pi monthly; renewal remains manual until server-side renewal and verification are implemented.")}</p>
             </section>
           ) : activePage === "notificationSettings" ? (
             <section className="settings-page notification-settings-page">
