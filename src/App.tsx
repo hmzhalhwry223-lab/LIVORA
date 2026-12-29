@@ -2513,6 +2513,12 @@ export default function App() {
   }, [activeStory?.id]);
   const activeUserStories = activeStory ? (groupedStories.find((group) => group.userId === activeStory.user_id)?.stories || []) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
+  const [tokenWalletBalance, setTokenWalletBalance] = useState(0);
+  const [tokenPricePer100, setTokenPricePer100] = useState(0.5);
+  const [tokenWalletTransactions, setTokenWalletTransactions] = useState<any[]>([]);
+  const [tokenWalletLoading, setTokenWalletLoading] = useState(false);
+  const [tokenWalletLoadError, setTokenWalletLoadError] = useState(false);
+
   const [premiumWalletAddress, setPremiumWalletAddress] = useState("");
   const [premiumSubmitting, setPremiumSubmitting] = useState(false);
   const [premiumTxHash, setPremiumTxHash] = useState("");
@@ -2553,6 +2559,38 @@ export default function App() {
     return () => { alive = false; };
   }, [piUser?.id, piUser?.uid, piUser?.accountType]);
   const [activeClientRevision, setActiveClientRevision] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    if (!piUser || activePage !== "tokenWallet") {
+      setTokenWalletLoading(false);
+      return () => { alive = false; };
+    }
+    setTokenWalletLoading(true);
+    setTokenWalletLoadError(false);
+    void Promise.all([
+      supabase.from("token_wallets").select("balance_tokens").eq("user_id", piUser.id).maybeSingle(),
+      supabase.from("token_store_settings").select("pi_per_100_tokens").eq("id", true).maybeSingle(),
+      supabase.from("token_wallet_transactions").select("id,amount_tokens,direction,reason,pi_amount,description,created_at").eq("user_id", piUser.id).order("created_at", { ascending: false }).limit(30),
+    ]).then(([walletResult, priceResult, transactionsResult]) => {
+      if (!alive) return;
+      if (walletResult.error || priceResult.error || transactionsResult.error) {
+        console.error("LIVORA token wallet load failed:", walletResult.error || priceResult.error || transactionsResult.error);
+        setTokenWalletLoadError(true);
+        return;
+      }
+      setTokenWalletBalance(Number(walletResult.data?.balance_tokens || 0));
+      setTokenPricePer100(Number(priceResult.data?.pi_per_100_tokens || 0.5));
+      setTokenWalletTransactions(transactionsResult.data || []);
+    }).catch((error) => {
+      if (!alive) return;
+      console.error("LIVORA token wallet load failed:", error);
+      setTokenWalletLoadError(true);
+    }).finally(() => {
+      if (alive) setTokenWalletLoading(false);
+    });
+    return () => { alive = false; };
+  }, [piUser?.id, activePage, activeClientRevision]);
+
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const accountMenuTriggerRef = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
@@ -8569,6 +8607,9 @@ export default function App() {
               <div className="settings-page-list">
                 <button type="button" className="settings-page-item" onClick={() => void changePage("accountPrivacy")}>
                   <span className="settings-page-icon"><UserRound size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الحساب والخصوصية", "Account & privacy")}</strong><small>{translateAppMessage(language, "معلومات الحساب وعناصر التحكم في الخصوصية", "Account information and privacy controls")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
+                </button>
+                <button type="button" className="settings-page-item" onClick={() => void changePage("tokenWallet")}>
+                  <span className="settings-page-icon" style={{color:"#9af3bd",background:"rgba(55,217,138,.12)"}}><Gift size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "محفظة التوكنات", "Token wallet")}</strong><small>{translateAppMessage(language, "رصيدك وسجل عمليات التوكنات", "Your token balance and transaction history")}</small></span><span className="settings-page-value">{tokenWalletBalance.toLocaleString()}</span><ArrowRight size={18} className="settings-page-chevron"/>
                 </button>
                 <button type="button" className="settings-page-item" onClick={() => void changePage("premium")}>
                   <span className="settings-page-icon" style={{color:"#8cf0b4",background:"rgba(55,217,138,.12)"}}><ShieldCheck size={21}/></span><span className="settings-page-copy"><strong>{translateAppMessage(language, "الاشتراك والتوثيق", "Subscription & verification")}</strong><small>{translateAppMessage(language, "LIVORA Premium ومزايا المشتركين", "LIVORA Premium and member benefits")}</small></span><ArrowRight size={18} className="settings-page-chevron"/>
