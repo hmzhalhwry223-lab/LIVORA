@@ -28,6 +28,15 @@ declare global {
         scopes: string[],
         onIncompletePaymentFound: (payment: unknown) => void
       ) => Promise<PiAuthResult>;
+      createPayment: (
+        paymentData: { amount: number; memo: string; metadata: Record<string, unknown> },
+        callbacks: {
+          onReadyForServerApproval: (paymentId: string) => void | Promise<void>;
+          onReadyForServerCompletion: (paymentId: string, txid: string) => void | Promise<void>;
+          onCancel: (paymentId: string) => void | Promise<void>;
+          onError: (error: Error, payment?: unknown) => void;
+        }
+      ) => void;
       SmartContract?: {
         Subscription?: any;
         pollTransaction?: (hash: string) => Promise<{ status: string; [key: string]: unknown }>;
@@ -2518,6 +2527,7 @@ export default function App() {
   const [tokenWalletTransactions, setTokenWalletTransactions] = useState<any[]>([]);
   const [tokenWalletLoading, setTokenWalletLoading] = useState(false);
   const [tokenWalletLoadError, setTokenWalletLoadError] = useState(false);
+  const [tokenPurchaseLoading, setTokenPurchaseLoading] = useState(false);
 
   const [premiumWalletAddress, setPremiumWalletAddress] = useState("");
   const [premiumSubmitting, setPremiumSubmitting] = useState(false);
@@ -8671,10 +8681,54 @@ export default function App() {
                 {tokenWalletLoadError && <div className="token-wallet-inline-error" role="alert"><span>{translateAppMessage(language, "تعذر تحديث بيانات المحفظة.", "Wallet data could not be refreshed.")}</span><button type="button" onClick={() => setActiveClientRevision(value => value + 1)}>{translateAppMessage(language, "إعادة المحاولة", "Try again")}</button></div>}
               </div>
               <div className="token-wallet-panel token-wallet-purchase-panel">
-                <div className="token-wallet-panel-title"><span className="token-wallet-panel-icon"><Gift size={18}/></span><strong>{translateAppMessage(language, "شراء التوكنات", "Buy tokens")}</strong><span className="token-wallet-coming-soon">{translateAppMessage(language, "قريباً", "Coming soon")}</span></div>
-                <p>{translateAppMessage(language, "السعر المعتمد حالياً 0.5 Pi لكل 100 توكن. سيتم تفعيل الشراء بعد ربط الدفع والتحقق من معاملة Pi على الخادم؛ لن تتم إضافة أي توكنات قبل تأكيد الدفع.", "The current rate is 0.5 Pi per 100 tokens. Purchases will be enabled after Pi payment and server-side transaction verification are connected; tokens will not be credited before payment is confirmed.")}</p>
-                <button type="button" disabled className="token-wallet-buy-disabled"><Gift size={18}/>{translateAppMessage(language, "الشراء غير متاح حالياً", "Purchases are not available yet")}<span>{translateAppMessage(language, "قريباً", "Soon")}</span></button>
-                <small className="token-wallet-payment-note"><ShieldCheck size={14}/>{translateAppMessage(language, "لن يُضاف أي رصيد إلا بعد تأكيد الدفع على الخادم.", "Tokens are credited only after server-side payment confirmation.")}</small>
+                <div className="token-wallet-panel-title"><span className="token-wallet-panel-icon"><Gift size={18}/></span><strong>{translateAppMessage(language, "شراء التوكنات", "Buy tokens")}</strong><span className="token-wallet-coming-soon">{translateAppMessage(language, "Pi Testnet", "Pi Testnet")}</span></div>
+                <p>{translateAppMessage(language, "اختر الباقة. سيظهر تأكيد الدفع داخل Pi Browser، ولن يضاف الرصيد إلا بعد تأكيد خادم Pi.", "Choose a package. Pi Browser will show the payment confirmation; tokens are credited only after Pi server confirmation.")}</p>
+                <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:9}}>
+                  {[{tokens:100,pi:0.5},{tokens:500,pi:2.5},{tokens:1000,pi:5}].map(pack => <button key={pack.tokens} type="button" disabled={tokenPurchaseLoading || tokenWalletLoading || !piUser || window.__piSdkReadyState !== "ready"} onClick={() => void (async () => {
+                    setTokenPurchaseLoading(true);
+                    try {
+                      if (!window.Pi?.createPayment) throw new Error("Pi payment SDK is unavailable. Open LIVORA in Pi Browser.");
+                      const { data: intentData, error: intentError } = await supabase.functions.invoke("livora-token-payments", { body: { action:"create_intent", tokens:pack.tokens } });
+                      if (intentError || !intentData?.intent?.id) throw intentError || new Error(intentData?.error || "Could not create token order.");
+                      const intentId = String(intentData.intent.id);
+                      window.Pi.createPayment({ amount:Number(intentData.intent.pi_amount), memo:`LIVORA ${pack.tokens} tokens`, metadata:{ livora_intent_id:intentId, product:"livora_tokens" } }, {
+                        onReadyForServerApproval: async (paymentId:string) => {
+                          const { data, error } = await supabase.functions.invoke("livora-token-payments", { body:{ action:"approve", intentId, paymentId } });
+                          if (error || data?.status !== "approved" && data?.status !== "completed") {
+                            console.error("LIVORA token approval failed:", error || data);
+                            showMessage(translateAppMessage(language,"تعذرت الموافقة على الدفع. لم يُخصم الرصيد من المحفظة.","Payment approval failed. No tokens were credited."));
+                          }
+                        },
+                        onReadyForServerCompletion: async (paymentId:string, txid:string) => {
+                          const { data, error } = await supabase.functions.invoke("livora-token-payments", { body:{ action:"complete", intentId, paymentId, txid } });
+                          if (error || data?.status !== "completed") {
+                            console.error("LIVORA token completion failed:", error || data);
+                            showMessage(translateAppMessage(language,"لم يكتمل تأكيد الدفع بعد. لم تتم إضافة التوكنات؛ أعد المحاولة لاحقاً.","Payment is not confirmed yet. No tokens were added; try again later."));
+                            return;
+                          }
+                          setActiveClientRevision(value => value + 1);
+                          showMessage(translateAppMessage(language,"تم تأكيد الدفع وإضافة التوكنات إلى محفظتك.","Payment confirmed. Tokens were added to your wallet."));
+                        },
+                        onCancel: async (paymentId:string) => {
+                          await supabase.functions.invoke("livora-token-payments", { body:{ action:"cancel", intentId, paymentId } });
+                          showMessage(translateAppMessage(language,"تم إلغاء عملية الشراء.","Purchase cancelled."));
+                        },
+                        onError: (error:Error) => {
+                          console.error("LIVORA Pi token payment error:",error);
+                          showMessage(translateAppMessage(language,"تعذر إكمال الدفع عبر Pi.","Pi payment could not be completed."));
+                        }
+                      });
+                    } catch (error) {
+                      console.error("LIVORA token purchase start failed:",error);
+                      showMessage(error instanceof Error ? error.message : translateAppMessage(language,"تعذر بدء عملية الشراء.","Could not start purchase."));
+                    } finally { setTokenPurchaseLoading(false); }
+                  })()} style={{minHeight:76,border:"1px solid rgba(211,168,76,.35)",borderRadius:14,background:"linear-gradient(145deg,rgba(47,34,12,.9),rgba(12,23,17,.96))",color:"#f4d58a",fontWeight:900,padding:8,opacity:tokenPurchaseLoading?.65:1}}>
+                    <strong style={{display:"block",fontSize:16}}>{pack.tokens.toLocaleString("en-US")} L</strong>
+                    <span style={{display:"block",fontSize:12,marginTop:5}}>{pack.pi} Pi</span>
+                  </button>)}
+                </div>
+                {tokenPurchaseLoading && <small>{translateAppMessage(language,"جارٍ تجهيز عملية الدفع...","Preparing payment...")}</small>}
+                <small className="token-wallet-payment-note"><ShieldCheck size={14}/>{translateAppMessage(language, "لا تحويل بين المستخدمين. لن يُضاف أي رصيد إلا بعد تأكيد الدفع على الخادم.", "No user-to-user transfers. Tokens are credited only after server-side payment confirmation.")}</small>
               </div>
               <div className="token-wallet-panel token-wallet-history-panel">
                 <div className="token-wallet-history-heading"><strong className="token-wallet-history-title">{translateAppMessage(language, "سجل العمليات", "Transaction history")}</strong><span>{tokenWalletLoading ? "…" : tokenWalletTransactions.length.toLocaleString("en-US")}</span></div>
