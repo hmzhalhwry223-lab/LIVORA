@@ -9913,6 +9913,7 @@ export default function App() {
               color: "#f2fff7",
             }}
           >
+            <div className="comments-sheet-handle" aria-hidden="true"><span /></div>
             <header className="comments-dialog-header" style={{
               minHeight: "62px",
               padding: "0 18px",
@@ -9922,7 +9923,7 @@ export default function App() {
               borderBottom: "1px solid rgba(255,255,255,0.09)",
             }}>
               <span style={{ width: 36 }} />
-              <strong style={{ fontSize: "17px" }}>{t[10]}</strong>
+              <strong style={{ fontSize: "17px" }}>{t[10]} <span className="comments-header-count">{(commentsByPost[activeCommentPost] || []).length}</span></strong>
               <button
                 type="button"
                 onClick={() => setActiveCommentPost(null)}
@@ -9956,7 +9957,7 @@ export default function App() {
 
             <div className="comments-list-scroll" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "18px" }}>
               {(commentsByPost[activeCommentPost] || []).length === 0 ? (
-                <div style={{
+                <div className="comments-empty-state" style={{
                   height: "100%",
                   minHeight: "160px",
                   display: "flex",
