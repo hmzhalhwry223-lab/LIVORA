@@ -2,7 +2,7 @@
 import { Fragment, Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { PointerEvent as ReactPointerEvent, TouchEvent as ReactTouchEvent } from "react";
-import { supabase, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, forgetPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
+import { supabase, supabaseUrl, supabasePublishableKey, activatePiAccount, getPiAccountClient, getSavedPiAccounts, rememberPiAccount, forgetPiAccount, registerActivePiAccount, subscribeToActiveSupabaseClient } from "./lib/supabase";
 // The resumable uploader is loaded only when media is actually published.
 const VideoEditor = lazy(() => import("./VideoEditor"));
 import MentionComposer from "./MentionComposer";
@@ -5259,7 +5259,7 @@ export default function App() {
       const mediaContentType = (uploadFile.type || (mediaType === "video" ? detectedVideoType : "image/jpeg")).split(";")[0].trim();
       await new Promise<void>((resolve, reject) => {
         const upload = new Upload(uploadFile, {
-          endpoint: "LIVORA_TUS_UPLOAD_ENDPOINT",
+          endpoint: LIVORA_TUS_UPLOAD_ENDPOINT,
           retryDelays: [0, 3000, 5000, 10000, 20000],
           headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
           uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: mediaType === "video" ? 8 * 1024 * 1024 : 4 * 1024 * 1024,
@@ -5281,7 +5281,7 @@ export default function App() {
         const audioContentType = (storyAudioFile.type || "audio/mpeg").split(";")[0].trim();
         await new Promise<void>((resolve, reject) => {
           const upload = new Upload(storyAudioFile, {
-            endpoint: "LIVORA_TUS_UPLOAD_ENDPOINT",
+            endpoint: LIVORA_TUS_UPLOAD_ENDPOINT,
             retryDelays: [0, 3000, 5000, 10000, 20000],
             headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
             uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: 6 * 1024 * 1024,
@@ -5405,7 +5405,7 @@ export default function App() {
       const contentType = (reelFile.type || (safeExtension === "mp4" ? "video/mp4" : "video/webm")).split(";")[0].trim();
       await new Promise<void>((resolve, reject) => {
         const upload = new Upload(reelFile, {
-          endpoint: "LIVORA_TUS_UPLOAD_ENDPOINT",
+          endpoint: LIVORA_TUS_UPLOAD_ENDPOINT,
           retryDelays: [0, 3000, 5000, 10000, 20000],
           headers: { authorization: `Bearer ${session.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
           uploadDataDuringCreation: true,
