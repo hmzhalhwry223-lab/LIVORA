@@ -8687,7 +8687,14 @@ export default function App() {
                   {[{tokens:100,pi:0.5},{tokens:500,pi:2.5},{tokens:1000,pi:5}].map(pack => <button key={pack.tokens} type="button" disabled={tokenPurchaseLoading || tokenWalletLoading || !piUser || window.__piSdkReadyState !== "ready"} onClick={() => void (async () => {
                     setTokenPurchaseLoading(true);
                     try {
-                      if (!window.Pi?.createPayment) throw new Error("Pi payment SDK is unavailable. Open LIVORA in Pi Browser.");
+                      if (!window.Pi?.createPayment || !window.Pi?.authenticate) throw new Error("Pi payment SDK is unavailable. Open LIVORA in Pi Browser.");
+                      // Existing Pi sessions may have been authenticated before the payments
+                      // permission was requested. Re-request the required scope immediately
+                      // from this user gesture before opening the payment dialog.
+                      await window.Pi.authenticate(
+                        ["username", "payments"],
+                        (payment) => console.warn("LIVORA received an incomplete Pi payment:", payment)
+                      );
                       const { data: intentData, error: intentError } = await supabase.functions.invoke("livora-token-payments", { body: { action:"create_intent", tokens:pack.tokens } });
                       if (intentError || !intentData?.intent?.id) throw intentError || new Error(intentData?.error || "Could not create token order.");
                       const intentId = String(intentData.intent.id);
