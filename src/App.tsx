@@ -8722,7 +8722,7 @@ export default function App() {
                       console.error("LIVORA token purchase start failed:",error);
                       showMessage(error instanceof Error ? error.message : translateAppMessage(language,"تعذر بدء عملية الشراء.","Could not start purchase."));
                     } finally { setTokenPurchaseLoading(false); }
-                  })()} style={{minHeight:76,border:"1px solid rgba(211,168,76,.35)",borderRadius:14,background:"linear-gradient(145deg,rgba(47,34,12,.9),rgba(12,23,17,.96))",color:"#f4d58a",fontWeight:900,padding:8,opacity:tokenPurchaseLoading?.65:1}}>
+                  })()} style={{minHeight:76,border:"1px solid rgba(211,168,76,.35)",borderRadius:14,background:"linear-gradient(145deg,rgba(47,34,12,.9),rgba(12,23,17,.96))",color:"#f4d58a",fontWeight:900,padding:8,opacity:tokenPurchaseLoading ? .65 : 1}}>
                     <strong style={{display:"block",fontSize:16}}>{pack.tokens.toLocaleString("en-US")} L</strong>
                     <span style={{display:"block",fontSize:12,marginTop:5}}>{pack.pi} Pi</span>
                   </button>)}
