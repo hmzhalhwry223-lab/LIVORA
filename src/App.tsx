@@ -10,6 +10,8 @@ import MentionText from "./MentionText";
 const ChatGroups = lazy(() => import("./ChatGroups"));
 const StoryHighlights = lazy(() => import("./StoryHighlights"));
 const LiveHub = lazy(() => import("./LiveHub"));
+const LIVORA_TUS_UPLOAD_ENDPOINT = `${supabaseUrl.replace(/\/+$/, "").replace(".supabase.co", ".storage.supabase.co")}/storage/v1/upload/resumable`;
+
 import {
   ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronLeft, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2, Radio,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X, Gift, AtSign,
@@ -5257,7 +5259,7 @@ export default function App() {
       const mediaContentType = (uploadFile.type || (mediaType === "video" ? detectedVideoType : "image/jpeg")).split(";")[0].trim();
       await new Promise<void>((resolve, reject) => {
         const upload = new Upload(uploadFile, {
-          endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
+          endpoint: "LIVORA_TUS_UPLOAD_ENDPOINT",
           retryDelays: [0, 3000, 5000, 10000, 20000],
           headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
           uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: mediaType === "video" ? 8 * 1024 * 1024 : 4 * 1024 * 1024,
@@ -5279,7 +5281,7 @@ export default function App() {
         const audioContentType = (storyAudioFile.type || "audio/mpeg").split(";")[0].trim();
         await new Promise<void>((resolve, reject) => {
           const upload = new Upload(storyAudioFile, {
-            endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
+            endpoint: "LIVORA_TUS_UPLOAD_ENDPOINT",
             retryDelays: [0, 3000, 5000, 10000, 20000],
             headers: { authorization: `Bearer ${sessionData.session!.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
             uploadDataDuringCreation: true, removeFingerprintOnSuccess: true, chunkSize: 6 * 1024 * 1024,
@@ -5403,7 +5405,7 @@ export default function App() {
       const contentType = (reelFile.type || (safeExtension === "mp4" ? "video/mp4" : "video/webm")).split(";")[0].trim();
       await new Promise<void>((resolve, reject) => {
         const upload = new Upload(reelFile, {
-          endpoint: "https://kjisrmzulifukhglftnr.storage.supabase.co/storage/v1/upload/resumable",
+          endpoint: "LIVORA_TUS_UPLOAD_ENDPOINT",
           retryDelays: [0, 3000, 5000, 10000, 20000],
           headers: { authorization: `Bearer ${session.access_token}`, apikey: supabasePublishableKey, "x-upsert": "false" },
           uploadDataDuringCreation: true,
