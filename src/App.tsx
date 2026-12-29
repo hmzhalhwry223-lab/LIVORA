@@ -8661,10 +8661,10 @@ export default function App() {
               </div>
               <div className="token-wallet-balance-card">
                 <div className="token-wallet-card-glow" aria-hidden="true"/>
-                <div className="token-wallet-label"><span className="token-wallet-icon"><Gift size={21}/></span><div><strong>{translateAppMessage(language, "رصيد التوكنات", "Token balance")}</strong><small>{translateAppMessage(language, "محفظتك المستقلة على LIVORA", "Your personal LIVORA wallet")}</small></div><span className="token-wallet-secure"><ShieldCheck size={14}/>{translateAppMessage(language, "آمن", "Secure")}</span></div>
+                <div className="token-wallet-label"><span className="token-wallet-icon" style={{width:46,height:46,borderRadius:"50%",padding:0,overflow:"visible",background:"transparent",border:"none",boxShadow:"0 0 22px rgba(27,220,133,.22)"}}><img src="/livora-token.svg" alt="LIVORA L Token" width="46" height="46" style={{display:"block",filter:"drop-shadow(0 4px 9px rgba(0,0,0,.38))"}}/></span><div><strong>{translateAppMessage(language, "رصيد التوكنات", "Token balance")}</strong><small>{translateAppMessage(language, "محفظتك المستقلة على LIVORA", "Your personal LIVORA wallet")}</small></div><span className="token-wallet-secure"><ShieldCheck size={14}/>{translateAppMessage(language, "آمن", "Secure")}</span></div>
                 <div className="token-wallet-balance" aria-live="polite">
                   <strong className="token-wallet-amount" dir="ltr">{tokenWalletLoading ? "—" : Number(tokenWalletBalance || 0).toLocaleString("en-US",{maximumFractionDigits:2})}</strong>
-                  <span className="token-wallet-unit">TOKENS</span>
+                  <span className="token-wallet-unit" style={{display:"inline-flex",alignItems:"center",gap:7}}><img src="/livora-token.svg" alt="" width="23" height="23" style={{display:"block"}}/>TOKENS</span>
                 </div>
                 <div className="token-wallet-balance-caption">{translateAppMessage(language, "الرصيد المتاح", "Available balance")}</div>
                 <div className="token-wallet-price"><span>{translateAppMessage(language, "سعر الشراء الحالي", "Current purchase price")}</span><strong dir="ltr">100 TOKENS = {tokenPricePer100.toLocaleString("en-US",{maximumFractionDigits:8})} π</strong></div>
