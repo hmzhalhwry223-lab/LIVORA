@@ -8378,3 +8378,25 @@ body:has(.reel-card.reel-fullscreen-active){
   .comments-composer button[type="submit"]{width:38px!important;height:38px!important;border-radius:50%!important;box-shadow:none!important}
 }
 @keyframes commentsSheetEnter{from{transform:translateY(28px);opacity:.85}to{transform:translateY(0);opacity:1}}
+
+.token-wallet-balance-card{position:relative;overflow:hidden;padding:24px 20px;border:1px solid rgba(91,232,157,.28);border-radius:22px;background:radial-gradient(circle at 85% 0%,rgba(46,213,127,.2),transparent 45%),linear-gradient(145deg,#10251b,#08130d 72%);box-shadow:0 18px 48px rgba(0,0,0,.22)}
+.token-wallet-label,.token-wallet-panel-title{display:flex;align-items:center;gap:9px;color:#a9f2c1}
+.token-wallet-balance{display:flex;align-items:baseline;gap:9px;margin-top:15px;color:#a2f5c0;font-size:42px;font-weight:900;line-height:1.1}
+.token-wallet-balance span{color:#9bc7aa;font-size:13px;letter-spacing:1px}
+.token-wallet-price{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding-top:13px;border-top:1px solid rgba(145,244,181,.14);color:#b8d8c3;font-size:13px}
+.token-wallet-price strong{color:#a2f5c0;text-align:end}
+.token-wallet-panel{display:grid;gap:11px;margin-top:14px;padding:16px;border:1px solid rgba(91,232,157,.18);border-radius:17px;background:rgba(10,24,17,.72)}
+.token-wallet-panel>p{margin:0;color:#a9bdb0;font-size:13px;line-height:1.75}
+.token-wallet-buy-disabled{width:100%;padding:13px 15px;border:0;border-radius:12px;background:linear-gradient(100deg,#9af7bd,#35d995);color:#062316;font-weight:900;opacity:.55;cursor:not-allowed}
+.token-wallet-history-title{color:#e6f7ec}
+.token-wallet-history-list{display:grid}
+.token-wallet-history-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.token-wallet-history-row>div{display:grid;gap:4px;min-width:0}
+.token-wallet-history-row strong{color:#dff5e7;font-size:13px}
+.token-wallet-history-row small{color:#82998a;font-size:11px}
+.token-wallet-history-row>b{white-space:nowrap}
+.token-wallet-history-row .is-credit{color:#8eeab0}
+.token-wallet-history-row .is-debit{color:#f0b0a8}
+.token-wallet-error{color:#e2a6a6!important}
+.token-wallet-footnote{margin:12px 2px;color:#82998a;font-size:12px;line-height:1.7}
+@media(max-width:600px){.token-wallet-balance-card{padding:21px 17px}.token-wallet-balance{font-size:38px}.token-wallet-price{align-items:flex-start;flex-direction:column;gap:6px}}
