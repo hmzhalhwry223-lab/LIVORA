@@ -8701,8 +8701,9 @@ export default function App() {
                       window.Pi.createPayment({ amount:Number(intentData.intent.pi_amount), memo:`LIVORA ${pack.tokens} tokens`, metadata:{ livora_intent_id:intentId, product:"livora_tokens" } }, {
                         onReadyForServerApproval: async (paymentId:string) => {
                           const { data, error } = await supabase.functions.invoke("livora-token-payments", { body:{ action:"approve", intentId, paymentId } });
-                          if (error || data?.status !== "approved" && data?.status !== "completed") {
+                          if (error || (data?.status !== "approved" && data?.status !== "completed")) {
                             console.error("LIVORA token approval failed:", error || data);
+                            setTokenPurchaseLoading(false);
                             showMessage(translateAppMessage(language,"تعذرت الموافقة على الدفع. لم يُخصم الرصيد من المحفظة.","Payment approval failed. No tokens were credited."));
                           }
                         },
@@ -8710,25 +8711,33 @@ export default function App() {
                           const { data, error } = await supabase.functions.invoke("livora-token-payments", { body:{ action:"complete", intentId, paymentId, txid } });
                           if (error || data?.status !== "completed") {
                             console.error("LIVORA token completion failed:", error || data);
+                            setTokenPurchaseLoading(false);
                             showMessage(translateAppMessage(language,"لم يكتمل تأكيد الدفع بعد. لم تتم إضافة التوكنات؛ أعد المحاولة لاحقاً.","Payment is not confirmed yet. No tokens were added; try again later."));
                             return;
                           }
+                          setTokenPurchaseLoading(false);
                           setActiveClientRevision(value => value + 1);
                           showMessage(translateAppMessage(language,"تم تأكيد الدفع وإضافة التوكنات إلى محفظتك.","Payment confirmed. Tokens were added to your wallet."));
                         },
                         onCancel: async (paymentId:string) => {
-                          await supabase.functions.invoke("livora-token-payments", { body:{ action:"cancel", intentId, paymentId } });
+                          try {
+                            await supabase.functions.invoke("livora-token-payments", { body:{ action:"cancel", intentId, paymentId } });
+                          } finally {
+                            setTokenPurchaseLoading(false);
+                          }
                           showMessage(translateAppMessage(language,"تم إلغاء عملية الشراء.","Purchase cancelled."));
                         },
                         onError: (error:Error) => {
                           console.error("LIVORA Pi token payment error:",error);
+                          setTokenPurchaseLoading(false);
                           showMessage(translateAppMessage(language,"تعذر إكمال الدفع عبر Pi.","Pi payment could not be completed."));
                         }
                       });
                     } catch (error) {
                       console.error("LIVORA token purchase start failed:",error);
+                      setTokenPurchaseLoading(false);
                       showMessage(error instanceof Error ? error.message : translateAppMessage(language,"تعذر بدء عملية الشراء.","Could not start purchase."));
-                    } finally { setTokenPurchaseLoading(false); }
+                    }
                   })()} style={{minHeight:76,border:"1px solid rgba(211,168,76,.35)",borderRadius:14,background:"linear-gradient(145deg,rgba(47,34,12,.9),rgba(12,23,17,.96))",color:"#f4d58a",fontWeight:900,padding:8,opacity:tokenPurchaseLoading ? .65 : 1}}>
                     <strong style={{display:"block",fontSize:16}}>{pack.tokens.toLocaleString("en-US")} L</strong>
                     <span style={{display:"block",fontSize:12,marginTop:5}}>{pack.pi} Pi</span>
