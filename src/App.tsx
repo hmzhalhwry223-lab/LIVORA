@@ -8652,6 +8652,35 @@ export default function App() {
 
               </div>
             </section>
+
+          ) : activePage === "tokenWallet" ? (
+            <section className="settings-page token-wallet-page">
+              <div className="settings-page-heading">
+                <div><span className="section-kicker">LIVORA TOKENS</span><h2>{translateAppMessage(language, "محفظة التوكنات", "Token wallet")}</h2><p>{translateAppMessage(language, "رصيد مستقل لهذا الحساب، محفوظ بأمان.", "A separate balance for this account, securely stored.")}</p></div>
+                <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
+              </div>
+              <div className="token-wallet-balance-card">
+                <div className="token-wallet-label"><Gift size={21}/><strong>{translateAppMessage(language, "رصيد التوكنات", "Token balance")}</strong></div>
+                <div className="token-wallet-balance">{tokenWalletLoading ? "—" : tokenWalletBalance.toLocaleString()} <span>TOKENS</span></div>
+                <div className="token-wallet-price"><span>{translateAppMessage(language, "سعر الشراء الحالي", "Current purchase price")}</span><strong>100 TOKENS = {tokenPricePer100.toLocaleString(undefined,{maximumFractionDigits:8})} π</strong></div>
+              </div>
+              <div className="token-wallet-panel">
+                <div className="token-wallet-panel-title"><Gift size={18}/><strong>{translateAppMessage(language, "شراء التوكنات", "Buy tokens")}</strong></div>
+                <p>{translateAppMessage(language, "السعر المعتمد حالياً 0.5 Pi لكل 100 توكن. سيتم تفعيل الشراء بعد ربط الدفع والتحقق من معاملة Pi على الخادم؛ لن تتم إضافة أي توكنات قبل تأكيد الدفع.", "The current rate is 0.5 Pi per 100 tokens. Purchases will be enabled after Pi payment and server-side transaction verification are connected; tokens will not be credited before payment is confirmed.")}</p>
+                <button type="button" disabled className="token-wallet-buy-disabled">{translateAppMessage(language, "الشراء قريباً", "Purchases coming soon")}</button>
+              </div>
+              <div className="token-wallet-panel">
+                <strong className="token-wallet-history-title">{translateAppMessage(language, "سجل العمليات", "Transaction history")}</strong>
+                {tokenWalletLoading ? <p>{translateAppMessage(language, "جارٍ تحميل المحفظة...", "Loading wallet...")}</p>
+                  : tokenWalletLoadError ? <p className="token-wallet-error">{translateAppMessage(language, "تعذر تحميل بيانات المحفظة. حاول مرة أخرى.", "Could not load wallet data. Please try again.")}</p>
+                  : tokenWalletTransactions.length === 0 ? <p>{translateAppMessage(language, "لا توجد عمليات حتى الآن.", "No transactions yet.")}</p>
+                  : <div className="token-wallet-history-list">{tokenWalletTransactions.map((tx) => <div key={tx.id} className="token-wallet-history-row">
+                    <div><strong>{tx.description || (tx.reason === "purchase" ? translateAppMessage(language,"شراء توكنات","Token purchase") : tx.reason === "gift_sent" ? translateAppMessage(language,"إرسال هدية","Gift sent") : tx.reason === "gift_received" ? translateAppMessage(language,"استلام هدية","Gift received") : translateAppMessage(language,"تعديل رصيد","Balance adjustment"))}</strong><small>{new Date(tx.created_at).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</small></div>
+                    <b className={tx.direction === "credit" ? "is-credit" : "is-debit"}>{tx.direction === "credit" ? "+" : "−"}{Number(tx.amount_tokens).toLocaleString()}</b>
+                  </div>)}</div>}
+              </div>
+              <p className="token-wallet-footnote">{translateAppMessage(language, "التوكنات رصيد داخلي غير قابل للتحويل بين المستخدمين. لكل حساب محفظته المستقلة.", "Tokens are an internal balance and cannot be transferred between users. Each account has its own wallet.")}</p>
+            </section>
           ) : activePage === "premium" ? (
             <section className="settings-page">
               <div className="settings-page-heading">
