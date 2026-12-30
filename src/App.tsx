@@ -13,7 +13,7 @@ const LiveHub = lazy(() => import("./LiveHub"));
 const LIVORA_TUS_UPLOAD_ENDPOINT = `${supabaseUrl.replace(/\/+$/, "").replace(".supabase.co", ".storage.supabase.co")}/storage/v1/upload/resumable`;
 
 import {
-  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronLeft, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2, Radio,
+  ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronLeft, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2, Radio, Coins, ArrowLeftRight,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X, Gift, AtSign,
   CheckCheck, Trash2, Check, MoreHorizontal, Crop, Type, Music2, Download, Maximize, Pause, ShoppingBasket, FileClock, ChartNoAxesColumnIncreasing,
 } from "lucide-react";
@@ -8719,12 +8719,6 @@ export default function App() {
                 <small style={{display:"block",marginTop:9,opacity:.72}}>{translateAppMessage(language, "التحويل الحالي 1:1 — كل 1 من رصيد الهدايا = 1 توكن.", "Current conversion: 1:1 — each 1 gift credit = 1 token.")}</small>
               </div>
               </div>
-              <div className="token-wallet-quick-actions">
-                <button type="button" onClick={() => document.querySelector(".token-wallet-purchase-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><ShoppingBasket size={23}/></span><strong>{translateAppMessage(language,"شراء توكنات","Buy tokens")}</strong></button>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-panel[style*='255,190,95']")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><FileClock size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
-              </div>
               {tokenWalletBalance === 0 && tokenWalletTransactions.length === 0 && (
                 <div className="token-wallet-panel" style={{borderColor:"rgba(111,224,166,.3)"}}>
                   <strong>{translateAppMessage(language, "استعادة عملية شراء سابقة", "Recover a previous purchase")}</strong>
@@ -8747,6 +8741,17 @@ export default function App() {
                   </button>
                 </div>
               )}
+              <div className="token-wallet-promo">
+                <div className="token-wallet-promo-art"><img src="/livora-token.svg" alt="LIVORA L"/></div>
+                <div className="token-wallet-promo-copy"><strong>{translateAppMessage(language,"اشترِ توكنات LIVORA","Buy LIVORA tokens")}</strong><span>{translateAppMessage(language,"باستخدام رصيد Pi الخاص بك.","Using your Pi balance.")}</span></div>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-purchase-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}>{translateAppMessage(language,"شراء الآن","Buy now")} <ArrowRight size={16}/></button>
+              </div>
+              <div className="token-wallet-quick-actions">
+                <button type="button" onClick={() => document.querySelector(".token-wallet-purchase-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Coins size={23}/></span><strong>{translateAppMessage(language,"شراء توكنات","Buy tokens")}</strong></button>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-dashboard-grid>.token-wallet-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><FileClock size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
+              </div>
               <div className="token-wallet-panel token-wallet-purchase-panel">
                 <div className="token-wallet-panel-title"><span className="token-wallet-panel-icon"><Gift size={18}/></span><strong>{translateAppMessage(language, "شراء التوكنات", "Buy tokens")}</strong><span className="token-wallet-coming-soon">{translateAppMessage(language, "Pi Testnet", "Pi Testnet")}</span></div>
                 <p>{translateAppMessage(language, "اختر الباقة. سيظهر تأكيد الدفع داخل Pi Browser، ولن يضاف الرصيد إلا بعد تأكيد خادم Pi.", "Choose a package. Pi Browser will show the payment confirmation; tokens are credited only after Pi server confirmation.")}</p>
