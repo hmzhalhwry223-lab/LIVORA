@@ -4128,7 +4128,7 @@ export default function App() {
 
   const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
   const [reelGiftPickerOpen, setReelGiftPickerOpen] = useState(false);
-  const [selectedReelGift, setSelectedReelGift] = useState<"rose" | "heart" | "diamond">("rose");
+  const [selectedReelGift, setSelectedReelGift] = useState<"rose" | "heart" | "diamond" | "sunflower" | "star" | "crown" | "rocket" | "trophy">("rose");
   const [sendingReelGift, setSendingReelGift] = useState(false);
   const [openCommentMenuId, setOpenCommentMenuId] = useState<string | number | null>(null);
   const [editingCommentId, setEditingCommentId] = useState<string | number | null>(null);
@@ -10527,7 +10527,7 @@ export default function App() {
             </div>
             <p className="reel-gift-subtitle">{language === "ar" ? "اختر هدية تعبّر عنك. لن يُخصم رصيدك إلا بعد التأكيد." : "Choose a gift that says it for you. Tokens are only deducted after confirmation."}</p>
             <div className="reel-gift-options">
-              {([{ code: "rose", emoji: "🌹", ar: "وردة", en: "Rose", price: 10 }, { code: "heart", emoji: "💖", ar: "قلب", en: "Heart", price: 25 }, { code: "diamond", emoji: "💎", ar: "ماسة", en: "Diamond", price: 100 }] as const).map((gift) => (
+              {([{ code: "rose", emoji: "🌹", ar: "وردة", en: "Rose", price: 10 }, { code: "heart", emoji: "💖", ar: "قلب", en: "Heart", price: 25 }, { code: "diamond", emoji: "💎", ar: "ماسة", en: "Diamond", price: 100 }, { code: "sunflower", emoji: "🌻", ar: "عباد الشمس", en: "Sunflower", price: 50 }, { code: "star", emoji: "⭐", ar: "نجمة", en: "Star", price: 75 }, { code: "crown", emoji: "👑", ar: "تاج", en: "Crown", price: 150 }, { code: "rocket", emoji: "🚀", ar: "صاروخ", en: "Rocket", price: 250 }, { code: "trophy", emoji: "🏆", ar: "كأس", en: "Trophy", price: 500 }] as const).map((gift) => (
                 <button key={gift.code} type="button" onClick={() => setSelectedReelGift(gift.code)} aria-pressed={selectedReelGift === gift.code} className={`reel-gift-option ${selectedReelGift === gift.code ? "is-selected" : ""}`}>
                   <span className="reel-gift-emoji">{gift.emoji}</span>
                   <strong>{language === "ar" ? gift.ar : gift.en}</strong>
@@ -10542,8 +10542,8 @@ export default function App() {
                 if (error || !data || !["sent", "already_sent"].includes(data.status)) throw error || new Error(data?.error || "Gift could not be sent.");
                 setReelGiftPickerOpen(false);
                 setActiveClientRevision(value => value + 1);
-                const labels = { rose: "الوردة 🌹", heart: "القلب 💖", diamond: "الماسة 💎" };
-                const enLabels = { rose: "Rose 🌹", heart: "Heart 💖", diamond: "Diamond 💎" };
+                const labels = { rose: "الوردة 🌹", heart: "القلب 💖", diamond: "الماسة 💎", sunflower: "عباد الشمس 🌻", star: "النجمة ⭐", crown: "التاج 👑", rocket: "الصاروخ 🚀", trophy: "الكأس 🏆" };
+                const enLabels = { rose: "Rose 🌹", heart: "Heart 💖", diamond: "Diamond 💎", sunflower: "Sunflower 🌻", star: "Star ⭐", crown: "Crown 👑", rocket: "Rocket 🚀", trophy: "Trophy 🏆" };
                 showMessage(language === "ar" ? `تم إرسال ${labels[selectedReelGift]} بنجاح` : `${enLabels[selectedReelGift]} sent successfully`);
               } catch (error) {
                 console.error("LIVORA reel gift failed:", error);
@@ -10552,7 +10552,7 @@ export default function App() {
                   : translateAppMessage(language, "تعذر إرسال الهدية. حاول مرة أخرى.", "Could not send the gift. Please try again."));
               } finally { setSendingReelGift(false); }
             })()} className="reel-gift-confirm">
-              {sendingReelGift ? (language === "ar" ? "جارٍ الإرسال..." : "Sending...") : (language === "ar" ? `تأكيد وإرسال · ${({ rose: 10, heart: 25, diamond: 100 })[selectedReelGift]} توكن` : `Confirm & send · ${({ rose: 10, heart: 25, diamond: 100 })[selectedReelGift]} tokens`)}
+              {sendingReelGift ? (language === "ar" ? "جارٍ الإرسال..." : "Sending...") : (language === "ar" ? `تأكيد وإرسال · ${({ rose: 10, heart: 25, diamond: 100, sunflower: 50, star: 75, crown: 150, rocket: 250, trophy: 500 })[selectedReelGift]} توكن` : `Confirm & send · ${({ rose: 10, heart: 25, diamond: 100 })[selectedReelGift]} tokens`)}
             </button>
           </section>
         </div>
