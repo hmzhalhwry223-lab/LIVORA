@@ -123,12 +123,13 @@ Deno.serve(async (req: Request) => {
       });
       const payment = await paymentResponse.json().catch(() => ({})) as PiPayment & { from_address?: string; to_address?: string };
       if (!paymentResponse.ok) return reply(502, { error: "Could not verify Pi payment" }, origin);
+      const piCompletionVerified = typeof payment.status === "object" &&
+        payment.status?.transaction_verified === true &&
+        payment.status?.developer_completed === true;
       if (Number(payment.amount) !== Number(intent.pi_amount) ||
           payment.metadata?.livora_intent_id !== intent.id ||
           payment.user_uid !== expectedPiUid ||
-          paymentStatus(payment) !== "completed" ||
-          payment.status?.transaction_verified !== true ||
-          payment.status?.developer_completed !== true) {
+          !piCompletionVerified) {
         return reply(422, { error: "Pi has not verified this payment for this order" }, origin);
       }
       if (typeof payment.from_address !== "string" || typeof payment.to_address !== "string") {
