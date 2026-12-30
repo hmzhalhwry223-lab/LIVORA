@@ -10520,18 +10520,18 @@ export default function App() {
 
       {reelGiftPickerOpen && activeCommentPost !== null && (
         <div className="delete-confirm-backdrop" onClick={() => !sendingReelGift && setReelGiftPickerOpen(false)}>
-          <section className="delete-confirm-modal" role="dialog" aria-modal="true" aria-label={language === "ar" ? "اختيار هدية" : "Choose a gift"} onClick={(event) => event.stopPropagation()} style={{ width: "min(92vw, 420px)", background: "#071a12", border: "1px solid rgba(80,220,145,.25)", color: "#f2fff7" }}>
+          <section className="delete-confirm-modal reel-gift-premium-modal" role="dialog" aria-modal="true" aria-label={language === "ar" ? "اختيار هدية" : "Choose a gift"} onClick={(event) => event.stopPropagation()}>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
               <h3 style={{ margin: 0 }}>{language === "ar" ? "اختر هديتك" : "Choose your gift"}</h3>
-              <button type="button" disabled={sendingReelGift} onClick={() => setReelGiftPickerOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"} style={{ border: 0, background: "transparent", color: "inherit", fontSize: 24 }}>×</button>
+              <button type="button" disabled={sendingReelGift} onClick={() => setReelGiftPickerOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"} className="reel-gift-close">×</button>
             </div>
-            <p>{language === "ar" ? "اختر الهدية؛ لن يتم خصم التوكنات إلا بعد التأكيد." : "Choose a gift. Tokens are only deducted after confirmation."}</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10, margin: "20px 0" }}>
+            <p className="reel-gift-subtitle">{language === "ar" ? "اختر هدية تعبّر عنك. لن يُخصم رصيدك إلا بعد التأكيد." : "Choose a gift that says it for you. Tokens are only deducted after confirmation."}</p>
+            <div className="reel-gift-options">
               {([{ code: "rose", emoji: "🌹", ar: "وردة", en: "Rose", price: 10 }, { code: "heart", emoji: "💖", ar: "قلب", en: "Heart", price: 25 }, { code: "diamond", emoji: "💎", ar: "ماسة", en: "Diamond", price: 100 }] as const).map((gift) => (
-                <button key={gift.code} type="button" onClick={() => setSelectedReelGift(gift.code)} aria-pressed={selectedReelGift === gift.code} style={{ padding: "15px 6px", borderRadius: 16, border: selectedReelGift === gift.code ? "2px solid #55e6a0" : "1px solid rgba(255,255,255,.14)", background: selectedReelGift === gift.code ? "rgba(55,205,130,.18)" : "rgba(255,255,255,.04)", color: "inherit", display: "grid", gap: 7, justifyItems: "center" }}>
-                  <span style={{ fontSize: 30 }}>{gift.emoji}</span>
+                <button key={gift.code} type="button" onClick={() => setSelectedReelGift(gift.code)} aria-pressed={selectedReelGift === gift.code} className={`reel-gift-option ${selectedReelGift === gift.code ? "is-selected" : ""}`}>
+                  <span className="reel-gift-emoji">{gift.emoji}</span>
                   <strong>{language === "ar" ? gift.ar : gift.en}</strong>
-                  <small>{gift.price} L</small>
+                  <small><b>{gift.price}</b> L</small>
                 </button>
               ))}
             </div>
