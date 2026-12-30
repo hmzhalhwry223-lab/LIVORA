@@ -135,6 +135,7 @@ type PostComment = {
   isPinned?: boolean;
   parentCommentId?: string | null;
   replies?: PostComment[];
+  gifts?: Array<{ giftKey: string; count: number }>;
 };
 
 type ChatProfile = { id: string; username: string; display_name: string | null; avatar_url?: string | null; bio?: string | null; location?: string | null; website?: string | null; cover_url?: string | null; is_private?: boolean; is_premium_verified?: boolean };
@@ -4567,13 +4568,22 @@ export default function App() {
       const comments = commentRows || [];
       const commentIds = comments.map((comment: any) => comment.id);
       const commentUserIds = [...new Set(comments.map((comment: any) => comment.user_id))];
-      const [commentLikesResult, commentProfilesResult] = await Promise.all([
+      const [commentLikesResult, commentProfilesResult, commentGiftsResult] = await Promise.all([
         commentIds.length ? supabase.from("comment_likes").select("comment_id, user_id").in("comment_id", commentIds) : Promise.resolve({ data: [] as any[], error: null }),
         commentUserIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", commentUserIds) : Promise.resolve({ data: [] as any[], error: null }),
+        commentIds.length ? supabase.from("comment_gifts").select("comment_id, gift_key").in("comment_id", commentIds) : Promise.resolve({ data: [] as any[], error: null }),
       ]);
       if (!active) return;
       if (commentLikesResult.error) console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
       if (commentProfilesResult.error) console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
+      if (commentGiftsResult.error) console.error("Could not load LIVORA comment gifts:", commentGiftsResult.error.message);
+      const commentGiftCounts = new Map<string, Map<string, number>>();
+      (commentGiftsResult.data || []).forEach((gift: any) => {
+        const key = String(gift.comment_id);
+        const counts = commentGiftCounts.get(key) || new Map<string, number>();
+        counts.set(gift.gift_key, (counts.get(gift.gift_key) || 0) + 1);
+        commentGiftCounts.set(key, counts);
+      });
       const commentLikeRows = commentLikesResult.data || [];
       const commentLikesById = new Map<string, { count: number; userIds: Set<string> }>();
       commentLikeRows.forEach((like: any) => {
@@ -4604,6 +4614,7 @@ export default function App() {
           isPinned: !!comment.pinned_at,
           parentCommentId: comment.parent_comment_id || null,
           replies: [],
+          gifts: [...(commentGiftCounts.get(String(comment.id)) || new Map<string, number>()).entries()].map(([giftKey, count]) => ({ giftKey, count })),
         });
       }
       for (const comment of comments as any[]) {
@@ -4644,6 +4655,7 @@ export default function App() {
       .on("postgres_changes", { event: "*", schema: "public", table: "post_likes" }, scheduleFeedRefresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "comments" }, scheduleFeedRefresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "comment_likes" }, scheduleFeedRefresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "comment_gifts" }, scheduleFeedRefresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "post_reposts" }, scheduleFeedRefresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "post_shares" }, scheduleFeedRefresh)
       .on("postgres_changes", { event: "*", schema: "public", table: "post_share_counts" }, scheduleFeedRefresh)
@@ -10338,6 +10350,14 @@ export default function App() {
                           overflowWrap: "anywhere",
                           fontSize: "14px",
                         }}><MentionText text={comment.text} onMentionClick={(username) => { void openMentionedProfile(username); }}/></p>}
+                        {comment.gifts && comment.gifts.length > 0 && (
+                          <div className="comment-gift-summary" aria-label={language === "ar" ? "الهدايا المرسلة لهذا التعليق" : "Gifts sent to this comment"} style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 9 }}>
+                            {comment.gifts.map((gift) => {
+                              const emoji: Record<string, string> = { rose: "🌹", heart: "💖", diamond: "💎", sunflower: "🌻", star: "⭐", crown: "👑", rocket: "🚀", trophy: "🏆" };
+                              return <span key={gift.giftKey} title={`${gift.giftKey}: ${gift.count}`} style={{ display: "inline-flex", alignItems: "center", gap: 5, padding: "4px 9px", borderRadius: 999, border: "1px solid rgba(240,201,120,.28)", background: "rgba(240,201,120,.09)", color: "#f5d58e", fontSize: 12, fontWeight: 800 }}>{emoji[gift.giftKey] || "🎁"} <b>{gift.count}</b></span>;
+                            })}
+                          </div>
+                        )}
                         <button
                           type="button"
                           className="comment-reply-trigger"
