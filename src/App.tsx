@@ -10556,7 +10556,8 @@ export default function App() {
               try {
                 if (!selectedGiftCommentId) throw new Error("Select a comment first.");
                 const { data, error } = await supabase.rpc("send_comment_gift", { p_comment_id: selectedGiftCommentId, p_gift_key: selectedReelGift, p_idempotency_key: crypto.randomUUID() });
-                if (error || !data || !["sent", "already_sent"].includes(data.status)) throw error || new Error(data?.error || "Gift could not be sent.");
+                const giftResult = Array.isArray(data) ? data[0] : data;
+                if (error || !giftResult?.gift_id) throw error || new Error("Gift could not be sent.");
                 setReelGiftPickerOpen(false);
                 setSelectedGiftCommentId(null);
                 setActiveClientRevision(value => value + 1);
