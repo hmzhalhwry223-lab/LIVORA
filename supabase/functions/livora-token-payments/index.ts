@@ -30,6 +30,41 @@ type PiPayment = {
   metadata?: Record<string, unknown>;
 };
 
+async function resolveExpectedPiUid(admin: ReturnType<typeof createClient>, user: { id: string; app_metadata?: Record<string, unknown> }): Promise<string | null> {
+  const directUid = user.app_metadata?.pi_uid;
+  if (typeof directUid === "string" && directUid.trim()) return directUid.trim();
+
+  // Secondary LIVORA accounts do not own a separate Pi identity. Resolve the
+  // verified Pi UID through their active account_owners relationship, while
+  // keeping the token intent and wallet credit scoped to the signed-in user.
+  const { data: account, error: accountError } = await admin
+    .from("livora_accounts")
+    .select("owner_id, account_type, status")
+    .eq("auth_user_id", user.id)
+    .eq("status", "active")
+    .maybeSingle();
+  if (accountError || !account?.owner_id) return null;
+
+  const { data: owner, error: ownerError } = await admin
+    .from("account_owners")
+    .select("pi_uid, primary_auth_user_id")
+    .eq("id", account.owner_id)
+    .maybeSingle();
+  if (ownerError || typeof owner?.pi_uid !== "string" || !owner.pi_uid.trim() ||
+      typeof owner.primary_auth_user_id !== "string") return null;
+
+  const { data: primary, error: primaryError } = await admin
+    .from("livora_accounts")
+    .select("auth_user_id")
+    .eq("owner_id", account.owner_id)
+    .eq("account_type", "primary")
+    .eq("status", "active")
+    .maybeSingle();
+  if (primaryError || !primary || primary.auth_user_id !== owner.primary_auth_user_id) return null;
+
+  return owner.pi_uid.trim();
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: jsonHeaders(origin) });
@@ -116,7 +151,7 @@ Deno.serve(async (req: Request) => {
       if (intent.status !== "approved") return reply(409, { error: "Payment is not awaiting recovery" }, origin);
       const apiKey = Deno.env.get("PI_API_KEY")?.trim();
       if (!apiKey) return reply(503, { error: "Pi verification is unavailable" }, origin);
-      const expectedPiUid = auth.user.app_metadata?.pi_uid;
+      const expectedPiUid = await resolveExpectedPiUid(admin, auth.user);
       if (typeof expectedPiUid !== "string" || !expectedPiUid.trim()) return reply(403, { error: "Pi identity is not linked" }, origin);
       const paymentResponse = await fetch(`https://api.minepi.com/v2/payments/${encodeURIComponent(paymentId)}`, {
         headers: { Authorization: `Key ${apiKey}` },
@@ -210,7 +245,7 @@ Deno.serve(async (req: Request) => {
       return data as PiPayment;
     };
 
-    const expectedPiUid = auth.user.app_metadata?.pi_uid;
+    const expectedPiUid = await resolveExpectedPiUid(admin, auth.user);
     if (typeof expectedPiUid !== "string" || !expectedPiUid.trim()) {
       return reply(403, { error: "This LIVORA account is not linked to a verified Pi identity" }, origin);
     }
