@@ -17,8 +17,15 @@ const reply = (status: number, body: Record<string, unknown>, origin: string | n
 
 type PiPayment = {
   amount?: number;
-  status?: string;
+  status?: string | {
+    developer_approved?: boolean;
+    transaction_verified?: boolean;
+    developer_completed?: boolean;
+    cancelled?: boolean;
+    user_cancelled?: boolean;
+  };
   txid?: string | null;
+  transaction?: { txid?: string | null; verified?: boolean } | null;
   user_uid?: string;
   metadata?: Record<string, unknown>;
 };
@@ -73,11 +80,22 @@ Deno.serve(async (req: Request) => {
       return reply(200, { intent: data }, origin);
     }
 
-    if (!["approve", "complete", "cancel"].includes(action)) {
+    if (!["approve", "complete", "cancel", "recover"].includes(action)) {
       return reply(400, { error: "Unknown action" }, origin);
     }
-    const intentId = String(body.intentId || "");
-    const paymentId = String(body.paymentId || "");
+    let intentId = String(body.intentId || "");
+    let paymentId = String(body.paymentId || "");
+    if (action === "recover") {
+      const { data: pending, error: pendingError } = await admin
+        .from("token_payment_intents").select("id,payment_id")
+        .eq("user_id", auth.user.id).eq("status", "approved")
+        .not("payment_id", "is", null).order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (pendingError || !pending?.id || !pending.payment_id) {
+        return reply(404, { error: "No approved payment is waiting for recovery" }, origin);
+      }
+      intentId = pending.id;
+      paymentId = pending.payment_id;
+    }
     if (!/^[0-9a-f-]{36}$/i.test(intentId) || !paymentId || paymentId.length > 180) {
       return reply(400, { error: "Invalid payment reference" }, origin);
     }
@@ -91,6 +109,61 @@ Deno.serve(async (req: Request) => {
     }
     if (intent.status === "cancelled" || intent.status === "failed") {
       return reply(409, { error: "This payment order is no longer active" }, origin);
+    }
+
+    if (action === "recover") {
+      if (intent.status === "completed") return reply(200, { status: "completed", alreadyCredited: true }, origin);
+      if (intent.status !== "approved") return reply(409, { error: "Payment is not awaiting recovery" }, origin);
+      const apiKey = Deno.env.get("PI_API_KEY")?.trim();
+      if (!apiKey) return reply(503, { error: "Pi verification is unavailable" }, origin);
+      const expectedPiUid = auth.user.app_metadata?.pi_uid;
+      if (typeof expectedPiUid !== "string" || !expectedPiUid.trim()) return reply(403, { error: "Pi identity is not linked" }, origin);
+      const paymentResponse = await fetch(`https://api.minepi.com/v2/payments/${encodeURIComponent(paymentId)}`, {
+        headers: { Authorization: `Key ${apiKey}` },
+      });
+      const payment = await paymentResponse.json().catch(() => ({})) as PiPayment & { from_address?: string; to_address?: string };
+      if (!paymentResponse.ok) return reply(502, { error: "Could not verify Pi payment" }, origin);
+      if (Number(payment.amount) !== Number(intent.pi_amount) ||
+          payment.metadata?.livora_intent_id !== intent.id ||
+          payment.user_uid !== expectedPiUid ||
+          paymentStatus(payment) !== "completed" ||
+          payment.status?.transaction_verified !== true ||
+          payment.status?.developer_completed !== true) {
+        return reply(422, { error: "Pi has not verified this payment for this order" }, origin);
+      }
+      if (typeof payment.from_address !== "string" || typeof payment.to_address !== "string") {
+        return reply(422, { error: "Pi payment is missing its verified wallet addresses" }, origin);
+      }
+      const accountResponse = await fetch(`https://api.testnet.minepi.com/accounts/${encodeURIComponent(payment.to_address)}/transactions?order=desc&limit=200`);
+      const accountData = await accountResponse.json().catch(() => ({}));
+      const candidateTransactions = (accountData?._embedded?.records ?? []).filter((tx: Record<string, unknown>) =>
+        tx.memo === paymentId && tx.successful === true && tx.source_account === payment.from_address
+      );
+      if (candidateTransactions.length !== 1) {
+        return reply(422, { error: "Could not uniquely locate the matching confirmed Testnet transaction" }, origin);
+      }
+      const chainTx = candidateTransactions[0] as Record<string, unknown>;
+      const txid = String(chainTx.hash || "");
+      if (!/^[a-fA-F0-9]{64}$/.test(txid)) return reply(422, { error: "The confirmed blockchain transaction has no valid hash" }, origin);
+      const operationsResponse = await fetch(`https://api.testnet.minepi.com/transactions/${txid}/operations?limit=20`);
+      const operationsData = await operationsResponse.json().catch(() => ({}));
+      const operations = operationsData?._embedded?.records ?? [];
+      const matchingOperation = operations.some((op: Record<string, unknown>) =>
+        op.type === "payment" &&
+        op.asset_type === "native" &&
+        op.from === payment.from_address &&
+        op.to === payment.to_address &&
+        Number(op.amount) === Number(intent.pi_amount)
+      );
+      if (!matchingOperation) return reply(422, { error: "Blockchain payment amount or destination does not match" }, origin);
+      const { data: credited, error: creditError } = await admin.rpc("credit_token_purchase", {
+        p_intent_id: intent.id, p_user_id: auth.user.id, p_payment_id: paymentId, p_txid: txid,
+      });
+      if (creditError) {
+        console.error("Verified Pi recovery could not be credited:", creditError.message);
+        return reply(500, { error: "Verified payment needs a safe retry" }, origin);
+      }
+      return reply(200, { status: "completed", result: credited }, origin);
     }
 
     if (action === "cancel") {
@@ -141,6 +214,14 @@ Deno.serve(async (req: Request) => {
       return reply(403, { error: "This LIVORA account is not linked to a verified Pi identity" }, origin);
     }
 
+    const paymentStatus = (payment: PiPayment) => {
+      if (typeof payment.status === "string") return payment.status;
+      if (payment.status?.cancelled || payment.status?.user_cancelled) return "cancelled";
+      if (payment.status?.developer_completed && payment.status?.transaction_verified) return "completed";
+      if (payment.status?.developer_approved) return "approved";
+      return "pending";
+    };
+    const paymentTxid = (payment: PiPayment) => payment.transaction?.txid ?? payment.txid ?? null;
     const verifyPayment = (payment: PiPayment) =>
       Number(payment.amount) === Number(intent.pi_amount) &&
       payment.metadata?.livora_intent_id === intent.id &&
@@ -165,7 +246,7 @@ Deno.serve(async (req: Request) => {
           if (current?.payment_id !== paymentId) return reply(409, { error: "Payment order was updated concurrently" }, origin);
         }
       }
-      if (intent.status !== "approved" && payment.status !== "approved" && payment.status !== "completed") {
+      if (intent.status !== "approved" && paymentStatus(payment) !== "approved" && paymentStatus(payment) !== "completed") {
         await piRequest(`/payments/${encodeURIComponent(paymentId)}/approve`, "POST");
       }
       const { error: updateError } = await admin.from("token_payment_intents")
@@ -189,13 +270,22 @@ Deno.serve(async (req: Request) => {
       if (!verifyPayment(payment)) return reply(422, { error: "Pi payment does not match this order" }, origin);
 
       let completed = payment;
-      if (payment.status !== "completed") {
+      if (paymentStatus(payment) !== "completed") {
         completed = await piRequest(`/payments/${encodeURIComponent(paymentId)}/complete`, "POST", { txid });
       }
-      if (completed.status !== "completed" || completed.txid !== txid || !verifyPayment(completed)) {
+      if (paymentStatus(completed) !== "completed" || paymentTxid(completed) !== txid || !verifyPayment(completed) || completed.transaction?.verified === false) {
         // Some Pi responses omit metadata on completion; fetch the authoritative payment once more.
         const confirmed = await piRequest(`/payments/${encodeURIComponent(paymentId)}`, "GET");
-        if (confirmed.status !== "completed" || confirmed.txid !== txid || !verifyPayment(confirmed)) {
+        const confirmedChecks = {
+          status: paymentStatus(confirmed),
+          txidPresent: typeof paymentTxid(confirmed) === "string" && paymentTxid(confirmed)!.length > 0,
+          txidMatches: paymentTxid(confirmed) === txid,
+          amountMatches: Number(confirmed.amount) === Number(intent.pi_amount),
+          metadataMatches: confirmed.metadata?.livora_intent_id === intent.id,
+          uidMatches: confirmed.user_uid === expectedPiUid,
+        };
+        if (paymentStatus(confirmed) !== "completed" || paymentTxid(confirmed) !== txid || !verifyPayment(confirmed) || confirmed.transaction?.verified === false) {
+          console.warn("Pi completion confirmation mismatch (safe diagnostics):", confirmedChecks);
           return reply(422, { error: "Pi has not confirmed this completed payment. No tokens were added." }, origin);
         }
       }
