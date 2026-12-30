@@ -4120,6 +4120,9 @@ export default function App() {
   }, [piUser?.id, language]);
 
   const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
+  const [reelGiftPickerOpen, setReelGiftPickerOpen] = useState(false);
+  const [selectedReelGift, setSelectedReelGift] = useState<"rose" | "heart" | "diamond">("rose");
+  const [sendingReelGift, setSendingReelGift] = useState(false);
   const [openCommentMenuId, setOpenCommentMenuId] = useState<string | number | null>(null);
   const [editingCommentId, setEditingCommentId] = useState<string | number | null>(null);
   const [editingCommentDraft, setEditingCommentDraft] = useState("");
@@ -10343,23 +10346,14 @@ export default function App() {
                 type="button"
                 className="comment-gift-button"
                 disabled={!piUser || !activeCommentPostOwnerId || activeCommentPostOwnerId === piUser.id}
-                aria-label={translateAppMessage(language, "إرسال وردة لصاحب الريلز", "Send a rose to the Reel creator")}
-                title={translateAppMessage(language, "إرسال وردة · 10 توكنات", "Send a rose · 10 tokens")}
-                onClick={() => void (async () => {
+                aria-label={translateAppMessage(language, "اختيار هدية", "Choose a gift")}
+                title={translateAppMessage(language, "إرسال هدية", "Send a gift")}
+                onClick={() => {
                   if (!piUser) { showMessage(translateAppMessage(language, "سجّل الدخول أولاً لإرسال هدية.", "Sign in to send a gift.")); return; }
                   if (!activeCommentPostOwnerId || activeCommentPostOwnerId === piUser.id) { showMessage(translateAppMessage(language, "يمكنك إرسال هدية لصاحب ريلز مستخدم آخر فقط.", "You can only gift another user's Reel.")); return; }
-                  try {
-                    const { data, error } = await supabase.rpc("send_reel_gift", { p_post_id: String(activeCommentPost), p_gift_code: "rose", p_request_id: crypto.randomUUID() });
-                    if (error || !data || !["sent","already_sent"].includes(data.status)) throw error || new Error(data?.error || "Gift could not be sent.");
-                    setActiveClientRevision(value => value + 1);
-                    showMessage(translateAppMessage(language, "تم إرسال الوردة بنجاح 🌹", "Rose sent successfully 🌹"));
-                  } catch (error) {
-                    console.error("LIVORA reel gift failed:", error);
-                    showMessage(error instanceof Error && /Insufficient token balance/i.test(error.message)
-                      ? translateAppMessage(language, "رصيدك لا يكفي لإرسال الوردة. تحتاج إلى 10 توكنات.", "Not enough tokens. A rose costs 10 tokens.")
-                      : translateAppMessage(language, "تعذر إرسال الهدية. حاول مرة أخرى.", "Could not send the gift. Please try again."));
-                  }
-                })()}
+                  setSelectedReelGift("rose");
+                  setReelGiftPickerOpen(true);
+                }}
                 style={{ width: "42px", height: "42px", flexShrink: 0, display: "grid", placeItems: "center", border: "1px solid rgba(90,220,145,.3)", borderRadius: "50%", background: "rgba(45,160,95,.14)", color: "#7ff0ad", opacity: (!piUser || !activeCommentPostOwnerId || activeCommentPostOwnerId === piUser.id) ? .45 : 1 }}
               ><Gift size={20}/></button>
 
@@ -10384,6 +10378,47 @@ export default function App() {
                 <Send size={18} />
               </button>
             </form>
+          </section>
+        </div>
+      )}
+
+      {reelGiftPickerOpen && activeCommentPost !== null && (
+        <div className="delete-confirm-backdrop" onClick={() => !sendingReelGift && setReelGiftPickerOpen(false)}>
+          <section className="delete-confirm-modal" role="dialog" aria-modal="true" aria-label={language === "ar" ? "اختيار هدية" : "Choose a gift"} onClick={(event) => event.stopPropagation()} style={{ width: "min(92vw, 420px)", background: "#071a12", border: "1px solid rgba(80,220,145,.25)", color: "#f2fff7" }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+              <h3 style={{ margin: 0 }}>{language === "ar" ? "اختر هديتك" : "Choose your gift"}</h3>
+              <button type="button" disabled={sendingReelGift} onClick={() => setReelGiftPickerOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"} style={{ border: 0, background: "transparent", color: "inherit", fontSize: 24 }}>×</button>
+            </div>
+            <p>{language === "ar" ? "اختر الهدية؛ لن يتم خصم التوكنات إلا بعد التأكيد." : "Choose a gift. Tokens are only deducted after confirmation."}</p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 10, margin: "20px 0" }}>
+              {([{ code: "rose", emoji: "🌹", ar: "وردة", en: "Rose", price: 10 }, { code: "heart", emoji: "💖", ar: "قلب", en: "Heart", price: 25 }, { code: "diamond", emoji: "💎", ar: "ماسة", en: "Diamond", price: 100 }] as const).map((gift) => (
+                <button key={gift.code} type="button" onClick={() => setSelectedReelGift(gift.code)} aria-pressed={selectedReelGift === gift.code} style={{ padding: "15px 6px", borderRadius: 16, border: selectedReelGift === gift.code ? "2px solid #55e6a0" : "1px solid rgba(255,255,255,.14)", background: selectedReelGift === gift.code ? "rgba(55,205,130,.18)" : "rgba(255,255,255,.04)", color: "inherit", display: "grid", gap: 7, justifyItems: "center" }}>
+                  <span style={{ fontSize: 30 }}>{gift.emoji}</span>
+                  <strong>{language === "ar" ? gift.ar : gift.en}</strong>
+                  <small>{gift.price} L</small>
+                </button>
+              ))}
+            </div>
+            <button type="button" disabled={sendingReelGift} onClick={() => void (async () => {
+              const giftPrices = { rose: 10, heart: 25, diamond: 100 };
+              setSendingReelGift(true);
+              try {
+                const { data, error } = await supabase.rpc("send_reel_gift", { p_post_id: String(activeCommentPost), p_gift_code: selectedReelGift, p_request_id: crypto.randomUUID() });
+                if (error || !data || !["sent", "already_sent"].includes(data.status)) throw error || new Error(data?.error || "Gift could not be sent.");
+                setReelGiftPickerOpen(false);
+                setActiveClientRevision(value => value + 1);
+                const labels = { rose: "الوردة 🌹", heart: "القلب 💖", diamond: "الماسة 💎" };
+                const enLabels = { rose: "Rose 🌹", heart: "Heart 💖", diamond: "Diamond 💎" };
+                showMessage(language === "ar" ? `تم إرسال ${labels[selectedReelGift]} بنجاح` : `${enLabels[selectedReelGift]} sent successfully`);
+              } catch (error) {
+                console.error("LIVORA reel gift failed:", error);
+                showMessage(error instanceof Error && /Insufficient token balance/i.test(error.message)
+                  ? translateAppMessage(language, "رصيدك لا يكفي لإرسال هذه الهدية.", "Not enough tokens for this gift.")
+                  : translateAppMessage(language, "تعذر إرسال الهدية. حاول مرة أخرى.", "Could not send the gift. Please try again."));
+              } finally { setSendingReelGift(false); }
+            })()} style={{ width: "100%", padding: "13px 16px", border: 0, borderRadius: 14, background: "#35d995", color: "#052315", fontWeight: 800, opacity: sendingReelGift ? .65 : 1 }}>
+              {sendingReelGift ? (language === "ar" ? "جارٍ الإرسال..." : "Sending...") : (language === "ar" ? `تأكيد وإرسال · ${({ rose: 10, heart: 25, diamond: 100 })[selectedReelGift]} توكن` : `Confirm & send · ${({ rose: 10, heart: 25, diamond: 100 })[selectedReelGift]} tokens`)}
+            </button>
           </section>
         </div>
       )}
