@@ -10552,7 +10552,7 @@ export default function App() {
                   : translateAppMessage(language, "تعذر إرسال الهدية. حاول مرة أخرى.", "Could not send the gift. Please try again."));
               } finally { setSendingReelGift(false); }
             })()} className="reel-gift-confirm">
-              {sendingReelGift ? (language === "ar" ? "جارٍ الإرسال..." : "Sending...") : (language === "ar" ? `تأكيد وإرسال · ${({ rose: 10, heart: 25, diamond: 100, sunflower: 50, star: 75, crown: 150, rocket: 250, trophy: 500 })[selectedReelGift]} توكن` : `Confirm & send · ${({ rose: 10, heart: 25, diamond: 100 })[selectedReelGift]} tokens`)}
+              {sendingReelGift ? (language === "ar" ? "جارٍ الإرسال..." : "Sending...") : (language === "ar" ? `تأكيد وإرسال · ${({ rose: 10, heart: 25, diamond: 100, sunflower: 50, star: 75, crown: 150, rocket: 250, trophy: 500 })[selectedReelGift]} توكن` : `Confirm & send · ${({ rose: 10, heart: 25, diamond: 100, sunflower: 50, star: 75, crown: 150, rocket: 250, trophy: 500 })[selectedReelGift]} tokens`)}
             </button>
           </section>
         </div>
