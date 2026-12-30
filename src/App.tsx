@@ -8751,8 +8751,6 @@ export default function App() {
                 <button type="button" onClick={() => setTokenWalletTab("convert")}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
                 <button type="button" onClick={() => setTokenWalletTab("history")}><span><FileClock size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
                 <button type="button" onClick={() => setTokenWalletTab("earnings")}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
-                <button type="button" onClick={() => setTokenWalletTab("security")}><span><ShieldCheck size={23}/></span><strong>{translateAppMessage(language,"أمان المحفظة","Wallet security")}</strong></button>
-                <button type="button" onClick={() => setTokenWalletTab("rewards")}><span><Award size={23}/></span><strong>{translateAppMessage(language,"مركز المكافآت","Rewards center")}</strong></button>
               </div>
                 </>
               )}
