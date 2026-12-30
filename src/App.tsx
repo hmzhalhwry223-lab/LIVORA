@@ -10400,7 +10400,6 @@ export default function App() {
               ))}
             </div>
             <button type="button" disabled={sendingReelGift} onClick={() => void (async () => {
-              const giftPrices = { rose: 10, heart: 25, diamond: 100 };
               setSendingReelGift(true);
               try {
                 const { data, error } = await supabase.rpc("send_reel_gift", { p_post_id: String(activeCommentPost), p_gift_code: selectedReelGift, p_request_id: crypto.randomUUID() });
