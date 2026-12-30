@@ -8749,6 +8749,7 @@ export default function App() {
                 <button type="button" onClick={() => setTokenWalletTab("history")}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
               </div>
               {tokenWalletTab === "purchase" && (
+                <div className="token-wallet-subpage-heading"><button type="button" onClick={() => setTokenWalletTab("overview")}><ArrowRight size={18}/>{translateAppMessage(language,"العودة للمحفظة","Back to wallet")}</button><strong>{translateAppMessage(language,"شراء التوكنات","Buy tokens")}</strong></div>
               <div className="token-wallet-panel token-wallet-purchase-panel">
                 <div className="token-wallet-panel-title"><span className="token-wallet-panel-icon"><Gift size={18}/></span><strong>{translateAppMessage(language, "شراء التوكنات", "Buy tokens")}</strong><span className="token-wallet-coming-soon">{translateAppMessage(language, "Pi Testnet", "Pi Testnet")}</span></div>
                 <p>{translateAppMessage(language, "اختر الباقة. سيظهر تأكيد الدفع داخل Pi Browser، ولن يضاف الرصيد إلا بعد تأكيد خادم Pi.", "Choose a package. Pi Browser will show the payment confirmation; tokens are credited only after Pi server confirmation.")}</p>
@@ -8817,6 +8818,7 @@ export default function App() {
               </div>
               )}
               {tokenWalletTab === "history" && (
+                <div className="token-wallet-subpage-heading"><button type="button" onClick={() => setTokenWalletTab("overview")}><ArrowRight size={18}/>{translateAppMessage(language,"العودة للمحفظة","Back to wallet")}</button><strong>{translateAppMessage(language,"سجل العمليات","Transaction history")}</strong></div>
               <div className="token-wallet-panel token-wallet-history-panel">
                 <div className="token-wallet-history-heading"><strong className="token-wallet-history-title">{translateAppMessage(language, "سجل العمليات", "Transaction history")}</strong><span>{tokenWalletLoading ? "…" : tokenWalletTransactions.length.toLocaleString("en-US")}</span></div>
                 {tokenWalletLoading ? <div className="token-wallet-history-loading"><span className="token-wallet-spinner"/>{translateAppMessage(language, "جارٍ تحميل سجل المحفظة...", "Loading wallet history...")}</div>
