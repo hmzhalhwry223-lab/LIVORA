@@ -2077,7 +2077,7 @@ export default function App() {
     try { localStorage.setItem("livora-language", language); } catch (error) { console.warn("Could not save language preference:", error); }
   }, [language]);
   const [activePage, setActivePage] = useState("home");
-  const [tokenWalletTab, setTokenWalletTab] = useState<"overview" | "purchase" | "history">("overview");
+  const [tokenWalletTab, setTokenWalletTab] = useState<"overview" | "purchase" | "history" | "earnings">("overview");
   const [posts, setPosts] = useState<Post[]>([]);
   const [postsLoading, setPostsLoading] = useState(true);
   const [feedCursor, setFeedCursor] = useState<string | null>(null);
@@ -8746,7 +8746,7 @@ export default function App() {
                 <button type="button" onClick={() => setTokenWalletTab("purchase")}><span><Coins size={23}/></span><strong>{translateAppMessage(language,"شراء توكنات","Buy tokens")}</strong></button>
                 <button type="button" onClick={() => document.querySelector(".token-wallet-dashboard-grid>.token-wallet-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
                 <button type="button" onClick={() => setTokenWalletTab("history")}><span><FileClock size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
-                <button type="button" onClick={() => setTokenWalletTab("history")}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
+                <button type="button" onClick={() => setTokenWalletTab("earnings")}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
               </div>
               {tokenWalletTab === "purchase" && (
                 <>
@@ -8832,6 +8832,23 @@ export default function App() {
                     <b className={tx.direction === "credit" ? "is-credit" : "is-debit"}>{tx.direction === "credit" ? "+" : "−"}{Number(tx.amount_tokens).toLocaleString("en-US")}</b>
                   </div>)}</div>}
               </div>
+                </>
+              )}
+              {tokenWalletTab === "earnings" && (
+                <>
+                  <div className="token-wallet-subpage-heading"><button type="button" onClick={() => setTokenWalletTab("overview")}><ArrowRight size={18}/>{translateAppMessage(language,"العودة للمحفظة","Back to wallet")}</button><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings statistics")}</strong></div>
+                  <div className="token-wallet-panel token-wallet-earnings-panel">
+                    <div className="token-wallet-history-heading"><strong>{translateAppMessage(language,"ملخص حركة التوكنات","Token activity summary")}</strong><ChartNoAxesColumnIncreasing size={22}/></div>
+                    {tokenWalletLoading ? <div className="token-wallet-history-loading"><span className="token-wallet-spinner"/>{translateAppMessage(language,"جارٍ تحميل الإحصائيات...","Loading statistics...")}</div> : tokenWalletLoadError ? <p className="token-wallet-error">{translateAppMessage(language,"تعذر تحميل الإحصائيات.","Could not load statistics.")}</p> : <>
+                      <div className="token-wallet-earnings-grid">
+                        <div><span>{translateAppMessage(language,"إجمالي الإضافات","Total credits")}</span><strong>+{tokenWalletTransactions.filter(tx=>tx.direction==="credit").reduce((sum,tx)=>sum+Number(tx.amount_tokens||0),0).toLocaleString("en-US")} L</strong></div>
+                        <div><span>{translateAppMessage(language,"إجمالي الخصومات","Total debits")}</span><strong>−{tokenWalletTransactions.filter(tx=>tx.direction==="debit").reduce((sum,tx)=>sum+Number(tx.amount_tokens||0),0).toLocaleString("en-US")} L</strong></div>
+                        <div><span>{translateAppMessage(language,"عدد العمليات","Transactions")}</span><strong>{tokenWalletTransactions.length.toLocaleString("en-US")}</strong></div>
+                        <div><span>{translateAppMessage(language,"الرصيد الحالي","Current balance")}</span><strong>{tokenWalletBalance.toLocaleString("en-US")} L</strong></div>
+                      </div>
+                      <p className="token-wallet-earnings-note">{translateAppMessage(language,"هذه إحصائيات لحركة رصيد التوكنات المسجلة، وليست أرباحًا نقدية قابلة للسحب.","These statistics summarize recorded token balance activity; they are not withdrawable cash earnings.")}</p>
+                    </>}
+                  </div>
                 </>
               )}
               <div className="token-wallet-footnote"><ShieldCheck size={15}/><span>{translateAppMessage(language, "التوكنات رصيد داخلي غير قابل للتحويل بين المستخدمين. لكل حساب محفظته المستقلة.", "Tokens are an internal balance and cannot be transferred between users. Each account has its own wallet.")}</span></div>
