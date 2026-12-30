@@ -8500,3 +8500,71 @@ body:has(.reel-card.reel-fullscreen-active){
  .token-wallet-quick-actions button>span{width:42px;height:42px}
  .token-wallet-quick-actions button>strong{font-size:9px}
 }
+
+
+/* Reference-led wallet dashboard rebuild */
+.token-wallet-dashboard-grid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:16px!important;margin:16px 0!important;align-items:stretch}
+.token-wallet-dashboard-grid>.token-wallet-balance-card,.token-wallet-dashboard-grid>.token-wallet-panel{min-height:164px!important;height:auto!important;margin:0!important;padding:18px!important;border-radius:24px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:10px!important}
+.token-wallet-dashboard-grid>.token-wallet-balance-card{background:radial-gradient(ellipse at 50% 100%,rgba(0,228,137,.16),transparent 65%),linear-gradient(145deg,#09281a,#06170f)!important;border:1px solid rgba(39,231,147,.65)!important;box-shadow:0 0 17px rgba(0,222,135,.12),inset 0 0 18px rgba(0,225,137,.07)!important}
+.token-wallet-dashboard-grid>.token-wallet-panel{background:radial-gradient(ellipse at 50% 100%,rgba(243,190,78,.10),transparent 65%),linear-gradient(145deg,#171d12,#0a1d13)!important;border:1px solid rgba(239,190,78,.55)!important;box-shadow:0 0 15px rgba(241,187,73,.08),inset 0 0 15px rgba(238,187,78,.04)!important}
+.token-wallet-dashboard-grid .token-wallet-label{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.token-wallet-dashboard-grid .token-wallet-label>div{flex:1;min-width:70px}
+.token-wallet-dashboard-grid .token-wallet-label strong{font-size:clamp(13px,2.5vw,17px)!important}
+.token-wallet-dashboard-grid .token-wallet-label small{display:none!important}
+.token-wallet-dashboard-grid .token-wallet-secure{display:none!important}
+.token-wallet-dashboard-grid .token-wallet-balance{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0!important}
+.token-wallet-dashboard-grid .token-wallet-amount{font-size:clamp(30px,6vw,44px)!important;line-height:1.1}
+.token-wallet-dashboard-grid .token-wallet-unit{font-size:9px!important;letter-spacing:1.5px}
+.token-wallet-dashboard-grid .token-wallet-balance-caption{display:none!important}
+.token-wallet-dashboard-grid .token-wallet-price{border:0!important;margin:0!important;padding:0!important;display:flex;flex-direction:column;gap:4px;font-size:10px}
+.token-wallet-dashboard-grid .token-wallet-price strong{font-size:11px!important}
+.token-wallet-dashboard-grid>.token-wallet-panel .token-wallet-panel-title{display:flex;align-items:center;gap:8px}
+.token-wallet-dashboard-grid>.token-wallet-panel .token-wallet-panel-title strong{font-size:clamp(13px,2.5vw,17px)}
+.token-wallet-dashboard-grid>.token-wallet-panel>div:nth-child(2){margin:0!important;gap:5px!important}
+.token-wallet-dashboard-grid>.token-wallet-panel>div:nth-child(2) strong{font-size:clamp(30px,6vw,42px)!important}
+.token-wallet-dashboard-grid>.token-wallet-panel>p{display:none!important}
+.token-wallet-dashboard-grid>.token-wallet-panel>button{width:auto!important;align-self:flex-start;min-height:34px!important;padding:7px 12px!important;font-size:10px!important;border-radius:24px!important}
+.token-wallet-dashboard-grid>.token-wallet-panel>small{display:none!important}
+.token-wallet-promo{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;min-height:150px;margin:16px 0;padding:17px 20px;border:1px solid rgba(45,222,141,.42);border-radius:23px;background:radial-gradient(ellipse at 15% 80%,rgba(0,239,144,.2),transparent 42%),linear-gradient(110deg,#06180f,#09321e 60%,#06170e);box-shadow:inset 0 0 22px rgba(0,229,136,.08)}
+.token-wallet-promo:after{content:"";position:absolute;right:-35px;bottom:-80px;width:170px;height:170px;border:1px solid rgba(30,244,150,.25);border-radius:50%;box-shadow:0 0 35px rgba(0,239,140,.2);pointer-events:none}
+.token-wallet-promo-art{flex:0 0 25%;display:grid;place-items:center}
+.token-wallet-promo-art img{width:100%;max-width:130px;filter:drop-shadow(0 8px 13px rgba(0,245,144,.28))}
+.token-wallet-promo-copy{flex:1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.token-wallet-promo-copy strong{font-size:clamp(15px,3vw,20px);color:#eafff2}
+.token-wallet-promo-copy span{font-size:12px;color:#b8d9c5}
+.token-wallet-promo>button{display:flex;align-items:center;gap:7px;white-space:nowrap;border:1px solid rgba(58,255,173,.6);border-radius:30px;padding:10px 14px;background:linear-gradient(135deg,#08a968,#075b3b);color:white;font-weight:850;font-size:11px}
+.token-wallet-quick-actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:16px 0 18px!important}
+.token-wallet-quick-actions button{min-height:108px!important;border-radius:18px!important;background:linear-gradient(145deg,#061811,#071f15)!important;border-color:rgba(44,183,119,.22)!important}
+.token-wallet-quick-actions button>span{width:52px!important;height:52px!important;background:radial-gradient(circle,rgba(27,232,142,.17),rgba(4,30,18,.3))!important;border-color:rgba(54,219,145,.23)!important}
+.token-wallet-quick-actions button>strong{font-size:11px!important}
+.token-wallet-purchase-panel{margin-top:14px!important}
+.token-wallet-history-panel{margin-top:16px!important}
+.token-wallet-history-heading{display:flex;align-items:center;justify-content:space-between}
+.token-wallet-history-list{display:flex;flex-direction:column;gap:9px;margin-top:14px}
+.token-wallet-history-row{display:flex!important;align-items:center;gap:14px;min-height:68px;padding:12px 15px!important;border:1px solid rgba(66,141,104,.23);border-radius:17px;background:linear-gradient(100deg,rgba(7,29,19,.95),rgba(4,17,12,.95))}
+.token-wallet-history-row>div{flex:1;min-width:0}
+.token-wallet-history-row>b{font-size:17px!important;color:#55e89a!important}
+@media(max-width:640px){
+ .token-wallet-dashboard-grid{grid-template-columns:1fr 1fr!important;gap:10px!important}
+ .token-wallet-dashboard-grid>.token-wallet-balance-card,.token-wallet-dashboard-grid>.token-wallet-panel{min-height:164px!important;padding:13px 11px!important;border-radius:19px!important}
+ .token-wallet-dashboard-grid .token-wallet-label{gap:5px}
+ .token-wallet-dashboard-grid .token-wallet-label .token-wallet-icon{width:34px!important;height:34px!important}
+ .token-wallet-dashboard-grid .token-wallet-label img{width:34px!important;height:34px!important}
+ .token-wallet-dashboard-grid .token-wallet-label strong{font-size:12px!important}
+ .token-wallet-dashboard-grid .token-wallet-amount{font-size:clamp(27px,7vw,37px)!important}
+ .token-wallet-dashboard-grid .token-wallet-price{font-size:9px}
+ .token-wallet-dashboard-grid .token-wallet-price strong{font-size:9px!important;white-space:nowrap}
+ .token-wallet-dashboard-grid>.token-wallet-panel .token-wallet-panel-title{gap:5px}
+ .token-wallet-dashboard-grid>.token-wallet-panel .token-wallet-panel-title .token-wallet-panel-icon{width:34px;height:34px;min-width:34px}
+ .token-wallet-dashboard-grid>.token-wallet-panel>button{font-size:9px!important;padding:6px 8px!important}
+ .token-wallet-promo{min-height:126px;gap:8px;padding:13px 10px}
+ .token-wallet-promo-art{flex-basis:22%}
+ .token-wallet-promo-art img{max-width:74px}
+ .token-wallet-promo-copy strong{font-size:13px}
+ .token-wallet-promo-copy span{font-size:10px}
+ .token-wallet-promo>button{font-size:9px;padding:8px 9px}
+ .token-wallet-quick-actions{gap:7px!important}
+ .token-wallet-quick-actions button{min-height:94px!important;padding:8px 3px!important}
+ .token-wallet-quick-actions button>span{width:42px!important;height:42px!important}
+ .token-wallet-quick-actions button>strong{font-size:9px!important}
+}
