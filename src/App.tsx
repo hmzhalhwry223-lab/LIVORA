@@ -8749,6 +8749,7 @@ export default function App() {
                 <button type="button" onClick={() => setTokenWalletTab("history")}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
               </div>
               {tokenWalletTab === "purchase" && (
+                <>
                 <div className="token-wallet-subpage-heading"><button type="button" onClick={() => setTokenWalletTab("overview")}><ArrowRight size={18}/>{translateAppMessage(language,"العودة للمحفظة","Back to wallet")}</button><strong>{translateAppMessage(language,"شراء التوكنات","Buy tokens")}</strong></div>
               <div className="token-wallet-panel token-wallet-purchase-panel">
                 <div className="token-wallet-panel-title"><span className="token-wallet-panel-icon"><Gift size={18}/></span><strong>{translateAppMessage(language, "شراء التوكنات", "Buy tokens")}</strong><span className="token-wallet-coming-soon">{translateAppMessage(language, "Pi Testnet", "Pi Testnet")}</span></div>
@@ -8816,8 +8817,10 @@ export default function App() {
                 {tokenPurchaseLoading && <small>{translateAppMessage(language,"جارٍ تجهيز عملية الدفع...","Preparing payment...")}</small>}
                 <small className="token-wallet-payment-note"><ShieldCheck size={14}/>{translateAppMessage(language, "لا تحويل بين المستخدمين. لن يُضاف أي رصيد إلا بعد تأكيد الدفع على الخادم.", "No user-to-user transfers. Tokens are credited only after server-side payment confirmation.")}</small>
               </div>
+                </>
               )}
               {tokenWalletTab === "history" && (
+                <>
                 <div className="token-wallet-subpage-heading"><button type="button" onClick={() => setTokenWalletTab("overview")}><ArrowRight size={18}/>{translateAppMessage(language,"العودة للمحفظة","Back to wallet")}</button><strong>{translateAppMessage(language,"سجل العمليات","Transaction history")}</strong></div>
               <div className="token-wallet-panel token-wallet-history-panel">
                 <div className="token-wallet-history-heading"><strong className="token-wallet-history-title">{translateAppMessage(language, "سجل العمليات", "Transaction history")}</strong><span>{tokenWalletLoading ? "…" : tokenWalletTransactions.length.toLocaleString("en-US")}</span></div>
@@ -8829,6 +8832,7 @@ export default function App() {
                     <b className={tx.direction === "credit" ? "is-credit" : "is-debit"}>{tx.direction === "credit" ? "+" : "−"}{Number(tx.amount_tokens).toLocaleString("en-US")}</b>
                   </div>)}</div>}
               </div>
+                </>
               )}
               <div className="token-wallet-footnote"><ShieldCheck size={15}/><span>{translateAppMessage(language, "التوكنات رصيد داخلي غير قابل للتحويل بين المستخدمين. لكل حساب محفظته المستقلة.", "Tokens are an internal balance and cannot be transferred between users. Each account has its own wallet.")}</span></div>
             </section>
