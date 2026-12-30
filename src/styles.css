@@ -8666,3 +8666,13 @@ body:has(.reel-card.reel-fullscreen-active){
 .reel-gift-confirm{box-sizing:border-box;width:100%;min-height:49px!important;padding:11px 14px!important;border:1px solid rgba(119,245,183,.35)!important;border-radius:13px!important;background:linear-gradient(100deg,#24bd83,#35d99a)!important;color:#042416!important;font-size:13px!important;font-weight:900!important;box-shadow:0 7px 17px rgba(20,177,111,.13)!important;opacity:1}
 .reel-gift-confirm:disabled{opacity:.58}
 @media(max-width:380px){.reel-gift-premium-modal{padding:18px 15px 16px!important}.reel-gift-option{min-height:119px}.reel-gift-emoji{font-size:29px}.reel-gift-options{gap:7px}}
+
+
+/* Expanded eight-item gift catalogue */
+.reel-gift-premium-modal{max-height:min(82vh,760px)!important;overflow-y:auto!important;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(70,205,137,.35) transparent}
+.reel-gift-options{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:16px 0 15px}
+.reel-gift-option{min-height:112px;padding:10px 5px!important;gap:5px!important}
+.reel-gift-emoji{font-size:29px}
+.reel-gift-option strong{font-size:12px;text-align:center;line-height:1.3}
+.reel-gift-option small b{font-size:13px}
+@media(max-width:380px){.reel-gift-options{gap:6px}.reel-gift-option{min-height:101px}.reel-gift-emoji{font-size:26px}.reel-gift-option strong{font-size:11px}}
