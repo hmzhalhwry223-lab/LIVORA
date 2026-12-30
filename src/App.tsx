@@ -10552,11 +10552,11 @@ export default function App() {
       )}
 
       {reelGiftPickerOpen && activeCommentPost !== null && (
-        <div className="delete-confirm-backdrop" onClick={() => !sendingReelGift && setReelGiftPickerOpen(false)}>
+        <div className="delete-confirm-backdrop" onClick={() => setReelGiftPickerOpen(false)}>
           <section className="delete-confirm-modal reel-gift-premium-modal" role="dialog" aria-modal="true" aria-label={language === "ar" ? "اختيار هدية" : "Choose a gift"} onClick={(event) => event.stopPropagation()}>
             <div className="reel-gift-modal-heading">
               <div className="reel-gift-heading-copy"><span className="reel-gift-eyebrow">LIVORA • GIFTS</span><h3>{language === "ar" ? "اختر هديتك" : "Choose your gift"}</h3></div>
-              <button type="button" disabled={sendingReelGift} onClick={() => setReelGiftPickerOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"} className="reel-gift-close">×</button>
+              <button type="button" onClick={() => setReelGiftPickerOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"} className="reel-gift-close">×</button>
             </div>
             <p className="reel-gift-subtitle">{language === "ar" ? "اختر هديتك ثم اضغط تحديد. ستُنشر مع تعليقك ولن يُخصم الرصيد إلا عند نشره." : "Choose a gift and tap Select. It will be posted with your comment; tokens are deducted only when you post."}</p>
             <div className="reel-gift-options">
@@ -10568,7 +10568,7 @@ export default function App() {
                 </button>
               ))}
             </div>
-            <button type="button" disabled={sendingReelGift} onClick={() => void (async () => {
+            <button type="button" onClick={() => void (async () => {
               setPendingCommentGift(selectedReelGift);
               setReelGiftPickerOpen(false);
               showMessage(translateAppMessage(language, "تم تحديد الهدية. اكتب تعليقك ثم اضغط نشر.", "Gift selected. Write your comment, then tap Post."));
