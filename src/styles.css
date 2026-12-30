@@ -8644,3 +8644,25 @@ body:has(.reel-card.reel-fullscreen-active){
 .reel-gift-confirm{width:100%;min-height:54px!important;display:flex;align-items:center;justify-content:center;border:1px solid rgba(132,255,194,.38)!important;border-radius:15px!important;background:linear-gradient(110deg,#1eae77,#36d99a 55%,#24bf85)!important;color:#042416!important;font-size:15px!important;font-weight:950!important;box-shadow:0 8px 22px rgba(22,196,125,.17),inset 0 1px 0 rgba(255,255,255,.2)!important}
 .reel-gift-confirm:disabled{opacity:.55;filter:saturate(.6)}
 @media(max-width:420px){.reel-gift-premium-modal{padding:20px!important;border-radius:23px!important}.reel-gift-options{gap:8px}.reel-gift-option{min-height:143px;padding:14px 5px 12px!important;border-radius:16px!important}.reel-gift-emoji{font-size:34px}.reel-gift-option strong{font-size:13px}.reel-gift-option small{font-size:11px}.reel-gift-confirm{font-size:13px!important}}
+
+
+/* Compact, editorial gift chooser — mobile-first */
+.delete-confirm-backdrop:has(.reel-gift-premium-modal){padding:18px 16px!important;display:flex!important;align-items:center!important;justify-content:center!important;background:rgba(0,8,5,.78)!important;backdrop-filter:blur(13px)!important;-webkit-backdrop-filter:blur(13px)!important}
+.reel-gift-premium-modal{box-sizing:border-box!important;width:min(100%,390px)!important;padding:21px 20px 20px!important;border-radius:23px!important;border:1px solid rgba(91,206,148,.25)!important;background:linear-gradient(150deg,#0b2419 0%,#071b12 62%,#08170f 100%)!important;box-shadow:0 26px 80px rgba(0,0,0,.55),inset 0 1px rgba(230,255,240,.06)!important}
+.reel-gift-modal-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:9px}
+.reel-gift-heading-copy{display:flex;flex-direction:column;gap:5px}
+.reel-gift-eyebrow{font-size:8px;letter-spacing:2.8px;font-weight:900;color:#68c99a}
+.reel-gift-modal-heading h3{margin:0!important;font-size:21px!important;line-height:1.3;font-weight:900!important;color:#f0fff5}
+.reel-gift-close{width:34px!important;height:34px!important;flex:0 0 34px;display:grid!important;place-items:center;border:1px solid rgba(180,224,195,.13)!important;border-radius:11px!important;background:rgba(255,255,255,.035)!important;color:#b9d8c5!important;font-size:19px!important}
+.reel-gift-subtitle{margin:0!important;max-width:290px;color:#9bb6a5!important;font-size:11px!important;line-height:1.75!important}
+.reel-gift-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:19px 0 17px}
+.reel-gift-option{box-sizing:border-box;min-width:0;min-height:132px;padding:13px 5px 12px!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:7px!important;border:1px solid rgba(140,185,155,.16)!important;border-radius:15px!important;background:rgba(5,22,14,.64)!important;color:#eafff1!important;box-shadow:none!important;transform:none!important}
+.reel-gift-option.is-selected{border:1px solid #54d99a!important;background:linear-gradient(160deg,rgba(20,91,57,.65),rgba(7,39,24,.9))!important;box-shadow:inset 0 0 0 1px rgba(91,241,168,.16),0 0 18px rgba(43,214,133,.1)!important}
+.reel-gift-option.is-selected:after{top:7px;inset-inline-end:7px;width:16px;height:16px;font-size:9px}
+.reel-gift-emoji{font-size:33px;line-height:1.15;filter:none}
+.reel-gift-option strong{font-size:13px;font-weight:850}
+.reel-gift-option small{font-size:11px;color:#9db8a7}
+.reel-gift-option small b{font-size:14px;color:#eacb7c}
+.reel-gift-confirm{box-sizing:border-box;width:100%;min-height:49px!important;padding:11px 14px!important;border:1px solid rgba(119,245,183,.35)!important;border-radius:13px!important;background:linear-gradient(100deg,#24bd83,#35d99a)!important;color:#042416!important;font-size:13px!important;font-weight:900!important;box-shadow:0 7px 17px rgba(20,177,111,.13)!important;opacity:1}
+.reel-gift-confirm:disabled{opacity:.58}
+@media(max-width:380px){.reel-gift-premium-modal{padding:18px 15px 16px!important}.reel-gift-option{min-height:119px}.reel-gift-emoji{font-size:29px}.reel-gift-options{gap:7px}}
