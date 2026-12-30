@@ -8680,6 +8680,28 @@ export default function App() {
                 <div className="token-wallet-price"><span>{translateAppMessage(language, "سعر الشراء الحالي", "Current purchase price")}</span><strong dir="ltr">100 TOKENS = {tokenPricePer100.toLocaleString("en-US",{maximumFractionDigits:8})} π</strong></div>
                 {tokenWalletLoadError && <div className="token-wallet-inline-error" role="alert"><span>{translateAppMessage(language, "تعذر تحديث بيانات المحفظة.", "Wallet data could not be refreshed.")}</span><button type="button" onClick={() => setActiveClientRevision(value => value + 1)}>{translateAppMessage(language, "إعادة المحاولة", "Try again")}</button></div>}
               </div>
+              {tokenWalletBalance === 0 && tokenWalletTransactions.length === 0 && (
+                <div className="token-wallet-panel" style={{borderColor:"rgba(111,224,166,.3)"}}>
+                  <strong>{translateAppMessage(language, "استعادة عملية شراء سابقة", "Recover a previous purchase")}</strong>
+                  <p>{translateAppMessage(language, "إذا نجح دفع Pi ولم يظهر رصيد التوكنات، يمكنك إعادة التحقق من آخر عملية معلّقة دون دفع مرة أخرى.", "If Pi payment succeeded but tokens were not credited, recheck the latest pending payment without paying again.")}</p>
+                  <button type="button" disabled={tokenPurchaseLoading || tokenWalletLoading} onClick={() => void (async () => {
+                    setTokenPurchaseLoading(true);
+                    try {
+                      const { data, error } = await supabase.functions.invoke("livora-token-payments", { body:{ action:"recover" } });
+                      if (error || data?.status !== "completed") throw error || new Error(data?.error || "Could not recover the previous payment.");
+                      setActiveClientRevision(value => value + 1);
+                      showMessage(translateAppMessage(language, "تم التحقق من الدفع وإضافة التوكنات.", "Payment verified and tokens credited."));
+                    } catch (error) {
+                      console.error("LIVORA token payment recovery failed:", error);
+                      showMessage(error instanceof Error ? error.message : translateAppMessage(language, "تعذرت استعادة عملية الشراء.", "Could not recover the purchase."));
+                    } finally {
+                      setTokenPurchaseLoading(false);
+                    }
+                  })()} style={{width:"100%",minHeight:46,borderRadius:12,border:"1px solid rgba(111,224,166,.45)",background:"rgba(26,105,69,.28)",color:"#baf7d3",fontWeight:800}}>
+                    {tokenPurchaseLoading ? translateAppMessage(language, "جارٍ التحقق...", "Verifying...") : translateAppMessage(language, "استعادة التوكنات المدفوعة", "Recover paid tokens")}
+                  </button>
+                </div>
+              )}
               <div className="token-wallet-panel token-wallet-purchase-panel">
                 <div className="token-wallet-panel-title"><span className="token-wallet-panel-icon"><Gift size={18}/></span><strong>{translateAppMessage(language, "شراء التوكنات", "Buy tokens")}</strong><span className="token-wallet-coming-soon">{translateAppMessage(language, "Pi Testnet", "Pi Testnet")}</span></div>
                 <p>{translateAppMessage(language, "اختر الباقة. سيظهر تأكيد الدفع داخل Pi Browser، ولن يضاف الرصيد إلا بعد تأكيد خادم Pi.", "Choose a package. Pi Browser will show the payment confirmation; tokens are credited only after Pi server confirmation.")}</p>
