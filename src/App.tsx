@@ -8679,6 +8679,8 @@ export default function App() {
                 <div><span className="section-kicker">LIVORA TOKENS</span><h2>{translateAppMessage(language, "محفظة التوكنات", "Token wallet")}</h2><p>{translateAppMessage(language, "رصيد مستقل لهذا الحساب، محفوظ بأمان.", "A separate balance for this account, securely stored.")}</p></div>
                 <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
               </div>
+              {tokenWalletTab === "overview" && (
+                <>
               <div className="token-wallet-hero">
                 <div className="token-wallet-hero-copy"><span className="token-wallet-hero-kicker">LIVORA WALLET</span><strong>{translateAppMessage(language,"محفظة LIVORA","LIVORA Wallet")}</strong><p>{translateAppMessage(language,"إدارة التوكنات والهدايا، وشراء الرصيد بسهولة وأمان.","Manage tokens and gifts, and purchase balance with ease and security.")}</p></div>
                 <img src="/livora-token.svg" alt="LIVORA L" width="104" height="104"/>
@@ -8752,6 +8754,8 @@ export default function App() {
                 <button type="button" onClick={() => setTokenWalletTab("security")}><span><ShieldCheck size={23}/></span><strong>{translateAppMessage(language,"أمان المحفظة","Wallet security")}</strong></button>
                 <button type="button" onClick={() => setTokenWalletTab("rewards")}><span><Award size={23}/></span><strong>{translateAppMessage(language,"مركز المكافآت","Rewards center")}</strong></button>
               </div>
+                </>
+              )}
               {tokenWalletTab === "purchase" && (
                 <>
                 <div className="token-wallet-subpage-heading"><button type="button" onClick={() => setTokenWalletTab("overview")}><ArrowRight size={18}/>{translateAppMessage(language,"العودة للمحفظة","Back to wallet")}</button><strong>{translateAppMessage(language,"شراء التوكنات","Buy tokens")}</strong></div>
