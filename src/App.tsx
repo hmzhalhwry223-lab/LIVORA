@@ -8703,7 +8703,9 @@ export default function App() {
                     showMessage(language === "ar" ? `تم تحويل ${data.token_amount} توكن إلى محفظتك بنجاح.` : `${data.token_amount} tokens added to your wallet.`);
                   } catch (error) {
                     console.error("LIVORA gift conversion failed:", error);
-                    showMessage(translateAppMessage(language, "تعذر تحويل رصيد الهدايا. حاول مرة أخرى.", "Could not convert gift balance. Please try again."));
+                    const detail = error instanceof Error ? error.message : (typeof error === "object" && error !== null && "message" in error ? String((error as {message: unknown}).message) : String(error || ""));
+                    const safeDetail = detail && detail.length <= 180 ? detail : "";
+                    showMessage(safeDetail || translateAppMessage(language, "تعذر تحويل رصيد الهدايا. حاول مرة أخرى.", "Could not convert gift balance. Please try again."));
                   } finally { setGiftConversionLoading(false); }
                 })()} style={{width:"100%",minHeight:46,borderRadius:12,border:"1px solid rgba(245,198,107,.42)",background:"linear-gradient(135deg,#d6a64d,#f0cb7a)",color:"#241707",fontWeight:900,opacity:giftWalletBalance>0?1:.48}}>
                   {giftConversionLoading ? translateAppMessage(language, "جارٍ التحويل...", "Converting...") : translateAppMessage(language, "تحويل رصيد الهدايا إلى توكنات", "Convert gift balance to tokens")}
