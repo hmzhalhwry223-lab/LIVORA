@@ -2523,6 +2523,8 @@ export default function App() {
   const activeUserStories = activeStory ? (groupedStories.find((group) => group.userId === activeStory.user_id)?.stories || []) : [];
   const [piUser, setPiUser] = useState<VerifiedPiUser | null>(null);
   const [tokenWalletBalance, setTokenWalletBalance] = useState(0);
+  const [giftWalletBalance, setGiftWalletBalance] = useState(0);
+  const [giftConversionLoading, setGiftConversionLoading] = useState(false);
   const [tokenPricePer100, setTokenPricePer100] = useState(0.5);
   const [tokenWalletTransactions, setTokenWalletTransactions] = useState<any[]>([]);
   const [tokenWalletLoading, setTokenWalletLoading] = useState(false);
@@ -2579,16 +2581,18 @@ export default function App() {
     setTokenWalletLoadError(false);
     void Promise.all([
       supabase.from("token_wallets").select("balance_tokens").eq("user_id", piUser.id).maybeSingle(),
+      supabase.from("gift_wallets").select("balance_tokens").eq("user_id", piUser.id).maybeSingle(),
       supabase.from("token_store_settings").select("pi_per_100_tokens").eq("id", true).maybeSingle(),
       supabase.from("token_wallet_transactions").select("id,amount_tokens,direction,reason,pi_amount,description,created_at").eq("user_id", piUser.id).order("created_at", { ascending: false }).limit(30),
-    ]).then(([walletResult, priceResult, transactionsResult]) => {
+    ]).then(([walletResult, giftWalletResult, priceResult, transactionsResult]) => {
       if (!alive) return;
-      if (walletResult.error || priceResult.error || transactionsResult.error) {
-        console.error("LIVORA token wallet load failed:", walletResult.error || priceResult.error || transactionsResult.error);
+      if (walletResult.error || giftWalletResult.error || priceResult.error || transactionsResult.error) {
+        console.error("LIVORA token wallet load failed:", walletResult.error || giftWalletResult.error || priceResult.error || transactionsResult.error);
         setTokenWalletLoadError(true);
         return;
       }
       setTokenWalletBalance(Number(walletResult.data?.balance_tokens || 0));
+      setGiftWalletBalance(Number(giftWalletResult.data?.balance_tokens || 0));
       setTokenPricePer100(Number(priceResult.data?.pi_per_100_tokens || 0.5));
       setTokenWalletTransactions(transactionsResult.data || []);
     }).catch((error) => {
@@ -8682,6 +8686,29 @@ export default function App() {
                 <div className="token-wallet-balance-caption">{translateAppMessage(language, "الرصيد المتاح", "Available balance")}</div>
                 <div className="token-wallet-price"><span>{translateAppMessage(language, "سعر الشراء الحالي", "Current purchase price")}</span><strong dir="ltr">100 TOKENS = {tokenPricePer100.toLocaleString("en-US",{maximumFractionDigits:8})} π</strong></div>
                 {tokenWalletLoadError && <div className="token-wallet-inline-error" role="alert"><span>{translateAppMessage(language, "تعذر تحديث بيانات المحفظة.", "Wallet data could not be refreshed.")}</span><button type="button" onClick={() => setActiveClientRevision(value => value + 1)}>{translateAppMessage(language, "إعادة المحاولة", "Try again")}</button></div>}
+              </div>
+              <div className="token-wallet-panel" style={{borderColor:"rgba(255,190,95,.32)",background:"linear-gradient(135deg,rgba(93,58,20,.22),rgba(10,35,24,.82))"}}>
+                <div className="token-wallet-panel-title"><span className="token-wallet-panel-icon"><Gift size={18}/></span><strong>{translateAppMessage(language, "محفظة الهدايا", "Gift wallet")}</strong><span className="token-wallet-coming-soon">{translateAppMessage(language, "رصيد مستقل", "Separate balance")}</span></div>
+                <div style={{display:"flex",alignItems:"baseline",gap:8,margin:"12px 0"}}>
+                  <strong style={{fontSize:32,color:"#f5c66b"}} dir="ltr">{tokenWalletLoading ? "—" : giftWalletBalance.toLocaleString("en-US")}</strong>
+                  <span style={{fontWeight:800,color:"#f5c66b"}}>L</span>
+                </div>
+                <p>{translateAppMessage(language, "قيمة الهدايا التي استلمتها على الريلز. تبقى منفصلة عن رصيد التوكنات حتى تقرر تحويلها.", "Value of gifts received on your Reels. It stays separate from your token balance until you convert it.")}</p>
+                <button type="button" disabled={giftConversionLoading || tokenWalletLoading || giftWalletBalance <= 0} onClick={() => void (async () => {
+                  setGiftConversionLoading(true);
+                  try {
+                    const { data, error } = await supabase.rpc("convert_gift_balance_to_tokens", { p_request_id: crypto.randomUUID() });
+                    if (error || !data || !["converted","already_converted"].includes(data.status)) throw error || new Error(data?.error || "Gift conversion failed.");
+                    setActiveClientRevision(value => value + 1);
+                    showMessage(language === "ar" ? `تم تحويل ${data.token_amount} توكن إلى محفظتك بنجاح.` : `${data.token_amount} tokens added to your wallet.`);
+                  } catch (error) {
+                    console.error("LIVORA gift conversion failed:", error);
+                    showMessage(translateAppMessage(language, "تعذر تحويل رصيد الهدايا. حاول مرة أخرى.", "Could not convert gift balance. Please try again."));
+                  } finally { setGiftConversionLoading(false); }
+                })()} style={{width:"100%",minHeight:46,borderRadius:12,border:"1px solid rgba(245,198,107,.42)",background:"linear-gradient(135deg,#d6a64d,#f0cb7a)",color:"#241707",fontWeight:900,opacity:giftWalletBalance>0?1:.48}}>
+                  {giftConversionLoading ? translateAppMessage(language, "جارٍ التحويل...", "Converting...") : translateAppMessage(language, "تحويل رصيد الهدايا إلى توكنات", "Convert gift balance to tokens")}
+                </button>
+                <small style={{display:"block",marginTop:9,opacity:.72}}>{translateAppMessage(language, "التحويل الحالي 1:1 — كل 1 من رصيد الهدايا = 1 توكن.", "Current conversion: 1:1 — each 1 gift credit = 1 token.")}</small>
               </div>
               {tokenWalletBalance === 0 && tokenWalletTransactions.length === 0 && (
                 <div className="token-wallet-panel" style={{borderColor:"rgba(111,224,166,.3)"}}>
