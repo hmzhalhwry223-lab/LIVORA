@@ -9010,6 +9010,21 @@ export default function App() {
                           <div className="reel-overlay-actions">
                             <button className={`reel-action-button reel-like-action ${post.liked ? "liked" : ""}`} type="button" aria-label={translateAppMessage(language, "إعجاب", "Like")} onClick={() => void togglePost(post.id, "liked")}><span className="reel-action-icon"><Heart size={21} fill={post.liked ? "currentColor" : "none"}/></span><span className="reel-action-label">{post.likes.toLocaleString()}</span></button>
                             <button className="reel-action-button reel-comment-action" type="button" aria-label={translateAppMessage(language, "التعليقات", "Comments")} onClick={() => void openComments(post.id)}><span className="reel-action-icon"><MessageCircle size={21}/></span><span className="reel-action-label">{post.comments.toLocaleString()}</span></button>
+                            <button className="reel-action-button reel-gift-action" type="button" aria-label={translateAppMessage(language, "إرسال وردة", "Send a rose")} disabled={!piUser || !post.ownerId || post.ownerId === piUser.id} onClick={() => void (async () => {
+                              if (!piUser) { showMessage(translateAppMessage(language, "سجّل الدخول أولاً لإرسال هدية.", "Sign in to send a gift.")); return; }
+                              if (!post.ownerId || post.ownerId === piUser.id) { showMessage(translateAppMessage(language, "يمكنك إرسال هدية لريلز مستخدم آخر فقط.", "You can only gift another user's Reel.")); return; }
+                              try {
+                                const { data, error } = await supabase.rpc("send_reel_gift", { p_post_id: String(post.id), p_gift_code: "rose", p_request_id: crypto.randomUUID() });
+                                if (error || !data || !["sent","already_sent"].includes(data.status)) throw error || new Error(data?.error || "Gift could not be sent.");
+                                setActiveClientRevision(value => value + 1);
+                                showMessage(translateAppMessage(language, "تم إرسال الوردة بنجاح 🌹", "Rose sent successfully 🌹"));
+                              } catch (error) {
+                                console.error("LIVORA reel gift failed:", error);
+                                showMessage(error instanceof Error && /Insufficient token balance/i.test(error.message)
+                                  ? translateAppMessage(language, "رصيدك لا يكفي لإرسال الوردة. تحتاج إلى 10 توكنات.", "Not enough tokens. A rose costs 10 tokens.")
+                                  : translateAppMessage(language, "تعذر إرسال الهدية. حاول مرة أخرى.", "Could not send the gift. Please try again."));
+                              }
+                            })()}><span className="reel-action-icon"><Gift size={21}/></span><span className="reel-action-label">{translateAppMessage(language, "وردة · 10", "Rose · 10")}</span></button>
                             <button className={`reel-action-button reel-repost-action ${post.reposted ? "reposted" : ""}`} type="button" aria-label={translateAppMessage(language, "إعادة النشر", "Repost")} onClick={() => void toggleRepost(post)}><span className="reel-action-icon"><Repeat2 size={21}/></span><span className="reel-action-label">{language === "ar" ? "إعادة" : "Repost"}</span><span className="reel-repost-count">{(post.reposts || 0).toLocaleString()}</span></button>
                             <button type="button" className="reel-action-button reel-share-friends-action" aria-label={language === "ar" ? "مشاركة المقطع مع الأصدقاء" : "Share video with friends"} onClick={() => { setShareReelPost(post); setSelectedReelRecipients([]); setReelShareMessage(""); setReelFriendSearch(""); if (!chatConversations.length) void loadChatConversations(); }}><span className="reel-action-icon reel-share-icon"><Send size={20}/></span><span className="reel-action-label reel-share-label">{translateAppMessage(language, "الأصدقاء", "Friends")}</span><span className="reel-repost-count reel-share-count">{(post.shares || 0).toLocaleString()}</span></button>
                             <div className="reel-more-native">
