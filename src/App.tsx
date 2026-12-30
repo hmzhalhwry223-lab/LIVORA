@@ -2077,7 +2077,9 @@ export default function App() {
     try { localStorage.setItem("livora-language", language); } catch (error) { console.warn("Could not save language preference:", error); }
   }, [language]);
   const [activePage, setActivePage] = useState("home");
-  const [tokenWalletTab, setTokenWalletTab] = useState<"overview" | "purchase" | "history" | "earnings">("overview");
+  const [tokenWalletTab, setTokenWalletTab] = useState<"overview" | "purchase" | "history" | "earnings" | "security" | "rewards">("overview");
+  const [walletHistoryFilter, setWalletHistoryFilter] = useState<"all" | "credit" | "debit">("all");
+  const [walletHistorySearch, setWalletHistorySearch] = useState("");
   const [posts, setPosts] = useState<Post[]>([]);
   const [postsLoading, setPostsLoading] = useState(true);
   const [feedCursor, setFeedCursor] = useState<string | null>(null);
@@ -8747,6 +8749,8 @@ export default function App() {
                 <button type="button" onClick={() => document.querySelector(".token-wallet-dashboard-grid>.token-wallet-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
                 <button type="button" onClick={() => setTokenWalletTab("history")}><span><FileClock size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
                 <button type="button" onClick={() => setTokenWalletTab("earnings")}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
+                <button type="button" onClick={() => setTokenWalletTab("security")}><span><ShieldCheck size={23}/></span><strong>{translateAppMessage(language,"أمان المحفظة","Wallet security")}</strong></button>
+                <button type="button" onClick={() => setTokenWalletTab("rewards")}><span><Award size={23}/></span><strong>{translateAppMessage(language,"مركز المكافآت","Rewards center")}</strong></button>
               </div>
               {tokenWalletTab === "purchase" && (
                 <>
@@ -8827,10 +8831,19 @@ export default function App() {
                 {tokenWalletLoading ? <div className="token-wallet-history-loading"><span className="token-wallet-spinner"/>{translateAppMessage(language, "جارٍ تحميل سجل المحفظة...", "Loading wallet history...")}</div>
                   : tokenWalletLoadError ? <p className="token-wallet-error">{translateAppMessage(language, "تعذر تحميل سجل العمليات. استخدم إعادة المحاولة أعلاه.", "Could not load transactions. Use the retry option above.")}</p>
                   : tokenWalletTransactions.length === 0 ? <div className="token-wallet-empty"><span className="token-wallet-empty-icon"><Gift size={23}/></span><strong>{translateAppMessage(language, "لا توجد عمليات حتى الآن", "No transactions yet")}</strong><p>{translateAppMessage(language, "ستظهر مشترياتك وهداياك وحركات رصيدك هنا.", "Your purchases, gifts and balance activity will appear here.")}</p></div>
-                  : <div className="token-wallet-history-list">{tokenWalletTransactions.map((tx) => <div key={tx.id} className="token-wallet-history-row">
-                    <div><strong>{tx.description || (tx.reason === "purchase" ? translateAppMessage(language,"شراء توكنات","Token purchase") : tx.reason === "gift_sent" ? translateAppMessage(language,"إرسال هدية","Gift sent") : tx.reason === "gift_received" ? translateAppMessage(language,"استلام هدية","Gift received") : translateAppMessage(language,"تعديل رصيد","Balance adjustment"))}</strong><small>{new Date(tx.created_at).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</small></div>
-                    <b className={tx.direction === "credit" ? "is-credit" : "is-debit"}>{tx.direction === "credit" ? "+" : "−"}{Number(tx.amount_tokens).toLocaleString("en-US")}</b>
-                  </div>)}</div>}
+                  : <>
+                    <div className="token-wallet-history-controls">
+                      <input value={walletHistorySearch} onChange={event=>setWalletHistorySearch(event.target.value)} placeholder={translateAppMessage(language,"ابحث في العمليات...","Search transactions...")} aria-label={translateAppMessage(language,"ابحث في العمليات","Search transactions")}/>
+                      <div className="token-wallet-filter-chips">
+                        {(["all","credit","debit"] as const).map(filter=><button type="button" key={filter} className={walletHistoryFilter===filter?"is-active":""} onClick={()=>setWalletHistoryFilter(filter)}>{filter==="all"?translateAppMessage(language,"الكل","All"):filter==="credit"?translateAppMessage(language,"الإضافات","Credits"):translateAppMessage(language,"الخصومات","Debits")}</button>)}
+                      </div>
+                    </div>
+                    <div className="token-wallet-history-list">{tokenWalletTransactions.filter(tx=>(walletHistoryFilter==="all"||tx.direction===walletHistoryFilter)&&((tx.description||tx.reason||"").toLowerCase().includes(walletHistorySearch.toLowerCase())||new Date(tx.created_at).toLocaleDateString().includes(walletHistorySearch))).map(tx=><div key={tx.id} className="token-wallet-history-row">
+                      <div><strong>{tx.description || (tx.reason === "purchase" ? translateAppMessage(language,"شراء توكنات","Token purchase") : tx.reason === "gift_sent" ? translateAppMessage(language,"إرسال هدية","Gift sent") : tx.reason === "gift_received" ? translateAppMessage(language,"استلام هدية","Gift received") : translateAppMessage(language,"تعديل رصيد","Balance adjustment"))}</strong><small>{new Date(tx.created_at).toLocaleString(language === "ar" ? "ar-JO" : "en-US")}</small></div>
+                      <b className={tx.direction === "credit" ? "is-credit" : "is-debit"}>{tx.direction === "credit" ? "+" : "−"}{Number(tx.amount_tokens).toLocaleString("en-US")}</b>
+                    </div>)}</div>
+                    {tokenWalletTransactions.filter(tx=>(walletHistoryFilter==="all"||tx.direction===walletHistoryFilter)&&((tx.description||tx.reason||"").toLowerCase().includes(walletHistorySearch.toLowerCase())||new Date(tx.created_at).toLocaleDateString().includes(walletHistorySearch))).length===0&&<p className="token-wallet-empty">{translateAppMessage(language,"لا توجد عمليات تطابق البحث.","No transactions match your search.")}</p>}
+                  </>}
               </div>
                 </>
               )}
@@ -8848,6 +8861,30 @@ export default function App() {
                       </div>
                       <p className="token-wallet-earnings-note">{translateAppMessage(language,"هذه إحصائيات لحركة رصيد التوكنات المسجلة، وليست أرباحًا نقدية قابلة للسحب.","These statistics summarize recorded token balance activity; they are not withdrawable cash earnings.")}</p>
                     </>}
+                  </div>
+                </>
+              )}
+              {tokenWalletTab === "security" && (
+                <>
+                  <div className="token-wallet-subpage-heading"><button type="button" onClick={() => setTokenWalletTab("overview")}><ArrowRight size={18}/>{translateAppMessage(language,"العودة للمحفظة","Back to wallet")}</button><strong>{translateAppMessage(language,"أمان المحفظة","Wallet security")}</strong></div>
+                  <div className="token-wallet-panel token-wallet-security-panel">
+                    <div className="token-wallet-security-status"><ShieldCheck size={30}/><div><strong>{translateAppMessage(language,"حماية المحفظة مفعّلة","Wallet protection active")}</strong><span>{translateAppMessage(language,"رصيدك مرتبط بحسابك ولا يمكن تحويله مباشرةً لمستخدم آخر.","Your balance is tied to your account and cannot be transferred directly to another user.")}</span></div></div>
+                    <div className="token-wallet-security-item"><LockKeyhole size={20}/><div><strong>{translateAppMessage(language,"لا تشارك بيانات الدخول","Keep sign-in details private")}</strong><p>{translateAppMessage(language,"لا تشارك كلمة المرور أو رموز التحقق مع أي شخص.","Never share your password or verification codes.")}</p></div></div>
+                    <div className="token-wallet-security-item"><ReceiptText size={20}/><div><strong>{translateAppMessage(language,"راجع سجل العمليات","Review transaction history")}</strong><p>{translateAppMessage(language,"تحقق من كل إضافة أو خصم، وتواصل مع الدعم إذا لاحظت عملية لا تعرفها.","Review every credit and debit, and contact support if you notice an unfamiliar transaction.")}</p></div></div>
+                    <div className="token-wallet-security-item"><ShieldAlert size={20}/><div><strong>{translateAppMessage(language,"تأكيد الدفع","Payment confirmation")}</strong><p>{translateAppMessage(language,"لا يُضاف رصيد الشراء إلا بعد تأكيد الدفع من الخادم.","Purchased tokens are credited only after server-side payment confirmation.")}</p></div></div>
+                    {tokenWalletTransactions[0]&&<div className="token-wallet-security-last"><span>{translateAppMessage(language,"آخر حركة مسجلة","Latest recorded activity")}</span><strong>{new Date(tokenWalletTransactions[0].created_at).toLocaleString(language==="ar"?"ar-JO":"en-US")}</strong></div>}
+                  </div>
+                </>
+              )}
+              {tokenWalletTab === "rewards" && (
+                <>
+                  <div className="token-wallet-subpage-heading"><button type="button" onClick={() => setTokenWalletTab("overview")}><ArrowRight size={18}/>{translateAppMessage(language,"العودة للمحفظة","Back to wallet")}</button><strong>{translateAppMessage(language,"مركز المكافآت","Rewards center")}</strong></div>
+                  <div className="token-wallet-panel token-wallet-rewards-panel">
+                    <div className="token-wallet-rewards-hero"><Award size={34}/><div><strong>{translateAppMessage(language,"إنجازات محفظتك","Your wallet milestones")}</strong><span>{translateAppMessage(language,"تابع نشاطك واكتشف محطاتك المميزة.","Track your activity and celebrate your milestones.")}</span></div></div>
+                    <div className="token-wallet-reward-card"><span className="token-wallet-reward-icon"><Wallet size={22}/></span><div><strong>{translateAppMessage(language,"أول عملية","First transaction")}</strong><p>{translateAppMessage(language,"سجّل أول حركة في محفظتك.","Record your first wallet activity.")}</p></div><b>{tokenWalletTransactions.length>0?translateAppMessage(language,"مكتملة","Completed"):translateAppMessage(language,"قيد الانتظار","Pending")}</b></div>
+                    <div className="token-wallet-reward-card"><span className="token-wallet-reward-icon"><Repeat2 size={22}/></span><div><strong>{translateAppMessage(language,"محفظة نشطة","Active wallet")}</strong><p>{translateAppMessage(language,"أكمل 5 عمليات في المحفظة.","Complete 5 wallet transactions.")}</p></div><b>{tokenWalletTransactions.length>=5?translateAppMessage(language,"مكتملة","Completed"):`${tokenWalletTransactions.length}/5`}</b></div>
+                    <div className="token-wallet-reward-card"><span className="token-wallet-reward-icon"><Gift size={22}/></span><div><strong>{translateAppMessage(language,"مستقبل الهدايا","Gift receiver")}</strong><p>{translateAppMessage(language,"استقبل أول هدية على ريلزاتك.","Receive your first gift on your Reels.")}</p></div><b>{tokenWalletTransactions.some(tx=>tx.reason==="gift_received"||tx.reason==="gift_conversion")?translateAppMessage(language,"مكتملة","Completed"):translateAppMessage(language,"قيد الانتظار","Pending")}</b></div>
+                    <p className="token-wallet-earnings-note">{translateAppMessage(language,"هذه إنجازات عرضية لا تمنح توكنات أو مكافآت مالية تلقائيًا.","These are informational milestones and do not automatically grant tokens or cash rewards.")}</p>
                   </div>
                 </>
               )}
