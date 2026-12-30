@@ -4130,6 +4130,7 @@ export default function App() {
   const [reelGiftPickerOpen, setReelGiftPickerOpen] = useState(false);
   const [selectedReelGift, setSelectedReelGift] = useState<"rose" | "heart" | "diamond" | "sunflower" | "star" | "crown" | "rocket" | "trophy">("rose");
   const [sendingReelGift, setSendingReelGift] = useState(false);
+  const [selectedGiftCommentId, setSelectedGiftCommentId] = useState<string | null>(null);
   const [openCommentMenuId, setOpenCommentMenuId] = useState<string | number | null>(null);
   const [editingCommentId, setEditingCommentId] = useState<string | number | null>(null);
   const [editingCommentDraft, setEditingCommentDraft] = useState("");
@@ -10340,6 +10341,21 @@ export default function App() {
                         <button
                           type="button"
                           className="comment-reply-trigger"
+                          disabled={!piUser || !comment.userId || comment.userId === piUser.id || typeof comment.id !== "string"}
+                          onClick={() => {
+                            if (typeof comment.id !== "string") return;
+                            setSelectedGiftCommentId(comment.id);
+                            setSelectedReelGift("rose");
+                            setReelGiftPickerOpen(true);
+                          }}
+                          style={{ marginInlineStart: 10, color: "#f0c978", opacity: !piUser || !comment.userId || comment.userId === piUser.id ? 0.45 : 1 }}
+                        >
+                          <Gift size={13} />
+                          {language === "ar" ? "إهداء" : "Gift"}
+                        </button>
+                        <button
+                          type="button"
+                          className="comment-reply-trigger"
                           onClick={() => setReplyingToCommentId((current) => current === comment.id ? null : comment.id)}
                         >
                           <MessageCircle size={13} />
@@ -10538,9 +10554,11 @@ export default function App() {
             <button type="button" disabled={sendingReelGift} onClick={() => void (async () => {
               setSendingReelGift(true);
               try {
-                const { data, error } = await supabase.rpc("send_reel_gift", { p_post_id: String(activeCommentPost), p_gift_code: selectedReelGift, p_request_id: crypto.randomUUID() });
+                if (!selectedGiftCommentId) throw new Error("Select a comment first.");
+                const { data, error } = await supabase.rpc("send_comment_gift", { p_comment_id: selectedGiftCommentId, p_gift_key: selectedReelGift, p_idempotency_key: crypto.randomUUID() });
                 if (error || !data || !["sent", "already_sent"].includes(data.status)) throw error || new Error(data?.error || "Gift could not be sent.");
                 setReelGiftPickerOpen(false);
+                setSelectedGiftCommentId(null);
                 setActiveClientRevision(value => value + 1);
                 const labels = { rose: "الوردة 🌹", heart: "القلب 💖", diamond: "الماسة 💎", sunflower: "عباد الشمس 🌻", star: "النجمة ⭐", crown: "التاج 👑", rocket: "الصاروخ 🚀", trophy: "الكأس 🏆" };
                 const enLabels = { rose: "Rose 🌹", heart: "Heart 💖", diamond: "Diamond 💎", sunflower: "Sunflower 🌻", star: "Star ⭐", crown: "Crown 👑", rocket: "Rocket 🚀", trophy: "Trophy 🏆" };
