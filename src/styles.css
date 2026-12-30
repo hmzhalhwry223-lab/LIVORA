@@ -8574,3 +8574,12 @@ body:has(.reel-card.reel-fullscreen-active){
 .token-wallet-subpage-heading>strong{font-size:16px}
 .token-wallet-subpage-heading>button{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:#91e8b5;font-size:12px;font-weight:800;cursor:pointer}
 .token-wallet-quick-actions button{cursor:pointer}
+
+
+.token-wallet-earnings-panel{margin-top:14px!important;padding:20px!important}
+.token-wallet-earnings-panel>.token-wallet-history-heading{display:flex;align-items:center;justify-content:space-between;color:#baf5d1}
+.token-wallet-earnings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.token-wallet-earnings-grid>div{display:flex;flex-direction:column;gap:10px;min-height:105px;padding:16px;border:1px solid rgba(52,198,126,.25);border-radius:17px;background:linear-gradient(145deg,rgba(7,38,23,.95),rgba(5,20,13,.96))}
+.token-wallet-earnings-grid span{color:#9bbba8;font-size:12px}
+.token-wallet-earnings-grid strong{color:#71e9a4;font-size:clamp(18px,4vw,24px);direction:ltr;text-align:right}
+.token-wallet-earnings-note{margin:16px 0 0;color:#91aa9a;font-size:11px;line-height:1.8}
