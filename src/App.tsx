@@ -10521,8 +10521,8 @@ export default function App() {
       {reelGiftPickerOpen && activeCommentPost !== null && (
         <div className="delete-confirm-backdrop" onClick={() => !sendingReelGift && setReelGiftPickerOpen(false)}>
           <section className="delete-confirm-modal reel-gift-premium-modal" role="dialog" aria-modal="true" aria-label={language === "ar" ? "اختيار هدية" : "Choose a gift"} onClick={(event) => event.stopPropagation()}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-              <h3 style={{ margin: 0 }}>{language === "ar" ? "اختر هديتك" : "Choose your gift"}</h3>
+            <div className="reel-gift-modal-heading">
+              <div className="reel-gift-heading-copy"><span className="reel-gift-eyebrow">LIVORA • GIFTS</span><h3>{language === "ar" ? "اختر هديتك" : "Choose your gift"}</h3></div>
               <button type="button" disabled={sendingReelGift} onClick={() => setReelGiftPickerOpen(false)} aria-label={language === "ar" ? "إغلاق" : "Close"} className="reel-gift-close">×</button>
             </div>
             <p className="reel-gift-subtitle">{language === "ar" ? "اختر هدية تعبّر عنك. لن يُخصم رصيدك إلا بعد التأكيد." : "Choose a gift that says it for you. Tokens are only deducted after confirmation."}</p>
@@ -10551,7 +10551,7 @@ export default function App() {
                   ? translateAppMessage(language, "رصيدك لا يكفي لإرسال هذه الهدية.", "Not enough tokens for this gift.")
                   : translateAppMessage(language, "تعذر إرسال الهدية. حاول مرة أخرى.", "Could not send the gift. Please try again."));
               } finally { setSendingReelGift(false); }
-            })()} style={{ width: "100%", padding: "13px 16px", border: 0, borderRadius: 14, background: "#35d995", color: "#052315", fontWeight: 800, opacity: sendingReelGift ? .65 : 1 }}>
+            })()} className="reel-gift-confirm">
               {sendingReelGift ? (language === "ar" ? "جارٍ الإرسال..." : "Sending...") : (language === "ar" ? `تأكيد وإرسال · ${({ rose: 10, heart: 25, diamond: 100 })[selectedReelGift]} توكن` : `Confirm & send · ${({ rose: 10, heart: 25, diamond: 100 })[selectedReelGift]} tokens`)}
             </button>
           </section>
