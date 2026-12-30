@@ -12,6 +12,8 @@ export default defineConfig({
       injectRegister: "auto",
       manifest: false,
       workbox: {
+        // Force a fresh Workbox cache namespace so clients stop serving the pre-gift-selection app shell.
+        cacheId: "livora-comment-gifts-20261230",
         globPatterns: ["**/*.{js,css,html,svg,png,webp,woff2,wasm}"],
         navigateFallback: "/index.html",
         navigateFallbackDenylist: [/^\/validation-key\.txt$/],
