@@ -4130,7 +4130,6 @@ export default function App() {
   const [activeCommentPost, setActiveCommentPost] = useState<string | number | null>(null);
   const [reelGiftPickerOpen, setReelGiftPickerOpen] = useState(false);
   const [selectedReelGift, setSelectedReelGift] = useState<"rose" | "heart" | "diamond" | "sunflower" | "star" | "crown" | "rocket" | "trophy">("rose");
-  const [sendingReelGift, setSendingReelGift] = useState(false);
   const [pendingCommentGift, setPendingCommentGift] = useState<"rose" | "heart" | "diamond" | "sunflower" | "star" | "crown" | "rocket" | "trophy" | null>(null);
   const [openCommentMenuId, setOpenCommentMenuId] = useState<string | number | null>(null);
   const [editingCommentId, setEditingCommentId] = useState<string | number | null>(null);
@@ -10371,21 +10370,6 @@ export default function App() {
                             })}
                           </div>
                         )}
-                        <button
-                          type="button"
-                          className="comment-reply-trigger"
-                          disabled={!piUser || !comment.userId || comment.userId === piUser.id || typeof comment.id !== "string"}
-                          onClick={() => {
-                            if (typeof comment.id !== "string") return;
-                            setSelectedGiftCommentId(comment.id);
-                            setSelectedReelGift("rose");
-                            setReelGiftPickerOpen(true);
-                          }}
-                          style={{ marginInlineStart: 10, color: "#f0c978", opacity: !piUser || !comment.userId || comment.userId === piUser.id ? 0.45 : 1 }}
-                        >
-                          <Gift size={13} />
-                          {language === "ar" ? "إهداء" : "Gift"}
-                        </button>
                         <button
                           type="button"
                           className="comment-reply-trigger"
