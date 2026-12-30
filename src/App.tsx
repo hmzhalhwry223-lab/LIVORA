@@ -8676,6 +8676,12 @@ export default function App() {
                 <div><span className="section-kicker">LIVORA TOKENS</span><h2>{translateAppMessage(language, "محفظة التوكنات", "Token wallet")}</h2><p>{translateAppMessage(language, "رصيد مستقل لهذا الحساب، محفوظ بأمان.", "A separate balance for this account, securely stored.")}</p></div>
                 <button type="button" className="settings-back-button" onClick={() => void changePage("settings")}><ArrowRight size={18}/>{translateAppMessage(language, "الإعدادات", "Settings")}</button>
               </div>
+              <div className="token-wallet-hero">
+                <div className="token-wallet-hero-copy"><span className="token-wallet-hero-kicker">LIVORA WALLET</span><strong>{translateAppMessage(language,"محفظة LIVORA","LIVORA Wallet")}</strong><p>{translateAppMessage(language,"إدارة التوكنات والهدايا، وشراء الرصيد بسهولة وأمان.","Manage tokens and gifts, and purchase balance with ease and security.")}</p></div>
+                <img src="/livora-token.svg" alt="LIVORA L" width="104" height="104"/>
+                <span className="token-wallet-hero-secure"><ShieldCheck size={14}/>{translateAppMessage(language,"آمنة ومحمية","Secure wallet")}</span>
+              </div>
+              <div className="token-wallet-dashboard-grid">
               <div className="token-wallet-balance-card">
                 <div className="token-wallet-card-glow" aria-hidden="true"/>
                 <div className="token-wallet-label"><span className="token-wallet-icon" style={{width:46,height:46,borderRadius:"50%",padding:0,overflow:"visible",background:"transparent",border:"none",boxShadow:"0 0 22px rgba(27,220,133,.22)"}}><img src="/livora-token.svg" alt="LIVORA L Token" width="46" height="46" style={{display:"block",filter:"drop-shadow(0 4px 9px rgba(0,0,0,.38))"}}/></span><div><strong>{translateAppMessage(language, "رصيد التوكنات", "Token balance")}</strong><small>{translateAppMessage(language, "محفظتك المستقلة على LIVORA", "Your personal LIVORA wallet")}</small></div><span className="token-wallet-secure"><ShieldCheck size={14}/>{translateAppMessage(language, "آمن", "Secure")}</span></div>
@@ -8711,6 +8717,13 @@ export default function App() {
                   {giftConversionLoading ? translateAppMessage(language, "جارٍ التحويل...", "Converting...") : translateAppMessage(language, "تحويل رصيد الهدايا إلى توكنات", "Convert gift balance to tokens")}
                 </button>
                 <small style={{display:"block",marginTop:9,opacity:.72}}>{translateAppMessage(language, "التحويل الحالي 1:1 — كل 1 من رصيد الهدايا = 1 توكن.", "Current conversion: 1:1 — each 1 gift credit = 1 token.")}</small>
+              </div>
+              </div>
+              <div className="token-wallet-quick-actions">
+                <button type="button" onClick={() => document.querySelector(".token-wallet-purchase-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"شراء توكنات","Buy tokens")}</strong></button>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-panel[style*='255,190,95']")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Repeat2 size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Clock3 size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><TrendingUp size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
               </div>
               {tokenWalletBalance === 0 && tokenWalletTransactions.length === 0 && (
                 <div className="token-wallet-panel" style={{borderColor:"rgba(111,224,166,.3)"}}>
