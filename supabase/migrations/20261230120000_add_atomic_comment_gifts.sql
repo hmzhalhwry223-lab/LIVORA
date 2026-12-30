@@ -83,16 +83,17 @@ begin
     raise exception 'Unsupported gift';
   end if;
 
-  select c.user_id into v_receiver
+  select p.user_id into v_receiver
   from public.comments c
+  join public.posts p on p.id = c.post_id
   where c.id = p_comment_id
-  for share;
+  for share of c, p;
 
   if v_receiver is null then
-    raise exception 'Comment not found';
+    raise exception 'Comment or post author not found';
   end if;
   if v_receiver = v_sender then
-    raise exception 'You cannot send a gift to your own comment';
+    raise exception 'You cannot send a gift to your own post';
   end if;
 
   select * into v_existing
