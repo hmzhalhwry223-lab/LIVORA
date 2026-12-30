@@ -2077,7 +2077,7 @@ export default function App() {
     try { localStorage.setItem("livora-language", language); } catch (error) { console.warn("Could not save language preference:", error); }
   }, [language]);
   const [activePage, setActivePage] = useState("home");
-  const [tokenWalletTab, setTokenWalletTab] = useState<"overview" | "purchase" | "history" | "earnings" | "security" | "rewards">("overview");
+  const [tokenWalletTab, setTokenWalletTab] = useState<"overview" | "purchase" | "history" | "earnings" | "security" | "rewards" | "convert">("overview");
   const [walletHistoryFilter, setWalletHistoryFilter] = useState<"all" | "credit" | "debit">("all");
   const [walletHistorySearch, setWalletHistorySearch] = useState("");
   const [posts, setPosts] = useState<Post[]>([]);
@@ -8746,7 +8746,7 @@ export default function App() {
               )}
               <div className="token-wallet-quick-actions">
                 <button type="button" onClick={() => setTokenWalletTab("purchase")}><span><Coins size={23}/></span><strong>{translateAppMessage(language,"شراء توكنات","Buy tokens")}</strong></button>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-dashboard-grid>.token-wallet-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
+                <button type="button" onClick={() => setTokenWalletTab("convert")}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
                 <button type="button" onClick={() => setTokenWalletTab("history")}><span><FileClock size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
                 <button type="button" onClick={() => setTokenWalletTab("earnings")}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
                 <button type="button" onClick={() => setTokenWalletTab("security")}><span><ShieldCheck size={23}/></span><strong>{translateAppMessage(language,"أمان المحفظة","Wallet security")}</strong></button>
@@ -8861,6 +8861,33 @@ export default function App() {
                       </div>
                       <p className="token-wallet-earnings-note">{translateAppMessage(language,"هذه إحصائيات لحركة رصيد التوكنات المسجلة، وليست أرباحًا نقدية قابلة للسحب.","These statistics summarize recorded token balance activity; they are not withdrawable cash earnings.")}</p>
                     </>}
+                  </div>
+                </>
+              )}
+              {tokenWalletTab === "convert" && (
+                <>
+                  <div className="token-wallet-subpage-heading"><button type="button" onClick={() => setTokenWalletTab("overview")}><ArrowRight size={18}/>{translateAppMessage(language,"العودة للمحفظة","Back to wallet")}</button><strong>{translateAppMessage(language,"تحويل رصيد الهدايا","Convert gift balance")}</strong></div>
+                  <div className="token-wallet-panel token-wallet-convert-panel" style={{borderColor:"rgba(255,190,95,.34)",background:"linear-gradient(145deg,rgba(93,58,20,.2),rgba(5,35,22,.9))"}}>
+                    <div className="token-wallet-panel-title"><span className="token-wallet-panel-icon"><Gift size={20}/></span><strong>{translateAppMessage(language,"محفظة الهدايا","Gift wallet")}</strong><span className="token-wallet-coming-soon">{translateAppMessage(language,"رصيد مستقل","Separate balance")}</span></div>
+                    <div className="token-wallet-convert-balance"><strong dir="ltr">{tokenWalletLoading?"—":giftWalletBalance.toLocaleString("en-US")}</strong><span>L</span></div>
+                    <p>{translateAppMessage(language,"هذا رصيد الهدايا التي استلمتها على الريلز، وهو منفصل عن رصيد التوكنات. يمكنك تحويل الرصيد المتاح إلى محفظة التوكنات عند رغبتك.","This is the value of gifts received on your Reels. It is separate from your token balance and can be converted whenever you choose.")}</p>
+                    <div className="token-wallet-convert-rate"><span>{translateAppMessage(language,"سعر التحويل","Conversion rate")}</span><strong>1 L = 1 TOKEN</strong></div>
+                    <button type="button" disabled={giftConversionLoading||tokenWalletLoading||giftWalletBalance<=0} onClick={() => void (async () => {
+                      setGiftConversionLoading(true);
+                      try {
+                        const {data,error}=await supabase.rpc("convert_gift_balance_to_tokens",{p_request_id:crypto.randomUUID()});
+                        if(error||!data||!["converted","already_converted"].includes(data.status)) throw error||new Error(data?.error||"Gift conversion failed.");
+                        setActiveClientRevision(value=>value+1);
+                        showMessage(language==="ar"?`تم تحويل ${data.token_amount} توكن إلى محفظتك بنجاح.`:`${data.token_amount} tokens added to your wallet.`);
+                      } catch(error) {
+                        console.error("LIVORA gift conversion failed:",error);
+                        const detail=error instanceof Error?error.message:(typeof error==="object"&&error!==null&&"message" in error?String((error as {message:unknown}).message):String(error||""));
+                        showMessage(detail&&detail.length<=180?detail:translateAppMessage(language,"تعذر تحويل رصيد الهدايا. حاول مرة أخرى.","Could not convert gift balance. Please try again."));
+                      } finally {setGiftConversionLoading(false);}
+                    })()} style={{width:"100%",minHeight:52,borderRadius:14,border:"1px solid rgba(245,198,107,.5)",background:"linear-gradient(135deg,#d6a64d,#f0cb7a)",color:"#241707",fontWeight:900,opacity:giftWalletBalance>0?1:.48}}>
+                      {giftConversionLoading?translateAppMessage(language,"جارٍ التحويل...","Converting..."):translateAppMessage(language,"تأكيد تحويل الهدايا إلى توكنات","Convert gifts to tokens")}
+                    </button>
+                    {giftWalletBalance<=0&&!tokenWalletLoading&&<small className="token-wallet-convert-empty">{translateAppMessage(language,"لا يوجد رصيد هدايا متاح للتحويل حاليًا.","There is no gift balance available to convert right now.")}</small>}
                   </div>
                 </>
               )}
