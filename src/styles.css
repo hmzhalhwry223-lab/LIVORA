@@ -8568,3 +8568,9 @@ body:has(.reel-card.reel-fullscreen-active){
  .token-wallet-quick-actions button>span{width:42px!important;height:42px!important}
  .token-wallet-quick-actions button>strong{font-size:9px!important}
 }
+
+
+.token-wallet-subpage-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px;padding:12px 15px;border:1px solid rgba(57,213,139,.22);border-radius:16px;background:rgba(5,25,15,.78);color:#eafff2}
+.token-wallet-subpage-heading>strong{font-size:16px}
+.token-wallet-subpage-heading>button{display:inline-flex;align-items:center;gap:7px;border:0;background:transparent;color:#91e8b5;font-size:12px;font-weight:800;cursor:pointer}
+.token-wallet-quick-actions button{cursor:pointer}
