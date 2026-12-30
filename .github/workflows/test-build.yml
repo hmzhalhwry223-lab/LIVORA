@@ -3,9 +3,11 @@ on:
   push:
     branches:
       - feature/pi-testnet-wallet
+      - feature/comment-gifts-testnet
   pull_request:
     branches:
       - feature/pi-testnet-wallet
+      - feature/comment-gifts-testnet
   workflow_dispatch:
 permissions:
   contents: read
