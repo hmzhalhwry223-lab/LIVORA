@@ -8457,3 +8457,46 @@ body:has(.reel-card.reel-fullscreen-active){
 .token-wallet-page .token-wallet-footnote{padding:3px 8px}
 @media(max-width:640px){.token-wallet-hero{min-height:145px;padding:20px 17px;border-radius:22px}.token-wallet-hero-copy{max-width:75%}.token-wallet-hero-secure{top:10px;left:10px;padding:5px 8px;font-size:9px}.token-wallet-dashboard-grid{grid-template-columns:1fr}.token-wallet-dashboard-grid>.token-wallet-balance-card,.token-wallet-dashboard-grid>.token-wallet-panel{min-height:unset}.token-wallet-quick-actions{gap:7px}.token-wallet-quick-actions button{min-height:94px;border-radius:16px;padding:9px 4px}.token-wallet-quick-actions button>span{width:40px;height:40px}.token-wallet-quick-actions button>strong{font-size:10px}}
 @media(min-width:641px){.token-wallet-dashboard-grid>.token-wallet-balance-card .token-wallet-amount{font-size:clamp(38px,5vw,54px)}}
+
+
+/* Wallet reference layout correction: side-by-side balances, then reference icons */
+.token-wallet-dashboard-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
+.token-wallet-dashboard-grid>.token-wallet-balance-card,.token-wallet-dashboard-grid>.token-wallet-panel{min-height:245px;margin:0;padding:20px 17px;display:flex;flex-direction:column;justify-content:space-between}
+.token-wallet-dashboard-grid>.token-wallet-panel>p{font-size:12px;line-height:1.75}
+.token-wallet-dashboard-grid>.token-wallet-panel>button{margin-top:8px}
+.token-wallet-dashboard-grid>.token-wallet-panel>div:nth-child(2){margin:5px 0!important}
+.token-wallet-quick-actions{grid-template-columns:repeat(4,minmax(0,1fr));margin:16px 0 18px;gap:10px}
+.token-wallet-quick-actions button{min-height:108px;padding:10px 5px;gap:8px;border-radius:18px}
+.token-wallet-quick-actions button>span{width:49px;height:49px;border-radius:50%}
+.token-wallet-quick-actions button>strong{font-size:11px}
+.token-wallet-purchase-panel{min-height:150px;padding:20px 22px;border-radius:22px;border-color:rgba(62,216,147,.28);background:radial-gradient(ellipse at 12% 50%,rgba(26,220,134,.14),transparent 35%),linear-gradient(115deg,#071b11,#08291a 60%,#06170e)}
+.token-wallet-purchase-panel .token-wallet-panel-title{margin-bottom:3px}
+.token-wallet-purchase-panel .token-wallet-panel-title>strong{font-size:18px}
+.token-wallet-purchase-panel>p{max-width:560px}
+.token-wallet-purchase-panel>div[style*="grid-template-columns"]{margin-top:10px}
+.token-wallet-history-panel{margin-top:16px;padding:19px 20px;border-radius:22px}
+.token-wallet-history-panel .token-wallet-history-row{min-height:72px;padding:14px 4px}
+.token-wallet-history-panel .token-wallet-history-row>div{order:2;text-align:right;flex:1}
+.token-wallet-history-panel .token-wallet-history-row>b{order:0;color:#69e8a1;font-size:18px}
+@media(max-width:640px){
+ .token-wallet-dashboard-grid{grid-template-columns:1fr 1fr;gap:10px}
+ .token-wallet-dashboard-grid>.token-wallet-balance-card,.token-wallet-dashboard-grid>.token-wallet-panel{min-height:245px;padding:15px 12px;border-radius:20px}
+ .token-wallet-dashboard-grid .token-wallet-label{gap:7px;flex-wrap:wrap}
+ .token-wallet-dashboard-grid .token-wallet-label strong{font-size:13px}
+ .token-wallet-dashboard-grid .token-wallet-label small{font-size:9px}
+ .token-wallet-dashboard-grid .token-wallet-icon{width:34px!important;height:34px!important;flex-basis:34px}
+ .token-wallet-dashboard-grid .token-wallet-secure{margin-inline-start:0;padding:4px 6px;font-size:8px}
+ .token-wallet-dashboard-grid .token-wallet-amount{font-size:clamp(29px,8vw,42px)}
+ .token-wallet-dashboard-grid .token-wallet-unit{font-size:9px;letter-spacing:1px}
+ .token-wallet-dashboard-grid .token-wallet-unit img{width:18px;height:18px}
+ .token-wallet-dashboard-grid .token-wallet-price{margin-top:12px;padding-top:10px;font-size:10px}
+ .token-wallet-dashboard-grid .token-wallet-price strong{font-size:10px;white-space:normal}
+ .token-wallet-dashboard-grid>.token-wallet-panel>div:nth-child(2) strong{font-size:28px!important}
+ .token-wallet-dashboard-grid>.token-wallet-panel>p{font-size:10px;line-height:1.7}
+ .token-wallet-dashboard-grid>.token-wallet-panel>button{font-size:10px;min-height:44px;padding:7px}
+ .token-wallet-dashboard-grid>.token-wallet-panel>small{font-size:9px;line-height:1.6}
+ .token-wallet-quick-actions{gap:7px;margin:13px 0 16px}
+ .token-wallet-quick-actions button{min-height:94px;border-radius:15px}
+ .token-wallet-quick-actions button>span{width:42px;height:42px}
+ .token-wallet-quick-actions button>strong{font-size:9px}
+}
