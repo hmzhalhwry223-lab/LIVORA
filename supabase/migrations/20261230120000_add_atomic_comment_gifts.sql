@@ -119,6 +119,22 @@ begin
   if not found then
     raise exception 'Token wallet not found';
   end if;
+
+  -- Recheck after acquiring the wallet lock so concurrent retries with the
+  -- same idempotency key cannot debit twice.
+  select * into v_existing
+  from public.comment_gifts g
+  where g.idempotency_key = p_idempotency_key;
+  if found then
+    if v_existing.sender_id <> v_sender then
+      raise exception 'Idempotency key belongs to another account';
+    end if;
+    return query select v_existing.id, v_existing.comment_id, v_existing.sender_id,
+      v_existing.receiver_id, v_existing.gift_key, v_existing.token_amount,
+      v_balance, v_existing.created_at;
+    return;
+  end if;
+
   if v_balance < v_amount then
     raise exception 'Insufficient token balance';
   end if;
