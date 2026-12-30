@@ -2077,6 +2077,7 @@ export default function App() {
     try { localStorage.setItem("livora-language", language); } catch (error) { console.warn("Could not save language preference:", error); }
   }, [language]);
   const [activePage, setActivePage] = useState("home");
+  const [tokenWalletTab, setTokenWalletTab] = useState<"overview" | "purchase" | "history">("overview");
   const [posts, setPosts] = useState<Post[]>([]);
   const [postsLoading, setPostsLoading] = useState(true);
   const [feedCursor, setFeedCursor] = useState<string | null>(null);
@@ -8741,17 +8742,13 @@ export default function App() {
                   </button>
                 </div>
               )}
-              <div className="token-wallet-promo">
-                <div className="token-wallet-promo-art"><img src="/livora-token.svg" alt="LIVORA L"/></div>
-                <div className="token-wallet-promo-copy"><strong>{translateAppMessage(language,"اشترِ توكنات LIVORA","Buy LIVORA tokens")}</strong><span>{translateAppMessage(language,"باستخدام رصيد Pi الخاص بك.","Using your Pi balance.")}</span></div>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-purchase-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}>{translateAppMessage(language,"شراء الآن","Buy now")} <ArrowRight size={16}/></button>
-              </div>
               <div className="token-wallet-quick-actions">
-                <button type="button" onClick={() => document.querySelector(".token-wallet-purchase-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Coins size={23}/></span><strong>{translateAppMessage(language,"شراء توكنات","Buy tokens")}</strong></button>
+                <button type="button" onClick={() => setTokenWalletTab("purchase")}><span><Coins size={23}/></span><strong>{translateAppMessage(language,"شراء توكنات","Buy tokens")}</strong></button>
                 <button type="button" onClick={() => document.querySelector(".token-wallet-dashboard-grid>.token-wallet-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><FileClock size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
+                <button type="button" onClick={() => setTokenWalletTab("history")}><span><FileClock size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
+                <button type="button" onClick={() => setTokenWalletTab("history")}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
               </div>
+              {tokenWalletTab === "purchase" && (
               <div className="token-wallet-panel token-wallet-purchase-panel">
                 <div className="token-wallet-panel-title"><span className="token-wallet-panel-icon"><Gift size={18}/></span><strong>{translateAppMessage(language, "شراء التوكنات", "Buy tokens")}</strong><span className="token-wallet-coming-soon">{translateAppMessage(language, "Pi Testnet", "Pi Testnet")}</span></div>
                 <p>{translateAppMessage(language, "اختر الباقة. سيظهر تأكيد الدفع داخل Pi Browser، ولن يضاف الرصيد إلا بعد تأكيد خادم Pi.", "Choose a package. Pi Browser will show the payment confirmation; tokens are credited only after Pi server confirmation.")}</p>
@@ -8818,6 +8815,8 @@ export default function App() {
                 {tokenPurchaseLoading && <small>{translateAppMessage(language,"جارٍ تجهيز عملية الدفع...","Preparing payment...")}</small>}
                 <small className="token-wallet-payment-note"><ShieldCheck size={14}/>{translateAppMessage(language, "لا تحويل بين المستخدمين. لن يُضاف أي رصيد إلا بعد تأكيد الدفع على الخادم.", "No user-to-user transfers. Tokens are credited only after server-side payment confirmation.")}</small>
               </div>
+              )}
+              {tokenWalletTab === "history" && (
               <div className="token-wallet-panel token-wallet-history-panel">
                 <div className="token-wallet-history-heading"><strong className="token-wallet-history-title">{translateAppMessage(language, "سجل العمليات", "Transaction history")}</strong><span>{tokenWalletLoading ? "…" : tokenWalletTransactions.length.toLocaleString("en-US")}</span></div>
                 {tokenWalletLoading ? <div className="token-wallet-history-loading"><span className="token-wallet-spinner"/>{translateAppMessage(language, "جارٍ تحميل سجل المحفظة...", "Loading wallet history...")}</div>
@@ -8828,6 +8827,7 @@ export default function App() {
                     <b className={tx.direction === "credit" ? "is-credit" : "is-debit"}>{tx.direction === "credit" ? "+" : "−"}{Number(tx.amount_tokens).toLocaleString("en-US")}</b>
                   </div>)}</div>}
               </div>
+              )}
               <div className="token-wallet-footnote"><ShieldCheck size={15}/><span>{translateAppMessage(language, "التوكنات رصيد داخلي غير قابل للتحويل بين المستخدمين. لكل حساب محفظته المستقلة.", "Tokens are an internal balance and cannot be transferred between users. Each account has its own wallet.")}</span></div>
             </section>
           ) : activePage === "premium" ? (
