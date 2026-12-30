@@ -15,7 +15,7 @@ const LIVORA_TUS_UPLOAD_ENDPOINT = `${supabaseUrl.replace(/\/+$/, "").replace(".
 import {
   ArrowRight, Bell, Bookmark, Eye, Copy, ChevronDown, ChevronLeft, ChevronRight, Clock3, Film, Clapperboard, FileText, Flame, Globe, Heart, House, ImagePlus, MapPin, Link2, RotateCw, QrCode, Pencil, Pin, Hash, Menu, Flag, Paperclip, Mic, Archive, Phone, Video, CheckCircle2, Radio,
   MessageCircle, Plus, Search, Send, Repeat2, Play, Settings, ShieldCheck, Sparkles, TrendingUp, UserRound, Volume2, VolumeX, X, Gift, AtSign,
-  CheckCheck, Trash2, Check, MoreHorizontal, Crop, Type, Music2, Download, Maximize, Pause,
+  CheckCheck, Trash2, Check, MoreHorizontal, Crop, Type, Music2, Download, Maximize, Pause, ShoppingBasket, FileClock, ChartNoAxesColumnIncreasing,
 } from "lucide-react";
 
 
@@ -8681,12 +8681,6 @@ export default function App() {
                 <img src="/livora-token.svg" alt="LIVORA L" width="104" height="104"/>
                 <span className="token-wallet-hero-secure"><ShieldCheck size={14}/>{translateAppMessage(language,"آمنة ومحمية","Secure wallet")}</span>
               </div>
-              <div className="token-wallet-quick-actions">
-                <button type="button" onClick={() => document.querySelector(".token-wallet-purchase-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"شراء توكنات","Buy tokens")}</strong></button>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-panel[style*='255,190,95']")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Repeat2 size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Clock3 size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
-                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><TrendingUp size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
-              </div>
               <div className="token-wallet-dashboard-grid">
               <div className="token-wallet-balance-card">
                 <div className="token-wallet-card-glow" aria-hidden="true"/>
@@ -8724,6 +8718,12 @@ export default function App() {
                 </button>
                 <small style={{display:"block",marginTop:9,opacity:.72}}>{translateAppMessage(language, "التحويل الحالي 1:1 — كل 1 من رصيد الهدايا = 1 توكن.", "Current conversion: 1:1 — each 1 gift credit = 1 token.")}</small>
               </div>
+              </div>
+              <div className="token-wallet-quick-actions">
+                <button type="button" onClick={() => document.querySelector(".token-wallet-purchase-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><ShoppingBasket size={23}/></span><strong>{translateAppMessage(language,"شراء توكنات","Buy tokens")}</strong></button>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-panel[style*='255,190,95']")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><Gift size={23}/></span><strong>{translateAppMessage(language,"تحويل الهدايا","Convert gifts")}</strong></button>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><FileClock size={23}/></span><strong>{translateAppMessage(language,"سجل العمليات","History")}</strong></button>
+                <button type="button" onClick={() => document.querySelector(".token-wallet-history-panel")?.scrollIntoView({behavior:"smooth",block:"center"})}><span><ChartNoAxesColumnIncreasing size={23}/></span><strong>{translateAppMessage(language,"إحصائيات الأرباح","Earnings")}</strong></button>
               </div>
               {tokenWalletBalance === 0 && tokenWalletTransactions.length === 0 && (
                 <div className="token-wallet-panel" style={{borderColor:"rgba(111,224,166,.3)"}}>
