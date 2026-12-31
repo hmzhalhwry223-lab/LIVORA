@@ -4444,6 +4444,8 @@ export default function App() {
     if (!authReady || activePage !== "home") return;
     let active = true;
     let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+    // Realtime can trigger overlapping feed loads. Only the newest request may commit state.
+    let latestFeedRequest = 0;
     const scheduleFeedRefresh = () => {
       if (refreshTimer) clearTimeout(refreshTimer);
       refreshTimer = setTimeout(() => {
@@ -4453,6 +4455,7 @@ export default function App() {
     };
 
     async function loadCommunityPosts() {
+      const requestId = ++latestFeedRequest;
       setPostsLoading(true);
       const { data, error } = await supabase
         .from("posts")
@@ -4462,10 +4465,10 @@ export default function App() {
 
       if (error) {
         console.error("Could not load LIVORA posts:", error.message);
-        if (active) setPostsLoading(false);
+        if (active && requestId === latestFeedRequest) setPostsLoading(false);
         return;
       }
-      if (!active || !data) return;
+      if (!active || requestId !== latestFeedRequest || !data) return;
 
       const postIds = data.map((row) => row.id);
       const userIds = [...new Set(data.map((row) => row.user_id))];
@@ -4482,9 +4485,9 @@ export default function App() {
         postIds.length ? supabase.from("post_collaborators").select("post_id, collaborator_id").eq("status", "accepted").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("comments").select("post_id, parent_comment_id").in("post_id", postIds).limit(2000) : Promise.resolve({ data: [] as any[], error: null }),
       ]);
-      if (!active) return;
+      if (!active || requestId !== latestFeedRequest) return;
       const signedMediaUrlMap = await getLivoraMediaUrls(mediaPaths);
-      if (!active) return;
+      if (!active || requestId !== latestFeedRequest) return;
       const profileMap = new Map((profileResult.data || []).map((profile: any) => [profile.id, profile]));
       const likeRows = likesResult.data || [];
       const likesByPost = new Map<string, any[]>();
@@ -4560,14 +4563,15 @@ export default function App() {
         };
       });
 
+      if (!active || requestId !== latestFeedRequest) return;
       setPosts(savedPosts);
       setFeedCursor(data.length ? data[data.length - 1].created_at : null);
       setFeedHasMore(data.length === 20);
       setPostsLoading(false);
-      if (active) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
+      if (active && requestId === latestFeedRequest) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
 
       // Fetch comments, their authors and likes after the feed is already visible.
-      if (!postIds.length) { if (active) setCommentsByPost({}); return; }
+      if (!postIds.length) { if (active && requestId === latestFeedRequest) setCommentsByPost({}); return; }
       const { data: commentRows, error: commentsError } = await supabase
         .from("comments")
         .select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id")
@@ -4575,7 +4579,7 @@ export default function App() {
         .order("created_at", { ascending: true })
         .limit(200);
       if (commentsError) console.error("Could not load LIVORA comments:", commentsError.message);
-      if (!active) return;
+      if (!active || requestId !== latestFeedRequest) return;
       const comments = commentRows || [];
       const commentIds = comments.map((comment: any) => comment.id);
       const commentUserIds = [...new Set(comments.map((comment: any) => comment.user_id))];
@@ -4584,7 +4588,7 @@ export default function App() {
         commentUserIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", commentUserIds) : Promise.resolve({ data: [] as any[], error: null }),
         commentIds.length ? supabase.from("comment_gifts").select("comment_id, gift_key").in("comment_id", commentIds) : Promise.resolve({ data: [] as any[], error: null }),
       ]);
-      if (!active) return;
+      if (!active || requestId !== latestFeedRequest) return;
       if (commentLikesResult.error) console.error("Could not load LIVORA comment likes:", commentLikesResult.error.message);
       if (commentProfilesResult.error) console.error("Could not load LIVORA comment authors:", commentProfilesResult.error.message);
       if (commentGiftsResult.error) console.error("Could not load LIVORA comment gifts:", commentGiftsResult.error.message);
@@ -4653,7 +4657,7 @@ export default function App() {
           rootCommentCounts.set(key, (rootCommentCounts.get(key) || 0) + 1);
         }
       });
-      if (active) {
+      if (active && requestId === latestFeedRequest) {
         // Preserve known gifts when overlapping realtime refreshes return a
         // temporarily incomplete (but technically successful) gifts result.
         setCommentsByPost((current) => {
