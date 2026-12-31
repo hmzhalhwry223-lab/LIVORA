@@ -4657,33 +4657,10 @@ export default function App() {
           rootCommentCounts.set(key, (rootCommentCounts.get(key) || 0) + 1);
         }
       });
+      // Do not replace the open comment thread from this background feed request.
+      // This request is capped at 200 comments across all posts and is only suitable
+      // for post counters. openComments() owns the complete thread state.
       if (active && requestId === latestFeedRequest) {
-        // Preserve known gifts when overlapping realtime refreshes return a
-        // temporarily incomplete (but technically successful) gifts result.
-        setCommentsByPost((current) => {
-          // Feed refreshes fetch only the first 200 comments across the entire feed.
-          // They are a partial snapshot, not an authoritative replacement for threads
-          // already loaded by openComments. Merge by comment id and retain rows omitted
-          // by that capped background query, including their gift summaries and replies.
-          const merged: Record<string, PostComment[]> = { ...current };
-          Object.entries(groupedComments).forEach(([postId, incomingComments]) => {
-            const existingComments = current[postId] || [];
-            const mergeItems = (items: PostComment[], previousItems: PostComment[]): PostComment[] => {
-              const previousMap = new Map(previousItems.map((item) => [String(item.id), item]));
-              const incomingIds = new Set(items.map((item) => String(item.id)));
-              const refreshed = items.map((item) => {
-                const previous = previousMap.get(String(item.id));
-                const gifts = item.gifts?.length ? item.gifts : previous?.gifts?.length ? previous.gifts : commentGiftCacheRef.current[String(item.id)] || [];
-                if (gifts.length) commentGiftCacheRef.current[String(item.id)] = gifts;
-                return { ...item, gifts, replies: mergeItems(item.replies || [], previous?.replies || []) };
-              });
-              const retained = previousItems.filter((item) => !incomingIds.has(String(item.id)));
-              return [...refreshed, ...retained];
-            };
-            merged[postId] = mergeItems(incomingComments, existingComments);
-          });
-          return merged;
-        });
         setPosts((current) => current.map((post) => ({
           ...post,
           comments: rootCommentCounts.get(String(post.id)) || 0,
