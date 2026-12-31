@@ -4138,6 +4138,8 @@ export default function App() {
   const commentLongPressTriggeredRef = useRef(false);
   const commentLongPressStartRef = useRef<{ x: number; y: number } | null>(null);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
+  // Gift summaries are immutable once recorded; keep a session cache so delayed feed/realtime refreshes cannot hide them.
+  const commentGiftCacheRef = useRef<Record<string, Array<{ giftKey: string; count: number }>>>({});
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyingToCommentId, setReplyingToCommentId] = useState<string | number | null>(null);
@@ -4593,6 +4595,9 @@ export default function App() {
         counts.set(gift.gift_key, (counts.get(gift.gift_key) || 0) + 1);
         commentGiftCounts.set(key, counts);
       });
+      commentGiftCounts.forEach((counts, commentId) => {
+        commentGiftCacheRef.current[commentId] = [...counts.entries()].map(([giftKey, count]) => ({ giftKey, count }));
+      });
       const commentLikeRows = commentLikesResult.data || [];
       const commentLikesById = new Map<string, { count: number; userIds: Set<string> }>();
       commentLikeRows.forEach((like: any) => {
@@ -4623,7 +4628,7 @@ export default function App() {
           isPinned: !!comment.pinned_at,
           parentCommentId: comment.parent_comment_id || null,
           replies: [],
-          gifts: [...(commentGiftCounts.get(String(comment.id)) || new Map<string, number>()).entries()].map(([giftKey, count]) => ({ giftKey, count })),
+          gifts: [...(commentGiftCounts.get(String(comment.id)) || new Map<string, number>()).entries()].map(([giftKey, count]) => ({ giftKey, count })).length ? [...(commentGiftCounts.get(String(comment.id)) || new Map<string, number>()).entries()].map(([giftKey, count]) => ({ giftKey, count })) : (commentGiftCacheRef.current[String(comment.id)] || []),
         });
       }
       for (const comment of comments as any[]) {
@@ -5783,6 +5788,9 @@ export default function App() {
       counts.set(gift.gift_key, (counts.get(gift.gift_key) || 0) + 1);
       giftCountsByComment.set(key, counts);
     });
+    giftCountsByComment.forEach((counts, commentId) => {
+      commentGiftCacheRef.current[commentId] = [...counts.entries()].map(([giftKey, count]) => ({ giftKey, count }));
+    });
     const mappedComments = new Map<string, PostComment>();
     (rows || []).forEach((row: any) => {
       const profile: any = profileMap.get(row.user_id);
@@ -5801,7 +5809,7 @@ export default function App() {
         isPinned: !!row.pinned_at,
         parentCommentId: row.parent_comment_id || null,
         replies: [],
-        gifts: [...(giftCountsByComment.get(String(row.id)) || new Map<string, number>()).entries()].map(([giftKey, count]) => ({ giftKey, count })),
+        gifts: [...(giftCountsByComment.get(String(row.id)) || new Map<string, number>()).entries()].map(([giftKey, count]) => ({ giftKey, count })).length ? [...(giftCountsByComment.get(String(row.id)) || new Map<string, number>()).entries()].map(([giftKey, count]) => ({ giftKey, count })) : (commentGiftCacheRef.current[String(row.id)] || []),
       });
     });
     const loadedComments: PostComment[] = [];
@@ -5864,6 +5872,7 @@ export default function App() {
       gifts: sentGift ? [sentGift] : [],
     };
 
+    if (sentGift) commentGiftCacheRef.current[String(commentRow.id)] = [sentGift];
     setCommentsByPost((current) => ({
       ...current,
       [activeCommentPost]: [...(current[activeCommentPost] || []), newComment],
