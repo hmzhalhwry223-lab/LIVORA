@@ -4470,7 +4470,7 @@ export default function App() {
       const mediaPaths = [...new Set(data.map((row) => getLivoraMediaPath(row.media_url)).filter((path): path is string => !!path))];
 
       // Load only data needed to paint the first feed immediately. Comments are deferred.
-      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, collaboratorsResult] = await Promise.all([
+      const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, collaboratorsResult, initialCommentsResult] = await Promise.all([
         userIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         piUser && postIds.length ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
@@ -4478,6 +4478,7 @@ export default function App() {
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_share_counts").select("post_id, share_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         postIds.length ? supabase.from("post_collaborators").select("post_id, collaborator_id").eq("status", "accepted").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
+        postIds.length ? supabase.from("comments").select("post_id, parent_comment_id").in("post_id", postIds).limit(2000) : Promise.resolve({ data: [] as any[], error: null }),
       ]);
       if (!active) return;
       const signedMediaUrlMap = await getLivoraMediaUrls(mediaPaths);
@@ -4500,6 +4501,15 @@ export default function App() {
       const repostCountMap = new Map((repostCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.repost_count) || 0]));
       const myRepostedIds = new Set((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
       const shareCountMap = new Map((shareCountsResult.data || []).map((row: any) => [String(row.post_id), Number(row.share_count) || 0]));
+      const initialCommentCountMap = new Map<string, number>();
+      (initialCommentsResult.data || []).forEach((row: any) => {
+        if (!row.parent_comment_id) {
+          const key = String(row.post_id);
+          initialCommentCountMap.set(key, (initialCommentCountMap.get(key) || 0) + 1);
+        }
+      });
+      if (initialCommentsResult.error) console.error("Could not load initial LIVORA comment counts:", initialCommentsResult.error.message);
+      if (likesResult.error) console.error("Could not load initial LIVORA post likes:", likesResult.error.message);
       const coauthorIds = [...new Set((collaboratorsResult.data || []).map((row: any) => row.collaborator_id))];
       const { data: coauthorProfiles } = coauthorIds.length
         ? await supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", coauthorIds)
@@ -4535,7 +4545,7 @@ export default function App() {
             const name = profile?.display_name || profile?.username || "L";
             return { id: String(like.user_id), url: profile?.avatar_url || null, initial: String(name).slice(0, 1).toUpperCase() };
           }),
-          comments: 0,
+          comments: initialCommentCountMap.get(String(row.id)) || 0,
           liked: !!piUser && postLikes.some((like: any) => like.user_id === piUser.id),
           saved: bookmarkedIds.has(row.id),
           reposted: myRepostedIds.has(String(row.id)),
