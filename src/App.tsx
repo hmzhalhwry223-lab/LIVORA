@@ -4649,21 +4649,22 @@ export default function App() {
         }
       });
       if (active) {
-        // A transient RLS/network error must not erase gifts already rendered.
-        // Keep the last known gift counts until the next successful gifts query.
+        // Preserve known gifts when overlapping realtime refreshes return a
+        // temporarily incomplete (but technically successful) gifts result.
         setCommentsByPost((current) => {
-          if (!commentGiftsResult.error) return groupedComments;
-          const preserved = { ...groupedComments };
+          const merged = { ...groupedComments };
           Object.entries(current).forEach(([postId, existingComments]) => {
-            const nextComments = preserved[postId];
+            const nextComments = merged[postId];
             if (!nextComments) return;
             const previousById = new Map(existingComments.map((item) => [String(item.id), item]));
-            preserved[postId] = nextComments.map((item) => {
+            merged[postId] = nextComments.map((item) => {
               const previous = previousById.get(String(item.id));
-              return previous?.gifts?.length ? { ...item, gifts: previous.gifts } : item;
+              return previous?.gifts?.length && !item.gifts?.length
+                ? { ...item, gifts: previous.gifts }
+                : item;
             });
           });
-          return preserved;
+          return merged;
         });
         setPosts((current) => current.map((post) => ({
           ...post,
