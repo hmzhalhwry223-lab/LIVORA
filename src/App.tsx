@@ -4668,7 +4668,6 @@ export default function App() {
           const merged: Record<string, PostComment[]> = { ...current };
           Object.entries(groupedComments).forEach(([postId, incomingComments]) => {
             const existingComments = current[postId] || [];
-            const previousById = new Map(existingComments.map((item) => [String(item.id), item]));
             const mergeItems = (items: PostComment[], previousItems: PostComment[]): PostComment[] => {
               const previousMap = new Map(previousItems.map((item) => [String(item.id), item]));
               const incomingIds = new Set(items.map((item) => String(item.id)));
