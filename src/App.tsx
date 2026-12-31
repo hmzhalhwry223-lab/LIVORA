@@ -5828,7 +5828,17 @@ export default function App() {
       }
     });
     loadedComments.sort((a, b) => Number(!!b.isPinned) - Number(!!a.isPinned));
-    setCommentsByPost((current) => ({ ...current, [postId]: loadedComments }));
+    setCommentsByPost((current) => {
+      const existingById = new Map((current[postId] || []).map((item) => [String(item.id), item]));
+      const mergeGiftState = (items: PostComment[]): PostComment[] => items.map((item) => {
+        const previous = existingById.get(String(item.id));
+        const cachedGifts = commentGiftCacheRef.current[String(item.id)];
+        const gifts = item.gifts?.length ? item.gifts : previous?.gifts?.length ? previous.gifts : cachedGifts || [];
+        if (gifts.length) commentGiftCacheRef.current[String(item.id)] = gifts;
+        return { ...item, gifts, replies: mergeGiftState(item.replies || []) };
+      });
+      return { ...current, [postId]: mergeGiftState(loadedComments) };
+    });
   }
 
   async function addComment() {
