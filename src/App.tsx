@@ -4472,7 +4472,7 @@ export default function App() {
       // Load only data needed to paint the first feed immediately. Comments are deferred.
       const [profileResult, likesResult, bookmarksResult, repostCountsResult, myRepostsResult, shareCountsResult, collaboratorsResult, initialCommentsResult] = await Promise.all([
         userIds.length ? supabase.from("profiles").select("id, username, display_name, avatar_url").in("id", userIds) : Promise.resolve({ data: [] as any[] }),
-        postIds.length ? supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
+        postIds.length ? supabase.from("post_likes").select("post_id, user_id").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("bookmarks").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[] }),
         postIds.length ? supabase.from("post_repost_counts").select("post_id, repost_count").in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
         piUser && postIds.length ? supabase.from("post_reposts").select("post_id").eq("user_id", piUser.id).in("post_id", postIds) : Promise.resolve({ data: [] as any[], error: null }),
