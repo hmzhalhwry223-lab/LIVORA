@@ -4,6 +4,8 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const allowedOrigins = new Set([
   "https://livora-6kb.pages.dev",
   "https://feature-pi-testnet-wallet.livora-6kb.pages.dev",
+  "https://feature-comment-gifts-testnet.livora-6kb.pages.dev",
+  "https://c3e55fec.livora-6kb.pages.dev",
   "https://livora0356.pinet.com",
 ]);
 
