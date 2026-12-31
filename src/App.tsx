@@ -4145,25 +4145,30 @@ export default function App() {
   useEffect(() => {
     setCommentsByPost((current) => {
       let changed = false;
-      const restoreGifts = (items: PostComment[]): PostComment[] => items.map((item) => {
-        const key = String(item.id);
-        const cached = commentGiftCacheRef.current[key];
-        if (item.gifts?.length) {
-          commentGiftCacheRef.current[key] = item.gifts;
-        }
-        const gifts = item.gifts?.length ? item.gifts : cached || [];
-        const replies = restoreGifts(item.replies || []);
-        if (gifts !== item.gifts || replies !== item.replies) {
-          changed = true;
-          return { ...item, gifts, replies };
-        }
-        return item;
-      });
+      const restoreGifts = (items: PostComment[]): PostComment[] => {
+        let listChanged = false;
+        const restored = items.map((item) => {
+          const key = String(item.id);
+          const cached = commentGiftCacheRef.current[key];
+          if (item.gifts?.length) commentGiftCacheRef.current[key] = item.gifts;
+          const shouldRestore = !item.gifts?.length && !!cached?.length;
+          const replies = restoreGifts(item.replies || []);
+          if (shouldRestore || replies !== item.replies) {
+            listChanged = true;
+            return { ...item, ...(shouldRestore ? { gifts: cached } : {}), replies };
+          }
+          return item;
+        });
+        if (listChanged) changed = true;
+        return listChanged ? restored : items;
+      };
       let next = current;
       for (const [postId, items] of Object.entries(current)) {
         const restored = restoreGifts(items);
-        if (restored !== items && next === current) next = { ...current };
-        if (restored !== items) next[postId] = restored;
+        if (restored !== items) {
+          if (next === current) next = { ...current };
+          next[postId] = restored;
+        }
       }
       return changed ? next : current;
     });
