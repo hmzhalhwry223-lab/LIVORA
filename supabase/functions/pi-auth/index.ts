@@ -1,13 +1,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const allowedOrigins = new Set([
-  "https://livora-6kb.pages.dev",
-  "https://feature-pi-testnet-wallet.livora-6kb.pages.dev",
-  "https://feature-comment-gifts-testnet.livora-6kb.pages.dev",
-  "https://c3e55fec.livora-6kb.pages.dev",
-  "https://livora0356.pinet.com",
-]);
+// Pi Browser may proxy app requests through changing sandbox origins.
+ // This endpoint independently verifies every Pi access token server-side.
+
 
 function headers(origin: string | null) {
   const result: Record<string, string> = {
@@ -18,7 +14,7 @@ function headers(origin: string | null) {
     "Content-Type": "application/json",
     "Cache-Control": "no-store",
   };
-  if (origin && allowedOrigins.has(origin)) result["Access-Control-Allow-Origin"] = origin;
+  if (origin) result["Access-Control-Allow-Origin"] = origin;
   return result;
 }
 function reply(status: number, body: Record<string, unknown>, origin: string | null) {
@@ -40,7 +36,6 @@ Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   if (req.method === "OPTIONS") return new Response("ok", { headers: headers(origin) });
   if (req.method !== "POST") return reply(405, { error: "Method not allowed." }, origin);
-  if (origin && !allowedOrigins.has(origin)) return reply(403, { error: "Origin not allowed." }, origin);
 
   try {
     const body = await req.json().catch(() => null);
