@@ -4571,7 +4571,7 @@ export default function App() {
       if (active && requestId === latestFeedRequest) setProfileRepostedIds((myRepostsResult.data || []).map((row: any) => String(row.post_id)));
 
       // Fetch comments, their authors and likes after the feed is already visible.
-      if (!postIds.length) { if (active && requestId === latestFeedRequest) setCommentsByPost({}); return; }
+      if (!postIds.length) return;
       const { data: commentRows, error: commentsError } = await supabase
         .from("comments")
         .select("id, post_id, user_id, content, created_at, pinned_at, parent_comment_id")
@@ -4690,7 +4690,7 @@ export default function App() {
       if (refreshTimer) clearTimeout(refreshTimer);
       void supabase.removeChannel(channel);
     };
-  }, [activePage, authReady, language, piUser?.id]);
+  }, [activePage, authReady, language, piUser?.id, activeClientRevision]);
 
   const loadMoreCommunityPosts = async () => {
     if (feedLoadingMoreRef.current || !feedHasMore || !feedCursor || postsLoading) return;
