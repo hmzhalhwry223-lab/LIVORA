@@ -5770,6 +5770,19 @@ export default function App() {
       console.error("LIVORA comment likes load failed:", commentLikesError);
       showMessage(translateAppMessage(language, "تعذر تحميل إعجابات التعليقات.", "Could not load comment likes."));
     }
+    const { data: commentGifts, error: commentGiftsError } = commentIds.length
+      ? await supabase.from("comment_gifts").select("comment_id, gift_key").in("comment_id", commentIds)
+      : { data: [], error: null };
+    if (commentGiftsError) {
+      console.error("LIVORA comment gifts load failed:", commentGiftsError);
+    }
+    const giftCountsByComment = new Map<string, Map<string, number>>();
+    (commentGifts || []).forEach((gift: any) => {
+      const key = String(gift.comment_id);
+      const counts = giftCountsByComment.get(key) || new Map<string, number>();
+      counts.set(gift.gift_key, (counts.get(gift.gift_key) || 0) + 1);
+      giftCountsByComment.set(key, counts);
+    });
     const mappedComments = new Map<string, PostComment>();
     (rows || []).forEach((row: any) => {
       const profile: any = profileMap.get(row.user_id);
@@ -5788,6 +5801,7 @@ export default function App() {
         isPinned: !!row.pinned_at,
         parentCommentId: row.parent_comment_id || null,
         replies: [],
+        gifts: [...(giftCountsByComment.get(String(row.id)) || new Map<string, number>()).entries()].map(([giftKey, count]) => ({ giftKey, count })),
       });
     });
     const loadedComments: PostComment[] = [];
