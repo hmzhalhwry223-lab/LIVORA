@@ -4661,17 +4661,27 @@ export default function App() {
         // Preserve known gifts when overlapping realtime refreshes return a
         // temporarily incomplete (but technically successful) gifts result.
         setCommentsByPost((current) => {
-          const merged = { ...groupedComments };
-          Object.entries(current).forEach(([postId, existingComments]) => {
-            const nextComments = merged[postId];
-            if (!nextComments) return;
+          // Feed refreshes fetch only the first 200 comments across the entire feed.
+          // They are a partial snapshot, not an authoritative replacement for threads
+          // already loaded by openComments. Merge by comment id and retain rows omitted
+          // by that capped background query, including their gift summaries and replies.
+          const merged: Record<string, PostComment[]> = { ...current };
+          Object.entries(groupedComments).forEach(([postId, incomingComments]) => {
+            const existingComments = current[postId] || [];
             const previousById = new Map(existingComments.map((item) => [String(item.id), item]));
-            merged[postId] = nextComments.map((item) => {
-              const previous = previousById.get(String(item.id));
-              return previous?.gifts?.length && !item.gifts?.length
-                ? { ...item, gifts: previous.gifts }
-                : item;
-            });
+            const mergeItems = (items: PostComment[], previousItems: PostComment[]): PostComment[] => {
+              const previousMap = new Map(previousItems.map((item) => [String(item.id), item]));
+              const incomingIds = new Set(items.map((item) => String(item.id)));
+              const refreshed = items.map((item) => {
+                const previous = previousMap.get(String(item.id));
+                const gifts = item.gifts?.length ? item.gifts : previous?.gifts?.length ? previous.gifts : commentGiftCacheRef.current[String(item.id)] || [];
+                if (gifts.length) commentGiftCacheRef.current[String(item.id)] = gifts;
+                return { ...item, gifts, replies: mergeItems(item.replies || [], previous?.replies || []) };
+              });
+              const retained = previousItems.filter((item) => !incomingIds.has(String(item.id)));
+              return [...refreshed, ...retained];
+            };
+            merged[postId] = mergeItems(incomingComments, existingComments);
           });
           return merged;
         });
