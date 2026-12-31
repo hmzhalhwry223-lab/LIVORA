@@ -4649,7 +4649,22 @@ export default function App() {
         }
       });
       if (active) {
-        setCommentsByPost(groupedComments);
+        // A transient RLS/network error must not erase gifts already rendered.
+        // Keep the last known gift counts until the next successful gifts query.
+        setCommentsByPost((current) => {
+          if (!commentGiftsResult.error) return groupedComments;
+          const preserved = { ...groupedComments };
+          Object.entries(current).forEach(([postId, existingComments]) => {
+            const nextComments = preserved[postId];
+            if (!nextComments) return;
+            const previousById = new Map(existingComments.map((item) => [String(item.id), item]));
+            preserved[postId] = nextComments.map((item) => {
+              const previous = previousById.get(String(item.id));
+              return previous?.gifts?.length ? { ...item, gifts: previous.gifts } : item;
+            });
+          });
+          return preserved;
+        });
         setPosts((current) => current.map((post) => ({
           ...post,
           comments: rootCommentCounts.get(String(post.id)) || 0,
