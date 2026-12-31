@@ -4140,6 +4140,34 @@ export default function App() {
   const [commentsByPost, setCommentsByPost] = useState<Record<string, PostComment[]>>({});
   // Gift summaries are immutable once recorded; keep a session cache so delayed feed/realtime refreshes cannot hide them.
   const commentGiftCacheRef = useRef<Record<string, Array<{ giftKey: string; count: number }>>>({});
+  // Enforce a single invariant for every comment-state update: once a gift is
+  // observed for a comment, unrelated state refreshes must never erase it.
+  useEffect(() => {
+    setCommentsByPost((current) => {
+      let changed = false;
+      const restoreGifts = (items: PostComment[]): PostComment[] => items.map((item) => {
+        const key = String(item.id);
+        const cached = commentGiftCacheRef.current[key];
+        if (item.gifts?.length) {
+          commentGiftCacheRef.current[key] = item.gifts;
+        }
+        const gifts = item.gifts?.length ? item.gifts : cached || [];
+        const replies = restoreGifts(item.replies || []);
+        if (gifts !== item.gifts || replies !== item.replies) {
+          changed = true;
+          return { ...item, gifts, replies };
+        }
+        return item;
+      });
+      let next = current;
+      for (const [postId, items] of Object.entries(current)) {
+        const restored = restoreGifts(items);
+        if (restored !== items && next === current) next = { ...current };
+        if (restored !== items) next[postId] = restored;
+      }
+      return changed ? next : current;
+    });
+  }, [commentsByPost]);
   const [commentDrafts, setCommentDrafts] = useState<Record<string, string>>({});
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [replyingToCommentId, setReplyingToCommentId] = useState<string | number | null>(null);
